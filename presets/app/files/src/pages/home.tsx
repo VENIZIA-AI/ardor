@@ -1,4 +1,5 @@
 import { type IDataProvider, type IResponseSchema } from '@venizia/ardor';
+import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 import { useQuery } from '@tanstack/react-query';
 import { useDataProvider } from 'ra-core';
@@ -40,7 +41,11 @@ export const Home = () => {
   const hello = useQuery({
     queryKey: ['hello'],
     queryFn: () =>
-      dataProvider.send({ resource: 'hello', params: { method: 'GET' }, schema: HELLO }),
+      dataProvider.send({
+        resource: 'hello',
+        params: { method: HTTP.Methods.GET },
+        schema: HELLO,
+      }),
     retry: false,
   });
 
