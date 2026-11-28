@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { HttpDataSource } from '@venizia/ignis-connectors/http';
-import { isApplicationError } from '@venizia/ignis-inversion';
+import { ApplicationError } from '@venizia/ignis-inversion';
 
 import { DefaultNetworkRequestService } from '@/base/services/network-request';
 import { type IAuthTokenRecord, RequestTypes } from '@/common';
@@ -172,7 +172,10 @@ describe('where the two clients agree', () => {
       task: source.read({ paths: ['items', '9'] }),
     });
 
-    expect(isApplicationError(viaService) && isApplicationError(viaSource)).toBe(true);
+    expect(
+      ApplicationError.isApplicationError(viaService) &&
+        ApplicationError.isApplicationError(viaSource),
+    ).toBe(true);
     expect(viaSource).toMatchObject({
       statusCode: 404,
       normalized: { text: 'No such item', code: 'app.items.missing' },
@@ -230,7 +233,7 @@ describe('where the two clients differ, as the docs say', () => {
 
     expect(recorded).toHaveLength(1);
     expect(recorded[0].body).toBe('');
-    expect(isApplicationError(error)).toBe(true);
+    expect(ApplicationError.isApplicationError(error)).toBe(true);
   });
 
   test('x-request-count: doRequest sends what it is given, the data source sends false and refuses a header of that name', async () => {

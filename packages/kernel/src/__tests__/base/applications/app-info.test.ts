@@ -1,15 +1,15 @@
 import { describe, expect, test } from 'bun:test';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 
-import { CoreBindings, type IApplicationInfo, type ValueOrPromise } from '@/common';
+import { CoreBindings, type IApplicationInfo, type TValueOrPromise } from '@/common';
 import { TestArdorApplication } from './test-application';
 
 class InfoApplication extends TestArdorApplication {
-  constructor(private readonly info: () => ValueOrPromise<IApplicationInfo>) {
+  constructor(private readonly info: () => TValueOrPromise<IApplicationInfo>) {
     super();
   }
 
-  getAppInfo(): ValueOrPromise<IApplicationInfo> {
+  getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return this.info();
   }
 

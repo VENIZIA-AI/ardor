@@ -111,6 +111,8 @@ export class TypeExportRenames {
     IApplication: 'IArdorApplicationProps',
     IReactAdminDataProvider: 'TReactAdminDataProvider',
     IReactAdminAuthProvider: 'TReactAdminAuthProvider',
+    ValueOf: 'TValueOf',
+    ValueOrPromise: 'TValueOrPromise',
   };
 
   static find(opts: { name: string }): string | undefined {

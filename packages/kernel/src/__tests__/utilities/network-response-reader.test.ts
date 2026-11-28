@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { HttpResponseReader } from '@venizia/ignis-helpers/core';
-import { isApplicationError } from '@venizia/ignis-inversion';
+import { ApplicationError } from '@venizia/ignis-inversion';
 import { RequestCountData, RequestTypes } from '@/common';
 import { NetworkResponseReader } from '@/utilities';
 
@@ -188,7 +188,7 @@ describe('the error of a failed response, read under the ERROR_ROOT_KEY', () => 
       ),
     });
 
-    expect(isApplicationError(error)).toBe(true);
+    expect(ApplicationError.isApplicationError(error)).toBe(true);
     expect((error as { statusCode: number }).statusCode).toBe(409);
     expect(error.message).toBe('Order already paid');
     expect((error as { extra: unknown }).extra).toEqual({

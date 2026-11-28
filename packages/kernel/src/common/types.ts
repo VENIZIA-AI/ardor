@@ -4,10 +4,10 @@ import type {
   TNumberConstValue,
   TPrettify,
   TStringConstValue,
-  ValueOf,
+  TValueOf,
   ValueOptional,
   ValueOptionalExcept,
-  ValueOrPromise,
+  TValueOrPromise,
 } from '@venizia/ignis-helpers/common';
 import type { TBuildInfoRecord } from '@venizia/ignis-helpers/core';
 import type { TClass } from '@venizia/ignis-inversion';
@@ -33,10 +33,10 @@ export type {
   TNumberConstValue,
   TPrettify,
   TStringConstValue,
-  ValueOf,
+  TValueOf,
   ValueOptional,
   ValueOptionalExcept,
-  ValueOrPromise,
+  TValueOrPromise,
 };
 
 /** One of the `Environments` values. */

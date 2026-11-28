@@ -1,5 +1,5 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { type ApplicationError, getError, isApplicationError } from '@venizia/ignis-inversion';
+import { ApplicationError, getError } from '@venizia/ignis-inversion';
 
 /** A 502 raised where the response is read, with a text of its own in ARDOR's catalogues. */
 const SCHEMA_MISMATCH_CODE = 'core.fetch.schema_mismatch';
@@ -25,7 +25,7 @@ export class ServerErrorUtility {
   static toDisplayed(opts: { error: unknown }): unknown {
     const { error } = opts;
 
-    if (!isApplicationError(error) || !ServerErrorUtility.isHidden({ error })) {
+    if (!ApplicationError.isApplicationError(error) || !ServerErrorUtility.isHidden({ error })) {
       return error;
     }
 

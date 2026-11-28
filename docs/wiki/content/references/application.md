@@ -81,7 +81,7 @@ Startup executes in three steps:
 
 ### preConfigure()
 
-Signature: `preConfigure(): ValueOrPromise<void>`
+Signature: `preConfigure(): TValueOrPromise<void>`
 
 The exact execution order in `packages/kernel/src/base/applications/abstract.ts` is:
 
@@ -100,7 +100,7 @@ Each step binds over the one before it, so the most explicit wins a shared key.
 
 ### postConfigure()
 
-Signature: `postConfigure(): ValueOrPromise<void>`
+Signature: `postConfigure(): TValueOrPromise<void>`
 
 Lifecycle hook called after `preConfigure()` and `bindContext()` complete. In `AbstractArdorApplication` it is an empty no-op; `BaseArdorApplication` uses it to check the providers (see below), so call `super.postConfigure()` first when you override it. Override it to execute initialization that requires container bindings to be in place:
 
@@ -237,13 +237,13 @@ Returns a mapping of literal binding keys to class constructors. Default returns
 
 ### bindContext()
 
-Signature: `abstract bindContext(): ValueOrPromise<void>`
+Signature: `abstract bindContext(): TValueOrPromise<void>`
 
 Abstract method implemented by subclasses to register manual bindings or overrides directly on the container. Because `bindContext()` runs last in `preConfigure()`, any binding created here takes precedence over stereotype decorators, configuration `@provide` methods, features, and `bindingList()`, including a class declared `allowOverride: false`. Do not call `super.bindContext()`.
 
 ### getAppInfo()
 
-Signature: `abstract getAppInfo(): ValueOrPromise<IApplicationInfo>`
+Signature: `abstract getAppInfo(): TValueOrPromise<IApplicationInfo>`
 
 Abstract method returning application metadata, bound under `CoreBindings.APPLICATION_INFO`. When it returns a promise, `preConfigure()` binds the resolved value. `start()` rejects when `name` is empty or only spaces, when `version` is not a string, or when `id` has anything but letters, digits, `.`, `_` and `-` (or is made of dots only). `IApplicationInfo` in `packages/kernel/src/common/types.ts` specifies application metadata:
 

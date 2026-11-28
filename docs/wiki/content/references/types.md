@@ -8,14 +8,14 @@ description: The main public types of ARDOR grouped by package, each described o
 This page lists the main public types of ARDOR, not every exported type (the hook option and return interfaces are on the [hooks page](./hooks)), across three packages: `@venizia/ardor-kernel` (primitives, constants, network options, and repositories), `@venizia/ardor-react` (React context and hooks), and `@venizia/ardor-admin` (react-admin providers and application components). All symbols can be imported directly from `@venizia/ardor` (or `@venizia/ardor/repository` for repository classes and datasource settings).
 
 ```ts
-import type { IdType, ISendParams, ValueOrPromise } from '@venizia/ardor';
+import type { IdType, ISendParams, TValueOrPromise } from '@venizia/ardor';
 
 export interface UserItem {
   id: IdType;
   title: string;
 }
 
-export const loadUser = (opts: { id: IdType }): ValueOrPromise<UserItem> => {
+export const loadUser = (opts: { id: IdType }): TValueOrPromise<UserItem> => {
   return { id: opts.id, title: 'Sample' };
 };
 
@@ -33,8 +33,8 @@ Source files: `packages/kernel/src/common/types.ts`, `packages/kernel/src/common
 | Type | Kind | Definition and usage |
 |---|---|---|
 | `IdType` | `type` | Entity identifier (`string \| number`), used by all CRUD and provider method signatures. |
-| `ValueOrPromise<T>` | `type` | Sync or async value (`T \| Promise<T>`), used in `preConfigure`, `postConfigure`, `bindContext` and `getAppInfo`. |
-| `ValueOf<T>` | `type` | Property value union (`T[keyof T]`), used to extract property value types from objects. |
+| `TValueOrPromise<T>` | `type` | Sync or async value (`T \| Promise<T>`), used in `preConfigure`, `postConfigure`, `bindContext` and `getAppInfo`. |
+| `TValueOf<T>` | `type` | Property value union (`T[keyof T]`), used to extract property value types from objects. |
 | `ValueOptional<T, K>` | `type` | Makes keys `K` optional in `T`, used to model partial creation payloads. |
 | `ValueOptionalExcept<T, K>` | `type` | Makes all keys optional in `T` except `K`, used to model patch payloads. |
 | `TPrettify<T>` | `type` | Flattens intersection types into a single object shape for editor hints. |
@@ -45,7 +45,7 @@ Source files: `packages/kernel/src/common/types.ts`, `packages/kernel/src/common
 | `TFullPaths<T>` | `type` | Dotted leaf path union over object keys up to 10 levels deep, descending into arrays. |
 
 ```ts
-import type { IdType, TFullPaths, TPaths, ValueOf, ValueOptional } from '@venizia/ardor';
+import type { IdType, TFullPaths, TPaths, TValueOf, ValueOptional } from '@venizia/ardor';
 
 export interface UserRecord {
   id: IdType;
@@ -54,7 +54,7 @@ export interface UserRecord {
   meta: { role: string };
 }
 
-export type UserValues = ValueOf<UserRecord>;
+export type UserValues = TValueOf<UserRecord>;
 export type NewUser = ValueOptional<UserRecord, 'email'>;
 export type UserPath = TPaths<UserRecord>;
 export type UserLeaf = TFullPaths<UserRecord>;

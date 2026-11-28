@@ -1,4 +1,4 @@
-import { getError, isApplicationError } from '@venizia/ignis-inversion';
+import { getError, ApplicationError } from '@venizia/ignis-inversion';
 
 import { SESSION_CHANGED_CODE } from '@venizia/ardor-kernel';
 import type { IDataProvider } from '@/common';
@@ -10,7 +10,9 @@ export class AuthSessionUtility {
   static isSessionChanged(opts: { error: unknown }): boolean {
     const { error } = opts;
 
-    return isApplicationError(error) && error.normalized.code === SESSION_CHANGED_CODE;
+    return (
+      ApplicationError.isApplicationError(error) && error.normalized.code === SESSION_CHANGED_CODE
+    );
   }
 
   /** react-admin's `HttpError` has `status`, the data provider's `ApplicationError` has `statusCode`. */

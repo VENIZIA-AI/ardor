@@ -176,7 +176,7 @@ ignis-0-5-peers:
   downgrade:
     steps:
       - Pin the four ARDOR packages to 0.4.8 or earlier, and the IGNIS packages to the 0.4 line.
-  data: Nothing stored changes. The four ARDOR packages declare `^0.5.0` peers on the IGNIS packages (while IGNIS 0.5.0 is a prerelease the ranges are `^0.5.0-15` for `@venizia/ignis-connectors`, `^0.5.0-14` for `@venizia/ignis-kernel`, `^0.5.0-13` for `@venizia/ignis-helpers` and `@venizia/ignis-boot`, and `^0.5.0-6` for the other IGNIS packages); an app on a 0.4 IGNIS line does not satisfy them. The app preset needs `@venizia/dev-configs` `^0.5.0-11` while it is a prerelease.
+  data: Nothing stored changes. The four ARDOR packages declare `^0.5.0` peers on the IGNIS packages (while IGNIS 0.5.0 is a prerelease the ranges are `^0.5.0-16` for `@venizia/ignis-connectors`, `^0.5.0-15` for `@venizia/ignis-kernel`, `^0.5.0-14` for `@venizia/ignis-helpers` and `@venizia/ignis-boot`, and `^0.5.0-7` for the other IGNIS packages); an app on a 0.4 IGNIS line does not satisfy them. The app preset needs `@venizia/dev-configs` `^0.5.0-12` while it is a prerelease.
 
 data-source-auth-attempt:
   symbols:
@@ -661,3 +661,24 @@ list-filter-keys:
     steps:
       - 'Pin the four ARDOR packages to 0.5.0-15 or earlier, and keep an IGNIS release that still ignores unknown filter keys.'
   data: Nothing stored changes.
+
+utility-type-names:
+  symbols: [ValueOf, ValueOrPromise]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace --write` inside the package; it renames both types, imported from an ARDOR package, to `TValueOf` and `TValueOrPromise`.'
+      - 'Run `bun node_modules/.bin/devz codemod public-names --write <paths>` for the same names, and the IGNIS type guards, imported from IGNIS packages.'
+      - 'Run `bun check`; rename by hand what is left: a re-export by name, `import(...)` types and a namespace import.'
+    before: |-
+      import type { ValueOf, ValueOrPromise } from '@venizia/ardor';
+      export type A = ValueOf<{ a: 1 }>;
+      export type B = ValueOrPromise<string>;
+    after: |-
+      import type { TValueOf, TValueOrPromise } from '@venizia/ardor';
+      export type A = TValueOf<{ a: 1 }>;
+      export type B = TValueOrPromise<string>;
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-16 or earlier with the IGNIS releases that go with it, and rename the two types back.'
+  data: Nothing stored changes. Only the names of the types change.
+  codemod: namespace

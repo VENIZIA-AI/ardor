@@ -236,5 +236,5 @@ Do not verify by reading the hover tooltip in the editor. Editors can resolve a 
 - [Hooks reference](../references/hooks) - `useService`, `useInjectable`, `useTranslate`, and the other hooks
 - [Binding keys reference](../references/binding-keys) - `CoreBindings` and the default key set
 - [i18n reference](../references/i18n) - `DefaultI18nProvider`, `englishMessages`, `vietnameseMessages`
-- [Types reference](../references/types) - `TFullPaths`, `ValueOf`, and the other kernel type helpers
+- [Types reference](../references/types) - `TFullPaths`, `TValueOf`, and the other kernel type helpers
 - [Application reference](../references/application) - where bindings are registered

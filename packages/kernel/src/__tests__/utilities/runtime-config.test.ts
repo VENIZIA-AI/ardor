@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { isApplicationError } from '@venizia/ignis-inversion';
+import { ApplicationError } from '@venizia/ignis-inversion';
 import {
   RUNTIME_CONFIG_GLOBAL,
   RUNTIME_CONFIG_INVALID_CODE,
@@ -199,9 +199,9 @@ describe('RuntimeConfig.get', () => {
         thrown = error;
       }
 
-      expect(isApplicationError(thrown)).toBe(true);
+      expect(ApplicationError.isApplicationError(thrown)).toBe(true);
 
-      if (!isApplicationError(thrown)) {
+      if (!ApplicationError.isApplicationError(thrown)) {
         return;
       }
 
@@ -246,7 +246,7 @@ describe('RuntimeConfig.getRequired', () => {
     const attempt = () => RuntimeConfig.getRequired({ key: 'VITE_API_URL', defaultValue: '/api' });
 
     expect(RUNTIME_CONFIG_REQUIRED_CODE).toBe('ardor.runtime_config.required');
-    expect(isApplicationError(thrownBy(attempt))).toBe(true);
+    expect(ApplicationError.isApplicationError(thrownBy(attempt))).toBe(true);
   });
 
   test('throws when neither source has a value, naming the key', () => {
@@ -256,9 +256,9 @@ describe('RuntimeConfig.getRequired', () => {
   test('the error is told by its code and carries the key, whatever the message says', () => {
     const thrown = thrownBy(() => RuntimeConfig.getRequired({ key: 'VITE_API_URL' }));
 
-    expect(isApplicationError(thrown)).toBe(true);
+    expect(ApplicationError.isApplicationError(thrown)).toBe(true);
 
-    if (!isApplicationError(thrown)) {
+    if (!ApplicationError.isApplicationError(thrown)) {
       return;
     }
 
@@ -300,9 +300,9 @@ describe('RuntimeConfig.getRequired', () => {
         RuntimeConfig.getRequired({ key: 'VITE_PORT', transform: toPort }),
       );
 
-      expect(isApplicationError(thrown)).toBe(true);
+      expect(ApplicationError.isApplicationError(thrown)).toBe(true);
 
-      if (!isApplicationError(thrown)) {
+      if (!ApplicationError.isApplicationError(thrown)) {
         return;
       }
 
@@ -325,9 +325,9 @@ describe('RuntimeConfig.getRequired', () => {
 
         const thrown = thrownBy(() => RuntimeConfig.getRequired({ key: 'VITE_PORT', transform }));
 
-        expect(isApplicationError(thrown)).toBe(true);
+        expect(ApplicationError.isApplicationError(thrown)).toBe(true);
 
-        if (!isApplicationError(thrown)) {
+        if (!ApplicationError.isApplicationError(thrown)) {
           return;
         }
 

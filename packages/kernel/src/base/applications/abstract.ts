@@ -22,7 +22,7 @@ import {
   type IApplicationInfo,
   type IArdorArtifactIndex,
   type IFeatureBase,
-  type ValueOrPromise,
+  type TValueOrPromise,
 } from '@/common';
 import { ApplicationInfoGuard } from './app-info';
 
@@ -55,9 +55,9 @@ export interface IArtifactRegistration extends Pick<
  */
 export abstract class AbstractArdorApplication extends Container {
   /** The application's own bindings; `preConfigure` runs it last, so they win over discovered and feature bindings. */
-  abstract bindContext(): ValueOrPromise<void>;
+  abstract bindContext(): TValueOrPromise<void>;
   /** The `IApplicationInfo` that `preConfigure` binds under `CoreBindings.APPLICATION_INFO`. */
-  abstract getAppInfo(): ValueOrPromise<IApplicationInfo>;
+  abstract getAppInfo(): TValueOrPromise<IApplicationInfo>;
 
   /** What `start()` resolved from `artifacts()`; unset when `preConfigure()` runs without it. */
   private resolvedIndexes: Array<IArdorArtifactIndex> | undefined;
@@ -66,7 +66,7 @@ export abstract class AbstractArdorApplication extends Container {
   private readonly lockedKeys = new Map<TBindingKey, Function>();
 
   /** Stays synchronous unless `getAppInfo()` returns a promise: a subclass may still return either. */
-  preConfigure(): ValueOrPromise<void> {
+  preConfigure(): TValueOrPromise<void> {
     this.bind({ key: CoreBindings.APPLICATION_INSTANCE }).toValue(this);
 
     const info = this.getAppInfo();
@@ -78,7 +78,7 @@ export abstract class AbstractArdorApplication extends Container {
     return this.bindInfoAndArtifacts({ info });
   }
 
-  private bindInfoAndArtifacts(opts: { info: IApplicationInfo }): ValueOrPromise<void> {
+  private bindInfoAndArtifacts(opts: { info: IApplicationInfo }): TValueOrPromise<void> {
     ApplicationInfoGuard.assert({ info: opts.info });
     this.bind({ key: CoreBindings.APPLICATION_INFO }).toValue(opts.info);
 
@@ -425,7 +425,7 @@ export abstract class AbstractArdorApplication extends Container {
   }
 
   /** Runs after `preConfigure` in `start()`; empty by default, for a subclass to override. */
-  postConfigure(): ValueOrPromise<void> {}
+  postConfigure(): TValueOrPromise<void> {}
 
   /** Binds `target` in the service namespace; returns the binding. */
   service<T>(target: TClass<T>, opts?: IArtifactRegistration): Binding<T> {

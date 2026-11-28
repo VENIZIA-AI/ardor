@@ -422,6 +422,8 @@ const SHADOWED_TYPE_RENAMES: Array<[string, string]> = [
   ['IApplication', 'IArdorApplicationProps'],
   ['IReactAdminDataProvider', 'TReactAdminDataProvider'],
   ['IReactAdminAuthProvider', 'TReactAdminAuthProvider'],
+  ['ValueOf', 'TValueOf'],
+  ['ValueOrPromise', 'TValueOrPromise'],
 ];
 
 describe('NamespaceTransform: the renamed types', () => {

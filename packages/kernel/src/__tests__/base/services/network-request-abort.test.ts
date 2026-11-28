@@ -2,7 +2,7 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 
 import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { isApplicationError } from '@venizia/ignis-inversion';
+import { ApplicationError } from '@venizia/ignis-inversion';
 
 import { DefaultAuthService } from '@/base/services/auth';
 import {
@@ -24,7 +24,7 @@ const nameOf = (error: unknown): string | undefined => {
 };
 
 const codeOf = (error: unknown): string | undefined => {
-  return isApplicationError(error) ? error.normalized.code : undefined;
+  return ApplicationError.isApplicationError(error) ? error.normalized.code : undefined;
 };
 
 describe('DefaultNetworkRequestService, abort and timeout', () => {
@@ -163,7 +163,7 @@ describe('DefaultNetworkRequestService, abort and timeout', () => {
     });
 
     expect(codeOf(error)).toBe(NETWORK_TIMEOUT_CODE);
-    expect(isApplicationError(error) ? error.statusCode : undefined).toBe(504);
+    expect(ApplicationError.isApplicationError(error) ? error.statusCode : undefined).toBe(504);
     expect(error instanceof Error ? error.message : '').toContain('slow');
     expect(error instanceof Error ? error.message : '').toContain('50 ms');
     expect(performance.now() - startedAt).toBeLessThan(SLOW_MS / 2);

@@ -123,13 +123,13 @@ Each react-admin method maps to one HTTP call:
 ### `getOne`
 
 - HTTP: `GET /{resource}/{id}`
-- Request: query `filter` JSON string containing `params.meta.filter` (without `params`), plus query keys from `meta.filter.params`. `params.filter` is ignored. No body.
+- Request: query `filter` JSON string containing `params.meta.filter` (without `params`), plus query keys from `meta.filter.params`. `params.filter` is ignored. No body. Nothing in `meta.filter` is moved or dropped: IGNIS answers `422` to a key its filter does not have (it takes `where`, `fields`, `include`, `order`, `limit`, `offset` and `skip`).
 - Result: `{ data: RecordType }` from the JSON response body.
 
 ### `getMany`
 
 - HTTP: `GET /{resource}`
-- Request: always a GET with the ids in `filter.where.id.inq`. The query `filter` JSON string contains `{ ...meta.filter, where: { ...meta.filter.where, id: { inq: ids } } }` without `params`, plus query keys from `meta.filter.params`. A very long id list can answer 414 or 431. No body.
+- Request: always a GET with the ids in `filter.where.id.inq`. The query `filter` JSON string contains `{ ...meta.filter, where: { ...meta.filter.where, id: { inq: ids } } }` without `params`, plus query keys from `meta.filter.params`. A very long id list can answer 414 or 431. No body. Nothing in `meta.filter` is moved or dropped: IGNIS answers `422` to a key its filter does not have (it takes `where`, `fields`, `include`, `order`, `limit`, `offset` and `skip`).
 - Result: `{ data: RecordType[] }` from the JSON response array.
 
 ### `getManyReference`

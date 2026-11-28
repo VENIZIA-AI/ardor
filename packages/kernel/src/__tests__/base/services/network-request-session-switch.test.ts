@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { HttpDataSource } from '@venizia/ignis-connectors/http';
-import { getError, isApplicationError } from '@venizia/ignis-inversion';
+import { getError, ApplicationError } from '@venizia/ignis-inversion';
 
 import { DefaultAuthService } from '@/base/services/auth';
 import {
@@ -106,7 +106,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
   const refreshes = () => requested.filter((entry) => entry.pathname === REFRESH_PATH);
 
   const codeOf = (error: unknown): string | undefined => {
-    return isApplicationError(error) ? error.normalized.code : undefined;
+    return ApplicationError.isApplicationError(error) ? error.normalized.code : undefined;
   };
 
   const contextOf = (): IDataSourceRequestContext => ({ paths: ['orders'] });
@@ -117,9 +117,9 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
 
       const error = await RejectionUtility.rejectionOf({ task: getItems(createService()) });
 
-      expect(isApplicationError(error)).toBe(true);
+      expect(ApplicationError.isApplicationError(error)).toBe(true);
       expect(error).toMatchObject({ statusCode: 401 });
-      expect(isApplicationError(error) ? error.normalized.code : undefined).toBe(
+      expect(ApplicationError.isApplicationError(error) ? error.normalized.code : undefined).toBe(
         SESSION_CHANGED_CODE,
       );
       expect(refreshes()).toEqual([]);
@@ -228,7 +228,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
 
         const error = await RejectionUtility.rejectionOf({ task: getItems(createEnding()) });
 
-        expect(isApplicationError(error)).toBe(true);
+        expect(ApplicationError.isApplicationError(error)).toBe(true);
         expect(codeOf(error)).not.toBe(SESSION_CHANGED_CODE);
         expect(authService.getAuth()).toBeNull();
 
@@ -270,7 +270,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
 
       const error = await RejectionUtility.rejectionOf({ task: getItems(service) });
 
-      expect(isApplicationError(error)).toBe(true);
+      expect(ApplicationError.isApplicationError(error)).toBe(true);
       expect(codeOf(error)).not.toBe(SESSION_CHANGED_CODE);
     });
   });
