@@ -6,7 +6,7 @@ import {
   NoReturnAwaitRule,
   NoSilentCatchRule,
   paddingConfigs,
-  PreferPromiseSleepRule,
+  PreferExecutionSleepRule,
 } from '@venizia/dev-configs/linters';
 
 // The release and check scripts run on Bun, some before any install, and throw plain errors: of the house
@@ -17,7 +17,7 @@ const HOUSE_RULES = new Set([
   NoInlineAwaitRule.NAME,
   NoReturnAwaitRule.NAME,
   NoSilentCatchRule.NAME,
-  PreferPromiseSleepRule.NAME,
+  PreferExecutionSleepRule.NAME,
 ]);
 
 export default [
