@@ -57,13 +57,13 @@ ARDOR structures ra-core applications inside an IGNIS inversion-of-control conta
 
 ```typescript
 import { RUNTIME_CONFIG_REQUIRED_CODE, RuntimeConfig } from '@venizia/ardor';
-import { isApplicationError } from '@venizia/ignis-inversion';
+import { ApplicationError } from '@venizia/ignis-inversion';
 
 export const readMissingKey = (): unknown => {
   try {
     RuntimeConfig.getRequired({ key: 'VITE_API_URL' });
   } catch (error) {
-    if (isApplicationError(error) && error.normalized.code === RUNTIME_CONFIG_REQUIRED_CODE) {
+    if (ApplicationError.isApplicationError(error) && error.normalized.code === RUNTIME_CONFIG_REQUIRED_CODE) {
       return error.extra?.key;
     }
 

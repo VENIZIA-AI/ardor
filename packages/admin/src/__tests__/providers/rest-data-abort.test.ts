@@ -1,7 +1,7 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { Container, isApplicationError } from '@venizia/ignis-inversion';
+import { Container, ApplicationError } from '@venizia/ignis-inversion';
 import {
   type IApplicationInfo,
   type IRestDataProviderOptions,
@@ -25,7 +25,7 @@ const nameOf = (error: unknown): string | undefined => {
 };
 
 const codeOf = (error: unknown): string | undefined => {
-  return isApplicationError(error) ? error.normalized.code : undefined;
+  return ApplicationError.isApplicationError(error) ? error.normalized.code : undefined;
 };
 
 let server: ReturnType<typeof Bun.serve>;
@@ -187,7 +187,7 @@ describe('DefaultRestDataProvider, timeout', () => {
     });
 
     expect(codeOf(error)).toBe(NETWORK_TIMEOUT_CODE);
-    expect(isApplicationError(error) ? error.statusCode : undefined).toBe(504);
+    expect(ApplicationError.isApplicationError(error) ? error.statusCode : undefined).toBe(504);
     const cause = error instanceof Error ? error.cause : undefined;
     expect(cause instanceof Error ? cause.message : '').toContain('slow');
     expect(performance.now() - startedAt).toBeLessThan(SLOW_MS / 2);

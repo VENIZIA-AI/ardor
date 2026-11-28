@@ -9,7 +9,7 @@ import {
   CoreBindings,
   type IApplicationInfo,
   type IArdorApplication,
-  type ValueOrPromise,
+  type TValueOrPromise,
 } from '@/common';
 import { TestArdorApplication } from './test-application';
 
@@ -139,7 +139,7 @@ class PostConfigureOverrideApplication extends TestArdorApplication {
     };
   }
 
-  override preConfigure(): ValueOrPromise<void> {
+  override preConfigure(): TValueOrPromise<void> {
     this.lifecycleOrder.push(LifecycleSteps.PRE_CONFIGURE);
 
     return super.preConfigure();

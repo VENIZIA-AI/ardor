@@ -2,7 +2,7 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 
 import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { getError, isApplicationError } from '@venizia/ignis-inversion';
+import { getError, ApplicationError } from '@venizia/ignis-inversion';
 
 import { DefaultNetworkRequestService } from '@/base/services/network-request';
 import {
@@ -533,13 +533,15 @@ describe('the errors of a response', () => {
       }),
     });
 
-    expect(isApplicationError(error)).toBe(true);
+    expect(ApplicationError.isApplicationError(error)).toBe(true);
     expect(error).toMatchObject({
       statusCode: 502,
       message: 'Upstream failed',
       extra: { requestId: 'req-near', upstreamRequestIds: ['req-far', 'req-farther'] },
     });
-    expect(isApplicationError(error) ? error.normalized.code : undefined).toBe('server.upstream');
+    expect(ApplicationError.isApplicationError(error) ? error.normalized.code : undefined).toBe(
+      'server.upstream',
+    );
   });
 });
 
@@ -580,7 +582,7 @@ describe('the 2xx bodies as they are read today', () => {
       }),
     });
 
-    expect(isApplicationError(error)).toBe(true);
+    expect(ApplicationError.isApplicationError(error)).toBe(true);
     expect(error).toMatchObject({ statusCode: 502 });
     expect(error instanceof Error ? error.message : '').not.toContain('secret');
   });

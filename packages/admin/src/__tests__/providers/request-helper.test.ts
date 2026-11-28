@@ -8,7 +8,7 @@ import {
 } from '@venizia/ardor-kernel';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { FetchSchemaError } from '@venizia/ignis-helpers/core';
-import { Container, getError, isApplicationError } from '@venizia/ignis-inversion';
+import { Container, getError, ApplicationError } from '@venizia/ignis-inversion';
 import type { RaRecord } from 'ra-core';
 import type { IRestRequestOptions } from '@/common';
 import { CountRestDataProvider } from '@/providers/count-rest-data';
@@ -287,7 +287,7 @@ describe('a failed request', () => {
   test('a 5xx rejects with the generic message key, the rest kept and the error as cause', async () => {
     const error = await fail('broken');
 
-    if (!isApplicationError(error)) {
+    if (!ApplicationError.isApplicationError(error)) {
       throw getError({ message: 'not an ApplicationError' });
     }
 

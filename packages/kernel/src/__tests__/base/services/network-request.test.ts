@@ -1,7 +1,7 @@
 import { HTTP, type THttpMethod } from '@venizia/ignis-helpers/common';
 import { FetchSchemaError } from '@venizia/ignis-helpers/core';
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bun:test';
-import { getError, isApplicationError } from '@venizia/ignis-inversion';
+import { getError, ApplicationError } from '@venizia/ignis-inversion';
 
 import { HttpDataSource, HttpExtraRequest, HttpRepository } from '@/base/repositories';
 import { DefaultNetworkRequestService } from '@/base/services/network-request';
@@ -1096,7 +1096,7 @@ describe('DefaultNetworkRequestService', () => {
           type: RequestTypes.GET_ONE,
         });
       } catch (err: unknown) {
-        if (isApplicationError(err)) {
+        if (ApplicationError.isApplicationError(err)) {
           return err;
         }
 
@@ -1329,7 +1329,10 @@ describe('DefaultNetworkRequestService', () => {
         expect(true).toBe(false);
       } catch (err: unknown) {
         expect(
-          isApplicationError(err) && { statusCode: err.statusCode, message: err.message },
+          ApplicationError.isApplicationError(err) && {
+            statusCode: err.statusCode,
+            message: err.message,
+          },
         ).toEqual({
           statusCode: 401,
           message: 'HTTP 401',
@@ -1370,7 +1373,10 @@ describe('DefaultNetworkRequestService', () => {
         expect(true).toBe(false);
       } catch (err: unknown) {
         expect(
-          isApplicationError(err) && { statusCode: err.statusCode, message: err.message },
+          ApplicationError.isApplicationError(err) && {
+            statusCode: err.statusCode,
+            message: err.message,
+          },
         ).toEqual({
           statusCode: 401,
           message: 'HTTP 401',
@@ -1416,7 +1422,10 @@ describe('DefaultNetworkRequestService', () => {
         expect(true).toBe(false);
       } catch (err: unknown) {
         expect(
-          isApplicationError(err) && { statusCode: err.statusCode, message: err.message },
+          ApplicationError.isApplicationError(err) && {
+            statusCode: err.statusCode,
+            message: err.message,
+          },
         ).toEqual({
           statusCode: 401,
           message: 'HTTP 401',
@@ -1468,7 +1477,10 @@ describe('DefaultNetworkRequestService', () => {
         expect(true).toBe(false);
       } catch (err: unknown) {
         expect(
-          isApplicationError(err) && { statusCode: err.statusCode, message: err.message },
+          ApplicationError.isApplicationError(err) && {
+            statusCode: err.statusCode,
+            message: err.message,
+          },
         ).toEqual({
           statusCode: 401,
           message: 'HTTP 401',

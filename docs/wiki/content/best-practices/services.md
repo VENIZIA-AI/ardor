@@ -98,6 +98,7 @@ See the [repository reference](../references/repository) for the datasource sett
 A route that is not a read or a write of the resource, such as `POST products/import`, is called with `this.execute({ paths, body, schema })` inside the repository. It sends through the datasource, with the auth token, and throws as every repository call does. With a zod `schema` it returns the answer, parsed and typed by the schema; an answer the schema refuses throws a `FetchSchemaError` (502). Without a `schema` it returns `void`: the answer is not returned, so there is no type to write.
 
 ```ts no-check
+import { HTTP } from '@venizia/ignis-helpers/common';
 import { z } from 'zod';
 
 const ImportAnswer = z.object({ imported: z.number() });
@@ -112,7 +113,7 @@ export class ImportRepository extends HttpRepository {
 
   // Without one: returns void.
   clearCache() {
-    return this.execute({ paths: ['products', 'cache'], method: 'DELETE' });
+    return this.execute({ paths: ['products', 'cache'], method: HTTP.Methods.DELETE });
   }
 }
 ```

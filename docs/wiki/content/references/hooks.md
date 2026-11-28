@@ -381,7 +381,7 @@ export function RefreshTokenButton() {
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
-import { isApplicationError } from '@venizia/ignis-inversion';
+import { ApplicationError } from '@venizia/ignis-inversion';
 
 export function DeleteAction(props: { onDelete: () => Promise<void> }) {
   const notifyError = Ardor.useNotifyError();
@@ -389,7 +389,7 @@ export function DeleteAction(props: { onDelete: () => Promise<void> }) {
 
   const handleClick = () => {
     props.onDelete().catch((error: unknown) => {
-      if (isApplicationError(error)) {
+      if (ApplicationError.isApplicationError(error)) {
         notifyError(error);
         return;
       }

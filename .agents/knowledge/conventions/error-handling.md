@@ -142,19 +142,19 @@ NOT reach the caller - it only steers where the failure is recorded.
 
 There is only ONE `ApplicationError`, and `instanceof` still does not work reliably across a
 package or bundling boundary - a CJS build and an ESM build of the same source yield two
-constructor functions. Use `isApplicationError()` instead, which recognizes the error by shape:
+constructor functions. Use `ApplicationError.isApplicationError()` instead, which recognizes the error by shape:
 
 ```typescript
-import { isApplicationError } from '@venizia/ignis-inversion';
+import { ApplicationError } from '@venizia/ignis-inversion';
 
-if (isApplicationError(error)) {
+if (ApplicationError.isApplicationError(error)) {
   console.log(error.statusCode, error.normalized.text);
 }
 ```
 
 Code that must distinguish "an error the framework already shaped" from "a raw failure to
 sanitize" - for example a hook deciding whether to wrap a network failure as a generic 503 before
-notifying the user - has to use `isApplicationError()`. Skipping it lets a real `404` arrive at the
+notifying the user - has to use `ApplicationError.isApplicationError()`. Skipping it lets a real `404` arrive at the
 caller mislabeled as a bogus `503`.
 
 ## Never leak internals in a user-facing notification

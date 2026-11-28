@@ -11,7 +11,7 @@ For a fixed set of string values, ARDOR uses a class of `static readonly` fields
 
 ```typescript
 // packages/kernel/src/common/types.ts
-export type TConstValue<T extends TClass<any>> = Extract<ValueOf<T>, string | number> & {};
+export type TConstValue<T extends TClass<any>> = Extract<TValueOf<T>, string | number> & {};
 ```
 
 `TClass` comes from `@venizia/ignis-inversion`; ARDOR has no class type of its own. The trailing `& {}` is

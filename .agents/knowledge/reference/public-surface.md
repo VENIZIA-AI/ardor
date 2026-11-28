@@ -111,10 +111,10 @@ generated:
 - `TRequestType` type
 - `TStorageArea` type
 - `TStringConstValue` type
-- `ValueOf` type
+- `TValueOf` type
+- `TValueOrPromise` type
 - `ValueOptional` type
 - `ValueOptionalExcept` type
-- `ValueOrPromise` type
 - `ValueUtility` class
 
 ### `@venizia/ardor-kernel/repository` (18)
@@ -426,6 +426,8 @@ generated:
 - `TUseTranslateKeysDefault` type
 - `TUseTranslateOptions` type
 - `TUseUntypedTranslateFn` type
+- `TValueOf` type
+- `TValueOrPromise` type
 - `useApplicationContainer` const
 - `useApplicationContext` const
 - `useApplicationLogger` const
@@ -459,10 +461,8 @@ generated:
 - `useTranslate` const
 - `useUntypedTranslate` const
 - `useWindowDimensions` const
-- `ValueOf` type
 - `ValueOptional` type
 - `ValueOptionalExcept` type
-- `ValueOrPromise` type
 - `ValueUtility` class
 - `vietnameseMessages` const
 
