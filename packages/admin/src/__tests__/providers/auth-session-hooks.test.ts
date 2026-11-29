@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
-import { BindingKeys, Container } from '@venizia/ignis-inversion';
+import { BindingKeys, Container, getError } from '@venizia/ignis-inversion';
 
 import type { IAuthProvider, IAuthRejection } from '@/common';
 import {
@@ -15,6 +15,7 @@ import {
   type IStoredAuthUser,
   type ISignInSession,
   LocalStorageKeys,
+  SESSION_CHANGED_CODE,
 } from '@venizia/ardor-kernel';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 
@@ -41,6 +42,8 @@ interface IApi {
   refreshed: boolean;
   refreshResult: boolean;
   whoamiDelay: number;
+  /** The check is answered as a 401 of a session that ended, with the stored one gone. */
+  whoamiIsStale: boolean;
 }
 
 /** What the subclass below records, and how its hooks behave in the test at hand. */
@@ -62,12 +65,14 @@ const api: IApi = {
   refreshed: false,
   refreshResult: true,
   whoamiDelay: 0,
+  whoamiIsStale: false,
 };
 
 class RecordingAuthProvider extends DefaultAuthProvider {
   protected override unauthenticatedRejection(opts: {
     reason: TSessionClearReason;
   }): IAuthRejection {
+    hooks.events.push('rejection:built');
     hooks.rejectionReasons.push(opts.reason);
 
     return super.unauthenticatedRejection(opts);
@@ -126,6 +131,16 @@ const createContainer = (opts?: {
       send: (request: { resource: string }) => {
         if (request.resource === '/auth/whoami') {
           api.checkCalls += 1;
+
+          if (api.whoamiIsStale) {
+            // Cleared with no notice to this tab's service, so the check itself ends the session.
+            localStorage.clear();
+
+            return Promise.reject(
+              getError({ statusCode: 401, messageCode: SESSION_CHANGED_CODE, message: 'ended' }),
+            );
+          }
+
           const answer = { data: api.whoamiHasData ? { id: 7 } : null };
 
           return new Promise((resolve) => setTimeout(() => resolve(answer), api.whoamiDelay));
@@ -194,6 +209,7 @@ beforeEach(() => {
   api.refreshed = false;
   api.refreshResult = true;
   api.whoamiDelay = 0;
+  api.whoamiIsStale = false;
   hooks.timeout = 1000;
 });
 
@@ -583,6 +599,62 @@ describe('the order react-admin and the network can produce', () => {
     await provider.logout({});
 
     expect(hooks.cleared).toEqual([SessionClearReasons.UNAUTHORIZED]);
+  });
+});
+
+describe('a checkAuth that ends the session', () => {
+  const slowClear = () => {
+    hooks.onCleared = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 15));
+      hooks.events.push('cleared:end');
+    };
+  };
+
+  const rejectedAfterTheHook = async (provider: IAuthProvider) => {
+    const rejection = await RejectionUtility.rejectionOf({ task: provider.checkAuth({}) });
+    hooks.events.push('rejected');
+
+    expect(rejection).toEqual({ redirectTo: '/login' });
+    // `unauthenticatedRejection` is asked only once the hook is done: an override may read what it left.
+    expect(hooks.events.slice(-4)).toEqual([
+      'cleared:rejected',
+      'cleared:end',
+      'rejection:built',
+      'rejected',
+    ]);
+    expect(hooks.rejectionReasons).toEqual([SessionClearReasons.REJECTED]);
+  };
+
+  test('with the token gone, rejects only after onSessionCleared has finished', async () => {
+    const provider = buildProvider();
+    await signIn(provider);
+    localStorage.clear();
+    slowClear();
+
+    await rejectedAfterTheHook(provider);
+    expect(api.checkCalls).toBe(0);
+  });
+
+  test('with a stale answer and nobody signed in, rejects only after onSessionCleared has finished', async () => {
+    const provider = buildProvider();
+    await signIn(provider);
+    slowClear();
+    api.whoamiIsStale = true;
+
+    await rejectedAfterTheHook(provider);
+  });
+
+  test('parallel calls with the token gone each reject, and the hook runs once', async () => {
+    const provider = buildProvider();
+    await signIn(provider);
+    localStorage.clear();
+
+    const rejections = await Promise.all(
+      [1, 2, 3].map(() => RejectionUtility.rejectionOf({ task: provider.checkAuth({}) })),
+    );
+
+    expect(rejections).toEqual([1, 2, 3].map(() => ({ redirectTo: '/login' })));
+    expect(hooks.cleared).toEqual([SessionClearReasons.REJECTED]);
   });
 });
 

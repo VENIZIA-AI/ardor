@@ -305,6 +305,13 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
     });
   }
 
+  /** Ends the session as rejected, then rejects with `unauthenticatedRejection`. */
+  private async endRejected(): Promise<never> {
+    await this.endSession({ reason: SessionClearReasons.REJECTED });
+
+    return Promise.reject(this.unauthenticatedRejection({ reason: SessionClearReasons.REJECTED }));
+  }
+
   /** Announces or ends the session after the service saved or cleared it. */
   private syncSession(opts: { isExternal: boolean }): Promise<void> {
     if (this.authService.getAuth()?.value) {
@@ -440,11 +447,7 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
     }
 
     if (!token?.value) {
-      await this.endSession({ reason: SessionClearReasons.REJECTED });
-
-      return Promise.reject(
-        this.unauthenticatedRejection({ reason: SessionClearReasons.REJECTED }),
-      );
+      return this.endRejected();
     }
 
     const checkAuthPath = this.paths?.checkAuth;
@@ -467,11 +470,7 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
         return Promise.resolve();
       }
 
-      await this.endSession({ reason: SessionClearReasons.REJECTED });
-
-      return Promise.reject(
-        this.unauthenticatedRejection({ reason: SessionClearReasons.REJECTED }),
-      );
+      return this.endRejected();
     }
 
     if (!response?.data) {
