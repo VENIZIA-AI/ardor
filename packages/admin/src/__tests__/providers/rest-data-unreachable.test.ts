@@ -21,6 +21,7 @@ let deadUrl = '';
 
 beforeAll(async () => {
   slow = Bun.serve({
+    hostname: '127.0.0.1',
     port: 0,
     fetch: async () => {
       await Bun.sleep(500);
@@ -41,7 +42,7 @@ beforeAll(async () => {
       },
     },
   });
-  const dead = Bun.serve({ port: 0, fetch: () => new Response() });
+  const dead = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response() });
   deadUrl = `http://127.0.0.1:${dead.port}`;
   await dead.stop(true);
 });
@@ -106,6 +107,16 @@ describe('a data provider request that gets no answer', () => {
 
     expect(error).toMatchObject(hidden);
     expect(error instanceof Error ? error.cause : undefined).toBe(bug);
+  });
+
+  test('an Error that is no TypeError is not mapped', async () => {
+    const provider = create();
+    const failure = new SyntaxError('Unexpected end of JSON input');
+    spyOn(provider.getNetworkService(), 'doRequest').mockRejectedValue(failure);
+
+    const error = await send({ provider });
+
+    expect(error).toBe(failure);
   });
 
   test('a TypeError that is the abort reason of the caller is kept', async () => {

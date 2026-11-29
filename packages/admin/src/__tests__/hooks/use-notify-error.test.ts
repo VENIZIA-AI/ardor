@@ -473,6 +473,34 @@ describe('useNotifyError with a failure that is no ApplicationError', () => {
     expect(notifiedBy({ thrown })).toEqual([{ message: GENERIC, type: 'error' }]);
   });
 
+  test.each<[string, unknown]>([
+    ['only a status of 500', { statusCode: 500 }],
+    ['a status of 503 and a message', { statusCode: 503, message: 'x' }],
+    ['a status of 500 and an empty normalized part', { statusCode: 500, normalized: {} }],
+    ['a status of 500 and an empty code', { statusCode: 500, normalized: { code: '' } }],
+  ])('a failure with %s shows the generic message', (_name, thrown) => {
+    expect(notifiedBy({ thrown })).toEqual([{ message: GENERIC, type: 'error' }]);
+  });
+
+  test.each<[string, unknown]>([
+    ['a number', 5],
+    ['an object', {}],
+  ])('a 400 whose code is %s is read as no code', (_name, code) => {
+    expect(notifiedBy({ thrown: { statusCode: 400, normalized: { code } } })).toEqual([]);
+  });
+
+  test('every option reaches the notification', () => {
+    const { result } = setupWithCatalogue();
+    const options = { messageArgs: { name: 'x' }, autoHideDuration: 5000 };
+
+    act(() => {
+      Reflect.apply(result.current.notifyError, undefined, [new Error('boom'), options]);
+    });
+
+    const [notification] = result.current.notificationContext.notifications;
+    expect(notification?.notificationOptions).toEqual(options);
+  });
+
   test('options.type applies', () => {
     const thrown = new TypeError('Failed to fetch');
 
