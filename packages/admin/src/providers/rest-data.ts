@@ -183,7 +183,8 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
    * `doRequest`. `paths` default to `[resource]`; headers in `headers` win over the computed
    * ones, because a caller that names a header means it. A 5xx rejects with
    * `ra.notification.http_error` as its message and the failed request's error as its `cause`; a
-   * response schema mismatch rejects as it is.
+   * response schema mismatch rejects as it is. Another failed answer rejects with its arguments
+   * filled into `message`; `normalized` keeps the template.
    */
   protected request<TResult>(
     opts: IRestRequestOptions<TResource> & { schema: IResponseSchema<TResult> },

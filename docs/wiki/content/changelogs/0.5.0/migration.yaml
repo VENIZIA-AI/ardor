@@ -764,3 +764,15 @@ notify-server-error-sentence:
       - "On 0.5.0-16 to 0.5.0-18 `useNotifyError` shows the generic message for these codes: where you want your sentence there, read `error.normalized.code` and call react-admin's `notify` yourself."
       - 'Pin the four ARDOR packages to 0.5.0-18 or earlier.'
   data: Nothing stored changes. Only the text of the notification changes.
+
+provider-refusal-message-filled:
+  symbols: [DefaultRestDataProvider, CountRestDataProvider, DefaultAuthProvider]
+  upgrade:
+    steps:
+      - 'Find where code compares `error.message` of a data provider call, `login` or `checkAuth` with a text that has `%{...}` placeholders. Compare `error.normalized.code` instead; where you need the template itself, read `error.normalized.text`.'
+      - 'Where code passes `error.message` to `translate`, or a catalogue has the text with its placeholders as a key, it now receives the filled text: translate `error.normalized.code` with `error.normalized.args`, or `error.normalized.text` with the same arguments.'
+      - 'Check what logs or reports `error.message`: it can now hold the values of the arguments. Where a value must not be recorded, log `error.normalized.code` instead.'
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-19 or earlier. Comparing `error.normalized.code` keeps working there.'
+  data: Nothing stored changes. Only the message of the rejected error changes.

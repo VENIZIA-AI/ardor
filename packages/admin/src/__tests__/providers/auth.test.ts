@@ -52,6 +52,7 @@ let whoamiReturnsData = true;
 let whoamiUnauthorizedHook: (() => void) | undefined;
 const defaultLoginBody = { userId: 7, token: { value: 'jwt', type: 'Bearer' } };
 let loginBody: unknown = defaultLoginBody;
+let isSignInRefused = false;
 const recordedRequests: Array<IRecordedRequest> = [];
 
 let application: BaseArdorApplication;
@@ -165,6 +166,16 @@ beforeAll(async () => {
       });
 
       if (url.pathname === '/auth/sign-in') {
+        if (isSignInRefused) {
+          const normalized = {
+            text: 'Too many attempts, wait %{minutes} minutes',
+            code: 'auth.locked',
+            args: { minutes: 5 },
+          };
+
+          return Response.json({ statusCode: 400, normalized }, { status: 400 });
+        }
+
         return Response.json(loginBody);
       }
 
@@ -203,6 +214,7 @@ beforeEach(() => {
   whoamiReturnsData = true;
   whoamiUnauthorizedHook = undefined;
   loginBody = defaultLoginBody;
+  isSignInRefused = false;
 });
 
 describe('BaseArdorApplication container wiring', () => {
@@ -231,6 +243,20 @@ describe('BaseArdorApplication container wiring', () => {
 });
 
 describe('login', () => {
+  test('a refused sign-in rejects with the arguments filled into the message', async () => {
+    isSignInRefused = true;
+
+    const error = await RejectionUtility.rejectionOf({
+      task: authProvider.login({ username: 'alice', password: 'secret-password' }),
+    });
+
+    expect(error).toMatchObject({
+      message: 'Too many attempts, wait 5 minutes',
+      statusCode: 400,
+      normalized: { text: 'Too many attempts, wait %{minutes} minutes', args: { minutes: 5 } },
+    });
+  });
+
   test('posts the IGNIS sign-in body to /auth/sign-in and resolves with redirect path without double slashes', async () => {
     const loginResult: unknown = await authProvider.login({
       username: 'alice',
