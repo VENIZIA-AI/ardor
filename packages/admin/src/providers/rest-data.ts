@@ -184,7 +184,8 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
    * ones, because a caller that names a header means it. A 5xx rejects with
    * `ra.notification.http_error` as its message and the failed request's error as its `cause`; a
    * response schema mismatch rejects as it is. A failed answer below 500 rejects with its arguments
-   * filled into `message`; `normalized` keeps the template.
+   * filled into `message`; `normalized` keeps the template. A `TypeError`, as for a server that cannot
+   * be reached, rejects as a 500 with `ra.notification.http_error` unless the signal aborted.
    */
   protected request<TResult>(
     opts: IRestRequestOptions<TResource> & { schema: IResponseSchema<TResult> },
@@ -240,7 +241,7 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
     });
 
     return response.catch((error: unknown) => {
-      return Promise.reject(ServerErrorUtility.toDisplayed({ error }));
+      return Promise.reject(ServerErrorUtility.toDisplayed({ error, signal }));
     });
   }
 

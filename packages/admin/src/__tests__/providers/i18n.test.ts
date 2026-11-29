@@ -42,6 +42,25 @@ describe('DefaultI18nProvider', () => {
     }
   });
 
+  test.each([undefined, null, 5])('a key that is %p answers an empty text', (key) => {
+    const i18n = new DefaultI18nProvider({}).value(new Container());
+
+    const text: unknown = Reflect.apply(i18n.translate, i18n, [key]);
+
+    expect(text).toBe('');
+  });
+
+  test.each<[string, unknown[], string]>([
+    ['undefined with a default text', [undefined, { ['_']: 'def' }], 'def'],
+    ['a list that names a key', [['ra.action.add']], 'Add'],
+  ])('%s is translated as polyglot does', (_name, args, expected) => {
+    const i18n = new DefaultI18nProvider({}).value(new Container());
+
+    const text: unknown = Reflect.apply(i18n.translate, i18n, args);
+
+    expect(text).toBe(expected);
+  });
+
   test('translates key with custom locale source after changeLocale and falls back to englishMessages for missing source', async () => {
     const container = new Container();
     const provider = new DefaultI18nProvider({
