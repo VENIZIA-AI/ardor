@@ -39,7 +39,7 @@ to do about it, in a few lines; the implementation stays in the code and the kno
 | `log.md` | Frontmatter `title`, `version`, `packages` (npm names whose code changed, from `packages[].name`) and, for a stable only, `released: YYYY-MM-DD`; then one plain sentence for the version; then Keep a Changelog sections in the order Breaking, Deprecated, Added, Changed, Fixed, Security. |
 | `migration.yaml` | One block per Breaking or Deprecated item, keyed by the item id at the top level of the file. |
 
-An item is one line: `- **Title** \`item-id\` (\`@venizia/ardor-kernel\`, \`@venizia/ardor\`): what changed and what to do, in plain words.` The id is lower-case words joined by `-` and unique in the folder; the package list is optional and every name in it must be a package of the project. A change to an item that shipped in a prerelease edits that line: the folder says what the stable changes, not the history of the prereleases. A released folder (one with `released:`) is never edited.
+An item is one line: `- **Title** \`item-id\` (\`@venizia/ardor-kernel\`, \`@venizia/ardor\`): what changed and what to do, in plain words.` The id is lower-case words joined by `-` and unique in the folder; the package list is optional and every name in it must be a package of the project. A change to an item that shipped in a prerelease edits that line's text, except where the item has a block (see [Frozen once tagged](#frozen-once-tagged)): the folder says what the stable changes. A released folder (one with `released:`) is never edited.
 
 ## The migration block
 
@@ -61,6 +61,21 @@ redis-factory-per-topology:             # the item id
 ```
 
 List the symbols as the app spells them before the change (a removed or renamed name is not in the new exports, so the check does not look them up). `before`/`after` and `steps` are alternatives, never both, in `upgrade` and in `downgrade`. A plain YAML scalar that holds a colon followed by a space is read as a map: reword it or quote it. The codemod is named, never a command: `knowledge.codemodCommand` (`ardor codemod`) is the runner, and a name must be one of `ardor codemod --list`.
+
+## Frozen once tagged
+
+VULCAN's migration planner hashes each item: its block, its section and its package list. Once a release
+tag, a prerelease too, holds an item, those three do not change and the item is not removed. A changed
+item makes the plan of an app on that release say to undo the old block, and `vulcan migrate apply` would
+run the old block's codemod in reverse.
+
+- A new behaviour is a new item with its own id and block, placed after the old item in `log.md`, which
+  is the order a plan applies them. Its steps say what to do about the old one.
+- The old item's title and text may be reworded; the plan does not hash them.
+- Before the pull request, compare with the last tag:
+  `git diff ardor-v<last> -- docs/wiki/content/changelogs/<X.Y.Z>/`. `migration.yaml` shows added lines
+  only, whole new blocks; every item the tag's `log.md` holds is still there, in the same section, with the
+  same package list.
 
 ## Checks
 
