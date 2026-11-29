@@ -2,7 +2,12 @@ import 'reflect-metadata';
 
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import { BaseArdorApplication, DefaultI18nProvider, Features } from '@venizia/ardor-admin';
+import {
+  BaseArdorApplication,
+  DefaultAuthProvider,
+  DefaultI18nProvider,
+  Features,
+} from '@venizia/ardor-admin';
 import {
   AbstractArdorApplication,
   CoreBindings,
@@ -127,6 +132,37 @@ afterEach(() => {
 });
 
 describe('assertArdorApplicationBoots', () => {
+  test('rejects an auth provider whose sessionHookTimeout no timer takes', async () => {
+    class NoLimitAuthProvider extends DefaultAuthProvider {
+      protected override get sessionHookTimeout(): number {
+        return 0;
+      }
+    }
+
+    class SignInApplication extends BaseArdorApplication {
+      getAppInfo(): IApplicationInfo {
+        return { name: 'sign-in', version: '0.0.0', description: 'A fixture' };
+      }
+
+      bindContext(): void {
+        this.bind({
+          key: BindingKeys.build<unknown>({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }),
+        }).toValue({ url: 'http://127.0.0.1:1' });
+        this.bind({
+          key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }),
+        }).toValue({ use: true });
+        this.bind({
+          key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }),
+        }).toProvider(NoLimitAuthProvider);
+      }
+    }
+
+    const message = await messageOf(assertArdorApplicationBoots(new SignInApplication()));
+
+    expect(message).toContain('sessionHookTimeout must be above 0');
+    expect(message).toContain('NoLimitAuthProvider');
+  });
+
   test('resolves with the same application when everything resolves', async () => {
     const application = createApplication({
       services: [

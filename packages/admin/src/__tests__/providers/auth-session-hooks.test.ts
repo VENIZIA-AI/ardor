@@ -512,6 +512,49 @@ describe('a hook that throws or is async', () => {
     expect(logged.error.mock.calls[0][1]).toBe('onSessionStarted');
   });
 
+  test('the logged failure names the limit, and logout still ends the session', async () => {
+    hooks.timeout = 20;
+    hooks.onCleared = () => new Promise(() => undefined);
+    const provider = buildProvider();
+    await signIn(provider);
+
+    await provider.logout({});
+
+    expect(localStorage.getItem(LocalStorageKeys.KEY_AUTH_TOKEN)).toBeNull();
+    expect(logged.error).toHaveBeenCalledTimes(1);
+    expect(logged.error.mock.calls[0][1]).toBe('onSessionCleared');
+    expect(logged.error.mock.calls[0][2]).toEqual(
+      expect.objectContaining({ message: 'did not settle in 20 ms' }),
+    );
+  });
+
+  test('a limit a subclass keeps in a field of its own is the one used', async () => {
+    class FieldLimitProvider extends RecordingAuthProvider {
+      private readonly limit = 15;
+
+      protected override get sessionHookTimeout(): number {
+        return this.limit;
+      }
+    }
+
+    hooks.onStarted = () => new Promise(() => undefined);
+
+    await signIn(buildProvider({ providerClass: FieldLimitProvider }));
+
+    expect(logged.error.mock.calls[0][2]).toEqual(
+      expect.objectContaining({ message: 'did not settle in 15 ms' }),
+    );
+  });
+
+  test.each([1, 2_147_483_647])('a limit of %d ms runs the hook', async (limit) => {
+    hooks.timeout = limit;
+
+    await signIn(buildProvider());
+
+    expect(hooks.events).toEqual(['started:begin', 'started:end']);
+    expect(logged.error).not.toHaveBeenCalled();
+  });
+
   test('a hook that calls a provider method waits behind itself only until the timeout', async () => {
     hooks.timeout = 20;
     const provider = buildProvider();
@@ -599,6 +642,142 @@ describe('the order react-admin and the network can produce', () => {
     await provider.logout({});
 
     expect(hooks.cleared).toEqual([SessionClearReasons.UNAUTHORIZED]);
+  });
+});
+
+describe('a sessionHookTimeout no timer takes', () => {
+  const messageFor = (opts: { limit: unknown; provider: string }) => {
+    return `[${opts.provider}] sessionHookTimeout must be above 0 and at most 2147483647 | got: ${opts.limit}`;
+  };
+
+  /** The listeners the provider holds on the service the container hands it. */
+  const watchListeners = () => {
+    const active = new Set<object>();
+    const subscribe = service.subscribe.bind(service);
+
+    spyOn(service, 'subscribe').mockImplementation((opts) => {
+      const stop = subscribe(opts);
+      active.add(opts);
+
+      return () => {
+        active.delete(opts);
+        stop();
+      };
+    });
+
+    return active;
+  };
+
+  // A string is what a JavaScript subclass can answer; a timer would not take it.
+  test.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY, 2_147_483_648, '5'])(
+    '%p fails the build of the provider, naming it',
+    (limit) => {
+      Reflect.set(hooks, 'timeout', limit);
+
+      expect(() => buildProvider()).toThrow(
+        messageFor({ limit, provider: 'RecordingAuthProvider' }),
+      );
+    },
+  );
+
+  test('a field of a subclass is read after it is assigned, and refused there too', () => {
+    class FieldLimitProvider extends RecordingAuthProvider {
+      private readonly limit = 0;
+
+      protected override get sessionHookTimeout(): number {
+        return this.limit;
+      }
+    }
+
+    expect(() => buildProvider({ providerClass: FieldLimitProvider })).toThrow(
+      messageFor({ limit: 0, provider: 'FieldLimitProvider' }),
+    );
+  });
+
+  test('each build throws the same error, leaves no listener and keeps the stored session', () => {
+    storeSession({ token: 'stored', userId: 3 });
+    const stored = localStorage.getItem(LocalStorageKeys.KEY_AUTH_TOKEN);
+    const container = createContainer();
+    const active = watchListeners();
+    hooks.timeout = 0;
+    const build = () => container.get({ key: CoreBindings.DEFAULT_AUTH_PROVIDER });
+
+    for (const _ of [1, 2, 3]) {
+      expect(build).toThrow(messageFor({ limit: 0, provider: 'RecordingAuthProvider' }));
+    }
+
+    expect(active.size).toBe(0);
+    expect(localStorage.getItem(LocalStorageKeys.KEY_AUTH_TOKEN)).toBe(stored);
+    expect(hooks.events).toEqual([]);
+  });
+
+  test('value() called again on one instance throws the same error', () => {
+    const container = createContainer();
+    const active = watchListeners();
+    hooks.timeout = -1;
+    const instance = container.instantiate(RecordingAuthProvider);
+    expect(active.size).toBe(1);
+
+    for (const _ of [1, 2]) {
+      expect(() => instance.value(container)).toThrow('got: -1');
+    }
+
+    expect(active.size).toBe(0);
+  });
+
+  test('a getter that throws leaves its own error and no listener', () => {
+    const failure = getError({ message: 'no limit configured' });
+
+    class ThrowingLimitProvider extends RecordingAuthProvider {
+      protected override get sessionHookTimeout(): number {
+        throw failure;
+      }
+    }
+
+    const container = createContainer({ providerClass: ThrowingLimitProvider });
+    const active = watchListeners();
+    let thrown: unknown;
+
+    try {
+      container.get({ key: CoreBindings.DEFAULT_AUTH_PROVIDER });
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBe(failure);
+    expect(active.size).toBe(0);
+  });
+
+  test('a good limit keeps the one listener', () => {
+    const container = createContainer();
+    const active = watchListeners();
+
+    container.get({ key: CoreBindings.DEFAULT_AUTH_PROVIDER });
+
+    expect(active.size).toBe(1);
+  });
+
+  test('a limit that turns bad after the build skips the hook, logs it, and logout still completes', async () => {
+    const logged = spyOn(
+      LoggerFactory.getLogger(['DefaultAuthProvider']),
+      'error',
+    ).mockImplementation(() => undefined);
+
+    try {
+      const provider = buildProvider();
+      await signIn(provider);
+      hooks.events = [];
+      hooks.timeout = 0;
+
+      await provider.logout({});
+
+      expect(hooks.events).toEqual([]);
+      expect(localStorage.getItem(LocalStorageKeys.KEY_AUTH_TOKEN)).toBeNull();
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged.mock.calls[0][1]).toBe('onSessionCleared');
+    } finally {
+      logged.mockRestore();
+    }
   });
 });
 
