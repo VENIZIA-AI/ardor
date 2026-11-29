@@ -5,7 +5,7 @@ import {
   HttpResponseReader,
   type IFetchSchemaIssue,
   LoggerFactory,
-  RecordUtility,
+  Parser,
 } from '@venizia/ignis-helpers/core';
 
 import {
@@ -55,9 +55,9 @@ const toIssuePath = (opts: { path: unknown }): Array<string | number> => {
  */
 const issuesOf = (opts: { error: unknown }): IFetchSchemaIssue[] => {
   const { error } = opts;
-  const issues = RecordUtility.isRecord(error) ? error.issues : undefined;
+  const issues = Parser.isRecord(error) ? error.issues : undefined;
 
-  const named = Array.isArray(issues) ? issues.filter(RecordUtility.isRecord) : [];
+  const named = Array.isArray(issues) ? issues.filter(Parser.isRecord) : [];
 
   if (named.length === 0) {
     return [{ path: [], code: 'custom' }];
@@ -329,7 +329,7 @@ export class NetworkResponseReader {
       default: {
         if (requestCountData === RequestCountData.DATA_WITH_COUNT) {
           // Only the keys of the answer, each of its own type: another body key would pass as one.
-          if (!RecordUtility.isPlainRecord(data)) {
+          if (!Parser.isPlainRecord(data)) {
             return { data: undefined };
           }
 

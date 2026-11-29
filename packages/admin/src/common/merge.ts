@@ -1,4 +1,4 @@
-import { RecordUtility } from '@venizia/ignis-helpers/core';
+import { Parser } from '@venizia/ignis-helpers/core';
 import type { StringMap } from 'ra-core';
 
 /** One source over one group: what fits is written into `target`, the rest is named in `skipped`. */
@@ -23,7 +23,7 @@ const overlay = (opts: {
       continue;
     }
 
-    if (RecordUtility.isPlainRecord(value) && typeof current !== 'string') {
+    if (Parser.isPlainRecord(value) && typeof current !== 'string') {
       const group: StringMap = current ?? {};
       target[key] = group;
       overlay({ target: group, source: value, prefix: `${path}.`, skipped });

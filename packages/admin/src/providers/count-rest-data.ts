@@ -1,4 +1,4 @@
-import { RecordUtility } from '@venizia/ignis-helpers/core';
+import { Parser } from '@venizia/ignis-helpers/core';
 import type { RaRecord } from 'ra-core';
 
 import { NetworkResponseReader, RequestTypes, type TRequestType } from '@venizia/ardor-kernel';
@@ -47,7 +47,7 @@ export class CountRestDataProvider<
     });
 
     return Promise.all([list, count]).then(([listResult, countResult]) => {
-      const counted = RecordUtility.read({ value: countResult.data, path: ['count'] });
+      const counted = Parser.read({ value: countResult.data, path: ['count'] });
 
       return {
         data: listResult.data,

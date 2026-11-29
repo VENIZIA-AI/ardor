@@ -1,4 +1,4 @@
-import { RecordUtility } from '@venizia/ignis-helpers/core';
+import { Parser } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
 
 import { App, type ISignInSession } from '@venizia/ardor-kernel';
@@ -11,9 +11,9 @@ export class SignInUtility {
     decodeClaims: (params: { jwt: string }) => Record<string, unknown> | undefined;
     readRoleNames: (params: { roles: unknown }) => Array<string>;
   }): ISignInSession {
-    const body: Record<string, unknown> = RecordUtility.isRecord(opts.data) ? opts.data : {};
+    const body: Record<string, unknown> = Parser.isRecord(opts.data) ? opts.data : {};
     const { userId, token, roles } = body;
-    const sent = RecordUtility.isRecord(token) ? token : undefined;
+    const sent = Parser.isRecord(token) ? token : undefined;
 
     const record: Record<string, unknown> | undefined =
       typeof token === 'string' ? { value: token, type: App.TOKEN_TYPE } : sent;
@@ -67,7 +67,7 @@ export class SignInUtility {
       );
       const claims: unknown = JSON.parse(new TextDecoder().decode(bytes));
 
-      return RecordUtility.isRecord(claims) ? claims : undefined;
+      return Parser.isRecord(claims) ? claims : undefined;
     } catch (error) {
       // The name only: the message of a JSON parse error quotes the payload it could not parse.
       opts.logger.debug(
@@ -90,7 +90,7 @@ export class SignInUtility {
     const roles: unknown[] = opts.roles;
 
     for (const role of roles) {
-      const named: Record<string, unknown> = RecordUtility.isRecord(role) ? role : {};
+      const named: Record<string, unknown> = Parser.isRecord(role) ? role : {};
       const name =
         typeof role === 'string'
           ? role

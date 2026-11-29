@@ -1,4 +1,4 @@
-import { RecordUtility } from '@venizia/ignis-helpers/core';
+import { Parser } from '@venizia/ignis-helpers/core';
 import { type Container, inject } from '@venizia/ignis-inversion';
 import type { I18nProvider, TranslationMessages } from 'ra-core';
 import polyglotI18nProvider from 'ra-i18n-polyglot';
@@ -250,7 +250,7 @@ export class DefaultI18nProvider extends BaseProvider<I18nProvider> {
           const extra = typeof options === 'number' ? { ['smart_count']: options } : options;
 
           return i18nProvider.translate(key, {
-            ...(RecordUtility.isPlainRecord(extra) ? extra : {}),
+            ...(Parser.isPlainRecord(extra) ? extra : {}),
             _: key,
           });
         },

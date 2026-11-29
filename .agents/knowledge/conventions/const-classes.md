@@ -56,8 +56,9 @@ export type TRequestType = TStringConstValue<typeof RequestTypes>;
 `ConstClass` is imported from the `/common` subpath, never from the helpers root barrel: the root
 loads Node built-ins, and the browser packages import this class. ARDOR does not re-export it.
 
-All three prebuilt unions (`TRequestType`, `TRequestBodyType`, `TEnvironment`) are
-`TStringConstValue` of their class and inherit the `& {}`.
+The prebuilt unions `TRequestType`, `TRequestBodyType`, `TEnvironment` and `TStorageArea` are
+`TStringConstValue` of their class; `TRequestCountData` is `TConstValue` of `RequestCountData`. All
+five inherit the `& {}`.
 
 The value type is a closed union - no `| (string & {})` escape - because ARDOR owns this vocabulary
 (see [narrowing authority](/conventions/narrowing-authority.md)). The `Extract<..., string>` inside

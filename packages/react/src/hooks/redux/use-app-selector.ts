@@ -1,11 +1,9 @@
-import { RecordUtility } from '@venizia/ignis-helpers/core';
+import { Parser } from '@venizia/ignis-helpers/core';
 import { shallowEqual, useSelector } from 'react-redux';
 
 const isPlain = (value: unknown): value is object => {
   // `isRecord` first: `Array.isArray` throws on a revoked Proxy of a function.
-  return (
-    RecordUtility.isRecord(value) && (Array.isArray(value) || RecordUtility.isPlainObject(value))
-  );
+  return Parser.isRecord(value) && (Array.isArray(value) || Parser.isPlainObject(value));
 };
 
 /**

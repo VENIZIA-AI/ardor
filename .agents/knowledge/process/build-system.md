@@ -74,6 +74,17 @@ The root `package.json` defines a `workspaces.catalog` map pinning every `@veniz
 
 A prerelease of ARDOR tracks the **highest** published IGNIS line, prerelease included; a stable tracks `latest` (the plan chooses, `catalogTag` in `scripts/release/release-plan.ts`). `bun scripts/build/refresh-catalog.ts highest` queries the npm registry's `dist-tags.highest` for each catalogued `@venizia/*` package and rewrites the catalog entries accordingly; the release workflow runs it, then installs. The catalog is refreshed once, at the root, and every package inherits it; the cross-package ranges inside the repository are `workspace:*`, and `bun pm pack` writes them as the sibling's own version.
 
+## Moving the IGNIS floors
+
+1. `bun scripts/build/refresh-catalog.ts highest`.
+2. Raise the IGNIS peer ranges in the four packages' `package.json`, and the `@venizia/dev-configs` peer
+   in `presets/app/preset.json`.
+3. Write the new ranges in the text of the `ignis-0-5-peers` item of the version's `log.md`. Leave its
+   block in `migration.yaml`, its section and its package list as they are.
+4. `bun install`.
+5. Compare each block and each item with the last tag:
+   [Frozen once tagged](/process/writing-a-changelog-entry.md#frozen-once-tagged).
+
 ## One copy of each: peers
 
 A package whose second copy breaks DI or context identity (React, `react-dom`, `react-redux`, `react-router-dom`, Redux Toolkit, TanStack Query, `ra-core`, `ra-i18n-polyglot`, `reflect-metadata`, every `@venizia/ignis-*`) is a **peer** of every ARDOR package that uses it, never a dependency, with one range across them. The application then owns the single copy and needs no `resolve.dedupe` list. Three rules, pinned by `scripts/checks/__tests__/peer-dependencies.test.ts`:
