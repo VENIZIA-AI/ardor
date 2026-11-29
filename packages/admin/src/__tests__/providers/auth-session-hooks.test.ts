@@ -512,6 +512,49 @@ describe('a hook that throws or is async', () => {
     expect(logged.error.mock.calls[0][1]).toBe('onSessionStarted');
   });
 
+  test('the logged failure names the limit, and logout still ends the session', async () => {
+    hooks.timeout = 20;
+    hooks.onCleared = () => new Promise(() => undefined);
+    const provider = buildProvider();
+    await signIn(provider);
+
+    await provider.logout({});
+
+    expect(localStorage.getItem(LocalStorageKeys.KEY_AUTH_TOKEN)).toBeNull();
+    expect(logged.error).toHaveBeenCalledTimes(1);
+    expect(logged.error.mock.calls[0][1]).toBe('onSessionCleared');
+    expect(logged.error.mock.calls[0][2]).toEqual(
+      expect.objectContaining({ message: 'did not settle in 20 ms' }),
+    );
+  });
+
+  test('a limit a subclass keeps in a field of its own is the one used', async () => {
+    class FieldLimitProvider extends RecordingAuthProvider {
+      private readonly limit = 15;
+
+      protected override get sessionHookTimeout(): number {
+        return this.limit;
+      }
+    }
+
+    hooks.onStarted = () => new Promise(() => undefined);
+
+    await signIn(buildProvider({ providerClass: FieldLimitProvider }));
+
+    expect(logged.error.mock.calls[0][2]).toEqual(
+      expect.objectContaining({ message: 'did not settle in 15 ms' }),
+    );
+  });
+
+  test.each([1, 2_147_483_647])('a limit of %d ms runs the hook', async (limit) => {
+    hooks.timeout = limit;
+
+    await signIn(buildProvider());
+
+    expect(hooks.events).toEqual(['started:begin', 'started:end']);
+    expect(logged.error).not.toHaveBeenCalled();
+  });
+
   test('a hook that calls a provider method waits behind itself only until the timeout', async () => {
     hooks.timeout = 20;
     const provider = buildProvider();
