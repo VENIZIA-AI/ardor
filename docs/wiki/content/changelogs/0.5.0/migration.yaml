@@ -682,3 +682,19 @@ utility-type-names:
       - 'Pin the four ARDOR packages to 0.5.0-16 or earlier with the IGNIS releases that go with it, and rename the two types back.'
   data: Nothing stored changes. Only the names of the types change.
   codemod: namespace
+
+response-count-digits:
+  symbols: [NetworkResponseReader]
+  upgrade:
+    steps:
+      - 'Check what your server, and any proxy before it, sends in `x-response-count`: one header, digits only. If it already does, change nothing.'
+      - 'Fix a server or a proxy that sends a decimal, a sign, a unit after the number, or the header twice.'
+      - 'Where code reads `count`, handle `undefined`, as for an answer with no header.'
+    before: |-
+      x-response-count: 12, 12
+    after: |-
+      x-response-count: 12
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-18 or earlier; a header of digits reads the same in both.'
+  data: Nothing stored changes.
