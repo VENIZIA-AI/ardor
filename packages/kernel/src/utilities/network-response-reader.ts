@@ -265,7 +265,7 @@ export class NetworkResponseReader {
    * Shapes a parsed body by request type. `GET_LIST` and `GET_MANY_REFERENCE` give `data` as an
    * array and `total` from `Content-Range`, else the row count; with `RequestCountData.DATA_WITH_COUNT`
    * the body must be `{ data, count }`, or it throws; its `count` is read by `parseCount` (none gives the row count, any other value 0 and a warning). Any other type gives `data` as is, and `count`
-   * from `x-response-count` when that is a number; with `DATA_WITH_COUNT` it returns the
+   * from `x-response-count` when that is a non-negative whole number in digits (`parseCount`); with `DATA_WITH_COUNT` it returns the
    * `data` of a `{ data, count }` body, with its `count` and `total` when they are numbers, and no
    * `data` for a body that is no plain object. Other keys of the body are left out.
    */
@@ -342,13 +342,9 @@ export class NetworkResponseReader {
           };
         }
 
-        // A missing or non-numeric header means the server sent no count - never NaN.
-        const count = Number.parseInt(headers?.get(HTTP.Headers.RESPONSE_COUNT_DATA) ?? '', 10);
+        const count = headers?.get(HTTP.Headers.RESPONSE_COUNT_DATA);
 
-        return {
-          data,
-          count: Number.isNaN(count) ? undefined : count,
-        };
+        return { data, count: NetworkResponseReader.parseCount({ count }) };
       }
     }
   }
