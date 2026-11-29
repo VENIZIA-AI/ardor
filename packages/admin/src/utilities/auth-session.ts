@@ -1,4 +1,4 @@
-import { getError, ApplicationError } from '@venizia/ignis-inversion';
+import { ApplicationError } from '@venizia/ignis-inversion';
 
 import { SESSION_CHANGED_CODE } from '@venizia/ardor-kernel';
 import type { IDataProvider } from '@/common';
@@ -43,25 +43,6 @@ export class AuthSessionUtility {
       }
 
       throw error;
-    }
-  }
-
-  /** Runs `run` and rejects when it has not settled within `milliseconds`. */
-  static async settleWithin(opts: {
-    run: () => void | Promise<void>;
-    milliseconds: number;
-  }): Promise<void> {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<void>((_resolve, reject) => {
-      timer = setTimeout(() => {
-        reject(getError({ message: `did not settle in ${opts.milliseconds} ms` }));
-      }, opts.milliseconds);
-    });
-
-    try {
-      await Promise.race([opts.run(), timeout]);
-    } finally {
-      clearTimeout(timer);
     }
   }
 }

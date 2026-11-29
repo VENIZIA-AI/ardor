@@ -1,4 +1,5 @@
-import { type Container, inject } from '@venizia/ignis-inversion';
+import { Execution } from '@venizia/ignis-helpers/core';
+import { type Container, getError, inject } from '@venizia/ignis-inversion';
 import { removeDoubleSlashes } from 'ra-core';
 
 import {
@@ -59,6 +60,9 @@ export { type ILoginParams, SessionClearReasons, type TSessionClearReason } from
  * ```
  */
 export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
+  /** The longest delay a timer takes. IGNIS's `Execution` holds the same limit and does not export it. */
+  private static readonly MAX_TIMER_MS = 2_147_483_647;
+
   constructor(
     @inject({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })
     protected restDataProvider: IDataProvider,
@@ -246,9 +250,11 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
   private runSessionHook(opts: { name: string; run: () => void | Promise<void> }): Promise<void> {
     const done = this.hookQueue.then(async () => {
       try {
-        await AuthSessionUtility.settleWithin({
-          run: opts.run,
-          milliseconds: this.sessionHookTimeout,
+        const timeoutMs = this.sessionHookTimeout;
+        await Execution.withTimeout({
+          call: opts.run,
+          timeoutMs,
+          message: `did not settle in ${timeoutMs} ms`,
         });
       } catch (error) {
         this.logger.error('[%s] The hook failed, carrying on | error: %o', opts.name, error);
@@ -303,6 +309,27 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
       name: 'onSessionCleared',
       run: () => this.onSessionCleared(opts),
     });
+  }
+
+  /**
+   * Runs in `value()`, once the fields a subclass getter may read are assigned. A refused provider
+   * stops listening. Without this check `Execution.withTimeout` would refuse the limit and every
+   * hook would be skipped.
+   */
+  private assertSessionHookTimeout(): void {
+    try {
+      const timeoutMs = this.sessionHookTimeout;
+      const max = DefaultAuthProvider.MAX_TIMER_MS;
+
+      if (!(Number.isFinite(timeoutMs) && timeoutMs > 0 && timeoutMs <= max)) {
+        throw getError({
+          message: `[DefaultAuthProvider] sessionHookTimeout must be a positive number of at most ${max} | got: ${timeoutMs} | provider: ${this.constructor.name}`,
+        });
+      }
+    } catch (error) {
+      this.dispose();
+      throw error;
+    }
   }
 
   /** Ends the session as rejected, then rejects with `unauthenticatedRejection`. */
@@ -576,7 +603,10 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
     return isRefreshed;
   }
 
+  /** Throws, naming it, for a `sessionHookTimeout` that is not a positive number a timer takes. */
   override value(container: Container): IAuthProvider {
+    this.assertSessionHookTimeout();
+
     return ReactAdminAuthFactory.build({
       container,
       provider: this,

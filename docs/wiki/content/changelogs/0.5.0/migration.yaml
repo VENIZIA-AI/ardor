@@ -699,3 +699,23 @@ response-count-digits:
     steps:
       - 'Pin the four ARDOR packages to 0.5.0-18 or earlier; a header of digits reads the same in both, except a number so large that it reads as `Infinity` (about 309 digits), which 0.5.0-18 answers and later releases leave out.'
   data: Nothing stored changes.
+
+session-hook-timeout-checked:
+  symbols: [DefaultAuthProvider]
+  upgrade:
+    steps:
+      - 'Search your subclasses of `DefaultAuthProvider` for `sessionHookTimeout`. If there is no override, or it answers a number above 0 and at most 2147483647, change nothing.'
+      - 'Where it answers 0, a negative number, `NaN`, `Infinity` or a larger number, answer the milliseconds you want; for the longest limit, 2147483647.'
+      - 'Where it reads a configuration value, give it a default, so a missing value is not `NaN`.'
+    before: |-
+      protected override get sessionHookTimeout(): number {
+        return Number.POSITIVE_INFINITY;
+      }
+    after: |-
+      protected override get sessionHookTimeout(): number {
+        return 2_147_483_647;
+      }
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-18 or earlier; a limit in range means the same in both.'
+  data: Nothing stored changes.
