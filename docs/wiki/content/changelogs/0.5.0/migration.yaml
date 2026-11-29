@@ -725,7 +725,7 @@ notify-server-error-sentence:
   upgrade:
     steps:
       - 'This replaces `notify-server-error`: `useNotifyError` now shows a complete sentence you have for a code that comes with a status of 500 or higher. Coming from 0.4.x, or from 0.5.0-15 or earlier, do not add the branch that entry asks for; pass every error to `notifyError`.'
-      - 'Coming from 0.5.0-16 to 0.5.0-18: where you read `error.normalized.code` and called react-admin''s `notify` yourself to show such a sentence, call `notifyError(error)`.'
+      - "Coming from 0.5.0-16 to 0.5.0-18: where you read `error.normalized.code` and called react-admin's `notify` yourself to show such a sentence, call `notifyError(error)`."
       - 'Search your messages for codes that come with a status of 500 or higher, `core.system_error` and `ardor.network.timeout` (`NETWORK_TIMEOUT_CODE`) included. A code with no complete sentence shows the generic message.'
       - 'To keep the generic message for a code, remove its sentence. `core.system_error` is the code of every server error without one of its own.'
       - 'Write these sentences without parameters, or pass `messageArgs` to `notifyError`: an IGNIS server outside development sends no arguments for a 5xx.'
@@ -740,6 +740,6 @@ notify-server-error-sentence:
       notifyError(error);
   downgrade:
     steps:
-      - 'On 0.5.0-16 to 0.5.0-18 `useNotifyError` shows the generic message for these codes: where you want your sentence there, read `error.normalized.code` and call react-admin''s `notify` yourself.'
+      - "On 0.5.0-16 to 0.5.0-18 `useNotifyError` shows the generic message for these codes: where you want your sentence there, read `error.normalized.code` and call react-admin's `notify` yourself."
       - 'Pin the four ARDOR packages to 0.5.0-18 or earlier.'
   data: Nothing stored changes. Only the text of the notification changes.
