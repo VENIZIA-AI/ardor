@@ -129,6 +129,37 @@ describe('NetworkResponseReader.readFilename', () => {
   });
 });
 
+describe('the count of x-response-count', () => {
+  // The header as a server or a proxy may write it; `Headers` trims the outer spaces.
+  test.each<[string | undefined, number | undefined]>([
+    ['0', 0],
+    ['7', 7],
+    ['007', 7],
+    [' 12 ', 12],
+    ['99999999999999999999', 1e20],
+    ['12abc', 12],
+    ['12, 12', 12],
+    ['1.5', 1],
+    ['-1', -1],
+    ['+5', 5],
+    ['1e3', 1],
+    ['0x10', 0],
+    ['9'.repeat(400), Infinity],
+    ['', undefined],
+    ['abc', undefined],
+    ['Infinity', undefined],
+    [undefined, undefined],
+  ])('%p reads as %p', (header, count) => {
+    const headers = new Headers(header === undefined ? {} : { 'x-response-count': header });
+    const result = NetworkResponseReader.convert({
+      response: { data: { id: 1 }, headers },
+      type: RequestTypes.SEND,
+    });
+
+    expect(result.count).toBe(count);
+  });
+});
+
 describe('NetworkResponseReader.convert', () => {
   const headers = new Headers();
 
