@@ -612,19 +612,23 @@ notify-server-error:
   symbols: [useNotifyError, NETWORK_TIMEOUT_CODE]
   upgrade:
     steps:
-      - 'Search your messages for codes that come with a status of 500 or higher, `ardor.network.timeout` (`NETWORK_TIMEOUT_CODE`) included. If you have none, change nothing.'
-      - "Where `useNotifyError` showed one of them, read `error.normalized.code` and call react-admin's `notify` with it; pass every other error to `notifyError` as before."
+      - 'Search your messages for codes that come with a status of 500 or higher, `core.system_error` and `ardor.network.timeout` (`NETWORK_TIMEOUT_CODE`) included. `useNotifyError` now shows a complete sentence you have for such a code. If you have none, change nothing.'
+      - 'Coming from 0.4.x, where the hook showed the code of every error: keep your sentences for these codes, complete and without parameters; every other 5xx now shows the generic message.'
+      - 'To keep the generic message for a code, remove its sentence. `core.system_error` is the code of every server error without one of its own.'
+      - 'Write these sentences without parameters, or pass `messageArgs` to `notifyError`: an IGNIS server outside development sends no arguments for a 5xx.'
+      - "Where you read `error.normalized.code` and called react-admin's `notify` yourself to show such a sentence, call `notifyError(error)`."
+      - "To show the sentence in a mutation too, call `notifyError` in its `onError`: react-admin's own notification keeps the generic message."
     before: |-
-      notifyError(error);
-    after: |-
       if (error.normalized.code === NETWORK_TIMEOUT_CODE) {
         notify(error.normalized.code, { type: 'error', messageArgs: error.normalized.args });
       } else {
         notifyError(error);
       }
+    after: |-
+      notifyError(error);
   downgrade:
     steps:
-      - 'Pin the four ARDOR packages to 0.5.0-15 or earlier. The branch you added keeps working there, so it can stay.'
+      - 'Pin the four ARDOR packages to 0.5.0-18 or earlier. From 0.5.0-16 to 0.5.0-18 `useNotifyError` shows the generic message for these codes, so put your own branch back; 0.5.0-15 and earlier show the code.'
   data: Nothing stored changes. Only the text of the notification changes.
 
 provider-server-error-message:
