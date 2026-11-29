@@ -684,11 +684,12 @@ utility-type-names:
   codemod: namespace
 
 response-count-digits:
-  symbols: [NetworkResponseReader]
+  symbols: [NetworkResponseReader, DefaultNetworkRequestService.doRequest]
   upgrade:
     steps:
+      - 'This is the `count` that `NetworkResponseReader` and `doRequest` answer, and the data provider calls that pass it on. `HttpRepository` of `@venizia/ardor/repository` has its own reader and does not change.'
       - 'Check what your server, and any proxy before it, sends in `x-response-count`: one header, digits only. If it already does, change nothing.'
-      - 'Fix a server or a proxy that sends a decimal, a sign, a unit after the number, or the header twice.'
+      - 'Fix a server or a proxy that sends a thousands separator (`1,000`), a decimal, a sign, an exponent, text beside the number, or the header twice.'
       - 'Where code reads `count`, handle `undefined`, as for an answer with no header.'
     before: |-
       x-response-count: 12, 12
@@ -696,5 +697,5 @@ response-count-digits:
       x-response-count: 12
   downgrade:
     steps:
-      - 'Pin the four ARDOR packages to 0.5.0-18 or earlier; a header of digits reads the same in both.'
+      - 'Pin the four ARDOR packages to 0.5.0-18 or earlier; a header of digits reads the same in both, except a number so large that it reads as `Infinity` (about 309 digits), which 0.5.0-18 answers and later releases leave out.'
   data: Nothing stored changes.
