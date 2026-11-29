@@ -13,7 +13,7 @@ import {
   type IResponseSchema,
   RequestCountData,
   RequestTypes,
-  type TConstValue,
+  type TRequestCountData,
   type TRequestType,
 } from '@/common';
 
@@ -26,7 +26,7 @@ const isCountedBody = (value: unknown): value is { data: unknown; count?: unknow
 interface IReadResponseOptions {
   response: Response;
   type: TRequestType;
-  requestCountData?: TConstValue<typeof RequestCountData>;
+  requestCountData?: TRequestCountData;
 }
 
 /** The issue the IGNIS fetchers give for a body that is no JSON, an empty one included. */
@@ -275,7 +275,7 @@ export class NetworkResponseReader {
       headers: Pick<Headers, 'get'>;
     };
     type: string;
-    requestCountData?: TConstValue<typeof RequestCountData>;
+    requestCountData?: TRequestCountData;
   }): {
     data: unknown;
     count?: number;

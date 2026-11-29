@@ -65,7 +65,7 @@ export interface ISendParams {
    * Whether the response carries a count; sent in `x-request-count`.
    * @default RequestCountData.DATA_ONLY
    */
-  requestCountData?: TConstValue<typeof RequestCountData>;
+  requestCountData?: TRequestCountData;
   /** The list extras to ask the route for, sent in `x-request-extra`. */
   extra?: TExtraRequest;
   /** Aborts the request; it then rejects with the signal's reason. */
@@ -92,6 +92,9 @@ export interface IStorageCodec<TValue> {
 /** One of the `RequestTypes` values. */
 export type TRequestType = TStringConstValue<typeof RequestTypes>;
 
+/** One of the `RequestCountData` values. */
+export type TRequestCountData = TConstValue<typeof RequestCountData>;
+
 /** What `DefaultNetworkRequestService.getRequestProps` takes. */
 export interface IGetRequestPropsParams {
   /** Decides whether the request goes without a token (`noAuth`). */
@@ -100,7 +103,7 @@ export interface IGetRequestPropsParams {
    * Whether the response carries a count.
    * @default RequestCountData.DATA_ONLY
    */
-  requestCountData?: TConstValue<typeof RequestCountData>;
+  requestCountData?: TRequestCountData;
   /** The body of the request, encoded by `getRequestProps`. */
   payload?: IRequestPayload;
   /** Gives the request channel. */

@@ -5,6 +5,7 @@ import type {
   TEnvironment,
   TNumberConstValue,
   TRequestBodyType,
+  TRequestCountData,
   TRequestType,
   TStringConstValue,
   TPaths,
@@ -52,7 +53,7 @@ describe('const-value types keep their literal union through inference', () => {
     const options = values.map((value) => ({ value, label: String(value) }));
     const typed: { value: '12h' | '24h' | 1 | 2; label: string }[] = options;
 
-    const counts: TConstValue<typeof RequestCountData>[] = [RequestCountData.DATA_WITH_COUNT];
+    const counts: TRequestCountData[] = [RequestCountData.DATA_WITH_COUNT];
     const countOptions = counts.map((value) => ({ value, label: String(value) }));
     const typedCounts: { value: '0' | '1'; label: string }[] = countOptions;
 

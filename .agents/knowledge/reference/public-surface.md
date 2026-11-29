@@ -12,7 +12,7 @@ generated:
 
 ## kernel
 
-### `@venizia/ardor-kernel` (102)
+### `@venizia/ardor-kernel` (103)
 
 - `AbstractArdorApplication` class
 - `api` const
@@ -107,6 +107,7 @@ generated:
 - `TPrettify` type
 - `TRepositoryType` type
 - `TRequestBodyType` type
+- `TRequestCountData` type
 - `TRequestTimeoutOptions` type
 - `TRequestType` type
 - `TStorageArea` type
@@ -259,7 +260,7 @@ generated:
 
 ## ardor
 
-### `@venizia/ardor` (204)
+### `@venizia/ardor` (205)
 
 - `AbstractArdorApplication` class
 - `AccessDeniedPage` const
@@ -415,6 +416,7 @@ generated:
 - `TReactAdminDataProvider` type
 - `TRepositoryType` type
 - `TRequestBodyType` type
+- `TRequestCountData` type
 - `TRequestTimeoutOptions` type
 - `TRequestType` type
 - `TSessionClearReason` type
