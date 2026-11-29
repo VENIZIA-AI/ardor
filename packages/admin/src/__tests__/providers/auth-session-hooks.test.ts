@@ -72,6 +72,7 @@ class RecordingAuthProvider extends DefaultAuthProvider {
   protected override unauthenticatedRejection(opts: {
     reason: TSessionClearReason;
   }): IAuthRejection {
+    hooks.events.push('rejection:built');
     hooks.rejectionReasons.push(opts.reason);
 
     return super.unauthenticatedRejection(opts);
@@ -614,7 +615,13 @@ describe('a checkAuth that ends the session', () => {
     hooks.events.push('rejected');
 
     expect(rejection).toEqual({ redirectTo: '/login' });
-    expect(hooks.events.slice(-3)).toEqual(['cleared:rejected', 'cleared:end', 'rejected']);
+    // `unauthenticatedRejection` is asked only once the hook is done: an override may read what it left.
+    expect(hooks.events.slice(-4)).toEqual([
+      'cleared:rejected',
+      'cleared:end',
+      'rejection:built',
+      'rejected',
+    ]);
     expect(hooks.rejectionReasons).toEqual([SessionClearReasons.REJECTED]);
   };
 
