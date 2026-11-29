@@ -20,8 +20,8 @@ export class ServerErrorUtility {
 
   /**
    * A hidden error again with `MESSAGE_KEY` as its message, which react-admin's own notifications
-   * translate; the error itself is the `cause`. Another `ApplicationError` comes back as the same
-   * instance, its `message` filled from its arguments. Anything else comes back as it is.
+   * translate; the error itself is the `cause`. An `ApplicationError` below 500 comes back as the
+   * same instance, its `message` filled from its arguments. Anything else comes back as it is.
    */
   static toDisplayed(opts: { error: unknown }): unknown {
     const { error } = opts;
@@ -30,15 +30,19 @@ export class ServerErrorUtility {
       return error;
     }
 
-    if (!ServerErrorUtility.isHidden({ error })) {
+    if (error.statusCode < HTTP.ResultCodes.RS_5.InternalServerError) {
       const { text, args } = error.normalized;
 
-      // Only a message that is still the template is filled, so a second pass changes nothing.
-      // `Reflect.set` answers `false` for a frozen error where an assignment throws.
+      // A message changed after the error was made is kept, so only one still equal to its template
+      // is filled. `Reflect.set` answers `false` for a frozen error where an assignment throws.
       if (error.message === text) {
         Reflect.set(error, 'message', MessageTemplate.render({ text, args }).text);
       }
 
+      return error;
+    }
+
+    if (!ServerErrorUtility.isHidden({ error })) {
       return error;
     }
 

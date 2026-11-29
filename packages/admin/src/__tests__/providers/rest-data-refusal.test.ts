@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { FetchSchemaError } from '@venizia/ignis-helpers/core';
 import { ApplicationError, Container, getError } from '@venizia/ignis-inversion';
 import { DefaultRestDataProvider } from '@/providers/rest-data';
 import { ServerErrorUtility } from '@/utilities/server-error';
@@ -128,12 +127,14 @@ describe('ServerErrorUtility.toDisplayed on a refusal', () => {
     expect(error.message).toBe('Written by the app %{first}');
   });
 
-  test('a response schema mismatch is left alone', () => {
-    const error = new FetchSchemaError({ status: 200, url: '/posts/%{id}', issues: [] });
-    const { message } = error;
+  test('a 502 coded as a response schema mismatch keeps its template', () => {
+    const error = getError({
+      statusCode: 502,
+      message: { code: 'core.fetch.schema_mismatch', text: 'S %{a}', args: { a: 'sv' } },
+    });
 
     expect(ServerErrorUtility.toDisplayed({ error })).toBe(error);
-    expect(error.message).toBe(message);
+    expect(error.message).toBe('S %{a}');
   });
 
   test('a 503 gives the generic message and keeps the template on its cause', () => {
