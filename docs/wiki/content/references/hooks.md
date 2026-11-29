@@ -404,7 +404,36 @@ export function DeleteAction(props: { onDelete: () => Promise<void> }) {
 
 - **Parameters**: None. The returned callback accepts `(error: ApplicationError, options?: NotificationOptions & { type?: NotificationType }) => void`.
 - **Return value**: Notification callback function.
-- **Gotcha**: Reads `error.normalized?.code` as the translation key and `error.normalized?.args` as `messageArgs`. An error with a `statusCode` of 500 or higher shows `ra.notification.http_error` with no arguments instead, because a server hides what failed (`DefaultRestDataProvider` rejects such an error with that key as its `message` too). A response schema mismatch (`core.fetch.schema_mismatch`) keeps its code, and `options.messageArgs` still applies. Passing an error without a `normalized` property results in an `undefined` notification message. Defined in `packages/admin/src/hooks/use-notify-error.ts`.
+- **Gotcha**: Reads `error.normalized?.code` as the translation key and `error.normalized?.args` as `messageArgs`. A 5xx shows the app's own sentence for `error.normalized.code` only when the catalogue in use has a complete one: every `%{token}` filled, a plural form picked, no object among the arguments. Any other 5xx shows `ra.notification.http_error` with no arguments, and the server's own text is never shown. `options.messageArgs` replace the error's arguments, for that check and on screen. A response schema mismatch (`core.fetch.schema_mismatch`) keeps its code. A change of locale answers a new function. Passing an error without a `normalized` property results in an `undefined` notification message (the generic one for a 5xx). Defined in `packages/admin/src/hooks/use-notify-error.ts`.
+- **Sentences for a 5xx**: write them without parameters, because an IGNIS server outside development sends no arguments for a 5xx. `core.system_error` is the code of every server error without one of its own: a sentence for it shows for every unexpected failure.
+- **react-admin's own notifications** keep the generic message for a 5xx, because `DefaultRestDataProvider` rejects it with that key as its `message`. To show your sentence there, call the hook in the mutation's `onError`:
+
+```tsx
+import { Ardor } from '@venizia/ardor';
+import { ApplicationError } from '@venizia/ignis-inversion';
+import { useDelete } from 'ra-core';
+
+export function DeleteProduct(props: { id: number }) {
+  const notifyError = Ardor.useNotifyError();
+  const [deleteOne] = useDelete();
+
+  const handleClick = () => {
+    void deleteOne(
+      'products',
+      { id: props.id },
+      {
+        onError: (error: unknown) => {
+          if (ApplicationError.isApplicationError(error)) {
+            notifyError(error);
+          }
+        },
+      },
+    );
+  };
+
+  return <button onClick={handleClick}>Delete</button>;
+}
+```
 
 ### useRequestHeaderLocale
 

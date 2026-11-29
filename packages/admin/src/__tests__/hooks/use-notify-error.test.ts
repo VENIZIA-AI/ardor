@@ -1,12 +1,16 @@
 import React from 'react';
-import { describe, test, expect } from 'bun:test';
+import { describe, test, expect, spyOn } from 'bun:test';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { act, renderHook } from '@testing-library/react';
 import { Container, getError } from '@venizia/ignis-inversion';
 import {
   I18nContextProvider,
+  memoryStore,
   type I18nProvider,
   NotificationContextProvider,
+  StoreContextProvider,
   useNotificationContext,
+  useSetLocale,
 } from 'ra-core';
 import { englishMessages, vietnameseMessages } from '@/common/locales';
 import { useNotifyError } from '@/hooks/use-notify-error';
@@ -164,7 +168,8 @@ const CATALOGUE = {
     closed: 'The service is closed for maintenance',
     wait: 'Back in %{minutes} minutes',
     jobs: '%{smart_count} job |||| %{smart_count} jobs',
-    plural_words: 'One job is waiting |||| Jobs are waiting',
+    // A message code takes lower snake case only: another spelling is not the code the error keeps.
+    ['plural_words']: 'One job is waiting |||| Jobs are waiting',
     dotted: 'Hello %{user.name}',
     nested: { child: 'A child sentence' },
     count: 5,
@@ -235,12 +240,171 @@ const notified = (opts: {
 const GENERIC = 'ra.notification.http_error';
 
 describe('useNotifyError with a message catalogue', () => {
-  test('a 503 whose code has a sentence shows the generic message', () => {
+  test('a 503 whose code has a sentence notifies the code, for react-admin to translate', () => {
     expect(notified({ error: failure({ statusCode: 503, code: 'server.closed' }) })).toEqual({
-      message: GENERIC,
+      message: 'server.closed',
       type: 'error',
-      options: {},
+      options: { messageArgs: {} },
     });
+  });
+
+  test.each(['flat.server.code', 'server.nested.child'])('%s has a sentence', (code) => {
+    expect(notified({ error: failure({ statusCode: 500, code }) }).message).toBe(code);
+  });
+
+  test.each(['server.unknown', 'server.nested', 'server.count', 'server.empty'])(
+    '%s has no sentence: the generic message',
+    (code) => {
+      expect(notified({ error: failure({ statusCode: 500, code }) })).toEqual({
+        message: GENERIC,
+        type: 'error',
+        options: {},
+      });
+    },
+  );
+
+  test('a server that sends a text as the code gets the generic message', () => {
+    const error = failure({ statusCode: 500, code: 'server.closed' });
+    Reflect.set(error.normalized, 'code', 'The service is closed for maintenance');
+
+    expect(notified({ error }).message).toBe(GENERIC);
+  });
+
+  test.each<[string, string, Record<string, unknown> | undefined]>([
+    ['no arguments', 'server.wait', undefined],
+    ['empty arguments', 'server.wait', {}],
+    ['another argument only', 'server.wait', { hours: 1 }],
+    ['a null value', 'server.wait', { minutes: null }],
+    ['an object value', 'server.wait', { minutes: { value: 1 } }],
+    ['an array value', 'server.wait', { minutes: [1, 2] }],
+    ['an object beside the filled one', 'server.wait', { minutes: 1, more: {} }],
+    ['a value that holds %{', 'server.wait', { minutes: '%{hours}' }],
+    ['a value that holds ||||', 'server.wait', { minutes: '1 |||| 2' }],
+    ['a dotted token left unfilled', 'server.dotted', {}],
+    ['plural forms and no count', 'server.jobs', {}],
+    ['plural forms with no token and no count', 'server.plural_words', {}],
+  ])('a sentence with %s is not complete', (_name, code, args) => {
+    expect(notified({ error: failure({ statusCode: 503, code, args }) }).message).toBe(GENERIC);
+  });
+
+  test.each<[string, Record<string, unknown>]>([
+    ['server.wait', { minutes: 0 }],
+    ['server.wait', { minutes: 'five' }],
+    ['server.dotted', { 'user.name': 'An' }],
+    ['server.jobs', { ['smart_count']: 0 }],
+    ['server.jobs', { ['smart_count']: 1 }],
+    ['server.jobs', { ['smart_count']: 2 }],
+    ['server.plural_words', { ['smart_count']: 2 }],
+  ])('%s filled by %p is shown with those arguments', (code, args) => {
+    expect(notified({ error: failure({ statusCode: 503, code, args }) })).toEqual({
+      message: code,
+      type: 'error',
+      options: { messageArgs: args },
+    });
+  });
+
+  test('messageArgs of the options complete a sentence, and the other options pass through', () => {
+    const error = failure({ statusCode: 503, code: 'server.wait' });
+
+    expect(
+      notified({
+        error,
+        options: { type: 'warning', autoHideDuration: 5000, messageArgs: { minutes: 2 } },
+      }),
+    ).toEqual({
+      message: 'server.wait',
+      type: 'warning',
+      options: { autoHideDuration: 5000, messageArgs: { minutes: 2 } },
+    });
+  });
+
+  test.each([{ messageArgs: {} }, { messageArgs: undefined }])(
+    'options %p replace the arguments of the error, so the sentence is not complete',
+    (options) => {
+      const error = failure({ statusCode: 503, code: 'server.wait', args: { minutes: 2 } });
+
+      expect(notified({ error, options }).message).toBe(GENERIC);
+    },
+  );
+
+  test('reads the catalogue of the locale in use, and its fallback', async () => {
+    const i18nProvider = buildI18n();
+    await i18nProvider.changeLocale('vi');
+    const own = failure({ statusCode: 503, code: 'server.closed' });
+    const fallback = failure({ statusCode: 503, code: 'server.wait', args: { minutes: 1 } });
+
+    expect(notified({ error: own, i18nProvider }).message).toBe('server.closed');
+    expect(notified({ error: fallback, i18nProvider }).message).toBe('server.wait');
+    expect(i18nProvider.translate('server.closed')).toBe('Dịch vụ đang bảo trì');
+  });
+
+  test('a code with no sentence logs no missing translation', () => {
+    const logged = spyOn(
+      LoggerFactory.getLogger(['DefaultI18nProvider']),
+      'warn',
+    ).mockImplementation(() => undefined);
+
+    try {
+      const i18nProvider = buildI18n();
+      logged.mockClear();
+
+      notified({ error: failure({ statusCode: 500, code: 'server.unknown' }), i18nProvider });
+
+      expect(logged).not.toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
+  test('a provider that answers the key for a missing one gives the generic message', () => {
+    const i18nProvider: I18nProvider = {
+      translate: (key: string) => key,
+      changeLocale: () => Promise.resolve(),
+      getLocale: () => 'en',
+    };
+    const error = failure({ statusCode: 500, code: 'server.closed' });
+
+    expect(notified({ error, i18nProvider }).message).toBe(GENERIC);
+  });
+
+  test('a new locale answers a new function once, so an effect that depends on it runs once more', async () => {
+    const i18nProvider = buildI18n();
+    const seen: unknown[] = [];
+    const { result, rerender } = renderHook(
+      () => {
+        const notifyError = useNotifyError();
+
+        React.useEffect(() => {
+          seen.push(notifyError);
+        }, [notifyError]);
+
+        return { setLocale: useSetLocale() };
+      },
+      {
+        wrapper: ({ children }: IWrapperProps) => {
+          return React.createElement(StoreContextProvider, {
+            value: memoryStore(),
+            children: React.createElement(I18nContextProvider, {
+              value: i18nProvider,
+              children: React.createElement(NotificationContextProvider, null, children),
+            }),
+          });
+        },
+      },
+    );
+    const before = seen.length;
+
+    await act(async () => {
+      result.current.setLocale('vi');
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    rerender();
+    rerender();
+
+    expect(i18nProvider.getLocale()).toBe('vi');
+    expect(before).toBe(1);
+    expect(seen).toHaveLength(2);
+    expect(seen[1]).not.toBe(seen[0]);
   });
 
   test('a 400 keeps its code and arguments', () => {
