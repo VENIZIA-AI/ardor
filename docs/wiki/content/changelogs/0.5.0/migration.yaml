@@ -776,3 +776,17 @@ provider-refusal-message-filled:
     steps:
       - 'Pin the four ARDOR packages to 0.5.0-19 or earlier. Comparing `error.normalized.code` keeps working there.'
   data: Nothing stored changes. Only the message of the rejected error changes.
+
+provider-network-error-message:
+  symbols: [DefaultRestDataProvider, CountRestDataProvider, DefaultAuthProvider, useNotifyError]
+  upgrade:
+    steps:
+      - 'Find code that checks the error of a data provider call, `login` or `checkAuth` with `instanceof TypeError`, or compares its message with a browser text such as `Failed to fetch`. Check that it is an `ApplicationError` and read `error.cause`.'
+      - 'Code that tests `error.name === "TypeError"`, or reads a missing `statusCode` as "no connection", checks `error.cause` too: the error now has the name `Error` and a status.'
+      - 'Where code branches on `ApplicationError.isApplicationError(error)`, a request with no answer now takes that branch. If the other branch logged it, log it there too.'
+      - 'If your catalogue has a sentence for `core.system_error`, `useNotifyError` now shows it for a request with no answer as well; code that compares that code now matches these errors.'
+      - 'Where code treats a `statusCode` of 500 or higher as an answer of the server, a request with no answer is now one of them: `error.cause instanceof TypeError` tells it apart.'
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-19 or earlier, and check `error instanceof TypeError` again: there the error is the `TypeError` itself.'
+  data: Nothing stored changes. Only the rejected error changes.

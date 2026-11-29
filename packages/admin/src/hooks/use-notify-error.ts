@@ -12,8 +12,10 @@ import { ServerErrorUtility } from '@/utilities/server-error';
  * the catalogue has a complete sentence for the code: every `%{token}` filled, a plural form picked,
  * no object or `null` among the arguments, and no argument named `_` from the server. Any other 5xx
  * shows `ra.notification.http_error` with no arguments; the server's own text is never shown. A
- * response schema mismatch keeps its code. `options` override the type and the arguments. The
- * function changes with the i18n provider object: build the provider once, outside the render.
+ * response schema mismatch keeps its code. `options` override the type and the arguments. Another
+ * `Error` shows `ra.notification.http_error`, an `abort(new Error(...))` reason included; an
+ * `AbortError` and a value that is no `Error` show nothing. The function changes with the i18n
+ * provider object: build the provider once, outside the render.
  */
 export const useNotifyError = () => {
   const notify = useNotify();
@@ -26,6 +28,16 @@ export const useNotifyError = () => {
         type?: NotificationType;
       },
     ) => {
+      if (!error?.normalized?.code) {
+        const failure: unknown = error;
+
+        if (failure instanceof Error && failure.name !== 'AbortError') {
+          notify(ServerErrorUtility.MESSAGE_KEY, { type: 'error', ...options });
+        }
+
+        return;
+      }
+
       // What fills the sentence on screen: `options` win over the error's own arguments.
       const { messageArgs } = { messageArgs: error.normalized?.args, ...options };
       const code = error.normalized?.code;

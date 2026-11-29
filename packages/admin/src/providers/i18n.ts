@@ -238,6 +238,11 @@ export class DefaultI18nProvider extends BaseProvider<I18nProvider> {
       {
         allowMissing: true,
         onMissingKey: (key: string, options: unknown, locale: string) => {
+          // The lookup below passes the key as its default, so a key that is no text would recurse.
+          if (typeof key !== 'string') {
+            return '';
+          }
+
           const entry = `${locale}:${key}`;
 
           if (!reported.has(entry)) {

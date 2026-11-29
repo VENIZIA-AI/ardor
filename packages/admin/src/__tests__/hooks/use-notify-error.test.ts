@@ -423,14 +423,11 @@ describe('useNotifyError with a message catalogue', () => {
     });
   });
 
-  test.each([
-    [500, GENERIC],
-    [400, undefined],
-  ])('a %i with no normalized part notifies %p', (statusCode, message) => {
+  test.each([500, 400])('a %i with no normalized part shows the generic message', (statusCode) => {
     const error = failure({ statusCode, code: 'server.closed' });
     Reflect.deleteProperty(error, 'normalized');
 
-    expect(notified({ error }).message).toBe(message);
+    expect(notified({ error }).message).toBe(GENERIC);
   });
 
   test('a 500 whose code is an empty string shows the generic message', () => {
@@ -447,5 +444,49 @@ describe('useNotifyError with a message catalogue', () => {
     rerender();
 
     expect(result.current.notifyError).toBe(first);
+  });
+});
+
+describe('useNotifyError with a failure that is no ApplicationError', () => {
+  // A `catch` hands the hook whatever was thrown.
+  const notifiedBy = (opts: { thrown: unknown; options?: { type: 'warning' } }) => {
+    const { result, unmount } = setupWithCatalogue();
+
+    act(() => {
+      Reflect.apply(result.current.notifyError, undefined, [opts.thrown, opts.options]);
+    });
+
+    const notifications = result.current.notificationContext.notifications.map((item) => ({
+      message: item.message,
+      type: item.type,
+    }));
+    unmount();
+
+    return notifications;
+  };
+
+  test.each<[string, unknown]>([
+    ['a network TypeError', new TypeError('Failed to fetch')],
+    ['a TimeoutError', new DOMException('signal timed out', 'TimeoutError')],
+    ['an Error of the application, an abort(new Error()) reason included', new Error('boom')],
+  ])('%s shows the generic message', (_name, thrown) => {
+    expect(notifiedBy({ thrown })).toEqual([{ message: GENERIC, type: 'error' }]);
+  });
+
+  test('options.type applies', () => {
+    const thrown = new TypeError('Failed to fetch');
+
+    expect(notifiedBy({ thrown, options: { type: 'warning' } })).toEqual([
+      { message: GENERIC, type: 'warning' },
+    ]);
+  });
+
+  test.each<[string, unknown]>([
+    ['the AbortError of an abort', new DOMException('aborted', 'AbortError')],
+    ['an Error named AbortError', Object.assign(new Error('aborted'), { name: 'AbortError' })],
+    ['a text as the abort reason', 'left the page'],
+    ['nothing', undefined],
+  ])('%s shows nothing', (_name, thrown) => {
+    expect(notifiedBy({ thrown })).toEqual([]);
   });
 });

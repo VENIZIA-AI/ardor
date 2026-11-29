@@ -21,10 +21,21 @@ export class ServerErrorUtility {
   /**
    * A hidden error again with `MESSAGE_KEY` as its message, which react-admin's own notifications
    * translate; the error itself is the `cause`. An `ApplicationError` below 500 comes back as the
-   * same instance, its `message` filled from its arguments. Anything else comes back as it is.
+   * same instance, its `message` filled from its arguments. A `TypeError`, which is what a request
+   * that cannot reach the server rejects with, becomes a 500 with `MESSAGE_KEY` and the `TypeError`
+   * as `cause`, unless `signal` aborted. Anything else comes back as it is.
    */
-  static toDisplayed(opts: { error: unknown }): unknown {
-    const { error } = opts;
+  static toDisplayed(opts: { error: unknown; signal?: AbortSignal }): unknown {
+    const { error, signal } = opts;
+
+    // `fetch` gives a network failure no type of its own: a programming `TypeError` looks the same.
+    if (error instanceof TypeError && !signal?.aborted) {
+      return getError({
+        statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+        message: ServerErrorUtility.MESSAGE_KEY,
+        cause: error,
+      });
+    }
 
     if (!ApplicationError.isApplicationError(error)) {
       return error;
