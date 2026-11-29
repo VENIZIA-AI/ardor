@@ -19,8 +19,7 @@ import type {
   INetworkResponse,
   ISendParams,
   IResponseSchema,
-  RequestCountData,
-  TConstValue,
+  TRequestCountData,
   TRequestType,
 } from '@venizia/ardor-kernel';
 import type { TArdorRoute, TFeature } from '@/features/feature';
@@ -50,7 +49,7 @@ export interface IRestRequestOptions<TResource extends string = string> {
    * What the request asks the server to count.
    * @default RequestCountData.DATA_ONLY
    */
-  requestCountData?: TConstValue<typeof RequestCountData>;
+  requestCountData?: TRequestCountData;
   /** Aborts the request; it then rejects with the signal's reason. */
   signal?: AbortSignal;
 }

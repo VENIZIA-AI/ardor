@@ -15,10 +15,9 @@ import {
   type INetworkResponse,
   type IResponseSchema,
   type INoAuthOptions,
-  type RequestCountData,
   RequestTypes,
-  type TConstValue,
   type TRequestTimeoutOptions,
+  type TRequestCountData,
   type TRequestType,
 } from '@/common';
 import { AuthRecoveryHelper } from '@/helpers';
@@ -51,7 +50,7 @@ type TDoRequestOptions = IGetRequestPropsResult & {
   type: TRequestType;
   method: THttpMethod;
   paths: string[];
-  requestCountData?: TConstValue<typeof RequestCountData>;
+  requestCountData?: TRequestCountData;
   /** Aborts this request only: a refresh its 401 started runs on for the other requests. */
   signal?: AbortSignal;
 };
