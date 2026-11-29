@@ -647,7 +647,7 @@ describe('the order react-admin and the network can produce', () => {
 
 describe('a sessionHookTimeout no timer takes', () => {
   const messageFor = (opts: { limit: unknown; provider: string }) => {
-    return `[DefaultAuthProvider] sessionHookTimeout must be a positive number of at most 2147483647 | got: ${opts.limit} | provider: ${opts.provider}`;
+    return `[${opts.provider}] sessionHookTimeout must be above 0 and at most 2147483647 | got: ${opts.limit}`;
   };
 
   /** The listeners the provider holds on the service the container hands it. */
@@ -668,10 +668,11 @@ describe('a sessionHookTimeout no timer takes', () => {
     return active;
   };
 
-  test.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY, 2_147_483_648])(
+  // A string is what a JavaScript subclass can answer; a timer would not take it.
+  test.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY, 2_147_483_648, '5'])(
     '%p fails the build of the provider, naming it',
     (limit) => {
-      hooks.timeout = limit;
+      Reflect.set(hooks, 'timeout', limit);
 
       expect(() => buildProvider()).toThrow(
         messageFor({ limit, provider: 'RecordingAuthProvider' }),

@@ -159,7 +159,7 @@ describe('assertArdorApplicationBoots', () => {
 
     const message = await messageOf(assertArdorApplicationBoots(new SignInApplication()));
 
-    expect(message).toContain('sessionHookTimeout must be a positive number');
+    expect(message).toContain('sessionHookTimeout must be above 0');
     expect(message).toContain('NoLimitAuthProvider');
   });
 
