@@ -10,9 +10,10 @@ import { ServerErrorUtility } from '@/utilities/server-error';
  * Returns a function that shows an error notification for an `ApplicationError`: the message is its
  * normalized `code`, with its normalized `args` as message arguments. For a 5xx that holds only when
  * the catalogue has a complete sentence for the code: every `%{token}` filled, a plural form picked,
- * and no object among the arguments. Any other 5xx shows `ra.notification.http_error` with no
- * arguments; the server's own text is never shown. A response schema mismatch keeps its code.
- * `options` override the type and the arguments. A change of locale answers a new function.
+ * no object or `null` among the arguments, and no argument named `_` from the server. Any other 5xx
+ * shows `ra.notification.http_error` with no arguments; the server's own text is never shown. A
+ * response schema mismatch keeps its code. `options` override the type and the arguments. The
+ * function changes with the i18n provider object: build the provider once, outside the render.
  */
 export const useNotifyError = () => {
   const notify = useNotify();
@@ -28,10 +29,13 @@ export const useNotifyError = () => {
       // What fills the sentence on screen: `options` win over the error's own arguments.
       const { messageArgs } = { messageArgs: error.normalized?.args, ...options };
       const code = error.normalized?.code;
-      const isObject = (value: unknown) => typeof value === 'object' && value !== null;
+      // `null` counts too. An `_` of the server is a text react-admin would show for a missing key.
+      const isRefused =
+        Object.values(messageArgs ?? {}).some((value) => typeof value === 'object') ||
+        error.normalized?.args?.['_'] !== undefined;
       let isGeneric = ServerErrorUtility.isHidden({ error });
 
-      if (isGeneric && code && !Object.values(messageArgs ?? {}).some(isObject)) {
+      if (isGeneric && code && !isRefused) {
         // `_` is polyglot's default: a missing key answers it, with no missing-translation warning. A
         // provider that ignores it answers the key.
         const text = translate(code, { ...messageArgs, _: '' });

@@ -613,6 +613,7 @@ notify-server-error:
   upgrade:
     steps:
       - 'Search your messages for codes that come with a status of 500 or higher, `core.system_error` and `ardor.network.timeout` (`NETWORK_TIMEOUT_CODE`) included. `useNotifyError` now shows a complete sentence you have for such a code. If you have none, change nothing.'
+      - 'Coming from 0.4.x, where the hook showed the code of every error: keep your sentences for these codes, complete and without parameters; every other 5xx now shows the generic message.'
       - 'To keep the generic message for a code, remove its sentence. `core.system_error` is the code of every server error without one of its own.'
       - 'Write these sentences without parameters, or pass `messageArgs` to `notifyError`: an IGNIS server outside development sends no arguments for a 5xx.'
       - "Where you read `error.normalized.code` and called react-admin's `notify` yourself to show such a sentence, call `notifyError(error)`."

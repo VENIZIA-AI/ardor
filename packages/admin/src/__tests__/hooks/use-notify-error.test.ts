@@ -5,12 +5,9 @@ import { act, renderHook } from '@testing-library/react';
 import { Container, getError } from '@venizia/ignis-inversion';
 import {
   I18nContextProvider,
-  memoryStore,
   type I18nProvider,
   NotificationContextProvider,
-  StoreContextProvider,
   useNotificationContext,
-  useSetLocale,
 } from 'ra-core';
 import { englishMessages, vietnameseMessages } from '@/common/locales';
 import { useNotifyError } from '@/hooks/use-notify-error';
@@ -168,7 +165,7 @@ const CATALOGUE = {
     closed: 'The service is closed for maintenance',
     wait: 'Back in %{minutes} minutes',
     jobs: '%{smart_count} job |||| %{smart_count} jobs',
-    // A message code takes lower snake case only: another spelling is not the code the error keeps.
+    // The error keeps its code in lower case, so a key with a capital is never found.
     ['plural_words']: 'One job is waiting |||| Jobs are waiting',
     dotted: 'Hello %{user.name}',
     nested: { child: 'A child sentence' },
@@ -275,6 +272,8 @@ describe('useNotifyError with a message catalogue', () => {
     ['empty arguments', 'server.wait', {}],
     ['another argument only', 'server.wait', { hours: 1 }],
     ['a null value', 'server.wait', { minutes: null }],
+    ['a null value it does not use', 'server.closed', { unused: null }],
+    ['an argument named _', 'server.closed', { ['_']: 'The server text' }],
     ['an object value', 'server.wait', { minutes: { value: 1 } }],
     ['an array value', 'server.wait', { minutes: [1, 2] }],
     ['an object beside the filled one', 'server.wait', { minutes: 1, more: {} }],
@@ -301,6 +300,36 @@ describe('useNotifyError with a message catalogue', () => {
       type: 'error',
       options: { messageArgs: args },
     });
+  });
+
+  // react-admin shows `_` for a key its catalogue lacks: a text of the server must never get there.
+  test('a code with no sentence and an _ of the server gets the generic message, with no arguments', () => {
+    const error = failure({
+      statusCode: 500,
+      code: 'server.unknown',
+      args: { ['_']: 'The server text' },
+    });
+
+    expect(notified({ error })).toEqual({ message: GENERIC, type: 'error', options: {} });
+  });
+
+  test('an _ of the app in messageArgs changes nothing in the choice, and reaches react-admin', () => {
+    const options = { messageArgs: { ['_']: 'Text of the app' } };
+    const shown = notified({ error: failure({ statusCode: 503, code: 'server.closed' }), options });
+    const missing = notified({
+      error: failure({ statusCode: 503, code: 'server.unknown' }),
+      options,
+    });
+
+    expect(shown).toEqual({ message: 'server.closed', type: 'error', options });
+    expect(missing).toEqual({ message: GENERIC, type: 'error', options });
+  });
+
+  test('a code is read in lower case, as the error keeps it', () => {
+    const error = failure({ statusCode: 503, code: 'Server.Closed' });
+
+    expect(error.normalized.code).toBe('server.closed');
+    expect(notified({ error }).message).toBe('server.closed');
   });
 
   test('messageArgs of the options complete a sentence, and the other options pass through', () => {
@@ -367,44 +396,21 @@ describe('useNotifyError with a message catalogue', () => {
     expect(notified({ error, i18nProvider }).message).toBe(GENERIC);
   });
 
-  test('a new locale answers a new function once, so an effect that depends on it runs once more', async () => {
-    const i18nProvider = buildI18n();
-    const seen: unknown[] = [];
-    const { result, rerender } = renderHook(
-      () => {
-        const notifyError = useNotifyError();
-
-        React.useEffect(() => {
-          seen.push(notifyError);
-        }, [notifyError]);
-
-        return { setLocale: useSetLocale() };
+  test('a provider object built on each render answers a new function on each render', () => {
+    const provider = buildI18n();
+    const { result, rerender } = renderHook(() => useNotifyError(), {
+      wrapper: ({ children }: IWrapperProps) => {
+        return React.createElement(I18nContextProvider, {
+          value: { ...provider },
+          children: React.createElement(NotificationContextProvider, null, children),
+        });
       },
-      {
-        wrapper: ({ children }: IWrapperProps) => {
-          return React.createElement(StoreContextProvider, {
-            value: memoryStore(),
-            children: React.createElement(I18nContextProvider, {
-              value: i18nProvider,
-              children: React.createElement(NotificationContextProvider, null, children),
-            }),
-          });
-        },
-      },
-    );
-    const before = seen.length;
-
-    await act(async () => {
-      result.current.setLocale('vi');
-      await new Promise((resolve) => setTimeout(resolve, 20));
     });
-    rerender();
+    const first = result.current;
+
     rerender();
 
-    expect(i18nProvider.getLocale()).toBe('vi');
-    expect(before).toBe(1);
-    expect(seen).toHaveLength(2);
-    expect(seen[1]).not.toBe(seen[0]);
+    expect(result.current).not.toBe(first);
   });
 
   test('a 400 keeps its code and arguments', () => {
