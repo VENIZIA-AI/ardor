@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { BuildInfoResolver } from '@venizia/ignis-boot/build-info';
-import { RecordUtility } from '@venizia/ignis-helpers/core';
+import { Parser } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
 
 import type { IBuildInfoSources, IFrameworkVersions } from './common';
@@ -71,7 +71,7 @@ export const findInstalledVersion = async (opts: {
       path: join(directory, 'node_modules', opts.name, MANIFEST_FILE),
     });
 
-    if (RecordUtility.isPlainRecord(manifest)) {
+    if (Parser.isPlainRecord(manifest)) {
       return getString({ record: manifest, key: 'version' });
     }
 
@@ -93,7 +93,7 @@ export const readFrameworkVersions = async (opts: {
   const { root, scope } = opts;
   const manifest = await readJsonFile({ path: join(root, MANIFEST_FILE) });
 
-  if (!RecordUtility.isPlainRecord(manifest)) {
+  if (!Parser.isPlainRecord(manifest)) {
     throw getError({
       message: `[buildInfoFile] no ${MANIFEST_FILE} in ${root} | Pass the app folder as the root option`,
     });

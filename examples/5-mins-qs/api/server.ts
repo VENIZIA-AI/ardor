@@ -2,7 +2,7 @@
 // the list contract ARDOR's data provider reads (JSON rows + `content-range: records a-b/total`).
 import 'reflect-metadata';
 
-import { RecordUtility } from '@venizia/ignis-helpers/core';
+import { Parser } from '@venizia/ignis-helpers/core';
 
 const PRODUCTS = Array.from({ length: 27 }, (_, index) => ({
   id: index + 1,
@@ -19,7 +19,7 @@ const json = (body: unknown, init: ResponseInit = {}) =>
   });
 
 const numberAt = (opts: { source: unknown; path: string[] }): number | undefined => {
-  const found = RecordUtility.read({ value: opts.source, path: opts.path });
+  const found = Parser.read({ value: opts.source, path: opts.path });
 
   return typeof found === 'number' ? found : undefined;
 };
@@ -32,8 +32,8 @@ const server = Bun.serve({
     // IGNIS's sign-in route and body: `{ identifier: { scheme, value }, credential: { scheme, value } }`.
     if (url.pathname === '/api/auth/sign-in' && request.method === 'POST') {
       const body: unknown = await request.json();
-      const identifier = RecordUtility.read({ value: body, path: ['identifier', 'value'] });
-      const credential = RecordUtility.read({ value: body, path: ['credential', 'value'] });
+      const identifier = Parser.read({ value: body, path: ['identifier', 'value'] });
+      const credential = Parser.read({ value: body, path: ['credential', 'value'] });
 
       if (identifier !== 'admin' || credential !== 'admin') {
         return json(

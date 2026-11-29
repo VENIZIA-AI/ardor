@@ -1,6 +1,6 @@
 import { getError } from '@venizia/ignis-inversion';
 import type { TNullable } from '@venizia/ignis-helpers/common';
-import { RecordUtility } from '@venizia/ignis-helpers/core';
+import { Parser } from '@venizia/ignis-helpers/core';
 
 /**
  * The name `config.js` writes the runtime config under: `window.__APP_CONFIG__`, a record of strings.
@@ -22,8 +22,8 @@ const readString = (opts: { source: unknown; key: string }): string | undefined 
   const { source, key } = opts;
 
   // `read` takes own keys only: `toString` and `constructor` are not config values.
-  const value = RecordUtility.isPlainRecord(source)
-    ? RecordUtility.read({ value: source, path: [key] })
+  const value = Parser.isPlainRecord(source)
+    ? Parser.read({ value: source, path: [key] })
     : undefined;
 
   return typeof value === 'string' && value.trim() !== '' ? value : undefined;

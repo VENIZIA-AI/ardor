@@ -65,7 +65,7 @@ export type UserLeaf = TFullPaths<UserRecord>;
 | Type | Kind | Definition and usage | Shape |
 |---|---|---|---|
 | `TRequestType` | `type` | Operation types union (`RequestTypes`), used by data provider operations. | - |
-| `TRequestCountData` | `type` | What a request asks the server to count (`RequestCountData`), the type of `requestCountData`. | - |
+| `TRequestCountData` | `type` | What a request asks the server to count (`RequestCountData`), the type of `requestCountData`. | `'0' \| '1'` |
 | `TRequestBodyType` | `type` | Payload format union, used in requests. | `'none' \| 'form-data' \| 'x-www-form-urlencoded' \| 'json' \| 'binary'` |
 | `TEnvironment` | `type` | Environment names union, used for runtime environment checks. | `'development' \| 'production'` |
 | `IRequestPayload` | `interface` | A request body before it is encoded: the `payload` of `ISendParams`. | `data`, `type` (a `RequestBodyTypes` value) |

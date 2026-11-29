@@ -1,4 +1,4 @@
-import { RecordUtility } from '@venizia/ignis-helpers/core';
+import { Parser } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
 
 import { RequestBodyTypes } from '@/common';
@@ -159,7 +159,7 @@ export class RequestBodyEncoder {
   private static entriesOf(opts: { body: unknown }): Array<[string, unknown]> {
     const { body } = opts;
 
-    if (RecordUtility.isRecord(body)) {
+    if (Parser.isRecord(body)) {
       return Object.entries(body);
     }
 

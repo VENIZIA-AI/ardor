@@ -1,4 +1,4 @@
-import { BaseHelper, RecordUtility } from '@venizia/ignis-helpers/core';
+import { BaseHelper, Parser } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
 import type { StringMap } from 'ra-core';
 
@@ -157,7 +157,7 @@ export class FeatureMessagesHelper extends BaseHelper {
   private static leafKeys(opts: { value: unknown; prefix?: string }): Array<string> {
     const { value, prefix } = opts;
 
-    if (!RecordUtility.isPlainRecord(value)) {
+    if (!Parser.isPlainRecord(value)) {
       return prefix ? [prefix] : [];
     }
 
