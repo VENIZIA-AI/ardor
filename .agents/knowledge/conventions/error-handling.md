@@ -84,7 +84,9 @@ transform: snapshot => ({ ...snapshot.message, text: renderVi(snapshot.message) 
 
 The originating side never substitutes `%{name}` into the text - it ships the template plus `args`
 and the RENDERING side (the notification hook, or a component) translates. That is why the input
-carries `args` rather than a pre-formatted string.
+carries `args` rather than a pre-formatted string. One exception: react-admin's own notifications show
+`error.message` with no arguments, so `DefaultRestDataProvider.request()` fills the `message` of a
+refusal below 500 from `normalized.args` before it rejects; `normalized.text` keeps the template.
 
 `messageCode` and `messageArgs` are INPUTS only. There is no flat `error.messageCode` field and
 `extra` never mirrors `messageArgs`. Read `normalized.code` / `normalized.args`.
