@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import { Parser } from '@venizia/ignis-helpers/core';
 import { ApplicationError } from '@venizia/ignis-inversion';
 import {
   RUNTIME_CONFIG_GLOBAL,
@@ -187,6 +188,7 @@ describe('RuntimeConfig.get', () => {
     test('with a defaultValue, an unset or blank value answers it and transform is not called', () => {
       setRuntimeConfig({ VITE_BLANK: '  ' });
       const seen: Array<string | undefined> = [];
+
       const transform = (raw: string | undefined): number => {
         seen.push(raw);
 
@@ -214,6 +216,16 @@ describe('RuntimeConfig.get', () => {
         transform: () => {
           throw new Error('missing');
         },
+        defaultValue: 3000,
+      });
+
+      expect(port).toBe(3000);
+    });
+
+    test('with a defaultValue, a Parser.toNumber transform answers it for a missing value', () => {
+      const port: number = RuntimeConfig.get({
+        key: 'VITE_PORT',
+        transform: (raw) => Parser.toNumber({ input: raw }),
         defaultValue: 3000,
       });
 
