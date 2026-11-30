@@ -50,7 +50,7 @@ ARDOR structures ra-core applications inside an IGNIS inversion-of-control conta
 |---|---|---|---|
 | `key` | `string` | - | The variable name, for example `VITE_API_URL`. |
 | `buildTimeEnv` | `Record<string, unknown>` | none | The build-time source, normally `import.meta.env`. |
-| `defaultValue` | `string` | none | Used when neither source has a value. `get` only. |
+| `defaultValue` | `string` | none | Used when neither source has a value; `transform` is then not called. `get` only. |
 | `transform` | `(raw) => value` | none | Turns the value into a number, a boolean or another type. |
 
 `get` returns `string | undefined`, or a `string` when you give a `defaultValue`. `getRequired` is for a value the app cannot run without: it returns a `string`, takes no `defaultValue`, and throws an `ApplicationError` from `@venizia/ignis-inversion` when the value is unset. Its message names the key and never a value. Detect it by code, not by message; the key is in `extra.key`:
@@ -74,7 +74,7 @@ export const readMissingKey = (): unknown => {
 };
 ```
 
-With `transform`, the result has the type the function returns. `get` hands it `undefined` for an unset value and uses `defaultValue` when it answers `undefined` or `null`; `getRequired` hands it the string and throws when it answers `undefined` or `null`. A `transform` that throws, in either method, raises an error with the code `RUNTIME_CONFIG_INVALID_CODE`; the key is in `extra.key`, and the value is never in the error.
+With `transform`, the result has the type the function returns. With a `defaultValue`, `get` answers it for an unset value and does not call `transform`; without one, it hands `transform` `undefined`. For a set value, `get` uses `defaultValue` when `transform` answers `undefined` or `null`. `getRequired` hands it the string and throws when it answers `undefined` or `null`. A `transform` that throws, in either method, raises an error with the code `RUNTIME_CONFIG_INVALID_CODE`; the key is in `extra.key`, and the value is never in the error.
 
 ```typescript
 import { RuntimeConfig } from '@venizia/ardor';

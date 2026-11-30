@@ -72,10 +72,12 @@ export class RuntimeConfig {
    * (`buildTimeEnv`, passed by the app as `import.meta.env`), else `defaultValue`. A value that is
    * empty or only spaces counts as unset, in both sources, and a missing global is not an error.
    *
-   * With `transform` the result is what it makes of the value (a number, a boolean). It is handed
-   * `undefined` when the value is unset, and `defaultValue` applies when it answers `undefined` or
-   * `null`. A `transform` that throws raises an `ApplicationError` with `normalized.code` equal to
-   * `RUNTIME_CONFIG_INVALID_CODE` and the key in `extra.key`, never the value.
+   * With `transform` the result is what it makes of the value (a number, a boolean). With a
+   * `defaultValue`, an unset value answers it and `transform` is not called; without one,
+   * `transform` is handed `undefined`. For a set value, `defaultValue` applies when `transform`
+   * answers `undefined` or `null`. A `transform` that throws raises an `ApplicationError` with
+   * `normalized.code` equal to `RUNTIME_CONFIG_INVALID_CODE` and the key in `extra.key`, never the
+   * value.
    */
   static get(
     opts: IRuntimeConfigReadOptions & { defaultValue: string; transform?: undefined },
@@ -112,7 +114,7 @@ export class RuntimeConfig {
     const { key, defaultValue, transform } = opts;
     const raw = readValue(opts);
 
-    if (transform === undefined) {
+    if (transform === undefined || (raw === undefined && defaultValue !== undefined)) {
       return raw ?? defaultValue;
     }
 

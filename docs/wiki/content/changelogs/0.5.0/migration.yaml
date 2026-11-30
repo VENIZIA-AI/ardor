@@ -803,3 +803,15 @@ notify-error-without-code:
     steps:
       - "Pin the four ARDOR packages to 0.5.0-19 or earlier. A call to react-admin's `notify` keeps working there."
   data: Nothing stored changes. Only the notification changes.
+
+runtime-config-default-skips-transform:
+  symbols: [RuntimeConfig.get]
+  upgrade:
+    steps:
+      - 'Find each `RuntimeConfig.get` with both a `transform` and a `defaultValue`. The compiler reports nothing.'
+      - 'If its `transform` answers something other than `undefined` or `null` for `undefined`, an unset or blank value now answers `defaultValue` instead: make `defaultValue` the answer you want.'
+      - 'If its `transform` throws or logs for a missing value, it no longer runs then: use `getRequired` when the value must be there, or drop the `defaultValue` and handle `undefined` in `transform`.'
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-19 or earlier. There `transform` is called with `undefined` for an unset value: make each one answer `undefined` or `null` for it, so the default applies.'
+  data: Nothing stored changes.

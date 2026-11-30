@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import { Parser } from '@venizia/ignis-helpers/core';
 import { ApplicationError } from '@venizia/ignis-inversion';
 import {
   RUNTIME_CONFIG_GLOBAL,
@@ -182,6 +183,121 @@ describe('RuntimeConfig.get', () => {
 
       expect(port).toBe(3000);
       expect(unset).toBe(4000);
+    });
+
+    test('with a defaultValue, an unset or blank value answers it and transform is not called', () => {
+      setRuntimeConfig({ VITE_BLANK: '  ' });
+      const seen: Array<string | undefined> = [];
+
+      const transform = (raw: string | undefined): number => {
+        seen.push(raw);
+
+        return 1;
+      };
+
+      const values = [
+        RuntimeConfig.get({ key: 'VITE_UNSET', transform, defaultValue: 3000 }),
+        RuntimeConfig.get({ key: 'VITE_BLANK', transform, defaultValue: 3000 }),
+        RuntimeConfig.get({
+          key: 'VITE_EMPTY',
+          buildTimeEnv: { VITE_EMPTY: '' },
+          transform,
+          defaultValue: 3000,
+        }),
+      ];
+
+      expect(values).toEqual([3000, 3000, 3000]);
+      expect(seen).toEqual([]);
+    });
+
+    test('with a defaultValue, a transform that would throw for a missing value does not run', () => {
+      const port: number = RuntimeConfig.get({
+        key: 'VITE_PORT',
+        transform: () => {
+          throw new Error('missing');
+        },
+        defaultValue: 3000,
+      });
+
+      expect(port).toBe(3000);
+    });
+
+    test('with a defaultValue, a Parser.toNumber transform answers it for a missing value', () => {
+      const port: number = RuntimeConfig.get({
+        key: 'VITE_PORT',
+        transform: (raw) => Parser.toNumber({ input: raw }),
+        defaultValue: 3000,
+      });
+
+      expect(port).toBe(3000);
+    });
+
+    test('with a defaultValue, what transform would answer for a missing value does not replace it', () => {
+      const debug: boolean = RuntimeConfig.get({
+        key: 'VITE_DEBUG',
+        transform: (raw) => raw === 'true',
+        defaultValue: true,
+      });
+
+      expect(debug).toBe(true);
+    });
+
+    test('0, false and null are defaults too', () => {
+      const count = RuntimeConfig.get({ key: 'VITE_COUNT', transform: () => 7, defaultValue: 0 });
+      const flag = RuntimeConfig.get({
+        key: 'VITE_FLAG',
+        transform: () => true,
+        defaultValue: false,
+      });
+      const none = RuntimeConfig.get<number | null>({
+        key: 'VITE_NONE',
+        transform: () => 7,
+        defaultValue: null,
+      });
+
+      expect([count, flag, none]).toEqual([0, false, null]);
+    });
+
+    test('a defaultValue of undefined is no default: transform is handed undefined', () => {
+      const seen: Array<string | undefined> = [];
+
+      const value = RuntimeConfig.get({
+        key: 'VITE_PORT',
+        transform: (raw) => {
+          seen.push(raw);
+
+          return 1;
+        },
+        defaultValue: undefined,
+      });
+
+      expect(value).toBe(1);
+      expect(seen).toEqual([undefined]);
+    });
+
+    test('with a defaultValue, a build-time value goes to transform when the runtime one is blank', () => {
+      setRuntimeConfig({ VITE_PORT: ' ' });
+
+      const port: number = RuntimeConfig.get({
+        key: 'VITE_PORT',
+        buildTimeEnv: { VITE_PORT: '8080' },
+        transform: Number,
+        defaultValue: 3000,
+      });
+
+      expect(port).toBe(8080);
+    });
+
+    test('a set value the transform answers null for gets the default', () => {
+      setRuntimeConfig({ VITE_PORT: 'abc' });
+
+      const port: number = RuntimeConfig.get({
+        key: 'VITE_PORT',
+        transform: () => null,
+        defaultValue: 3000,
+      });
+
+      expect(port).toBe(3000);
     });
 
     test('a transform that throws is an invalid value, told by its code, with the key and not the value', () => {
