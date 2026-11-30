@@ -31,7 +31,12 @@ export const mergeMessages = (opts: {
     if (Parser.isPlainRecord(value) && typeof current !== 'string') {
       const group: StringMap = current ?? {};
       target[key] = group;
-      skipped.push(...mergeMessages({ target: group, source: value, prefix: `${path}.` }));
+
+      // One by one: spreading a very long list into `push` overflows the call stack.
+      for (const nested of mergeMessages({ target: group, source: value, prefix: `${path}.` })) {
+        skipped.push(nested);
+      }
+
       continue;
     }
 

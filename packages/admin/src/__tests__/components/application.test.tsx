@@ -406,15 +406,18 @@ describe('ArdorApplication logger', () => {
   test('builds its default logger once, for the loading fallback and the mounted pages', async () => {
     const build = spyOn(LoggerFactory, 'getLogger');
 
-    const { loading, mounted } = await readLoggers({});
-    const reads = [...loading, ...mounted];
-    const built = build.mock.calls.filter(([scopes]) => scopes.includes('ArdorApplication'));
-    build.mockRestore();
+    try {
+      const { loading, mounted } = await readLoggers({});
+      const reads = [...loading, ...mounted];
+      const built = build.mock.calls.filter(([scopes]) => scopes.includes('ArdorApplication'));
 
-    expect(loading.length).toBeGreaterThan(0);
-    expect(mounted.length).toBeGreaterThan(0);
-    expect(reads.every((read) => read === reads[0])).toBe(true);
-    expect(built).toHaveLength(1);
+      expect(loading.length).toBeGreaterThan(0);
+      expect(mounted.length).toBeGreaterThan(0);
+      expect(reads.every((read) => read === reads[0])).toBe(true);
+      expect(built).toHaveLength(1);
+    } finally {
+      build.mockRestore();
+    }
   });
 
   test('drops its debug lines under LoggerFactory.use({ level: LogLevels.INFO }) and keeps the others', async () => {

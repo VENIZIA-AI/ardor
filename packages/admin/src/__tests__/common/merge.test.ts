@@ -46,6 +46,10 @@ describe('mergeMessages', () => {
     expect(skipped).toEqual(['a', 'b', 'b.c', 'b.e', 'b.f']);
   });
 
+  test('names a key left out two groups deep by its full path', () => {
+    expect(merge({ a: { b: { c: 1 } } }).skipped).toEqual(['a.b.c']);
+  });
+
   test('an undefined value does not overwrite a value that is there', () => {
     const { target, skipped } = merge(
       { a: 'x', b: { c: 'y' } },
