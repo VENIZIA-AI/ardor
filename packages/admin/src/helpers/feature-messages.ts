@@ -139,7 +139,7 @@ export class FeatureMessagesHelper extends BaseHelper {
     const merged: StringMap = {};
 
     for (const { feature, bundle } of bundles) {
-      const skipped = mergeMessages({ target: merged, sources: [bundle ?? {}] });
+      const skipped = mergeMessages({ target: merged, source: bundle ?? {} });
 
       if (skipped.length > 0) {
         this.logger.warn(

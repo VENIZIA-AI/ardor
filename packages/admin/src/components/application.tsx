@@ -1,7 +1,6 @@
 import React from 'react';
 
-import type { Store } from '@reduxjs/toolkit';
-import { type ILogger, LoggerFactory } from '@venizia/ignis-helpers/core';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { Container } from '@venizia/ignis-inversion';
 import { QueryClient } from '@tanstack/react-query';
 import {
@@ -30,35 +29,6 @@ import { ApplicationContext } from '@venizia/ardor-react';
 import type { IArdorApplicationProps } from '../common/types';
 import { AccessDeniedPage } from './access-denied';
 import { ApplicationProviders } from './resolve';
-
-const Wrapper: React.FC<{
-  applicationName?: string;
-  container: Container;
-  reduxStore?: Store;
-  suspense: React.ReactNode;
-  logger?: ILogger;
-  children: React.ReactNode;
-}> = ({
-  applicationName = 'ArdorApplication',
-  container,
-  reduxStore,
-  suspense,
-  logger,
-  children,
-}) => {
-  // The one the application passed, else a console logger named after it: built once, not per render.
-  const applicationLogger = React.useMemo(() => {
-    return logger ?? LoggerFactory.getLogger([applicationName]);
-  }, [logger, applicationName]);
-
-  const content = <React.Suspense fallback={suspense}>{children}</React.Suspense>;
-
-  return (
-    <ApplicationContext.Provider value={{ container, logger: applicationLogger }}>
-      {reduxStore ? <ReduxProvider store={reduxStore}>{content}</ReduxProvider> : content}
-    </ApplicationContext.Provider>
-  );
-};
 
 /** Sends a user who may not open a route to the access-denied page, where a denied resource lands too. */
 const AccessDeniedRedirect = () => {
@@ -345,51 +315,35 @@ export const ArdorApplication: React.FC<IArdorApplicationProps> = (
   // The provider react-admin gets: a prop of the shell wins over the one the container resolved.
   assertAccessRoutesCanBeChecked({ routes: mounted.routes, authProvider: adminProps.authProvider });
 
+  // The one the application passed, else a console logger named after the shell: built once, not per render.
+  const applicationLogger = React.useMemo(() => {
+    return logger ?? LoggerFactory.getLogger(['ArdorApplication']);
+  }, [logger]);
+
   const isMessagesReady = useFeatureMessagesReady({
     features,
     i18nProvider: providers.i18nProvider,
   });
 
-  if (!isMessagesReady) {
-    return (
-      <Wrapper container={container} reduxStore={reduxStore} suspense={suspense} logger={logger}>
-        {suspense}
-      </Wrapper>
-    );
-  }
+  const content = (
+    <React.Suspense fallback={suspense}>
+      {isMessagesReady ? (
+        <MountedFeaturesContext.Provider value={mountedScope}>
+          <CoreAdmin {...adminProps}>
+            {mounted.resources.map((resource) => {
+              return (
+                <Resource
+                  key={resource.name}
+                  {...resource}
+                  show={guardPage({ resource: resource.name, action: 'show', page: resource.show })}
+                  edit={guardPage({ resource: resource.name, action: 'edit', page: resource.edit })}
+                />
+              );
+            })}
 
-  return (
-    <Wrapper container={container} reduxStore={reduxStore} suspense={suspense} logger={logger}>
-      <MountedFeaturesContext.Provider value={mountedScope}>
-        <CoreAdmin {...adminProps}>
-          {mounted.resources.map((resource) => {
-            return (
-              <Resource
-                key={resource.name}
-                {...resource}
-                show={guardPage({ resource: resource.name, action: 'show', page: resource.show })}
-                edit={guardPage({ resource: resource.name, action: 'edit', page: resource.edit })}
-              />
-            );
-          })}
-
-          <CustomRoutes>
-            {mounted.routes
-              .filter((route) => route.layout?.use !== false)
-              .map((route) => {
-                return renderRoute({
-                  route,
-                  suspense,
-                  isRequireAuth: adminProps.requireAuth === true,
-                });
-              })}
-          </CustomRoutes>
-
-          {/* react-admin renders a route outside the layout whatever the sign-in status: a public page. */}
-          {mounted.routes.some((route) => route.layout?.use === false) ? (
-            <CustomRoutes noLayout>
+            <CustomRoutes>
               {mounted.routes
-                .filter((route) => route.layout?.use === false)
+                .filter((route) => route.layout?.use !== false)
                 .map((route) => {
                   return renderRoute({
                     route,
@@ -398,9 +352,32 @@ export const ArdorApplication: React.FC<IArdorApplicationProps> = (
                   });
                 })}
             </CustomRoutes>
-          ) : null}
-        </CoreAdmin>
-      </MountedFeaturesContext.Provider>
-    </Wrapper>
+
+            {/* react-admin renders a route outside the layout whatever the sign-in status: a public page. */}
+            {mounted.routes.some((route) => route.layout?.use === false) ? (
+              <CustomRoutes noLayout>
+                {mounted.routes
+                  .filter((route) => route.layout?.use === false)
+                  .map((route) => {
+                    return renderRoute({
+                      route,
+                      suspense,
+                      isRequireAuth: adminProps.requireAuth === true,
+                    });
+                  })}
+              </CustomRoutes>
+            ) : null}
+          </CoreAdmin>
+        </MountedFeaturesContext.Provider>
+      ) : (
+        suspense
+      )}
+    </React.Suspense>
+  );
+
+  return (
+    <ApplicationContext.Provider value={{ container, logger: applicationLogger }}>
+      {reduxStore ? <ReduxProvider store={reduxStore}>{content}</ReduxProvider> : content}
+    </ApplicationContext.Provider>
   );
 };
