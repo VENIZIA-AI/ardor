@@ -18,17 +18,7 @@ export class ReactAdminAuthFactory {
    */
   static build(opts: {
     container: Container;
-    provider: Pick<
-      DefaultAuthProvider,
-      | 'login'
-      | 'logout'
-      | 'checkError'
-      | 'checkAuth'
-      | 'getIdentity'
-      | 'getPermissions'
-      | 'getRoles'
-      | 'refreshToken'
-    >;
+    provider: DefaultAuthProvider;
     authService: DefaultAuthService;
     permissionProvider?: IPermissionProvider;
   }): IAuthProvider {

@@ -7,21 +7,7 @@ export class ReactAdminDataFactory {
    * method hands them to the `opts` method of the provider, so a subclass override is reached.
    */
   static build<TResource extends string>(opts: {
-    provider: Pick<
-      DefaultRestDataProvider<TResource>,
-      | 'getList'
-      | 'getOne'
-      | 'getMany'
-      | 'getManyReference'
-      | 'create'
-      | 'update'
-      | 'updateMany'
-      | 'delete'
-      | 'deleteMany'
-      | 'send'
-      | 'getNetworkService'
-      | 'getDataSourceAuth'
-    >;
+    provider: DefaultRestDataProvider<TResource>;
   }): IDataProvider<TResource> {
     const { provider } = opts;
 

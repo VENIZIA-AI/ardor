@@ -5,7 +5,7 @@ import { mergeMessages } from '@/common/merge';
 
 const merge = (...sources: object[]) => {
   const target: StringMap = {};
-  const skipped = mergeMessages({ target, sources });
+  const skipped = sources.flatMap((source) => mergeMessages({ target, source }));
 
   return { target, skipped };
 };
@@ -46,6 +46,10 @@ describe('mergeMessages', () => {
     expect(skipped).toEqual(['a', 'b', 'b.c', 'b.e', 'b.f']);
   });
 
+  test('names a key left out two groups deep by its full path', () => {
+    expect(merge({ a: { b: { c: 1 } } }).skipped).toEqual(['a.b.c']);
+  });
+
   test('an undefined value does not overwrite a value that is there', () => {
     const { target, skipped } = merge(
       { a: 'x', b: { c: 'y' } },
@@ -74,7 +78,7 @@ describe('mergeMessages', () => {
     expect(skipped).toEqual([]);
   });
 
-  test('leaves the target as it is for no sources', () => {
-    expect(merge().target).toEqual({});
+  test('leaves the target as it is for an empty source', () => {
+    expect(merge({}).target).toEqual({});
   });
 });

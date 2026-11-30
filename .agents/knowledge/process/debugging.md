@@ -32,7 +32,7 @@ A 401 doesn't necessarily mean "broken" - ARDOR's auth layer may be running a re
 
 ## useApplicationLogger
 
-On the React side, `useApplicationLogger` (see [Hooks and context](/architecture/hooks-and-context.md)) gives components and hooks the application's `ILogger`: the `logger` prop of `ArdorApplication`, else a console logger named after the application. Use it inside hooks/components instead of `console.log` so output stays consistent with the rest of the app and can be filtered by scope the same way service-side logs are.
+On the React side, `useApplicationLogger` (see [Hooks and context](/architecture/hooks-and-context.md)) gives components and hooks the application's `ILogger`: the `logger` prop of `ArdorApplication`, else a console logger named `ArdorApplication`. Use it inside hooks/components instead of `console.log` so output stays consistent with the rest of the app and can be filtered by scope the same way service-side logs are.
 
 ## Running one test
 

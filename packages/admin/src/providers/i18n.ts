@@ -129,7 +129,7 @@ export class DefaultI18nProvider extends BaseProvider<I18nProvider> {
     ];
 
     for (const { name, source } of layers) {
-      const skipped = mergeMessages({ target: merged, sources: [source] });
+      const skipped = mergeMessages({ target: merged, source });
 
       if (skipped.length > 0) {
         this.logger.warn(

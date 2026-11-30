@@ -15,7 +15,7 @@ import { DefaultI18nProvider } from '@/providers/i18n';
 import { SelectorHooks, useApplicationLogger } from '@venizia/ardor-react';
 import { CoreBindings, DefaultAuthService } from '@venizia/ardor-kernel';
 import { FakeStorage } from '@venizia/ardor-kernel/testing';
-import { LoggerFactory, LogLevels } from '@venizia/ignis-helpers/core';
+import { type ILogger, LoggerFactory, LogLevels } from '@venizia/ignis-helpers/core';
 import { BindingKeys, Container } from '@venizia/ignis-inversion';
 import { ActScreen } from '@/__tests__/support/act-screen';
 
@@ -357,6 +357,68 @@ describe('ArdorApplication logger', () => {
       info.mockRestore();
     }
   };
+
+  /** The logger the loading fallback and the mounted page each read, on every render. */
+  const readLoggers = async (opts: { logger?: ILogger }) => {
+    const loading: unknown[] = [];
+    const mounted: unknown[] = [];
+
+    const Loading = () => {
+      loading.push(useApplicationLogger());
+
+      return <span>loading</span>;
+    };
+
+    const Page = () => {
+      mounted.push(useApplicationLogger());
+
+      return <h1>Mounted</h1>;
+    };
+
+    render(
+      <MemoryRouter>
+        <ArdorApplication
+          container={createContainer({
+            load: () => Promise.resolve({ reports: { title: 'Monthly reports' } }),
+            list: Page,
+          })}
+          logger={opts.logger}
+          suspense={<Loading />}
+        />
+      </MemoryRouter>,
+    );
+
+    await ActScreen.findByText('Mounted');
+
+    return { loading, mounted };
+  };
+
+  test('gives the loading fallback and the mounted pages the logger the application passes', async () => {
+    const logger = LoggerFactory.getLogger(['passed']);
+
+    const { loading, mounted } = await readLoggers({ logger });
+
+    expect(loading.length).toBeGreaterThan(0);
+    expect(mounted.length).toBeGreaterThan(0);
+    expect([...loading, ...mounted].every((read) => read === logger)).toBe(true);
+  });
+
+  test('builds its default logger once, for the loading fallback and the mounted pages', async () => {
+    const build = spyOn(LoggerFactory, 'getLogger');
+
+    try {
+      const { loading, mounted } = await readLoggers({});
+      const reads = [...loading, ...mounted];
+      const built = build.mock.calls.filter(([scopes]) => scopes.includes('ArdorApplication'));
+
+      expect(loading.length).toBeGreaterThan(0);
+      expect(mounted.length).toBeGreaterThan(0);
+      expect(reads.every((read) => read === reads[0])).toBe(true);
+      expect(built).toHaveLength(1);
+    } finally {
+      build.mockRestore();
+    }
+  });
 
   test('drops its debug lines under LoggerFactory.use({ level: LogLevels.INFO }) and keeps the others', async () => {
     const calls = await mountAndRead({ level: LogLevels.INFO });
