@@ -204,7 +204,7 @@ generated:
 
 ## admin
 
-### `@venizia/ardor-admin` (51)
+### `@venizia/ardor-admin` (54)
 
 - `AccessDeniedPage` const
 - `ApplicationProviders` class
@@ -216,6 +216,7 @@ generated:
 - `DefaultI18nProvider` class
 - `DefaultRestDataProvider` class
 - `englishMessages` const
+- `ErrorText` class
 - `Features` class
 - `IArdorApplicationProps` interface
 - `IAuthProvider` interface
@@ -234,6 +235,8 @@ generated:
 - `ListFilterBuilder` class
 - `SessionClearReasons` class
 - `TArdorRoute` type
+- `TErrorText` type
+- `TErrorTextTranslate` type
 - `TFeature` type
 - `TFeatureMenuEntry` type
 - `TFeatureMessages` type
@@ -260,7 +263,7 @@ generated:
 
 ## ardor
 
-### `@venizia/ardor` (205)
+### `@venizia/ardor` (208)
 
 - `AbstractArdorApplication` class
 - `AccessDeniedPage` const
@@ -298,6 +301,7 @@ generated:
 - `DispatchHooks` class
 - `englishMessages` const
 - `Environments` class
+- `ErrorText` class
 - `Features` class
 - `FileUtility` class
 - `IApplicationContextValue` interface
@@ -403,6 +407,8 @@ generated:
 - `TCoreBindingType` type
 - `TElementTarget` type
 - `TEnvironment` type
+- `TErrorText` type
+- `TErrorTextTranslate` type
 - `TFeature` type
 - `TFeatureMenuEntry` type
 - `TFeatureMessages` type

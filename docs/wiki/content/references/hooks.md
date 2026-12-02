@@ -404,7 +404,7 @@ export function DeleteAction(props: { onDelete: () => Promise<void> }) {
 
 - **Parameters**: None. The returned callback accepts `(error: ApplicationError, options?: NotificationOptions & { type?: NotificationType }) => void`.
 - **Return value**: Notification callback function.
-- **Gotcha**: Reads `error.normalized?.code` as the translation key and `error.normalized?.args` as `messageArgs`. A 5xx shows the app's own sentence for `error.normalized.code` only when the catalogue in use has a complete one: every `%{token}` filled, a plural form picked, no object or `null` among the arguments, and no argument named `_` from the server. Any other 5xx shows `ra.notification.http_error` with no arguments, and the server's own text is never shown. `options.messageArgs` replace the error's arguments, for that check and on screen. A response schema mismatch (`core.fetch.schema_mismatch`) keeps its code. The function changes with the i18n provider object: build the provider once, outside the render, or an effect that depends on the function runs again on every render. With no code that is a text, as for an error that an untyped `catch` handed over, a status of 500 or higher and an `Error` show `ra.notification.http_error` (an `abort(new Error())` reason too, because it looks like any other error). An `AbortError` below 500 and anything else, such as a text or an object with only a message, show nothing. `options` apply to that notification too; to show a text of your own for such a failure, call react-admin's `notify`. Defined in `packages/admin/src/hooks/use-notify-error.ts`.
+- **Gotcha**: Reads `error.normalized?.code` as the translation key and `error.normalized?.args` as `messageArgs`. A 5xx shows the app's own sentence for `error.normalized.code` only when the catalogue in use has a complete one: every `%{token}` filled, a plural form picked, no object or `null` among the arguments, and no argument named `_` from the server. Any other 5xx shows `ra.notification.http_error` with no arguments, and the server's own text is never shown. `options.messageArgs` replace the error's arguments, for that check and on screen. A response schema mismatch (`core.fetch.schema_mismatch`) keeps its code. The function changes with the i18n provider object: build the provider once, outside the render, or an effect that depends on the function runs again on every render. With no code that is a text, as for an error that an untyped `catch` handed over, a status of 500 or higher and an `Error` show `ra.notification.http_error` (an `abort(new Error())` reason too, because it looks like any other error). An `AbortError` below 500 and anything else, such as a text or an object with only a message, show nothing. `options` apply to that notification too; to show a text of your own for such a failure, call react-admin's `notify`. The choice of text is made by `ErrorText.resolve`; an app that builds its own error text can call it to get the same decision as the notification. Defined in `packages/admin/src/hooks/use-notify-error.ts`.
 - **Sentences for a 5xx**: write them without parameters, because an IGNIS server outside development sends no arguments for a 5xx. `core.system_error` is the code of every server error without one of its own: a sentence for it shows for every unexpected failure. An error keeps its code in lower case (`server.pluralWords` becomes `server.pluralwords`), so write the keys of these sentences in lower case. Give your error codes a namespace of their own: a code that is also a key of another message, such as `ra.action.delete`, shows that message. A custom i18n provider that ignores `_` and decorates a missing key (such as `[missing server.closed]`) shows that text.
 - **react-admin's own notifications** keep the generic message for a 5xx, because `DefaultRestDataProvider` rejects it with that key as its `message`. To show your sentence there, call the hook in the mutation's `onError`:
 
@@ -434,6 +434,31 @@ export function DeleteProduct(props: { id: number }) {
   return <button onClick={handleClick}>Delete</button>;
 }
 ```
+
+### ErrorText.resolve
+
+```tsx
+import { ErrorText } from '@venizia/ardor';
+import type { ApplicationError } from '@venizia/ignis-inversion';
+import { useTranslate } from 'ra-core';
+
+export function useErrorLabel() {
+  const translate = useTranslate();
+
+  return (error: ApplicationError): string | undefined => {
+    const text = ErrorText.resolve({ error, translate });
+
+    // 'text': translate(text.key, text.args); 'generic': translate(text.key); 'none': show nothing
+    return text.kind === 'none'
+      ? undefined
+      : translate(text.key, text.kind === 'text' ? text.args : undefined);
+  };
+}
+```
+
+- **Parameters**: `opts = { error: ApplicationError; translate: (key: string, options?: Record<string, unknown>) => string; messageArgs?: Record<string, unknown> }`. `translate` is passed in, for example the function `useTranslate` returns or `i18nProvider.translate`. `messageArgs`, when present, replaces the error's own arguments for the text.
+- **Return value**: a `TErrorText`: `{ kind: 'text', key, args }` where `key` is the error's code (lower case) and `args` are `messageArgs` if the property is present in `opts`, else `error.normalized.args`; `{ kind: 'generic', key: 'ra.notification.http_error' }` with no arguments; or `{ kind: 'none' }`.
+- **Gotcha**: for a 5xx the code is `text` only when `translate(code, { ...args, _: '' })` is not empty, is not the code itself, and holds no `%{` or `||||`; otherwise it is `generic`. An object, `null` or an array among the arguments, or an argument named `_` in the error's own arguments, also gives `generic`. Defined in `packages/admin/src/common/error-text.ts`; `translate` is passed in, so the function itself has no React and no `ra-core` import.
 
 ### useRequestHeaderLocale
 

@@ -23,6 +23,9 @@ Providers (`src/providers/index.ts`):
 Features (`src/features/index.ts`):
 - `Features` (static `define`, `read`, `mount`, `hasPendingMessages`, `loadMessages`, `verifyMessages`), `TFeature` (`IFeatureBase` plus `resources`, `routes` and `messages`), `TArdorRoute` (`RouteProps` plus an optional `access`, which `ArdorApplication` renders inside `Authenticated` and `CanAccess`), `IRouteAccess` and `TFeatureMessages` (per locale, the messages or a loader for them). `FeatureMessagesHelper` stays internal. See [feature modules](/architecture/feature-modules.md).
 
+Common (`src/common/index.ts`):
+- `ErrorText` - a static `resolve` helper that picks the error text for an `ApplicationError` (`'text'`, `'generic'` or `'none'`) by the same rule `useNotifyError` follows.
+
 Hooks (`src/hooks/index.ts`):
 - `useTranslate` - a typed wrapper over react-admin's translate hook.
 - `useUntypedTranslate` - ra-core's `useTranslate` with a `string` key, for keys that exist only at run time; `useTranslate` is that function with the narrower key type (`TUseTranslateFn`).
