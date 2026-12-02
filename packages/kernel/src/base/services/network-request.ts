@@ -22,6 +22,7 @@ import {
 } from '@/common';
 import { AuthRecoveryHelper } from '@/helpers';
 import { NetworkResponseReader } from '@/utilities';
+import { UrlOrigin } from '@/utilities/url-origin';
 import type { DefaultAuthService } from './auth';
 import { AbstractNetworkRequestService } from './network-request-base';
 
@@ -362,7 +363,8 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
   /**
    * Spread into an `HttpDataSource`'s settings, so its requests carry the session headers and the
    * timezone as read at send time (and the channel and tracing id, given the data provider's
-   * options), and a 401 joins this service's shared `refresh`. A no-auth path gets no token.
+   * options), and a 401 to a request whose URL is on the origin of this service's `baseUrl` joins
+   * its shared `refresh`. A no-auth path gets no token.
    */
   getDataSourceAuth(
     opts?: Pick<IGetRequestPropsParams, 'restDataProviderOptions' | 'applicationInfo'>,
@@ -409,8 +411,8 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
           return Promise.reject(this.sessionChangedError());
         }
 
-        // The retry's own 401 stands, as it does for `doRequest`: one refresh, one retry.
-        if (info.attempt >= 2) {
+        // The retry's own 401 stands, as for `doRequest`, and so does one to a URL on another origin.
+        if (info.attempt >= 2 || !UrlOrigin.isSame({ url: context.url, baseUrl: this.baseUrl })) {
           return Promise.resolve(false);
         }
 
@@ -435,7 +437,8 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
 
   /**
    * Sends the request and reads the response by `type`. Throws when `baseUrl` (the option, else the
-   * service's) is empty. A 401 on a path that can recover triggers `refresh` and, if it refreshed,
+   * service's) is empty. A 401 on a path that can recover, to a request whose URL is on the origin
+   * (scheme, host, port) of the service's own `baseUrl`, triggers `refresh` and, if it refreshed,
    * one retry with the new token. Any other non-2xx response, or a retry that still fails, throws
    * the error read from the response. An aborted `signal` rejects with its reason, and a request
    * that outlives the service's `timeout` rejects with a 504 coded `NETWORK_TIMEOUT_CODE`. With a
@@ -519,14 +522,15 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
     let isRetried = false;
     let fetched = await sendOnce();
 
-    if (fetched.status === 401 && this.recovery.canRecover({ paths })) {
-      // A 401 that arrives after the session changed is not the new session's to refresh or to end.
-      const change = this.readSessionChange({ sent });
+    const isOnPath = fetched.status === 401 && this.recovery.canRecover({ paths });
+    // A 401 that arrives after the session changed is not the new session's to refresh or to end.
+    const change = isOnPath ? this.readSessionChange({ sent }) : undefined;
 
-      if (change === false) {
-        throw this.sessionChangedError();
-      }
+    if (change === false) {
+      throw this.sessionChangedError();
+    }
 
+    if (isOnPath && UrlOrigin.isSame({ url, baseUrl: this.baseUrl })) {
       let isRefreshed = change === true;
 
       if (change === undefined) {
@@ -570,11 +574,7 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
     const status = fetched.status;
 
     // The retry may have been answered 401 after the user who sent it had gone too.
-    if (
-      status === 401 &&
-      this.recovery.canRecover({ paths }) &&
-      this.isSessionTaken({ sent, isRetried })
-    ) {
+    if (isOnPath && status === 401 && this.isSessionTaken({ sent, isRetried })) {
       throw this.sessionChangedError();
     }
 

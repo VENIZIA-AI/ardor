@@ -262,6 +262,8 @@ export interface IAuthTokenRecord {
 /** What an `HttpDataSource` hook reads from the request it is asked about. */
 export interface IDataSourceRequestContext {
   paths: Array<string>;
+  /** The URL the request is sent to: a 401 recovers only on the origin of the service's `baseUrl`. */
+  url: string;
 }
 
 /** What `onUnauthorized` is told besides the request: `attempt` is 1 for the first 401 and 2 for the retry's own. */
