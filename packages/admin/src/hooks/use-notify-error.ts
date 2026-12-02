@@ -32,13 +32,13 @@ export const useNotifyError = () => {
           : {}),
       });
 
-      if (text.kind === 'none') {
+      if (text.type === 'none') {
         return;
       }
 
       notify(text.key, {
         type: 'error',
-        messageArgs: text.kind === 'text' ? text.args : undefined,
+        messageArgs: text.type === 'text' ? text.args : undefined,
         ...options,
       });
     },

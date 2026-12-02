@@ -77,22 +77,22 @@ describe('ErrorText.resolve', () => {
   test('a 4xx keeps its code and arguments, with no check of the catalogue', () => {
     const error = failure({ statusCode: 400, code: 'server.unknown', args: { a: 1 } });
 
-    expect(resolved({ error })).toEqual({ kind: 'text', key: 'server.unknown', args: { a: 1 } });
+    expect(resolved({ error })).toEqual({ type: 'text', key: 'server.unknown', args: { a: 1 } });
   });
 
   test('a 5xx whose sentence is complete is the code with its arguments', () => {
     const error = failure({ statusCode: 503, code: 'server.wait', args: { minutes: 2 } });
 
-    expect(resolved({ error })).toEqual({ kind: 'text', key: 'server.wait', args: { minutes: 2 } });
+    expect(resolved({ error })).toEqual({ type: 'text', key: 'server.wait', args: { minutes: 2 } });
   });
 
   test('a 5xx with no sentence, or an unfilled one, is the generic text', () => {
     expect(resolved({ error: failure({ statusCode: 500, code: 'server.unknown' }) })).toEqual({
-      kind: 'generic',
+      type: 'generic',
       key: GENERIC,
     });
     expect(resolved({ error: failure({ statusCode: 500, code: 'server.wait' }) })).toEqual({
-      kind: 'generic',
+      type: 'generic',
       key: GENERIC,
     });
   });
@@ -101,7 +101,7 @@ describe('ErrorText.resolve', () => {
     const error = failure({ statusCode: 502, code: 'core.fetch.schema_mismatch' });
 
     expect(resolved({ error })).toEqual({
-      kind: 'text',
+      type: 'text',
       key: 'core.fetch.schema_mismatch',
       args: {},
     });
@@ -111,22 +111,22 @@ describe('ErrorText.resolve', () => {
     const error = failure({ statusCode: 503, code: 'server.wait', args: { minutes: 2 } });
 
     expect(resolved({ error, messageArgs: { minutes: 9 } })).toEqual({
-      kind: 'text',
+      type: 'text',
       key: 'server.wait',
       args: { minutes: 9 },
     });
-    expect(resolved({ error, messageArgs: {} })).toEqual({ kind: 'generic', key: GENERIC });
-    expect(resolved({ error, messageArgs: undefined })).toEqual({ kind: 'generic', key: GENERIC });
+    expect(resolved({ error, messageArgs: {} })).toEqual({ type: 'generic', key: GENERIC });
+    expect(resolved({ error, messageArgs: undefined })).toEqual({ type: 'generic', key: GENERIC });
   });
 
   test('no code: a 5xx and an Error are generic, an AbortError below 500 is none', () => {
     const noCode = (thrown: unknown) =>
       resolved({ error: Reflect.apply(Object, undefined, [thrown]) });
 
-    expect(noCode({ statusCode: 500 })).toEqual({ kind: 'generic', key: GENERIC });
-    expect(noCode(new Error('boom'))).toEqual({ kind: 'generic', key: GENERIC });
-    expect(noCode(new DOMException('aborted', 'AbortError'))).toEqual({ kind: 'none' });
-    expect(noCode({ statusCode: 400, normalized: { code: 5 } })).toEqual({ kind: 'none' });
+    expect(noCode({ statusCode: 500 })).toEqual({ type: 'generic', key: GENERIC });
+    expect(noCode(new Error('boom'))).toEqual({ type: 'generic', key: GENERIC });
+    expect(noCode(new DOMException('aborted', 'AbortError'))).toEqual({ type: 'none' });
+    expect(noCode({ statusCode: 400, normalized: { code: 5 } })).toEqual({ type: 'none' });
   });
 });
 
@@ -213,13 +213,13 @@ describe('ErrorText.resolve gives the answer useNotifyError shows', () => {
       : resolved({ error });
     const shown = shownByHook({ error, options });
 
-    if (answer.kind === 'none') {
+    if (answer.type === 'none') {
       expect(shown).toBeUndefined();
 
       return;
     }
 
     expect(shown?.message).toBe(answer.key);
-    expect(shown?.args).toEqual(answer.kind === 'text' ? answer.args : options?.messageArgs);
+    expect(shown?.args).toEqual(answer.type === 'text' ? answer.args : options?.messageArgs);
   });
 });

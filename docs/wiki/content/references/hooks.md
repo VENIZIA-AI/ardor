@@ -449,15 +449,15 @@ export function useErrorLabel() {
     const text = ErrorText.resolve({ error, translate });
 
     // 'text': translate(text.key, text.args); 'generic': translate(text.key); 'none': show nothing
-    return text.kind === 'none'
+    return text.type === 'none'
       ? undefined
-      : translate(text.key, text.kind === 'text' ? text.args : undefined);
+      : translate(text.key, text.type === 'text' ? text.args : undefined);
   };
 }
 ```
 
 - **Parameters**: `opts = { error: ApplicationError; translate: (key: string, options?: Record<string, unknown>) => string; messageArgs?: Record<string, unknown> }`. `translate` is passed in, for example the function `useTranslate` returns or `i18nProvider.translate`. `messageArgs`, when present, replaces the error's own arguments for the text.
-- **Return value**: a `TErrorText`: `{ kind: 'text', key, args }` where `key` is the error's code (lower case) and `args` are `messageArgs` if the property is present in `opts`, else `error.normalized.args`; `{ kind: 'generic', key: 'ra.notification.http_error' }` with no arguments; or `{ kind: 'none' }`.
+- **Return value**: a `TErrorText`: `{ type: 'text', key, args }` where `key` is the error's code (lower case) and `args` are `messageArgs` if the property is present in `opts`, else `error.normalized.args`; `{ type: 'generic', key: 'ra.notification.http_error' }` with no arguments; or `{ type: 'none' }`.
 - **Gotcha**: for a 5xx the code is `text` only when `translate(code, { ...args, _: '' })` is not empty, is not the code itself, and holds no `%{` or `||||`; otherwise it is `generic`. An object, `null` or an array among the arguments, or an argument named `_` in the error's own arguments, also gives `generic`. Defined in `packages/admin/src/common/error-text.ts`; `translate` is passed in, so the function itself has no React and no `ra-core` import.
 
 ### useRequestHeaderLocale

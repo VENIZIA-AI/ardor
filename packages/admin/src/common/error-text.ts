@@ -10,11 +10,11 @@ export type TErrorTextTranslate = (key: string, options?: Record<string, unknown
  * the fixed server-error text, with no arguments; `none` shows nothing.
  */
 export type TErrorText =
-  | { kind: 'text'; key: string; args: Record<string, unknown> | undefined }
-  | { kind: 'generic'; key: typeof ServerErrorUtility.MESSAGE_KEY }
-  | { kind: 'none' };
+  | { type: 'text'; key: string; args: Record<string, unknown> | undefined }
+  | { type: 'generic'; key: typeof ServerErrorUtility.MESSAGE_KEY }
+  | { type: 'none' };
 
-const GENERIC: TErrorText = { kind: 'generic', key: ServerErrorUtility.MESSAGE_KEY };
+const GENERIC: TErrorText = { type: 'generic', key: ServerErrorUtility.MESSAGE_KEY };
 
 /** The rule `useNotifyError` follows, as a function of its inputs. */
 export class ErrorText {
@@ -42,7 +42,7 @@ export class ErrorText {
         error?.statusCode >= HTTP.ResultCodes.RS_5.InternalServerError ||
         (failure instanceof Error && failure.name !== 'AbortError');
 
-      return isFailed ? GENERIC : { kind: 'none' };
+      return isFailed ? GENERIC : { type: 'none' };
     }
 
     const args = Object.hasOwn(opts, 'messageArgs') ? opts.messageArgs : error.normalized.args;
@@ -61,6 +61,6 @@ export class ErrorText {
       isGeneric = text === '' || text === code || /%\{|\|{4}/.test(text);
     }
 
-    return isGeneric ? GENERIC : { kind: 'text', key: code, args };
+    return isGeneric ? GENERIC : { type: 'text', key: code, args };
   }
 }
