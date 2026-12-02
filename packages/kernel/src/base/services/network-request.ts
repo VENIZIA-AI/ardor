@@ -1,6 +1,7 @@
 import { getError } from '@venizia/ignis-inversion';
 import { HTTP, type THttpMethod } from '@venizia/ignis-helpers/common';
 import {
+  AbortSignals,
   HttpHeaders,
   HttpResponseReader,
   NativeFetcher,
@@ -468,7 +469,7 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
       : undefined;
     const sendSignal =
       timeoutSignal && signal
-        ? AbortSignal.any([signal, timeoutSignal])
+        ? AbortSignals.any({ signals: [signal, timeoutSignal] })
         : (timeoutSignal ?? signal);
 
     try {
