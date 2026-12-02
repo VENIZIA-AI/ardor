@@ -14,7 +14,7 @@ export type TErrorText =
   | { type: 'generic'; key: typeof ServerErrorUtility.MESSAGE_KEY }
   | { type: 'none' };
 
-const GENERIC: TErrorText = { type: 'generic', key: ServerErrorUtility.MESSAGE_KEY };
+const GENERIC: TErrorText = Object.freeze({ type: 'generic', key: ServerErrorUtility.MESSAGE_KEY });
 
 /** The rule `useNotifyError` follows, as a function of its inputs. */
 export class ErrorText {

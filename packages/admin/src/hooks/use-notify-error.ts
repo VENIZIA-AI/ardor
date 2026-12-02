@@ -8,9 +8,11 @@ import { ErrorText } from '@/common/error-text';
 
 /**
  * Returns a function that shows an error notification for an `ApplicationError`, with the text
- * `ErrorText.resolve` chooses: the code with its arguments, or `ra.notification.http_error`
- * for a 5xx whose sentence is not complete, or nothing. `options` override the type and the
- * arguments. The function changes with the i18n provider object: build the provider once, outside
+ * `ErrorText.resolve` chooses: the code with its arguments (type `text`), or
+ * `ra.notification.http_error` (type `generic`: for a 5xx whose sentence is not complete, and for
+ * an error with no code that is a text when its status is 500 or higher or it is an `Error` other
+ * than an `AbortError`), or nothing (type `none`: an `AbortError` below 500 and anything else with
+ * no code). `options` override the type and the arguments. The function changes with the i18n provider object: build the provider once, outside
  * the render.
  */
 export const useNotifyError = () => {

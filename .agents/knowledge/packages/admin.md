@@ -25,6 +25,7 @@ Features (`src/features/index.ts`):
 
 Common (`src/common/index.ts`):
 - `ErrorText` - a static `resolve` helper that picks the error text for an `ApplicationError` (`'text'`, `'generic'` or `'none'`) by the same rule `useNotifyError` follows.
+- `TErrorText`, `TErrorTextTranslate` - the result type of `ErrorText.resolve` and the type of the `translate` argument, exported from `@venizia/ardor-admin` and `@venizia/ardor` beside `ErrorText`.
 
 Hooks (`src/hooks/index.ts`):
 - `useTranslate` - a typed wrapper over react-admin's translate hook.

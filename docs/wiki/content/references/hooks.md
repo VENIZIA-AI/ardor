@@ -438,12 +438,11 @@ export function DeleteProduct(props: { id: number }) {
 ### ErrorText.resolve
 
 ```tsx
-import { ErrorText } from '@venizia/ardor';
+import { ErrorText, useUntypedTranslate } from '@venizia/ardor';
 import type { ApplicationError } from '@venizia/ignis-inversion';
-import { useTranslate } from 'ra-core';
 
 export function useErrorLabel() {
-  const translate = useTranslate();
+  const translate = useUntypedTranslate();
 
   return (error: ApplicationError): string | undefined => {
     const text = ErrorText.resolve({ error, translate });
@@ -456,9 +455,9 @@ export function useErrorLabel() {
 }
 ```
 
-- **Parameters**: `opts = { error: ApplicationError; translate: (key: string, options?: Record<string, unknown>) => string; messageArgs?: Record<string, unknown> }`. `translate` is passed in, for example the function `useTranslate` returns or `i18nProvider.translate`. `messageArgs`, when present, replaces the error's own arguments for the text.
+- **Parameters**: `opts = { error: ApplicationError; translate: (key: string, options?: Record<string, unknown>) => string; messageArgs?: Record<string, unknown> }`. `translate` is passed in as any function `(key: string, options?: Record<string, unknown>) => string`: use `useUntypedTranslate` from `@venizia/ardor`, `ra-core`'s `useTranslate`, or `i18nProvider.translate`. ARDOR's own typed `useTranslate` does not fit, because its key type is narrower and a key known only at run time belongs to `useUntypedTranslate`. `messageArgs`, when present, replaces the error's own arguments for the text.
 - **Return value**: a `TErrorText`: `{ type: 'text', key, args }` where `key` is the error's code (lower case) and `args` are `messageArgs` if the property is present in `opts`, else `error.normalized.args`; `{ type: 'generic', key: 'ra.notification.http_error' }` with no arguments; or `{ type: 'none' }`.
-- **Gotcha**: for a 5xx the code is `text` only when `translate(code, { ...args, _: '' })` is not empty, is not the code itself, and holds no `%{` or `||||`; otherwise it is `generic`. An object, `null` or an array among the arguments, or an argument named `_` in the error's own arguments, also gives `generic`. Defined in `packages/admin/src/common/error-text.ts`; `translate` is passed in, so the function itself has no React and no `ra-core` import.
+- **Gotcha**: For a 5xx, the code becomes type `text` only when `translate(code, { ...args, _: '' })` is not empty, is not the code itself, and holds no `%{` and no `||||`; otherwise the error stays type `generic`. The refusal rule applies only to a 5xx that is hidden (status 500 or higher, not `core.fetch.schema_mismatch`): then an object, `null` or an array among the arguments, or an argument named `_` in the error's own arguments, forces type `generic` without translating. A status below 500 and the schema mismatch are always type `text` with the code, whatever the arguments. Defined in `packages/admin/src/common/error-text.ts`; `translate` is passed in, so the function itself has no React and no `ra-core` import.
 
 ### useRequestHeaderLocale
 

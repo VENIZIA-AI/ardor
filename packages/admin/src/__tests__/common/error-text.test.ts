@@ -97,6 +97,17 @@ describe('ErrorText.resolve', () => {
     });
   });
 
+  test('the generic answer cannot be changed by a caller', () => {
+    const first = resolved({ error: failure({ statusCode: 500, code: 'server.unknown' }) });
+
+    expect(() => Reflect.set(first, 'key', 'x')).not.toThrow();
+    expect(Reflect.set(first, 'key', 'x')).toBe(false);
+    expect(resolved({ error: failure({ statusCode: 500, code: 'server.unknown' }) })).toEqual({
+      type: 'generic',
+      key: GENERIC,
+    });
+  });
+
   test('the response schema mismatch keeps its code on a 5xx', () => {
     const error = failure({ statusCode: 502, code: 'core.fetch.schema_mismatch' });
 
