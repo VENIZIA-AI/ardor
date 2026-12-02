@@ -2,7 +2,7 @@ import 'reflect-metadata';
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { BindingScopes } from '@venizia/ignis-inversion';
-import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
+import { restoreArtifactsAfterEach } from '@/__tests__/support/artifact-registry';
 
 import { BaseArdorApplication } from '@/applications';
 import type { IAuthProvider } from '@/common';
@@ -70,21 +70,14 @@ class PlainApplication extends ShopApplication {
 }
 
 describe('the auth provider answers canAccess through RolePermissionProvider', () => {
-  const registry = MetadataRegistry.getInstance();
-  let discovered: ReadonlyArray<object> = [];
+  restoreArtifactsAfterEach();
 
   beforeEach(() => {
     localStorage.clear();
-    discovered = registry.getDiscoveredArtifacts();
   });
 
   afterEach(() => {
     localStorage.clear();
-    registry.clearDiscoveredArtifacts();
-
-    for (const target of discovered) {
-      registry.addDiscoveredArtifact({ target });
-    }
   });
 
   const signIn = (opts: { application: BaseArdorApplication; roles: Array<string> }) => {
