@@ -109,7 +109,10 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
     return ApplicationError.isApplicationError(error) ? error.normalized.code : undefined;
   };
 
-  const contextOf = (): IDataSourceRequestContext => ({ paths: ['orders'] });
+  const contextOf = (): IDataSourceRequestContext => ({
+    paths: ['orders'],
+    url: `${baseUrl}/orders`,
+  });
 
   describe('through doRequest', () => {
     test('another user signed in meanwhile: the error says the session changed, no refresh, the new session stays', async () => {

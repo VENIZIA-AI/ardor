@@ -815,3 +815,59 @@ runtime-config-default-skips-transform:
     steps:
       - 'Pin the four ARDOR packages to 0.5.0-19 or earlier. There `transform` is called with `undefined` for an unset value: make each one answer `undefined` or `null` for it, so the default applies.'
   data: Nothing stored changes.
+
+own-origin-401-recovery:
+  symbols:
+    [
+      DefaultNetworkRequestService,
+      DefaultNetworkRequestService.getDataSourceAuth,
+      SESSION_CHANGED_CODE,
+    ]
+  upgrade:
+    steps:
+      - 'Find each request your app sends with a `baseUrl` of another origin than the `baseUrl` of the service, and each `HttpDataSource` of another origin that uses `getDataSourceAuth()`. A 401 from them now stands: handle it where you call, or refresh that origin yourself.'
+      - 'If you override `createNetworkService` in a data provider, give the service the same `baseUrl` as the provider `url`.'
+      - 'Do not rely on a refresh with an empty or custom-scheme `baseUrl`: it refreshes nothing.'
+    before: |-
+      await service.doRequest({ baseUrl: 'https://files.example.test', paths: ['report'], method: 'GET', type: RequestTypes.GET_ONE });
+    after: |-
+      // A 401 from files.example.test stands. Handle it here.
+      await service.doRequest({ baseUrl: 'https://files.example.test', paths: ['report'], method: 'GET', type: RequestTypes.GET_ONE }).catch(handleUnauthorized);
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-21 or earlier.
+  data: Nothing stored changes.
+
+data-source-context-url:
+  symbols: [IDataSourceRequestContext, DefaultNetworkRequestService.getDataSourceAuth]
+  upgrade:
+    steps:
+      - 'Add `url` to each `IDataSourceRequestContext` you build, in a test or in code that wraps the hooks of `getDataSourceAuth()`.'
+    before: |-
+      await auth.onUnauthorized({ paths: ['orders'] }, { attempt: 1 });
+    after: |-
+      await auth.onUnauthorized({ paths: ['orders'], url: 'https://api.example.test/orders' }, { attempt: 1 });
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-21 or earlier.
+  data: Nothing stored changes.
+
+ignis-0-5-0-23:
+  symbols:
+    [
+      '@venizia/ignis-kernel',
+      '@venizia/ignis-helpers',
+      '@venizia/ignis-inversion',
+      '@venizia/ignis-filter',
+      '@venizia/ignis-connectors',
+      '@venizia/ignis-boot',
+      '@venizia/dev-configs',
+    ]
+  upgrade:
+    steps:
+      - 'Upgrade the IGNIS packages and `@venizia/dev-configs` to the ranges of the item, before you upgrade ARDOR.'
+      - 'Read the upgrade notes of IGNIS 0.5.0-23 for its own changes.'
+  downgrade:
+    steps:
+      - 'Downgrade ARDOR first, then bring the IGNIS packages and `@venizia/dev-configs` back to the ranges of that ARDOR release.'
+  data: Nothing stored changes.
