@@ -3,6 +3,7 @@ import type { ApplicationError } from '@venizia/ignis-inversion';
 
 import { ServerErrorUtility } from '@/utilities/server-error';
 
+/** The `translate` that `ErrorText.resolve` calls: a key and options in, the text out. */
 export type TErrorTextTranslate = (key: string, options?: Record<string, unknown>) => string;
 
 /**
