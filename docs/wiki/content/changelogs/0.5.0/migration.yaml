@@ -231,8 +231,8 @@ http-repository-paths:
     steps:
       - 'Move the constructor options `countPath`, `findOnePath` and `searchPath` into one `paths` object with the keys `count`, `findOne` and `search`.'
       - 'Replace reads of the protected fields `countPath`, `findOnePath` and `searchPath` with `this.paths.count`, `this.paths.findOne` and `this.paths.search`.'
-      - 'Replace `entity` and `getEntity()` with the protected `resource` field. From JavaScript, `entity` reads undefined and `getEntity()` throws a TypeError.'
-      - 'If a slot was typed `IRepository` or `TClass<IRepository>`, retype it `IBaseRepository`.'
+      - 'In a subclass, replace `getEntity().name` and `entity.name` with `this.resource`, a protected string. Code outside a subclass has no public way to read the resource name. From JavaScript, `entity` reads undefined and `getEntity()` throws a TypeError.'
+      - 'If a slot was typed `IRepository` or `TClass<IRepository>`, retype it `IBaseRepository` or `TClass<IBaseRepository>`. Import `IBaseRepository` from `@venizia/ignis-kernel/repository`; ARDOR does not re-export it.'
       - 'In JavaScript, remove the old option names from the object you pass. They are ignored: `count` then reads `Content-Range`, `findOne` asks the list route, and `search` posts to `<resource>/search`.'
     before: |-
       class ProductRepository extends HttpRepository<Product> {
@@ -257,7 +257,7 @@ http-repository-paths:
   downgrade:
     steps:
       - Pin @venizia/ardor-kernel, @venizia/ardor-react, @venizia/ardor-admin and @venizia/ardor to the release before this one.
-      - Pin @venizia/ignis-kernel and @venizia/ignis-connectors to the versions of that release.
+      - Pin @venizia/ignis-helpers, @venizia/ignis-boot, @venizia/ignis-kernel and @venizia/ignis-connectors to the versions of that release, all four together.
   data: Nothing stored changes.
 
 data-source-auth-attempt:
