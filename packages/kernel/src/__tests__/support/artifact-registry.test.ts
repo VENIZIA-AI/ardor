@@ -1,13 +1,14 @@
 import 'reflect-metadata';
 
 import { describe, expect, test } from 'bun:test';
+import type { IArtifactMetadata } from '@venizia/ignis-kernel/metadata';
 import { MetadataRegistry, service } from '@venizia/ignis-kernel/metadata';
 import { restoreArtifactsAfterEach } from '@/__tests__/support/artifact-registry';
 
 describe('restoreArtifactsAfterEach', () => {
   const { artifacts } = MetadataRegistry.getInstance();
   let before: ReadonlyArray<object> = [];
-  let optionsBefore: Array<unknown> = [];
+  let optionsBefore: Array<IArtifactMetadata | undefined> = [];
   let added: object | undefined;
 
   restoreArtifactsAfterEach();

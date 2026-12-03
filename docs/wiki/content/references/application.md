@@ -187,7 +187,7 @@ Signature: `registerArtifacts(): void`
 
 Discovers and binds stereotyped classes and the `@provide` methods of every discovered class (a `@configuration()` class, or any other stereotyped one):
 
-1. Retrieves discovered classes from `MetadataRegistry.getInstance().getDiscoveredArtifacts()`.
+1. Retrieves discovered classes from `MetadataRegistry.getInstance().artifacts.list()`.
 2. Asserts indexed classes via `this.assertIndexed()`: verifies every class in `this.resolvedIndexes ?? this.artifacts()` was discovered. A class whose `when` returns `false` is still discovered, so an index may list it.
 3. Calls the `when` of each class that declares one, once, with `{ application }`. A class whose `when` returns `false` is left out of the steps below.
 4. Checks derived keys via `ArtifactBindingKeys.assertNoDerivedCollision()`: ensures no key collisions under minification.
@@ -396,7 +396,7 @@ export function renderAdmin(application: BaseArdorApplication, reduxStore: Store
 ### `[artifacts] '<kind>' lists <Name>, which was never discovered`
 
 - Thrown by: `assertIndexed()` in `registerArtifacts()`
-- Cause: a class listed in an artifact index was not found in `MetadataRegistry.getDiscoveredArtifacts()`. The class is missing its stereotype decorator, was never imported, or the index is stale.
+- Cause: a class listed in an artifact index was not found in `MetadataRegistry.getInstance().artifacts.list()`. The class is missing its stereotype decorator, was never imported, or the index is stale.
 - Fix: decorate the class with its stereotype (`@service()`, `@repository()`, `@datasource()`, `@component()`, `@configuration()`), import its module, and regenerate the index.
 
 ### `[features] Two features are named '<name>'`

@@ -81,8 +81,7 @@ same check `features()` runs on its configurations. The check reads the six kind
 generator matches stereotypes by the module they are imported from, so a browser project passes
 `--source-module @venizia/ardor` (and `@venizia/ardor-kernel`); without it the index is empty.
 
-The list lives on ignis-kernel's `MetadataRegistry`, whose `getInstance()` anchors one instance on
-`globalThis` under a `Symbol.for` key, so every copy of `@venizia/ignis-kernel` in a realm shares it.
+The list lives on ignis-kernel's `MetadataRegistry`, on its `artifacts` namespace, since `@venizia/ignis-kernel` 0.5.0-20: the application reads the list with `artifacts.list()`, the options of one class with `artifacts.get({ target })` and its `@provide` methods with `artifacts.provides({ target })`. `getInstance()` anchors one instance on `globalThis` under a `Symbol.for` key, so every copy of `@venizia/ignis-kernel` in a realm shares it.
 It is process-wide, not per application: two applications in one process bind the same classes. A
 page never runs two; a test run does - see [testing](/process/testing.md) for isolating it. The
 container's own registry (`getMetadataRegistry()`, from `@venizia/ignis-inversion`) reads the key

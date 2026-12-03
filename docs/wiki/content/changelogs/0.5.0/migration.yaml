@@ -199,6 +199,30 @@ ignis-0-5-peer-ranges:
       - 'Downgrade ARDOR first, then bring the IGNIS packages and `@venizia/dev-configs` back to the ranges of that ARDOR release.'
   data: Nothing stored changes.
 
+ignis-registry-namespaces:
+  symbols: ['@venizia/ignis-kernel', '@venizia/ignis-connectors']
+  upgrade:
+    steps:
+      - 'Upgrade ARDOR together with @venizia/ignis-kernel ^0.5.0-20 and @venizia/ignis-connectors ^0.5.0-22. Older ignis-kernel versions fail at start(), because registry.artifacts does not exist there.'
+      - 'MetadataRegistry has lost its flat artifact members. They moved to the namespace registry.artifacts. Replace each flat call in your own code with the namespace call in the example.'
+      - 'metadata.type is required on register. register replaces the options of the class.'
+    before: |-
+      registry.getDiscoveredArtifacts()
+      registry.getArtifactMetadata({ target })
+      registry.getProvideMetadata({ target })
+      registry.clearDiscoveredArtifacts()
+      registry.addDiscoveredArtifact({ target })
+    after: |-
+      registry.artifacts.list()
+      registry.artifacts.get({ target })
+      registry.artifacts.provides({ target })
+      registry.artifacts.reset()
+      registry.artifacts.register({ target, metadata: { type: ArtifactTypes.SERVICE } })
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to the release before this one, together with ignis-kernel and ignis-connectors of the release before. The flat members of MetadataRegistry work again; no namespaces.'
+  data: Nothing stored changes.
+
 data-source-auth-attempt:
   symbols:
     [IDataSourceAuth, IDataSourceUnauthorizedInfo, DefaultNetworkRequestService.getDataSourceAuth]
