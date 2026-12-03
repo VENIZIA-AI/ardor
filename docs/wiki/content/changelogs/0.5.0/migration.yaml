@@ -225,6 +225,41 @@ ignis-registry-namespaces:
       - Pin @venizia/ignis-kernel and @venizia/ignis-connectors to the versions of that release.
   data: Nothing stored changes.
 
+http-repository-paths:
+  symbols: [HttpRepository]
+  upgrade:
+    steps:
+      - 'Move the constructor options `countPath`, `findOnePath` and `searchPath` into one `paths` object with the keys `count`, `findOne` and `search`.'
+      - 'Replace reads of the protected fields `countPath`, `findOnePath` and `searchPath` with `this.paths.count`, `this.paths.findOne` and `this.paths.search`.'
+      - 'Replace `entity` and `getEntity()` with the protected `resource` field. From JavaScript, `entity` reads undefined and `getEntity()` throws a TypeError.'
+      - 'If a slot was typed `IRepository` or `TClass<IRepository>`, retype it `IBaseRepository`.'
+      - 'In JavaScript, remove the old option names from the object you pass. They are ignored: `count` then reads `Content-Range`, `findOne` asks the list route, and `search` posts to `<resource>/search`.'
+    before: |-
+      class ProductRepository extends HttpRepository<Product> {
+        constructor(dataSource: HttpDataSource) {
+          super({ dataSource, resource: 'products', countPath: 'count', findOnePath: 'find-one' });
+        }
+
+        resourceName() {
+          return this.getEntity().name;
+        }
+      }
+    after: |-
+      class ProductRepository extends HttpRepository<Product> {
+        constructor(dataSource: HttpDataSource) {
+          super({ dataSource, resource: 'products', paths: { count: 'count', findOne: 'find-one' } });
+        }
+
+        resourceName() {
+          return this.resource;
+        }
+      }
+  downgrade:
+    steps:
+      - Pin @venizia/ardor-kernel, @venizia/ardor-react, @venizia/ardor-admin and @venizia/ardor to the release before this one.
+      - Pin @venizia/ignis-kernel and @venizia/ignis-connectors to the versions of that release.
+  data: Nothing stored changes.
+
 data-source-auth-attempt:
   symbols:
     [IDataSourceAuth, IDataSourceUnauthorizedInfo, DefaultNetworkRequestService.getDataSourceAuth]
