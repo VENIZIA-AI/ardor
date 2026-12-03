@@ -7,13 +7,22 @@ import { useNotify, useTranslate } from 'ra-core';
 import { ErrorText } from '@/common/error-text';
 
 /**
- * Returns a function that shows an error notification for an `ApplicationError`, with the text
- * `ErrorText.resolve` chooses: the code with its arguments (type `text`), or
- * `ra.notification.http_error` (type `generic`: for a 5xx whose sentence is not complete, and for
- * an error with no code that is a text when its status is 500 or higher or it is an `Error` other
- * than an `AbortError`), or nothing (type `none`: an `AbortError` below 500 and anything else with
- * no code). `options` override the type and the arguments. The function changes with the i18n provider object: build the provider once, outside
- * the render.
+ * Returns a function that shows an error notification for an `ApplicationError`.
+ *
+ * The notification text comes from `ErrorText.resolve`:
+ *
+ * - `type: 'text'`: the error code with its arguments.
+ * - `type: 'generic'`: the text of `ra.notification.http_error`.
+ * - `type: 'none'`: nothing.
+ *
+ * `generic` applies when the sentence of a 5xx is not complete, or when an error with no code
+ * is a text and its status is 500 or higher, or it is an `Error` other than an `AbortError`.
+ * `none` applies to an `AbortError` below 500, and to anything else with no code.
+ *
+ * `options` override the notification type and the arguments (`messageArgs`).
+ *
+ * The returned function changes with the i18n provider object.
+ * Build the provider once, outside the render.
  */
 export const useNotifyError = () => {
   const notify = useNotify();
