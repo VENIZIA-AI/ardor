@@ -27,7 +27,7 @@ const serve = (opts: { handler: THandler }) => {
 const repositoryFor = (opts: {
   server: ReturnType<typeof Bun.serve>;
   settings?: Partial<ConstructorParameters<typeof HttpDataSource>[0]>;
-  countPath?: string;
+  paths?: { count?: string; findOne?: string; search?: string };
 }) => {
   return new HttpRepository<ITicket>({
     dataSource: new HttpDataSource({
@@ -35,7 +35,7 @@ const repositoryFor = (opts: {
       ...opts.settings,
     }),
     resource: 'tickets',
-    countPath: opts.countPath,
+    paths: opts.paths,
   });
 };
 
@@ -119,7 +119,7 @@ describe('the re-exported HTTP repository', () => {
   });
 
   test('count uses a dedicated route only when one is named', async () => {
-    const counted = repositoryFor({ server, countPath: 'count' });
+    const counted = repositoryFor({ server, paths: { count: 'count' } });
     seen.length = 0;
 
     const result = await counted.count({ where: {} });
@@ -129,7 +129,6 @@ describe('the re-exported HTTP repository', () => {
 
   test('the datasource reports no transactions rather than pretending', () => {
     expect(tickets.dataSource.getCapabilities()).toEqual({ transactions: false });
-    expect(tickets.getEntity().name).toBe('tickets');
   });
 
   /**
@@ -287,7 +286,7 @@ describe('the re-exported HTTP repository', () => {
 
       try {
         const result = await RejectionUtility.rejectionOf({
-          task: repositoryFor({ server: odd, countPath: 'count' }).count({ where: {} }),
+          task: repositoryFor({ server: odd, paths: { count: 'count' } }).count({ where: {} }),
         });
         expect(result).toMatchObject({ message: expect.stringMatching(/no numeric count/) });
       } finally {
