@@ -2,7 +2,7 @@ import 'reflect-metadata';
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { BindingScopes } from '@venizia/ignis-inversion';
-import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
+import { restoreArtifactsAfterEach } from '@/__tests__/support/artifact-registry';
 
 import { configuration, provide } from '@/base/metadata';
 import { RolePermissionProvider } from '@/base/providers';
@@ -336,21 +336,14 @@ class PermissionApplication extends TestArdorApplication {
 }
 
 describe('RolePermissionProvider in an application', () => {
-  const registry = MetadataRegistry.getInstance();
-  let discovered: ReturnType<typeof registry.getDiscoveredArtifacts> = [];
+  restoreArtifactsAfterEach();
 
   beforeEach(() => {
     localStorage.clear();
-    discovered = registry.getDiscoveredArtifacts();
   });
 
   afterEach(() => {
     localStorage.clear();
-    registry.clearDiscoveredArtifacts();
-
-    for (const target of discovered) {
-      registry.addDiscoveredArtifact({ target });
-    }
   });
 
   test('is built by the container from the auth service and the options of its key', async () => {

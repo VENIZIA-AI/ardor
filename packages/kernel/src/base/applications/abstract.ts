@@ -113,7 +113,7 @@ export abstract class AbstractArdorApplication extends Container {
    */
   registerArtifacts(): void {
     const registry = MetadataRegistry.getInstance();
-    const discovered = registry.getDiscoveredArtifacts();
+    const discovered = registry.artifacts.list();
     this.assertIndexed({
       indexes: this.resolvedIndexes ?? this.artifacts(),
       discovered: new Set(discovered),
@@ -129,7 +129,7 @@ export abstract class AbstractArdorApplication extends Container {
     // Two classes a minifier named alike derive one key, and the second would silently replace the
     // first. Checked here, never at decoration, so a hot reload that re-decorates a class is no error.
     const entries = targets.flatMap((target) => {
-      const metadata = registry.getArtifactMetadata({ target });
+      const metadata = registry.artifacts.get({ target });
 
       if (!metadata) {
         return [];
@@ -150,7 +150,7 @@ export abstract class AbstractArdorApplication extends Container {
         continue;
       }
 
-      const metadata = registry.getArtifactMetadata({ target });
+      const metadata = registry.artifacts.get({ target });
       const holder = this.lockedKeys.get(key);
 
       if (
@@ -172,7 +172,7 @@ export abstract class AbstractArdorApplication extends Container {
         .toClass(target)
         .setScope(metadata?.scope ?? definition?.scope ?? BindingScopes.SINGLETON);
 
-      for (const entry of registry.getProvideMetadata({ target })) {
+      for (const entry of registry.artifacts.provides({ target })) {
         this.bind({ key: entry.key })
           .toProvider((container) => {
             const instance = container.get<Record<string | symbol, () => unknown>>({ key });
@@ -244,7 +244,7 @@ export abstract class AbstractArdorApplication extends Container {
    */
   private isSelected(opts: { target: Function }): boolean {
     const { target } = opts;
-    const when = MetadataRegistry.getInstance().getArtifactMetadata({ target })?.when;
+    const when = MetadataRegistry.getInstance().artifacts.get({ target })?.when;
 
     if (when === undefined) {
       return true;
@@ -382,7 +382,7 @@ export abstract class AbstractArdorApplication extends Container {
    */
   private registerFeatures(opts: { features: Array<IFeatureBase> }): void {
     const { features } = opts;
-    const discovered = new Set(MetadataRegistry.getInstance().getDiscoveredArtifacts());
+    const discovered = new Set(MetadataRegistry.getInstance().artifacts.list());
     const names = new Set<string>();
 
     for (const feature of features) {
@@ -491,7 +491,7 @@ export abstract class AbstractArdorApplication extends Container {
     opts?: IArtifactRegistration;
   }): Binding<T> {
     const { target, namespace, caller } = opts;
-    const declared = MetadataRegistry.getInstance().getArtifactMetadata({ target });
+    const declared = MetadataRegistry.getInstance().artifacts.get({ target });
     const { key } = ArtifactBindingKeys.resolve({
       target,
       namespace,

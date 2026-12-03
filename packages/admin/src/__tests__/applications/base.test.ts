@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import {
   BindingKeys,
   BindingScopes,
@@ -8,7 +8,7 @@ import {
   inject,
   type TClass,
 } from '@venizia/ignis-inversion';
-import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
+import { restoreArtifactsAfterEach } from '@/__tests__/support/artifact-registry';
 
 import { BaseArdorApplication } from '@/applications';
 import type { IDataProvider } from '@/common';
@@ -134,20 +134,7 @@ describe('BaseArdorApplication binds the default providers', () => {
 
 describe('an application overrides a default', () => {
   // Decorating a class adds it to the process-wide discovery list: put the list back after each test.
-  const registry = MetadataRegistry.getInstance();
-  let discoveredBefore: ReadonlyArray<object> = [];
-
-  beforeEach(() => {
-    discoveredBefore = registry.getDiscoveredArtifacts();
-  });
-
-  afterEach(() => {
-    registry.clearDiscoveredArtifacts();
-
-    for (const target of discoveredBefore) {
-      registry.addDiscoveredArtifact({ target });
-    }
-  });
+  restoreArtifactsAfterEach();
 
   test('with one toProvider line in bindContext', async () => {
     const Marked = markedProvider({ source: Sources.CONTEXT });
