@@ -1,4 +1,3 @@
-import { Execution } from '@venizia/ignis-helpers/core';
 import { type Container, getError, inject } from '@venizia/ignis-inversion';
 import { removeDoubleSlashes } from 'ra-core';
 
@@ -18,6 +17,7 @@ import {
 import type { IAuthProvider, IAuthRejection, IDataProvider } from '@/common';
 import { AuthSessionUtility } from '@/utilities/auth-session';
 import { ReactAdminAuthFactory } from '@/utilities/react-admin-auth';
+import { SessionHookQueue } from '@/utilities/session-hook-queue';
 import { SignInUtility } from '@/utilities/sign-in';
 import { type ILoginParams, SessionClearReasons, type TSessionClearReason } from './auth-types';
 import { WireMethods } from '@/utilities/wire-methods';
@@ -93,8 +93,13 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
   /** The reason of the `cleanUp` this provider is running, for the listener of the service. */
   private clearing?: TSessionClearReason;
 
-  /** The hook calls run one after the other, so a slow `onSessionStarted` ends before a later `onSessionCleared`. */
-  private hookQueue: Promise<void> = Promise.resolve();
+  /** The session hooks, each awaited for at most `sessionHookTimeout`. */
+  private readonly hookQueue = new SessionHookQueue({
+    timeoutMs: () => this.sessionHookTimeout,
+    onFailure: ({ name, error }) => {
+      this.logger.error('[%s] The hook failed, carrying on | error: %o', name, error);
+    },
+  });
 
   // --- Paths -----------------------------------------------------------------------------------
 
@@ -242,29 +247,6 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
     return undefined;
   }
 
-  /**
-   * Calls a hook after the hooks called before it. Its failure, and a hook that has not settled after
-   * `sessionHookTimeout`, are logged and never reach the caller. A hook that waits for a provider
-   * method waits behind itself until that timeout.
-   */
-  private runSessionHook(opts: { name: string; run: () => void | Promise<void> }): Promise<void> {
-    const done = this.hookQueue.then(async () => {
-      try {
-        const timeoutMs = this.sessionHookTimeout;
-        await Execution.withTimeout({
-          call: opts.run,
-          timeoutMs,
-          message: `did not settle in ${timeoutMs} ms`,
-        });
-      } catch (error) {
-        this.logger.error('[%s] The hook failed, carrying on | error: %o', opts.name, error);
-      }
-    });
-    this.hookQueue = done;
-
-    return done;
-  }
-
   /** Announces a session unless it is the one announced last. The claim is made before the hook is awaited. */
   private startSession(opts: {
     token: IAuthTokenRecord;
@@ -274,7 +256,7 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
     const session = [opts.user?.userId, opts.token.value].join('|');
 
     if (session === this.announcedSession) {
-      return this.hookQueue;
+      return this.hookQueue.idle;
     }
 
     const userId = `${opts.user?.userId}`;
@@ -290,7 +272,7 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
     this.announcedSession = session;
     this.announcedUserId = userId;
 
-    return this.runSessionHook({
+    return this.hookQueue.run({
       name: 'onSessionStarted',
       run: () => this.onSessionStarted(opts),
     });
@@ -299,13 +281,13 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
   /** Announces the end of the session announced last, once. A session never announced ends silently. */
   private endSession(opts: { reason: TSessionClearReason }): Promise<void> {
     if (this.announcedSession === undefined) {
-      return this.hookQueue;
+      return this.hookQueue.idle;
     }
 
     this.announcedSession = undefined;
     this.announcedUserId = undefined;
 
-    return this.runSessionHook({
+    return this.hookQueue.run({
       name: 'onSessionCleared',
       run: () => this.onSessionCleared(opts),
     });
