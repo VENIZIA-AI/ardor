@@ -1,4 +1,5 @@
 import { afterEach, beforeEach } from 'bun:test';
+import type { IArtifactMetadata } from '@venizia/ignis-kernel/metadata';
 import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
 
 /**
@@ -8,8 +9,7 @@ import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
  */
 export const restoreArtifactsAfterEach = (): void => {
   const { artifacts } = MetadataRegistry.getInstance();
-  let saved: Array<{ target: object; metadata: NonNullable<ReturnType<typeof artifacts.get>> }> =
-    [];
+  let saved: Array<{ target: object; metadata: IArtifactMetadata }> = [];
 
   beforeEach(() => {
     saved = artifacts.list().map((target) => {
@@ -17,7 +17,7 @@ export const restoreArtifactsAfterEach = (): void => {
 
       if (!metadata) {
         throw new Error(
-          `[restoreArtifactsAfterEach] ${target} is listed with no options: give it a type`,
+          `[restoreArtifactsAfterEach] ${typeof target === 'function' ? target.name : 'An object'} is listed with no options: give it a type`,
         );
       }
 

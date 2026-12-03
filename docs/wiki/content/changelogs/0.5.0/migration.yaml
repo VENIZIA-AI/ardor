@@ -203,24 +203,26 @@ ignis-registry-namespaces:
   symbols: ['@venizia/ignis-kernel', '@venizia/ignis-connectors']
   upgrade:
     steps:
-      - 'Upgrade ARDOR together with @venizia/ignis-kernel ^0.5.0-20 and @venizia/ignis-connectors ^0.5.0-22. Older ignis-kernel versions fail at start(), because registry.artifacts does not exist there.'
-      - 'MetadataRegistry has lost its flat artifact members. They moved to the namespace registry.artifacts. Replace each flat call in your own code with the namespace call in the example.'
-      - 'metadata.type is required on register. register replaces the options of the class.'
+      - Upgrade @venizia/ignis-kernel to ^0.5.0-20 and @venizia/ignis-connectors to ^0.5.0-22 together with ARDOR.
+      - 'Move each flat call of MetadataRegistry to the namespace `registry.artifacts`: `getDiscoveredArtifacts()` -> `artifacts.list()`, `getArtifactMetadata({ target })` -> `artifacts.get({ target })`, `getProvideMetadata({ target })` -> `artifacts.provides({ target })`, `clearDiscoveredArtifacts()` -> `artifacts.reset()`, `addDiscoveredArtifact({ target })` -> `artifacts.register({ target, metadata })`. `metadata.type` is required, and `register` replaces the options of the class. `getBindingKey` and `setBindingKey` stay on the registry.'
+      - 'To restore the discovered list in a test, read the options of each class with `artifacts.get({ target })` before `artifacts.reset()`, then call `artifacts.register({ target, metadata })` with the saved options in the same order. A bare `artifacts.register({ target, metadata: { type: ArtifactTypes.SERVICE } })` applies only to a class that had no options.'
+      - 'Read the IGNIS 0.5.0-20 kernel upgrade notes for the other registry changes: `registry-stores-removed`, `registry-return-types`, `registry-errors-and-guards` and `include-read-permission`.'
     before: |-
-      registry.getDiscoveredArtifacts()
-      registry.getArtifactMetadata({ target })
-      registry.getProvideMetadata({ target })
-      registry.clearDiscoveredArtifacts()
-      registry.addDiscoveredArtifact({ target })
+      const saved = registry.getDiscoveredArtifacts();
+      registry.clearDiscoveredArtifacts();
+      for (const target of saved) {
+        registry.addDiscoveredArtifact({ target });
+      }
     after: |-
-      registry.artifacts.list()
-      registry.artifacts.get({ target })
-      registry.artifacts.provides({ target })
-      registry.artifacts.reset()
-      registry.artifacts.register({ target, metadata: { type: ArtifactTypes.SERVICE } })
+      const saved = registry.artifacts.list().map((target) => ({ target, metadata: registry.artifacts.get({ target }) }));
+      registry.artifacts.reset();
+      for (const { target, metadata } of saved) {
+        registry.artifacts.register({ target, metadata: metadata ?? { type: ArtifactTypes.SERVICE } });
+      }
   downgrade:
     steps:
-      - 'Pin the four ARDOR packages to the release before this one, together with ignis-kernel and ignis-connectors of the release before. The flat members of MetadataRegistry work again; no namespaces.'
+      - Pin @venizia/ardor-kernel, @venizia/ardor-react, @venizia/ardor-admin and @venizia/ardor to the release before this one.
+      - Pin @venizia/ignis-kernel and @venizia/ignis-connectors to the versions of that release.
   data: Nothing stored changes.
 
 data-source-auth-attempt:
