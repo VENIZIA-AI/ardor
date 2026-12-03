@@ -94,7 +94,7 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
   private clearing?: TSessionClearReason;
 
   /** The session hooks, each awaited for at most `sessionHookTimeout`. */
-  private readonly hooks = new SessionHookQueue({
+  private readonly hookQueue = new SessionHookQueue({
     timeoutMs: () => this.sessionHookTimeout,
     onFailure: ({ name, error }) => {
       this.logger.error('[%s] The hook failed, carrying on | error: %o', name, error);
@@ -256,7 +256,7 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
     const session = [opts.user?.userId, opts.token.value].join('|');
 
     if (session === this.announcedSession) {
-      return this.hooks.idle;
+      return this.hookQueue.idle;
     }
 
     const userId = `${opts.user?.userId}`;
@@ -272,7 +272,7 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
     this.announcedSession = session;
     this.announcedUserId = userId;
 
-    return this.hooks.run({
+    return this.hookQueue.run({
       name: 'onSessionStarted',
       run: () => this.onSessionStarted(opts),
     });
@@ -281,13 +281,13 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
   /** Announces the end of the session announced last, once. A session never announced ends silently. */
   private endSession(opts: { reason: TSessionClearReason }): Promise<void> {
     if (this.announcedSession === undefined) {
-      return this.hooks.idle;
+      return this.hookQueue.idle;
     }
 
     this.announcedSession = undefined;
     this.announcedUserId = undefined;
 
-    return this.hooks.run({
+    return this.hookQueue.run({
       name: 'onSessionCleared',
       run: () => this.onSessionCleared(opts),
     });

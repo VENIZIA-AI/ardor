@@ -14,8 +14,12 @@ export class SessionHookQueue {
     },
   ) {}
 
-  /** Settles once every hook queued so far has settled. Only `run` moves it. */
-  idle: Promise<void> = Promise.resolve();
+  private tail: Promise<void> = Promise.resolve();
+
+  /** Settles once every hook queued so far has settled. */
+  get idle(): Promise<void> {
+    return this.tail;
+  }
 
   /**
    * Calls a hook after the hooks called before it. Its failure, and a hook that has not settled after
@@ -23,7 +27,7 @@ export class SessionHookQueue {
    * method waits behind itself until that timeout.
    */
   run(opts: { name: string; run: () => void | Promise<void> }): Promise<void> {
-    this.idle = this.idle.then(async () => {
+    const done = this.tail.then(async () => {
       try {
         const timeoutMs = this.opts.timeoutMs();
         await Execution.withTimeout({
@@ -35,7 +39,8 @@ export class SessionHookQueue {
         this.opts.onFailure({ name: opts.name, error });
       }
     });
+    this.tail = done;
 
-    return this.idle;
+    return done;
   }
 }
