@@ -190,7 +190,7 @@ jobs:
         run: bun install
 
       - name: Publish the atlas index
-        uses: VENIZIA-AI/vulcan/.github/actions/atlas-index@8d9ecdfcdcad3ab373f604e96f6c235ffe66f1eb # v0.5.0-16
+        uses: VENIZIA-AI/vulcan/.github/actions/atlas-index@4576d03b8f966b9a8698ecebb0c97fb130bf6f58 # v0.5.0-17
         with:
           ref: ${{ inputs.ref }}
         env:
