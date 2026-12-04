@@ -118,7 +118,7 @@ generated:
 - `ValueOptionalExcept` type
 - `ValueUtility` class
 
-### `@venizia/ardor-kernel/repository` (18)
+### `@venizia/ardor-kernel/repository` (19)
 
 - `HttpDataSource` class
 - `HttpExtraRequest` class
@@ -138,6 +138,7 @@ generated:
 - `THttpExtraQuery` type
 - `THttpFetch` type
 - `THttpReadShape` type
+- `THttpRepositoryPaths` type
 
 ### `@venizia/ardor-kernel/testing` (5)
 
@@ -474,7 +475,7 @@ generated:
 - `ValueUtility` class
 - `vietnameseMessages` const
 
-### `@venizia/ardor/repository` (18)
+### `@venizia/ardor/repository` (19)
 
 - `HttpDataSource` class
 - `HttpExtraRequest` class
@@ -494,6 +495,7 @@ generated:
 - `THttpExtraQuery` type
 - `THttpFetch` type
 - `THttpReadShape` type
+- `THttpRepositoryPaths` type
 
 ### `@venizia/ardor/testing` (8)
 

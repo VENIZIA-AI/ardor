@@ -7,7 +7,7 @@
       "devDependencies": {
         "@types/bun": "catalog:",
         "@venizia/dev-configs": "catalog:",
-        "@venizia/vulcan": "0.5.0-16",
+        "@venizia/vulcan": "0.5.0-17",
         "eslint": "catalog:",
         "playwright-core": "1.65.1",
         "typescript": "catalog:",
@@ -196,9 +196,9 @@
         "@reduxjs/toolkit": ">=2.13.0",
         "@tanstack/react-query": ">=5.104.5",
         "@venizia/ignis-filter": "^0.5.0-9",
-        "@venizia/ignis-helpers": "^0.5.0-19",
+        "@venizia/ignis-helpers": "^0.5.0-20",
         "@venizia/ignis-inversion": "^0.5.0-8",
-        "@venizia/ignis-kernel": "^0.5.0-23",
+        "@venizia/ignis-kernel": "^0.5.0-24",
         "ra-core": ">=5.15.7",
         "ra-i18n-polyglot": ">=5.15.7",
         "react": ">=19.3.1",
@@ -241,12 +241,12 @@
       "peerDependencies": {
         "@reduxjs/toolkit": ">=2.13.0",
         "@tanstack/react-query": ">=5.104.5",
-        "@venizia/ignis-boot": "^0.5.0-19",
-        "@venizia/ignis-connectors": "^0.5.0-25",
+        "@venizia/ignis-boot": "^0.5.0-20",
+        "@venizia/ignis-connectors": "^0.5.0-26",
         "@venizia/ignis-filter": "^0.5.0-9",
-        "@venizia/ignis-helpers": "^0.5.0-19",
+        "@venizia/ignis-helpers": "^0.5.0-20",
         "@venizia/ignis-inversion": "^0.5.0-8",
-        "@venizia/ignis-kernel": "^0.5.0-23",
+        "@venizia/ignis-kernel": "^0.5.0-24",
         "ra-core": ">=5.15.7",
         "ra-i18n-polyglot": ">=5.15.7",
         "react": ">=19.3.1",
@@ -285,11 +285,11 @@
         "typescript": "catalog:",
       },
       "peerDependencies": {
-        "@venizia/ignis-connectors": "^0.5.0-25",
+        "@venizia/ignis-connectors": "^0.5.0-26",
         "@venizia/ignis-filter": "^0.5.0-9",
-        "@venizia/ignis-helpers": "^0.5.0-19",
+        "@venizia/ignis-helpers": "^0.5.0-20",
         "@venizia/ignis-inversion": "^0.5.0-8",
-        "@venizia/ignis-kernel": "^0.5.0-23",
+        "@venizia/ignis-kernel": "^0.5.0-24",
         "reflect-metadata": ">=0.2.2",
       },
       "optionalPeers": [
@@ -329,9 +329,9 @@
       "peerDependencies": {
         "@reduxjs/toolkit": ">=2.13.0",
         "@venizia/ignis-filter": "^0.5.0-9",
-        "@venizia/ignis-helpers": "^0.5.0-19",
+        "@venizia/ignis-helpers": "^0.5.0-20",
         "@venizia/ignis-inversion": "^0.5.0-8",
-        "@venizia/ignis-kernel": "^0.5.0-23",
+        "@venizia/ignis-kernel": "^0.5.0-24",
         "react": ">=19.3.1",
         "react-redux": ">=9.3.0",
         "reflect-metadata": ">=0.2.2",
@@ -353,12 +353,12 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@venizia/dev-configs": "^0.5.0-16",
-    "@venizia/ignis-boot": "^0.5.0-19",
-    "@venizia/ignis-connectors": "^0.5.0-25",
+    "@venizia/ignis-boot": "^0.5.0-20",
+    "@venizia/ignis-connectors": "^0.5.0-26",
     "@venizia/ignis-filter": "^0.5.0-9",
-    "@venizia/ignis-helpers": "^0.5.0-19",
+    "@venizia/ignis-helpers": "^0.5.0-20",
     "@venizia/ignis-inversion": "^0.5.0-8",
-    "@venizia/ignis-kernel": "^0.5.0-23",
+    "@venizia/ignis-kernel": "^0.5.0-24",
     "@vitejs/plugin-react": "^6.3.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -804,23 +804,23 @@
 
     "@venizia/dev-configs": ["@venizia/dev-configs@0.5.0-16", "", { "dependencies": { "@eslint/js": "^10.0.1", "@stylistic/eslint-plugin": "^6.0.1", "typescript-eslint": "^8.74.0" }, "peerDependencies": { "eslint": "^9.0.0 || ^10.0.0", "oxlint": ">=1.89.0", "oxlint-tsgolint": ">=7.0.2004", "typescript": "^5.0.0 || ^6.0.0" }, "optionalPeers": ["eslint", "oxlint", "oxlint-tsgolint", "typescript"], "bin": { "devz": "dist/cli/index.js" } }, "sha512-JgE4C5ygDS6m4uYsqQYQzSsxABJE0y3qSiV2qOHHaSwnHK6ySM3jKVbSOQdquJ23IEJcEAi54Z6CjVhbVHvF5w=="],
 
-    "@venizia/ignis-boot": ["@venizia/ignis-boot@0.5.0-19", "", { "dependencies": { "@venizia/ignis-helpers": "0.5.0-19", "@venizia/ignis-inversion": "0.5.0-8" }, "peerDependencies": { "typescript": "^5.0.0 || ^6.0.0" }, "bin": { "ignis-artifacts": "dist/esm/clis/artifacts.js" } }, "sha512-j/JqYkLvv2QQ+uSMUccjLqaJMfmWtg5QlNZez6CFG2cNbnw//FkmVyn4nAl39hIqpJrVEBSUcXbnuUpx6Hxrdw=="],
+    "@venizia/ignis-boot": ["@venizia/ignis-boot@0.5.0-20", "", { "dependencies": { "@venizia/ignis-helpers": "0.5.0-20", "@venizia/ignis-inversion": "0.5.0-8" }, "peerDependencies": { "typescript": "^5.0.0 || ^6.0.0" }, "bin": { "ignis-artifacts": "dist/esm/clis/artifacts.js" } }, "sha512-984OXNvqkbTCZowh7i/P6Mhx582mRreorv4mrjnlwgk1Y3g2dlcy1ZzODL+4eX4EqlQUGS5O6bWxR2fXXkRZxQ=="],
 
-    "@venizia/ignis-connectors": ["@venizia/ignis-connectors@0.5.0-25", "", { "dependencies": { "@venizia/ignis-filter": "0.5.0-9", "@venizia/ignis-helpers": "0.5.0-19", "@venizia/ignis-inversion": "0.5.0-8", "@venizia/ignis-kernel": "0.5.0-23", "zod": "^4.6.7" }, "peerDependencies": { "@electric-sql/pglite": "^0.5.10 || ^0.6.1", "@hono/zod-openapi": "^1.6.3", "@libsql/client": "^0.17.4", "drizzle-orm": "^0.45.4", "drizzle-zod": "^0.8.3", "hono": "^4.13.23", "meilisearch": "^0.62.0 || ^0.63.0", "pg": "^8.23.1", "postgres": "^3.4.9", "typesense": "^3.2.0" }, "optionalPeers": ["@electric-sql/pglite", "@hono/zod-openapi", "@libsql/client", "drizzle-orm", "drizzle-zod", "hono", "meilisearch", "pg", "postgres", "typesense"] }, "sha512-PCabNlR9ojDr7I3qDQR51kgloCoVv+1OukWFWIlPX5hZSFiZPA7NO1eDmD9DCym9USL35DePW22AHmC9zhLoHA=="],
+    "@venizia/ignis-connectors": ["@venizia/ignis-connectors@0.5.0-26", "", { "dependencies": { "@venizia/ignis-filter": "0.5.0-9", "@venizia/ignis-helpers": "0.5.0-20", "@venizia/ignis-inversion": "0.5.0-8", "@venizia/ignis-kernel": "0.5.0-24", "zod": "^4.6.7" }, "peerDependencies": { "@electric-sql/pglite": "^0.5.10 || ^0.6.1", "@hono/zod-openapi": "^1.6.3", "@libsql/client": "^0.17.4", "drizzle-orm": "^0.45.4", "drizzle-zod": "^0.8.3", "hono": "^4.13.23", "meilisearch": "^0.62.0 || ^0.63.0", "pg": "^8.23.1", "postgres": "^3.4.9", "typesense": "^3.2.0" }, "optionalPeers": ["@electric-sql/pglite", "@hono/zod-openapi", "@libsql/client", "drizzle-orm", "drizzle-zod", "hono", "meilisearch", "pg", "postgres", "typesense"] }, "sha512-50Y1iPdYJw6ooEDE9MIATX4ZqhGEtWDVT/DlDfDT9JVWtAwomaeikK/EcWw/hKUvcba0VTAUgYAlfmst9ef4ow=="],
 
     "@venizia/ignis-filter": ["@venizia/ignis-filter@0.5.0-9", "", { "dependencies": { "@venizia/ignis-inversion": "0.5.0-8", "zod": "^4.6.7" } }, "sha512-lGBJ9RQD3lktIbkQ8ERvj6IMFclC2q5+1LhTWK6d1yHDD0e3WzeiyLeqmu+HzUlQTsGUxqJVzTx8bhDLbG834g=="],
 
-    "@venizia/ignis-helpers": ["@venizia/ignis-helpers@0.5.0-19", "", { "dependencies": { "@venizia/ignis-inversion": "0.5.0-8", "reflect-metadata": "^0.2.2", "zod": "^4.6.7" }, "peerDependencies": { "@dotenvx/dotenvx": "^2.38.2", "@platformatic/kafka": "^2.14.0", "@socket.io/redis-adapter": "^8.3.0", "@socket.io/redis-emitter": "^5.1.0", "axios": "^1.21.1", "bullmq": "^6.4.0", "cron": "^4.4.0", "hono": "^4.13.23", "ioredis": "^6.0.0", "mqtt": "^5.16.1", "node-vault": "^0.13.0", "pino": "^10.4.0", "pino-pretty": "^13.2.0", "pino-roll": "^4.0.0", "socket.io": "^4.8.4", "socket.io-client": "^4.8.4", "winston": "^3.19.0", "winston-daily-rotate-file": "^5.0.0", "winston-transport": "^4.9.0" }, "optionalPeers": ["@dotenvx/dotenvx", "@platformatic/kafka", "@socket.io/redis-adapter", "@socket.io/redis-emitter", "axios", "bullmq", "cron", "hono", "ioredis", "mqtt", "node-vault", "pino", "pino-pretty", "pino-roll", "socket.io", "socket.io-client", "winston", "winston-daily-rotate-file", "winston-transport"] }, "sha512-aBnWk2kwtAWcNE5UYH02mvhRaaSz1qzHSwr7HBR0dJVMBuulUwgeHkbraSsyqYyCmYh1v6GitdUlWdahQGzGPA=="],
+    "@venizia/ignis-helpers": ["@venizia/ignis-helpers@0.5.0-20", "", { "dependencies": { "@venizia/ignis-inversion": "0.5.0-8", "reflect-metadata": "^0.2.2", "zod": "^4.6.7" }, "peerDependencies": { "@dotenvx/dotenvx": "^2.38.2", "@platformatic/kafka": "^2.14.0", "@socket.io/redis-adapter": "^8.3.0", "@socket.io/redis-emitter": "^5.1.0", "axios": "^1.21.1", "bullmq": "^6.4.0", "cron": "^4.4.0", "hono": "^4.13.23", "ioredis": "^6.0.0", "mqtt": "^5.16.1", "node-vault": "^0.13.0", "pino": "^10.4.0", "pino-pretty": "^13.2.0", "pino-roll": "^4.0.0", "socket.io": "^4.8.4", "socket.io-client": "^4.8.4", "winston": "^3.19.0", "winston-daily-rotate-file": "^5.0.0", "winston-transport": "^4.9.0" }, "optionalPeers": ["@dotenvx/dotenvx", "@platformatic/kafka", "@socket.io/redis-adapter", "@socket.io/redis-emitter", "axios", "bullmq", "cron", "hono", "ioredis", "mqtt", "node-vault", "pino", "pino-pretty", "pino-roll", "socket.io", "socket.io-client", "winston", "winston-daily-rotate-file", "winston-transport"] }, "sha512-Xrngx/BIR+uR0hhYRRbCZuySAjAiynCtMw0JkCehbmGnVCoA9HYrOgERvJrzcLlx5uPpsRMrMI+Tu6YJS0Xh1w=="],
 
     "@venizia/ignis-inversion": ["@venizia/ignis-inversion@0.5.0-8", "", { "dependencies": { "reflect-metadata": "^0.2.2" } }, "sha512-YLJNuYM2oxdYLY83UnYO+YdHkkR5ZV15CjLu7g4x8VvZNUUak75gXGGSZ9mwEhj+dYS5T4H4zC/NeXIQFNWWiQ=="],
 
-    "@venizia/ignis-kernel": ["@venizia/ignis-kernel@0.5.0-23", "", { "dependencies": { "@venizia/ignis-filter": "0.5.0-9", "@venizia/ignis-helpers": "0.5.0-19", "@venizia/ignis-inversion": "0.5.0-8", "reflect-metadata": "^0.2.2" }, "peerDependencies": { "@hono/zod-openapi": "^1.6.3", "casbin": "^5.51.1", "drizzle-orm": "^0.45.4", "hono": "^4.13.23", "jose": "^6.2.13" }, "optionalPeers": ["@hono/zod-openapi", "casbin", "drizzle-orm", "hono", "jose"] }, "sha512-XCitK9L8kRbGAyRp2LjzeurpTYljXMJ3OpPtJYkFANGdQ2WC6Frz66OEwq7AM8dBgpseXhgoB6Buwcv5heCX8g=="],
+    "@venizia/ignis-kernel": ["@venizia/ignis-kernel@0.5.0-24", "", { "dependencies": { "@venizia/ignis-filter": "0.5.0-9", "@venizia/ignis-helpers": "0.5.0-20", "@venizia/ignis-inversion": "0.5.0-8", "reflect-metadata": "^0.2.2" }, "peerDependencies": { "@hono/zod-openapi": "^1.6.3", "casbin": "^5.51.1", "drizzle-orm": "^0.45.4", "hono": "^4.13.23", "jose": "^6.2.13" }, "optionalPeers": ["@hono/zod-openapi", "casbin", "drizzle-orm", "hono", "jose"] }, "sha512-5knbX7+zKnHfW6Ck9ojp0rVZTrFvhyWqjJdOKuRf/r4sN3YGPDUP/A6L29hTDVR1Rf2brPgCQ831vtPh053Ydw=="],
 
-    "@venizia/vulcan": ["@venizia/vulcan@0.5.0-16", "", { "dependencies": { "@clack/prompts": "1.9.0", "@venizia/vulcan-atlas": "0.5.0-16", "@venizia/vulcan-okf": "0.5.0-16", "zod": "^4.6.7" }, "bin": { "vulcan": "src/entry/cli.ts" } }, "sha512-73E197s8Zdfe1Mm3I1l1TXEQxk2bgAxCeY4ewRVqjNyFH8YyQP5cbPTI6arW4U/XcfNK368XkHHHMkdxCg7+SQ=="],
+    "@venizia/vulcan": ["@venizia/vulcan@0.5.0-17", "", { "dependencies": { "@clack/prompts": "1.9.0", "@venizia/vulcan-atlas": "0.5.0-17", "@venizia/vulcan-okf": "0.5.0-17", "zod": "^4.6.7" }, "bin": { "vulcan": "src/entry/cli.ts" } }, "sha512-3StIEAS0MsI0pHeNRbpN5UgmDqkV0mp/7yTeK/IaSknQpoPnIy1UhEXvvTwUbkNwNar049mhWxRoQbO3Y9mrfg=="],
 
-    "@venizia/vulcan-atlas": ["@venizia/vulcan-atlas@0.5.0-16", "", { "dependencies": { "@venizia/vulcan-okf": "0.5.0-16", "typescript": "^6.0.3", "zod": "^4.6.7" }, "bin": { "vulcan-atlas": "dist/esm/cli/main.js" } }, "sha512-eRHSoapiw8J+a48Hqxl+vLLXFxxhK+gtMV2WoL5qBxykMO2TFqTk4wx9PoXxMrOpGmNcQ2rj7nf1/hpVQPopdQ=="],
+    "@venizia/vulcan-atlas": ["@venizia/vulcan-atlas@0.5.0-17", "", { "dependencies": { "@venizia/vulcan-okf": "0.5.0-17", "typescript": "^6.0.3", "zod": "^4.6.7" }, "bin": { "vulcan-atlas": "dist/esm/cli/main.js" } }, "sha512-GkqwIyLbcp1DqB7E9qKk9WtBW3ERSiPWMgSJ6iuXJJoTMG9A4tR8xVcf3sP5dpAc6VAxbmNUI3J2fxptcY53kQ=="],
 
-    "@venizia/vulcan-okf": ["@venizia/vulcan-okf@0.5.0-16", "", { "bin": { "vulcan-okf": "src/entry/cli.ts" } }, "sha512-6kSRMEAr62PI1mS0hsu1iQA/o56m76Wqt3g1pORhgRZdGNZol6+jswmn2tX3OoHaqUJk3bVHPqJinK+ibnaj9A=="],
+    "@venizia/vulcan-okf": ["@venizia/vulcan-okf@0.5.0-17", "", { "bin": { "vulcan-okf": "src/entry/cli.ts" } }, "sha512-RtibTYHqGMdqt9uTfn0ZR4C78xpNjr1zzB7HTNOsEVPUfONG5poKcSYIhWebfRm9pJ9TbyHzulgS3BxkcI3LkA=="],
 
     "@vitejs/plugin-react": ["@vitejs/plugin-react@6.3.0", "", { "dependencies": { "@rolldown/pluginutils": "^1.0.1" }, "peerDependencies": { "@rolldown/plugin-babel": "^0.1.7 || ^0.2.0 || ^0.3.0", "babel-plugin-react-compiler": "^1.0.0", "oxc-transform-react": ">=0.152.0 <0.157.0", "vite": "^8.0.0" }, "optionalPeers": ["@rolldown/plugin-babel", "babel-plugin-react-compiler", "oxc-transform-react"] }, "sha512-H9E955aVvD2F4zNHCw4eIZbIfF6xKldlh7MNu+hSU7xwQzh65lI/N+CJWqmfhi0PEjDXIt/H7T7J/4wU63KJiw=="],
 
