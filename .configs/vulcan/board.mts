@@ -1,5 +1,5 @@
 import type { VulcanConfig } from '@venizia/vulcan';
 
 export const board = {
-  events: { log: true },
+  events: { hooks: { use: true } },
 } satisfies VulcanConfig.BoardType;
