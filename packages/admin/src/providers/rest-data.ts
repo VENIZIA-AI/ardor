@@ -42,11 +42,10 @@ import {
 } from '@venizia/ardor-kernel';
 import type { TExtraRequest } from '@venizia/ignis-kernel/repository';
 
-import type { IDataProvider, IRestRequestOptions } from '@/common';
+import { ErrorText, type IDataProvider, type IRestRequestOptions } from '@/common';
 import { type IListFilter, ListFilterBuilder } from './list-filter';
 import { WireMethods } from '@/utilities/wire-methods';
 import { ReactAdminDataFactory } from '@/utilities/react-admin-data';
-import { ServerErrorUtility } from '@/utilities/server-error';
 
 const recordLogger = LoggerFactory.getLogger(['DefaultRestDataProvider']);
 
@@ -240,7 +239,7 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
     });
 
     return response.catch((error: unknown) => {
-      return Promise.reject(ServerErrorUtility.toDisplayed({ error, signal }));
+      return Promise.reject(ErrorText.toDisplayed({ error, signal }));
     });
   }
 
