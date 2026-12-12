@@ -47,6 +47,11 @@ export const buildInfoFile = (opts: IBuildInfoFileOptions = {}): Plugin => {
         const info = { service, version, commit, branch, builtAt, frameworks };
 
         return `${JSON.stringify(info, null, 2)}\n`;
+      })
+      .catch((error) => {
+        body = undefined;
+
+        throw error;
       }));
 
   return {

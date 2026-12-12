@@ -197,20 +197,23 @@ describe('buildInfoFile', () => {
       expect(response.status).toBe(404);
     });
 
-    test('a resolver that fails answers the request with an error and does not hang it', async () => {
-      const resolver = spyOn(BuildInfoResolver.getInstance(), 'resolve').mockRejectedValue(
+    test('a resolver that fails answers the request with an error, and the next request tries again', async () => {
+      const resolver = spyOn(BuildInfoResolver.getInstance(), 'resolve').mockRejectedValueOnce(
         new Error('resolver failed'),
       );
-      const failing = await startServer({});
+      const retrying = await startServer({});
 
       try {
-        const response = await fetch(`${failing.resolvedUrls?.local[0] ?? ''}build-info.json`);
+        const url = `${retrying.resolvedUrls?.local[0] ?? ''}build-info.json`;
+        const first = await fetch(url);
+        const second = await fetch(url);
 
-        expect(response.status).toBe(500);
-        expect(resolver).toHaveBeenCalled();
+        expect(first.status).toBe(500);
+        expect(second.status).toBe(200);
+        expect(resolver).toHaveBeenCalledTimes(2);
       } finally {
         resolver.mockRestore();
-        await failing.close();
+        await retrying.close();
       }
     });
 
