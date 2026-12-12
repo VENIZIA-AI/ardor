@@ -261,7 +261,7 @@ export class KernelUtilitiesTransform {
         line,
         name: `${entry.owner}.isNumber`,
         reason:
-          'removed: it accepted a number or a string that reads as a finite number; write typeof value === "number" && Number.isFinite(value), or Number.isFinite(Number(value)) for a string',
+          "removed: it accepted a number or a string that reads as a finite number; write (typeof value === 'number' || typeof value === 'string') && !Number.isNaN(Number.parseFloat(String(value))) && Number.isFinite(Number(value))",
       });
 
       return undefined;
