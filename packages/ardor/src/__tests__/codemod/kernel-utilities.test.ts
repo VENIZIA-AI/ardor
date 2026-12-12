@@ -87,6 +87,10 @@ describe('KernelUtilitiesTransform: ValueUtility and BrowserUtility', () => {
       ['ValueUtility.isNumber', 4],
       ['ValueUtility.isString', 5],
     ]);
+    // The advice must refuse what the removed check refused: '', ' ', null and [] among them.
+    expect(result.findings[1]?.reason).toContain(
+      "(typeof value === 'number' || typeof value === 'string') && !Number.isNaN(Number.parseFloat(String(value))) && Number.isFinite(Number(value))",
+    );
     expect(result.renamed).toBe(0);
   });
 

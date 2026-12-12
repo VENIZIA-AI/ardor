@@ -1007,3 +1007,28 @@ build-info-file-options-removed:
       - Pin the four ARDOR packages to 0.5.0-28 or earlier.
   data: Nothing stored changes.
   codemod: build-info-options
+
+value-utility-is-number-rule:
+  symbols: [ValueUtility.isNumber]
+  upgrade:
+    steps:
+      - 'Where you wrote `Number.isFinite(Number(value))` for `ValueUtility.isNumber({ value })`, change it: it accepts an empty or blank string, `null` and `[]`, which the removed function refused.'
+      - 'This also replaces the note of `value-utility-trim` that `isDefined`, `isString` and `isNumber` are unchanged: all three are removed.'
+    before: |-
+      ValueUtility.isNumber({ value })
+    after: |-
+      (typeof value === 'number' || typeof value === 'string') && !Number.isNaN(Number.parseFloat(String(value))) && Number.isFinite(Number(value))
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-28 or earlier.
+  data: Nothing stored changes.
+
+build-info-options-codemod-wrappers:
+  symbols: [onUnresolved, frameworkScope]
+  upgrade:
+    steps:
+      - 'The codemod `build-info-options` changes only direct `buildInfoFile({ ... })` calls. If your own function wraps or re-exports `buildInfoFile`, search for `onUnresolved` and `frameworkScope` and delete them by hand.'
+  downgrade:
+    steps:
+      - Nothing to undo for the wrapper itself; the steps of `build-info-file-options-removed` apply.
+  data: Nothing stored changes.
