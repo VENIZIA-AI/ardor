@@ -4,8 +4,8 @@ import { SESSION_CHANGED_CODE } from '@venizia/ardor-kernel';
 import type { IDataProvider } from '@/common';
 import { WireMethods } from '@/utilities/wire-methods';
 
-/** What `DefaultAuthProvider` does with a session that needs none of its state. */
-export class AuthSessionUtility {
+/** The `checkAuth` request of `DefaultAuthProvider` and the reading of the errors it and `checkError` get; none of it needs the state of the provider. */
+export class SessionCheck {
   /** Whether it is the 401 of a request whose session has ended since (`SESSION_CHANGED_CODE`). */
   static isSessionChanged(opts: { error: unknown }): boolean {
     const { error } = opts;
@@ -38,7 +38,7 @@ export class AuthSessionUtility {
 
       return { response, isStale: false };
     } catch (error) {
-      if (AuthSessionUtility.isSessionChanged({ error })) {
+      if (SessionCheck.isSessionChanged({ error })) {
         return { response: undefined, isStale: true };
       }
 
