@@ -15,10 +15,10 @@ import {
   StorageAreas,
 } from '@venizia/ardor-kernel';
 import type { IAuthProvider, IAuthRejection, IDataProvider } from '@/common';
-import { AuthSessionUtility } from '@/utilities/auth-session';
+import { SessionCheck } from '@/utilities/session-check';
 import { ReactAdminAuthFactory } from '@/utilities/react-admin-auth';
 import { SessionHookQueue } from '@/utilities/session-hook-queue';
-import { SignInUtility } from '@/utilities/sign-in';
+import { SignInResponse } from '@/utilities/sign-in-response';
 import { type ILoginParams, SessionClearReasons, type TSessionClearReason } from './auth-types';
 import { WireMethods } from '@/utilities/wire-methods';
 
@@ -166,7 +166,7 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
    * would pass `login` and fail every check after it.
    */
   protected readSignInSession(opts: { data: unknown }): ISignInSession {
-    return SignInUtility.readSession({
+    return SignInResponse.readSession({
       data: opts.data,
       decodeClaims: (params) => this.decodeJwtClaims(params),
       readRoleNames: (params) => this.readRoleNames(params),
@@ -175,7 +175,7 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
 
   /** The claims of a JWT, or `undefined` for a token that is not one. The signature is not checked. */
   protected decodeJwtClaims(opts: { jwt: string }): Record<string, unknown> | undefined {
-    return SignInUtility.decodeClaims({ jwt: opts.jwt, logger: this.logger });
+    return SignInResponse.decodeClaims({ jwt: opts.jwt, logger: this.logger });
   }
 
   /**
@@ -183,7 +183,7 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
    * its `name` (IGNIS's role model has an `identifier`). An entry that is neither is skipped.
    */
   protected readRoleNames(opts: { roles: unknown }): Array<string> {
-    return SignInUtility.readRoleNames(opts);
+    return SignInResponse.readRoleNames(opts);
   }
 
   /** The username `login` remembers with the identity. Default: `params.username`. */
@@ -447,7 +447,7 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
     }
 
     const checked = this.announcedSession;
-    const { response, isStale } = await AuthSessionUtility.askCheckAuth({
+    const { response, isStale } = await SessionCheck.askCheckAuth({
       dataProvider: this.restDataProvider,
       resource: checkAuthPath,
     });
@@ -485,9 +485,9 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
    * `SESSION_CHANGED_CODE`) resolves and leaves the signed-in session alone.
    */
   async checkError(error: unknown) {
-    const status = AuthSessionUtility.readStatus({ error });
+    const status = SessionCheck.readStatus({ error });
 
-    if (AuthSessionUtility.isSessionChanged({ error })) {
+    if (SessionCheck.isSessionChanged({ error })) {
       return Promise.resolve();
     }
 

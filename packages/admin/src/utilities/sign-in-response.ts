@@ -3,8 +3,8 @@ import { getError } from '@venizia/ignis-inversion';
 
 import { App, type ISignInSession } from '@venizia/ardor-kernel';
 
-/** Reads what a sign-in answers. `DefaultAuthProvider` calls it from the hooks of the same names. */
-export class SignInUtility {
+/** What a sign-in answers: its session, the claims of its token and its role names. `DefaultAuthProvider` calls it from the hooks of the same names. */
+export class SignInResponse {
   /** The session of a sign-in answer; throws without a token or a user id. */
   static readSession(opts: {
     data: unknown;
