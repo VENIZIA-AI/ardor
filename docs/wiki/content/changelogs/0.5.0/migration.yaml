@@ -290,7 +290,7 @@ value-utility-trim:
   downgrade:
     steps:
       - Pin the four ARDOR packages to 0.5.0-3 or earlier.
-  data: Nothing stored changes.
+  data: Nothing stored changes. `ValueUtility.isDefined`, `isString` and `isNumber` are unchanged.
 
 ignis-http-readers-moved:
   symbols: [HttpResponseReader, THttpHeaders, HttpWireHeaders]
@@ -963,7 +963,7 @@ kernel-value-browser-utilities-removed:
   downgrade:
     steps:
       - Pin the four ARDOR packages to 0.5.0-28 or earlier.
-  data: Nothing stored changes.
+  data: Nothing stored changes. `ValueUtility.isDefined`, `isString` and `isNumber` are removed with `ValueUtility`, and so is `BrowserUtility.isBrowser`.
   codemod: namespace
 
 file-utility-renamed-browser-file:
