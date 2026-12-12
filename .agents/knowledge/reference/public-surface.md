@@ -504,12 +504,8 @@ generated:
 - `IAssertArdorApplicationBootsOptions` interface
 - `TBootSkip` type
 
-### `@venizia/ardor/vite` (6)
+### `@venizia/ardor/vite` (2)
 
 - `buildInfoFile` const
-- `DEFAULT_BUILD_INFO_FILE_NAME` const
-- `DEFAULT_FRAMEWORK_SCOPE` const
 - `IBuildInfoFileOptions` interface
-- `TUnresolvedPolicy` type
-- `UnresolvedPolicies` class
 

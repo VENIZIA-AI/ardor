@@ -87,9 +87,9 @@
   "peerDependencies": {
     "@reduxjs/toolkit": ">=2.13.0",
     "@venizia/ignis-filter": "^0.5.0-9",
-    "@venizia/ignis-helpers": "^0.5.0-21",
+    "@venizia/ignis-helpers": "^0.5.0-22",
     "@venizia/ignis-inversion": "^0.5.0-8",
-    "@venizia/ignis-kernel": "^0.5.0-25",
+    "@venizia/ignis-kernel": "^0.5.0-26",
     "react": ">=19.3.1",
     "react-redux": ">=9.3.0",
     "reflect-metadata": ">=0.2.2"

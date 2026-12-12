@@ -34,10 +34,11 @@ Every ARDOR release is listed in the [changelogs](../../changelogs/) with who is
 | `ardor codemod namespace` | Moves the names that 0.4.7 removed to the class members that replace them, and renames the types 0.5.0 renamed | 0.4.6 to 0.4.7, and 0.5.0 |
 | `ardor codemod auth-options` | Adds `use: true` to the auth provider options of an app with sign-in | 0.4.8 |
 | `ardor codemod base-application-import` | Imports `BaseArdorApplication` from `@venizia/ardor-admin` | 0.4.8 |
+| `ardor codemod build-info-options` | Deletes `onUnresolved` and `frameworkScope` from `buildInfoFile({ ... })` | 0.5.0 |
 | `ardor codemod default-providers` | Lists the default providers an app builds by hand; it only lists, you edit them | 0.4.8 |
 | `ardor codemod no-auth` | Moves `noAuthPaths` and `noAuthPathRegex` into `noAuth: { paths, regex }` | 0.5.0 |
 
-All five take the same flags and safety rules, listed under [Flags and exit codes](#flags-and-exit-codes), except `--hooks` (only `namespace`) and `--write` (not `default-providers`). Commit your work first, preview each one, write, and run your formatter:
+All six take the same flags and safety rules, listed under [Flags and exit codes](#flags-and-exit-codes), except `--hooks` (only `namespace`) and `--write` (not `default-providers`). Commit your work first, preview each one, write, and run your formatter:
 
 ```bash
 bun run ardor codemod auth-options src

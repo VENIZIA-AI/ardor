@@ -49,6 +49,7 @@ describe('ardor', () => {
         'namespace',
         'auth-options',
         'base-application-import',
+        'build-info-options',
         'default-providers',
         'no-auth',
         'http-methods',
