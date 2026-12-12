@@ -1,9 +1,9 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import type { IBuildInfoFile } from '@venizia/ardor-kernel';
-import { BuildInfoEnvironmentKeys } from '@venizia/ignis-boot/build-info';
+import { BuildInfoEnvironmentKeys, BuildInfoResolver } from '@venizia/ignis-boot/build-info';
 import { build, createServer, type ViteDevServer } from 'vite';
 
 import { buildInfoFile } from '@/vite/plugin';
@@ -86,9 +86,10 @@ describe('buildInfoFile', () => {
   const readEmitted = (opts: { path: string }): IBuildInfoFile =>
     JSON.parse(readFileSync(join(root, opts.path), 'utf8'));
 
-  test('refuses a file name with a .. segment when it is created', () => {
+  test('refuses a file name with a .. segment or a leading slash when it is created', () => {
     expect(() => buildInfoFile({ fileName: '../build-info.json' })).toThrow('fileName');
     expect(() => buildInfoFile({ fileName: 'a/../b.json' })).toThrow('fileName');
+    expect(() => buildInfoFile({ fileName: '/build-info.json' })).toThrow('fileName');
   });
 
   test('a build writes the stamp of the pipeline, the app and its installed framework versions', async () => {
@@ -194,6 +195,23 @@ describe('buildInfoFile', () => {
       const response = await fetch(`${origin}other.json`);
 
       expect(response.status).toBe(404);
+    });
+
+    test('a resolver that fails answers the request with an error and does not hang it', async () => {
+      const resolver = spyOn(BuildInfoResolver.getInstance(), 'resolve').mockRejectedValue(
+        new Error('resolver failed'),
+      );
+      const failing = await startServer({});
+
+      try {
+        const response = await fetch(`${failing.resolvedUrls?.local[0] ?? ''}build-info.json`);
+
+        expect(response.status).toBe(500);
+        expect(resolver).toHaveBeenCalled();
+      } finally {
+        resolver.mockRestore();
+        await failing.close();
+      }
     });
 
     test('the file lives under the base of the dev server', async () => {

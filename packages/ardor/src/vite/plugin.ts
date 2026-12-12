@@ -10,7 +10,7 @@ export interface IBuildInfoFileOptions {
    */
   root?: string;
   /**
-   * The file's path under the output folder and under the dev server's base; no `..` segment.
+   * The file's path under the output folder and under the dev server's base; relative, with no `..` segment.
    * @default 'build-info.json'
    */
   fileName?: string;
@@ -32,9 +32,9 @@ export interface IBuildInfoFileOptions {
 export const buildInfoFile = (opts: IBuildInfoFileOptions = {}): Plugin => {
   const { root = process.cwd(), fileName = 'build-info.json' } = opts;
 
-  if (fileName.split('/').includes('..')) {
+  if (fileName.startsWith('/') || fileName.split('/').includes('..')) {
     throw getError({
-      message: `[buildInfoFile] fileName '${fileName}' is not valid | Use a path with no '..' segment`,
+      message: `[buildInfoFile] fileName '${fileName}' is not valid | Use a relative path with no '..' segment`,
     });
   }
 
@@ -57,23 +57,24 @@ export const buildInfoFile = (opts: IBuildInfoFileOptions = {}): Plugin => {
     },
 
     configureServer(server) {
-      server.middlewares.use(async (request, response, next) => {
+      server.middlewares.use((request, response, next) => {
         if (request.url?.split('?')[0] !== `${server.config.base}${fileName}`) {
           next();
 
           return;
         }
 
-        response.setHeader('content-type', 'application/json; charset=utf-8');
-        response.setHeader('cache-control', 'no-store');
-        const result = await load();
-        response.end(result);
+        load().then((text) => {
+          response.setHeader('content-type', 'application/json; charset=utf-8');
+          response.setHeader('cache-control', 'no-store');
+          response.end(text);
+        }, next);
       });
     },
 
     async generateBundle() {
-      const result2 = await load();
-      this.emitFile({ type: 'asset', fileName, source: result2 });
+      const text = await load();
+      this.emitFile({ type: 'asset', fileName, source: text });
     },
   };
 };

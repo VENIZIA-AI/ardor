@@ -146,7 +146,7 @@ The text is the same for the same input: the keys keep one order and the file en
 | `root` | `string` | the folder Vite runs in | The app folder, where `package.json` is. |
 | `fileName` | `string` | `'build-info.json'` | The path under the output folder and under the dev server's base. |
 
-The `fileName` path never contains `..`; the plugin refuses it when it is created.
+The `fileName` path is relative and never contains `..`; the plugin refuses anything else when it is created.
 
 A build and the dev server both go on when no commit is found: the field is `unspecified`. The dev server answers on the file's path under its `base`, with `Content-Type: application/json; charset=utf-8` and `Cache-Control: no-store`, and resolves the file once, so restart it after an install. A build resolves it once per run, so under `vite build --watch` each rebuild writes its own commit and `builtAt`.
 
