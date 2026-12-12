@@ -218,14 +218,7 @@ Artifact indexes ensure that bundlers do not drop classes that are only imported
 
 Signature: `features(): Array<IFeatureBase>`
 
-Returns feature packages mounted by the application (default `[]`), bound by `preConfigure()` under `CoreBindings.FEATURES`. `IFeatureBase` in `packages/kernel/src/common/types.ts` defines the feature contract:
-
-| Field | Type | Description |
-|---|---|---|
-| `name` | `string` | Unique identifier for the feature package within an application |
-| `configurations` | `Array<TClass<unknown>>` | Optional list of feature `@configuration()` classes to verify and discover |
-| `artifacts` | `IArdorArtifactIndex` | Optional: the feature's own stereotyped classes, by value, per group |
-| `permissions` | `Array<string>` | Optional descriptive list of the permission names the feature's pages use; it enforces nothing |
+Returns feature packages mounted by the application (default `[]`), bound by `preConfigure()` under `CoreBindings.FEATURES`. `IFeatureBase` in `packages/kernel/src/common/types.ts` defines the feature contract; its fields are in [Features: Options](./features#options).
 
 For details on feature mounting, routes, resources, and translations, see [Features](./features).
 
@@ -357,65 +350,7 @@ export function renderAdmin(application: BaseArdorApplication, reduxStore: Store
 
 `packages/kernel/src/base/applications/abstract.ts` and `Features.mount()` throw errors during startup and render when configuration constraints or artifact expectations are violated:
 
-### `[registerArtifacts] Two classes derive the binding key '<key>'`
-
-- Thrown by: `registerArtifacts()` via `ArtifactBindingKeys.assertNoDerivedCollision`
-- Cause: two discovered classes share the same name or were renamed to the same name by a minifier, causing colliding derived binding keys (`${namespace}.${name}`).
-- Fix: set an explicit binding key via `@service({ binding: { namespace, key } })` or the `binding` registration option, or configure the bundler to preserve class names.
-
-### `[registerArtifacts] The 'when' of <Name> threw` and `must return a boolean synchronously`
-
-- Thrown by: `registerArtifacts()`
-- Cause: the `when` option of a stereotype threw, returned a promise, or returned something that is not a boolean.
-- Fix: return `true` or `false` without waiting for anything. Read the flag before the class is declared, or bind the class by hand in `bindContext()`.
-
-### `[registerArtifacts] The key '<key>' is claimed by both <A> and <B>`
-
-- Thrown by: `registerArtifacts()`
-- Cause: two different classes end on one binding key and at least one pinned it with `binding`, so the one imported last would silently replace the other.
-- Fix: give one of the two classes another key, select one with `when`, or bind the intended one in `bindContext()`.
-
-### `[bindingList] '<key>' is held by <Class> with allowOverride false`
-
-- Thrown by: `preConfigure()`, in the `bindingList()` step
-- Cause: `bindingList()` has an entry under a key that a class declared `allowOverride: false` holds.
-- Fix: bind the replacement in `bindContext()`, which overrides on purpose, or remove `allowOverride: false` from the class.
-
-### `[artifacts] A group has neither content nor resolve`
-
-- Thrown by: `resolveArtifactIndexes()` in `start()`
-- Cause: an artifact group returned by `artifacts()` has `isArtifactGroup: true`, but has neither pre-inlined `content` nor a `resolve()` function.
-- Fix: return `AutoArtifacts` from `@venizia/ignis-boot/auto`, or build with `IgnisArtifactsPlugin` so the group includes inlined content.
-
-### `[artifacts] '<kind>' lists an entry that is not a class (position <pos>)`
-
-- Thrown by: `assertIndexed()` in `registerArtifacts()`
-- Cause: an artifact index entry is `undefined` or not a function. This is typically caused by circular imports evaluating a module before its class is defined.
-- Fix: break the circular import cycle. Ensure the module importing the artifact index does not define decorated classes or get imported by them.
-
-### `[artifacts] '<kind>' lists <Name>, which was never discovered`
-
-- Thrown by: `assertIndexed()` in `registerArtifacts()`
-- Cause: a class listed in an artifact index was not found in `MetadataRegistry.getInstance().artifacts.list()`. The class is missing its stereotype decorator, was never imported, or the index is stale.
-- Fix: decorate the class with its stereotype (`@service()`, `@repository()`, `@datasource()`, `@component()`, `@configuration()`), import its module, and regenerate the index.
-
-### `[features] Two features are named '<name>'`
-
-- Thrown by: `registerFeatures()` in `preConfigure()`
-- Cause: two feature definitions returned by `this.features()` have the same `name` property.
-- Fix: ensure every mounted feature has a unique `name`.
-
-### `[features] '<feature>' lists <Name>, which was never discovered`
-
-- Thrown by: `registerFeatures()` in `preConfigure()`
-- Cause: a configuration class listed in a feature's `configurations` array was not discovered in the metadata registry.
-- Fix: decorate the class with `@configuration()` and import its module before calling `start()`.
-
-### `[features] Resource '<name>' is mounted by both '<owner1>' and '<owner2>'`
-
-- Thrown by: `Features.mount()` in `ArdorApplication`
-- Cause: two mounted features, or the application and a mounted feature, register a resource with the same `name`.
-- Fix: ensure resource names are unique across the application and all mounted features.
+The messages of `registerArtifacts()`, `bindingList()` and the artifact indexes (`[registerArtifacts]`, `[bindingList]`, `[artifacts]`) are listed with their cause and fix in [Auto boot: When it does not work](../guides/core-concepts/auto-boot#when-it-does-not-work). The `[features]` messages are in [Features: Mount order and conflict checks](./features#mount-order-and-conflict-checks).
 
 ### `[<caller>] '<key>' is already bound and allowOverride is false`
 

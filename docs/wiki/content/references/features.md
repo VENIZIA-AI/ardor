@@ -261,41 +261,15 @@ Feature messages are merged per locale by `FeatureMessagesHelper` in `packages/a
 
 ## Menu entries
 
-`useMenuEntries()` returns the `menu` entries of the mounted features, in feature order, each with the name of its `feature`. An entry without `access` is always listed. An entry with `access` is listed once the `canAccess` of the [permission provider](./permission) allows it, so a menu never flashes a link the user may not open: while the check runs, or when it fails, the entry is left out. Without a permission provider, or without sign-in, every entry is listed.
-
-The hooks here are read through `Ardor`, the same functions as the bare `useX` exports (see [Hooks](./hooks#one-name-for-every-hook-ardor)).
-
-```tsx
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { Ardor } from '@venizia/ardor';
-
-export const ShellMenu: React.FC = () => {
-  const entries = Ardor.useMenuEntries();
-  const translate = Ardor.useUntypedTranslate();
-
-  return (
-    <nav>
-      <ul>
-        {entries.map((entry) => (
-          <li key={`${entry.feature}:${entry.to}`}>
-            <Link to={entry.to}>{translate(entry.label)}</Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-};
-```
+`useMenuEntries()` returns the `menu` entries of the mounted features; which entries it lists and where it can be called are in [useMenuEntries](./hooks#usemenuentries).
 
 - **Link with `Link`, not `<a href>`**: a plain anchor reloads the page. `label` is a translation key, so read it with `useUntypedTranslate`.
-- **Call it inside `ArdorApplication`**, such as in the `layout` or `menu` you pass: it reads react-admin's auth provider and query cache.
 - **The answers share react-admin's cache** under `['auth', 'canAccess', { resource, action }]`, so a sign-in of another user or `useRefreshToken` renews them.
 - **Hiding a link is not protection.** Give the route the same `access`, and let the backend check every request.
 
 ## Reading features with useFeatures
 
-The `useFeatures()` hook returns the features `ArdorApplication` mounts: the `features` prop when the shell passed one, else every feature bound under `CoreBindings.FEATURES`. Outside `ArdorApplication` it reads the container, and returns an empty array when `CoreBindings.FEATURES` is not bound.
+The `useFeatures()` hook returns the features `ArdorApplication` mounts; its rules are in [useFeatures](./hooks#usefeatures).
 
 ```tsx
 import React from 'react';
