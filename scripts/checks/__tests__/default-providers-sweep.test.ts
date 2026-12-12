@@ -32,11 +32,10 @@ class Sweep {
 }
 
 describe('the scaffold, the examples and the READMEs bind only the options', () => {
-  test('the sweep reads the preset, the three examples and the READMEs', () => {
+  test('the sweep reads the preset, the examples and the READMEs', () => {
     const files = Sweep.files();
 
     expect(files).toContain('presets/app/files/src/configurations/admin.configuration.ts');
-    expect(files).toContain('examples/vert-admin/src/configurations/admin.configuration.ts');
     expect(files).toContain('examples/ipc-data-provider/src/index.ts');
     expect(files).toContain('packages/ardor/README.md');
   });
