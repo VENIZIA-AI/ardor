@@ -5,7 +5,7 @@ description: What an ARDOR app needs in its Vite 8 config - the chunk order flag
 
 # Vite setup
 
-An ARDOR app builds with Vite 8.3.5 or newer. The preset's `vite.config.mts` already has what is below; this page is for an app that wrote its own config, and for the `buildInfoFile` plugin (`@venizia/ardor/vite`), which the preset does not use.
+An ARDOR app builds with Vite 8.3.7 or newer. The preset's `vite.config.mts` already has what is below; this page is for an app that wrote its own config, and for the `buildInfoFile` plugin (`@venizia/ardor/vite`), which the preset does not use.
 
 ## Run modules in the order they import each other
 
@@ -34,7 +34,7 @@ export default defineConfig({
 | JavaScript, raw | 593,726 B | 609,757 B (+2.7%) |
 | JavaScript, gzip | 185,386 B | 191,757 B (+3.4%) |
 
-The extra weight is in the `vendor` chunk, which the browser caches across deploys. This was measured on Vite 8.3.5 with Rolldown 1.2.14, and the built app loads in a real browser with no console error. An app on Vite 8.1.0 reported `React$12 is not defined` with the flag on. Keep Vite at 8.3.5 or newer, and check the built app in a browser after you turn the flag on.
+The extra weight is in the `vendor` chunk, which the browser caches across deploys. This was measured on Vite 8.3.5 with Rolldown 1.2.14, and the built app loads in a real browser with no console error. An app on Vite 8.1.0 reported `React$12 is not defined` with the flag on. Keep Vite at 8.3.7 or newer, and check the built app in a browser after you turn the flag on.
 
 **The flag costs size, and the cost grows with the number of chunks.** Rolldown wraps modules with runtime helpers and can duplicate shared code. Rolldown's own documentation warns that the option increases bundle size. An app with hundreds of lazy chunks and locale files pays more than the four-chunk example above. One team built six apps twice, with the flag off (their own committed config) and on (that one line added), then loaded each built app once in headless Chromium and summed the JavaScript it fetched (Vite 8.3.5, Rolldown 1.2.15, `vite build --mode development`, one build and one load per cell, each file gzipped by itself):
 
