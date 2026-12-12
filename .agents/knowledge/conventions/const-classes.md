@@ -65,7 +65,7 @@ The value type is a closed union - no `| (string & {})` escape - because ARDOR o
 `TStringConstValue` drops the methods and `prototype` from the union by type.
 
 `RequestTypes`, `RequestBodyTypes`, `Environments`, `RequestCountData`,
-`RequestChannel` and `UnresolvedPolicies` (`@venizia/ardor/vite`) extend `ConstClass`; a new class
+`RequestChannel` extend `ConstClass`; a new class
 of only values does too. A class with more than its values keeps its own shape: `LocalStorageKeys`
 has a `SCHEME_SET` of the three session keys (the prefixes are not in it) and `scoped()`, and
 `CodemodFlags` has a set that leaves out `--hooks` and an `isValid` that takes `extraFlags`. `App`

@@ -1,6 +1,7 @@
 import { CodemodCommand, CodemodFlags, type ICodemodSpec, USAGE_ERROR_CODE } from './command';
 import { AuthOptionsTransform } from './auth-options';
 import { BaseApplicationTransform } from './base-application';
+import { BuildInfoOptionsTransform } from './build-info-options';
 import { DefaultProvidersTransform } from './default-providers';
 import { Migration } from './migrate';
 import { NoAuthTransform } from './no-auth';
@@ -60,6 +61,17 @@ with its path, the summary counts it and the run exits 1. Commit or stash it and
 again with --allow-dirty to write it anyway (it keeps the other codemod's edits). To run two codemods
 one after the other in a dirty tree, give this one --write --allow-dirty.
 Run your formatter afterwards: the new names are appended to the import they join.`;
+
+const BUILD_INFO_OPTIONS_USAGE = `Usage: ardor codemod build-info-options [paths...] [--write [--allow-dirty] | --check]
+
+Deletes onUnresolved and frameworkScope from the options of buildInfoFile({ ... }) imported from
+@venizia/ardor/vite, which no longer reads them: a build always goes on without a commit (it is
+recorded as unspecified), and frameworks lists the @venizia/ packages. Options that are not a plain
+object literal are listed with their line and left for you.
+
+With no flag it lists what would change and writes nothing. Inside a git repository it reads the
+files git knows, and --write refuses a file with local changes unless you give --allow-dirty.
+Run your formatter afterwards.`;
 
 const AUTH_OPTIONS_USAGE = `Usage: ardor codemod auth-options [paths...] [--write [--allow-dirty] | --check]
 
@@ -221,6 +233,24 @@ export class AuthOptionsCommand {
 
   static run(opts: { root: string; args: string[] }): Promise<number> {
     return CodemodCommand.run({ ...opts, spec: AuthOptionsCommand.SPEC });
+  }
+}
+
+/** `ardor codemod build-info-options`: `onUnresolved` and `frameworkScope` leave the `buildInfoFile` options. */
+export class BuildInfoOptionsCommand {
+  static readonly NAME = 'build-info-options';
+  static readonly USAGE = BUILD_INFO_OPTIONS_USAGE;
+  static readonly SPEC: ICodemodSpec = {
+    name: BuildInfoOptionsCommand.NAME,
+    usage: BUILD_INFO_OPTIONS_USAGE,
+    unit: 'option',
+    extraFlags: [],
+    isDetectOnly: false,
+    transform: (opts) => BuildInfoOptionsTransform.run(opts),
+  };
+
+  static run(opts: { root: string; args: string[] }): Promise<number> {
+    return CodemodCommand.run({ ...opts, spec: BuildInfoOptionsCommand.SPEC });
   }
 }
 

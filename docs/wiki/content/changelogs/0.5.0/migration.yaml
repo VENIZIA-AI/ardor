@@ -981,3 +981,29 @@ file-utility-renamed-browser-file:
       - Pin the four ARDOR packages to 0.5.0-28 or earlier.
   data: Nothing stored changes.
   codemod: namespace
+
+build-info-file-options-removed:
+  symbols:
+    [
+      onUnresolved,
+      frameworkScope,
+      TUnresolvedPolicy,
+      UnresolvedPolicies,
+      DEFAULT_BUILD_INFO_FILE_NAME,
+      DEFAULT_FRAMEWORK_SCOPE,
+    ]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod build-info-options --write` (a clean git tree, or `--allow-dirty`): it deletes `onUnresolved` and `frameworkScope` from each `buildInfoFile({ ... })` call.'
+      - 'Options that are not a literal are listed with their line: delete the two keys by hand.'
+      - 'A build with no commit no longer fails: the commit is written as `unspecified`. Check the commit in `build-info.json` if your pipeline relied on the failure.'
+      - 'Delete your imports of `TUnresolvedPolicy`, `UnresolvedPolicies`, `DEFAULT_BUILD_INFO_FILE_NAME` and `DEFAULT_FRAMEWORK_SCOPE` from `@venizia/ardor/vite`.'
+    before: |-
+      buildInfoFile({ fileName: 'build-info.json', onUnresolved: 'unspecified' })
+    after: |-
+      buildInfoFile({ fileName: 'build-info.json' })
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-28 or earlier.
+  data: Nothing stored changes.
+  codemod: build-info-options
