@@ -8,14 +8,14 @@ export interface IIntersectionScope {
   isRootPending: boolean;
 }
 
-export interface IIntersectionRequest {
+interface IIntersectionRequest {
   scope: IIntersectionScope;
   rootMargin?: string;
   /** The `threshold` option as JSON, so a list is compared by value. */
   thresholdKey?: string;
 }
 
-export interface IIntersectionSnapshot {
+interface IIntersectionSnapshot {
   scope: IIntersectionScope;
   entries: TEntries;
 }

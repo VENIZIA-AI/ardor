@@ -23,11 +23,6 @@ export interface IListFilter extends Pick<TFilter, 'order' | 'limit' | 'skip'> {
  * Builds the filter, query and extras of a list request from react-admin's list params.
  */
 export class ListFilterBuilder {
-  /** `filter.params` as the keys of the query string, as a copy. */
-  static extractQueryParams(opts: { params?: Record<string, unknown> }): Record<string, unknown> {
-    return { ...opts.params };
-  }
-
   /**
    * The filter, query and list extras a list request sends, from react-admin's list params:
    * pagination into `limit`/`skip`, sort into `order`, `noLimit` lifting both, `filter.params` and
@@ -95,7 +90,7 @@ export class ListFilterBuilder {
       noLimit: _noLimit,
       ...columns
     } = filter;
-    const queryKey = ListFilterBuilder.extractQueryParams({ params });
+    const queryKey = { ...params };
 
     // `meta.extra` asks for list extras, in a header; every other `meta` key goes into the query.
     const { extra, ...queryMeta } = meta ?? {};
