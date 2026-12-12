@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { ApplicationError, Container, getError } from '@venizia/ignis-inversion';
 import { DefaultRestDataProvider } from '@/providers/rest-data';
-import { ServerErrorUtility } from '@/utilities/server-error';
+import { ErrorText } from '@/common/error-text';
 
 interface IRefusal {
   status: number;
@@ -77,7 +77,7 @@ describe('the message of a refused data provider request', () => {
   });
 });
 
-describe('ServerErrorUtility.toDisplayed on a refusal', () => {
+describe('ErrorText.toDisplayed on a refusal', () => {
   const refusal = (args: Record<string, unknown>) => {
     return getError({ statusCode: 400, message: '%{first}', messageArgs: args });
   };
@@ -86,18 +86,18 @@ describe('ServerErrorUtility.toDisplayed on a refusal', () => {
     // A value that itself looks like a placeholder is text, not a second template.
     const error = refusal({ first: '%{second}', second: 'never' });
 
-    const once = ServerErrorUtility.toDisplayed({ error });
+    const once = ErrorText.toDisplayed({ error });
     expect(once).toBe(error);
     expect(error.message).toBe('%{second}');
 
-    expect(ServerErrorUtility.toDisplayed({ error: once })).toBe(error);
+    expect(ErrorText.toDisplayed({ error: once })).toBe(error);
     expect(error.message).toBe('%{second}');
   });
 
   test('a frozen error comes back as it is', () => {
     const error = Object.freeze(refusal({ first: 'x' }));
 
-    expect(ServerErrorUtility.toDisplayed({ error })).toBe(error);
+    expect(ErrorText.toDisplayed({ error })).toBe(error);
     expect(error.message).toBe('%{first}');
   });
 
@@ -105,7 +105,7 @@ describe('ServerErrorUtility.toDisplayed on a refusal', () => {
     const error = refusal({ first: 'x' });
     Object.defineProperty(error, 'message', { value: '%{first}', writable: false });
 
-    expect(ServerErrorUtility.toDisplayed({ error })).toBe(error);
+    expect(ErrorText.toDisplayed({ error })).toBe(error);
     expect(error.message).toBe('%{first}');
   });
 
@@ -113,7 +113,7 @@ describe('ServerErrorUtility.toDisplayed on a refusal', () => {
     const error = refusal({ first: 'x' });
     Reflect.set(error, 'toFilledText', undefined);
 
-    ServerErrorUtility.toDisplayed({ error });
+    ErrorText.toDisplayed({ error });
 
     expect(error.message).toBe('x');
   });
@@ -122,7 +122,7 @@ describe('ServerErrorUtility.toDisplayed on a refusal', () => {
     const error = refusal({ first: 'x' });
     error.message = 'Written by the app %{first}';
 
-    ServerErrorUtility.toDisplayed({ error });
+    ErrorText.toDisplayed({ error });
 
     expect(error.message).toBe('Written by the app %{first}');
   });
@@ -133,14 +133,14 @@ describe('ServerErrorUtility.toDisplayed on a refusal', () => {
       message: { code: 'core.fetch.schema_mismatch', text: 'S %{a}', args: { a: 'sv' } },
     });
 
-    expect(ServerErrorUtility.toDisplayed({ error })).toBe(error);
+    expect(ErrorText.toDisplayed({ error })).toBe(error);
     expect(error.message).toBe('S %{a}');
   });
 
   test('a 503 gives the generic message and keeps the template on its cause', () => {
     const error = getError({ statusCode: 503, message: '%{first}', messageArgs: { first: 'x' } });
 
-    const shown = ServerErrorUtility.toDisplayed({ error });
+    const shown = ErrorText.toDisplayed({ error });
 
     if (!ApplicationError.isApplicationError(shown)) {
       throw getError({ message: 'not an ApplicationError' });
