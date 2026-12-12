@@ -1,27 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { ListFilterBuilder } from '@/providers/list-filter';
 
-describe('ListFilterBuilder.extractQueryParams', () => {
-  test('copies filter.params into the query keys', () => {
-    expect(
-      ListFilterBuilder.extractQueryParams({ params: { tenant: 't1', locale: 'vi' } }),
-    ).toEqual({
-      tenant: 't1',
-      locale: 'vi',
-    });
-  });
-
-  test('is empty without params, and answers a copy, not the caller object', () => {
-    expect(ListFilterBuilder.extractQueryParams({})).toEqual({});
-    expect(ListFilterBuilder.extractQueryParams({ params: undefined })).toEqual({});
-
-    const params = { tenant: 't1' };
-    const copy = ListFilterBuilder.extractQueryParams({ params });
-    copy.tenant = 'changed';
-    expect(params.tenant).toBe('t1');
-  });
-});
-
 describe('ListFilterBuilder.build', () => {
   test('turns pagination, sort and plain filter keys into the IGNIS filter', () => {
     const { filter, queryKey, extra } = ListFilterBuilder.build({

@@ -46,7 +46,7 @@ Recovery only covers a 401 returned by the server. When no token exists at all, 
 
 ## Configuring it
 
-`authRecovery` comes from `IRestDataProviderOptions.authRecovery` (the `REST_DATA_PROVIDER_OPTIONS` binding), and `DefaultRestDataProvider.createNetworkService()` hands it to the service it builds, once, on first use. The hooks are not options: subclass `DefaultNetworkRequestService`, override `refreshToken` and `onAuthFailure`, subclass `DefaultRestDataProvider` so `createNetworkService()` returns it, and bind that provider under `CoreBindings.DEFAULT_REST_DATA_PROVIDER` (see [vert-admin](/examples/vert-admin.md)). The options are fixed once the service is built: there is no `setAuthRecovery`.
+`authRecovery` comes from `IRestDataProviderOptions.authRecovery` (the `REST_DATA_PROVIDER_OPTIONS` binding), and `DefaultRestDataProvider.createNetworkService()` hands it to the service it builds, once, on first use. The hooks are not options: subclass `DefaultNetworkRequestService`, override `refreshToken` and `onAuthFailure`, subclass `DefaultRestDataProvider` so `createNetworkService()` returns it, and bind that provider under `CoreBindings.DEFAULT_REST_DATA_PROVIDER`. The options are fixed once the service is built: there is no `setAuthRecovery`.
 
 ## DefaultAuthProvider and DefaultAuthService
 
