@@ -932,3 +932,17 @@ ignis-0-5-0-23:
     steps:
       - 'Downgrade ARDOR first, then bring the IGNIS packages and `@venizia/dev-configs` back to the ranges of that ARDOR release.'
   data: Nothing stored changes.
+
+list-filter-extract-query-params-removed:
+  symbols: [ListFilterBuilder.extractQueryParams]
+  upgrade:
+    steps:
+      - 'Replace each call of `ListFilterBuilder.extractQueryParams({ params })` by `{ ...params }`.'
+    before: |-
+      const queryKey = ListFilterBuilder.extractQueryParams({ params: filter.params });
+    after: |-
+      const queryKey = { ...filter.params };
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-28 or earlier.
+  data: Nothing stored changes.

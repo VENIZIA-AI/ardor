@@ -318,7 +318,7 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
     const { resource, params } = opts;
 
     const { params: filterParams, ...filter } = params?.meta?.filter ?? {};
-    const queryKey = ListFilterBuilder.extractQueryParams({ params: filterParams });
+    const queryKey = { ...filterParams };
 
     return this.adoptRecords<RecordType>({
       response: this.request({
@@ -343,7 +343,7 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
     const { resource, params } = opts;
 
     const { params: filterParams, ...filter } = params?.meta?.filter ?? {};
-    const queryKey = ListFilterBuilder.extractQueryParams({ params: filterParams });
+    const queryKey = { ...filterParams };
 
     // Always the GET, under the controller's own `find()`, so its scoping applies. A very long id
     // list answers 414/431.
