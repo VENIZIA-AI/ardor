@@ -158,7 +158,7 @@ export class NamespaceTransform {
     return renames;
   }
 
-  private static collectBindings(opts: { ts: TTypeScript; sourceFile: TS.SourceFile }): IBindings {
+  static collectBindings(opts: { ts: TTypeScript; sourceFile: TS.SourceFile }): IBindings {
     const { ts, sourceFile } = opts;
     const declared = new Set<string>();
     const imported = new Map<string, { module: string; typeOnly: boolean }>();
@@ -476,7 +476,7 @@ export class NamespaceTransform {
   }
 
   /** `{ a, b }` on one line when the import was on one line, one name per line when it was not. */
-  private static formatNames(opts: {
+  static formatNames(opts: {
     sourceFile: TS.SourceFile;
     declaration: TS.ImportDeclaration;
     named: TS.NamedImports;
@@ -504,7 +504,7 @@ export class NamespaceTransform {
     return `{\n${names.map((name) => `${indent}${name},`).join('\n')}\n${closing}}`;
   }
 
-  private static removeImport(opts: {
+  static removeImport(opts: {
     ts: TTypeScript;
     sourceFile: TS.SourceFile;
     declaration: TS.ImportDeclaration;

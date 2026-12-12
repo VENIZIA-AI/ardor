@@ -2,7 +2,6 @@ import { Parser } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
 
 import { RequestBodyTypes } from '@/common';
-import { ValueUtility } from './value';
 
 /** A request body as it is sent, with the content type to send it under (none: let `fetch` choose). */
 export interface IEncodedBody {
@@ -82,7 +81,7 @@ export class RequestBodyEncoder {
         const encoded = new URLSearchParams();
 
         for (const [key, value] of RequestBodyEncoder.entriesOf({ body })) {
-          if (!ValueUtility.isDefined(value)) {
+          if (value == null) {
             continue;
           }
 
@@ -197,7 +196,7 @@ export class RequestBodyEncoder {
   private static appendFormValue(opts: { formData: FormData; key: string; value: unknown }): void {
     const { formData, key, value } = opts;
 
-    if (!ValueUtility.isDefined(value)) {
+    if (value == null) {
       return;
     }
 
