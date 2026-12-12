@@ -1374,7 +1374,8 @@ const main = async () => {
         message: 'the image carries the commit as org.opencontainers.image.revision',
       });
 
-      // The builder layers hold no trace of the planted secret.
+      // The builder layers hold no trace of the planted secret. The build arguments are those of the image
+      // above, so these are its cached layers: a different argument would compile the app a second time.
       docker([
         'build',
         '-f',
@@ -1385,6 +1386,8 @@ const main = async () => {
         `${image}-builder`,
         '--build-arg',
         `APP_BUILD_COMMIT=${commit}`,
+        '--build-arg',
+        'APP_BUILD_BRANCH=smoke',
         '.',
       ]);
       const searched = docker([
