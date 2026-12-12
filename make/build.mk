@@ -1,6 +1,6 @@
 # Install, clean, git hooks, the package build order and the wiki build.
 
-.PHONY: install clean setup-hooks build build-all docs typecheck typecheck-all typecheck-examples \
+.PHONY: install clean setup-hooks build build-all docs typecheck typecheck-examples \
         codemod-bin $(PACKAGES)
 
 # ----------------------------------------------------------------------------
@@ -52,9 +52,7 @@ docs:
 codemod-bin:
 	@$(MAKE) --no-print-directory -C packages/ardor codemod-bin
 
-typecheck: typecheck-all
-
-typecheck-all:
+typecheck:
 	@echo "🔎 Type-checking all packages..."
 	@$(foreach p,$(PACKAGES),$(MAKE) --no-print-directory -C packages/$(p) typecheck &&) true
 
