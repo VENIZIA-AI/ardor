@@ -125,18 +125,6 @@ jobs:
         id: build
         run: make build-all
 
-      # Packs the packages and creates an app from the packed preset outside the repository: a preset
-      # that does not build a green app blocks the release.
-      - name: VULCAN preset smoke
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: make preset-smoke
-        env:
-          # The pair scenario takes @venizia/ignis from the registry at this dist-tag, else `latest`; the
-          # release run's Test job sets it too (`highest` for a prerelease). `latest` still holds the 0.4.8
-          # monorepo while the catalog pins the 0.5.0 prerelease, which would turn this step red on every pull request.
-          # When the IGNIS stable is `latest`, delete this env: the smoke then reads `latest` by default.
-          CATALOG_TAG: highest
-
       # The make targets own the test command (make/project.mk: NODE_ENV=test, the setup preload, the cap of
       # 10 concurrent tests and the optional BUN_TEST_FLAGS), so CI and a developer's `make test-<pkg>`
       # run the very same command.
@@ -210,3 +198,44 @@ jobs:
       - name: Clean install
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: make clean-install
+
+  # A job of its own because it is the longest gate: it builds for itself and runs beside the tests.
+  preset-smoke:
+    name: VULCAN preset smoke
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # Checkout runs `git init`, which prints a hint when no default branch name is configured.
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: init.defaultBranch
+          GIT_CONFIG_VALUE_0: develop
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Install
+        run: bun install
+
+      - name: Build
+        run: make build-all
+
+      # Packs the packages and creates an app from the packed preset outside the repository: a preset
+      # that does not build a green app blocks the release.
+      - name: VULCAN preset smoke
+        run: make preset-smoke
+        env:
+          # The pair scenario takes @venizia/ignis from the registry at this dist-tag, else `latest`; the
+          # release run's Test job sets it too (`highest` for a prerelease). `latest` still holds the 0.4.8
+          # monorepo while the catalog pins the 0.5.0 prerelease, which would turn this step red on every pull request.
+          # When the IGNIS stable is `latest`, delete this env: the smoke then reads `latest` by default.
+          CATALOG_TAG: highest
