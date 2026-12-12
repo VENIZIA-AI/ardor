@@ -1,11 +1,11 @@
 import { getError } from '@venizia/ignis-inversion';
 
 /**
- * Helpers over `Blob` and file data.
+ * Files in the browser: a `Blob` as a `data:` URL, and a `Blob` saved as a download.
  */
-export class FileUtility {
+export class BrowserFile {
   /** How long a saved file's object URL lives, in milliseconds: a browser that starts the download later (Safari) still finds it. */
-  static readonly REVOKE_DELAY_MS = 30_000;
+  private static readonly REVOKE_DELAY_MS = 30_000;
 
   /** The blob as a `data:` URL. */
   static toDataUrl(opts: { blob: Blob }): Promise<string> {
@@ -28,7 +28,7 @@ export class FileUtility {
    * const { data, filename } = await NetworkResponseReader.read({ response, type });
    *
    * if (data instanceof Blob) {
-   *   FileUtility.save({ blob: data, filename });
+   *   BrowserFile.save({ blob: data, filename });
    * }
    * ```
    */
@@ -36,7 +36,7 @@ export class FileUtility {
     if (typeof document === 'undefined') {
       throw getError({
         message:
-          '[FileUtility.save] There is no document to save a file from | Call it in a browser',
+          '[BrowserFile.save] There is no document to save a file from | Call it in a browser',
       });
     }
 
@@ -51,6 +51,6 @@ export class FileUtility {
     anchor.remove();
 
     // Revoked well after the click: Safari can lose the download when the URL is revoked at once.
-    setTimeout(() => URL.revokeObjectURL(url), FileUtility.REVOKE_DELAY_MS);
+    setTimeout(() => URL.revokeObjectURL(url), BrowserFile.REVOKE_DELAY_MS);
   }
 }

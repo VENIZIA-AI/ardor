@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { App, BrowserUtility } from '@venizia/ardor-kernel';
+import { App } from '@venizia/ardor-kernel';
 
 /** The value `useDebounce` follows, how long it waits, and when it runs. */
 export interface IUseDebounceOptions<TValue> {
@@ -29,7 +29,7 @@ export const useDebounce = <TValue>(
   const [debouncedValue, setDebouncedValue] = React.useState<TValue>(value);
 
   React.useEffect(() => {
-    if (!BrowserUtility.isBrowser() || !enabled) {
+    if (typeof window === 'undefined' || !enabled) {
       return () => {};
     }
 

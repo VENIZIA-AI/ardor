@@ -1,56 +1,11 @@
 import { describe, expect, jest, spyOn, test } from 'bun:test';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { BrowserUtility, FileUtility, ValueUtility } from '@/utilities';
+import { BrowserFile } from '@/utilities';
 
-describe('boolean utilities', () => {
-  test('isDefined rejects null and undefined only', () => {
-    expect(ValueUtility.isDefined(null)).toBe(false);
-    expect(ValueUtility.isDefined(undefined)).toBe(false);
-    expect(ValueUtility.isDefined(0)).toBe(true);
-    expect(ValueUtility.isDefined('')).toBe(true);
-    expect(ValueUtility.isDefined(false)).toBe(true);
-    expect(ValueUtility.isDefined(NaN)).toBe(true);
-    expect(ValueUtility.isDefined({})).toBe(true);
-    expect(ValueUtility.isDefined([])).toBe(true);
-  });
+// BrowserFile keeps the delay private: this is its value.
+const REVOKE_DELAY_MS = 30_000;
 
-  test('isString accepts string values and rejects non-string values', () => {
-    expect(ValueUtility.isString('ARDOR')).toBe(true);
-    expect(ValueUtility.isString('')).toBe(true);
-    expect(ValueUtility.isString(123)).toBe(false);
-    expect(ValueUtility.isString(null)).toBe(false);
-    expect(ValueUtility.isString(undefined)).toBe(false);
-    expect(ValueUtility.isString({})).toBe(false);
-    expect(ValueUtility.isString([])).toBe(false);
-  });
-
-  test('isNumber accepts numbers and numeric strings while rejecting NaN and alphabetic strings', () => {
-    expect(ValueUtility.isNumber({ value: 123 })).toBe(true);
-    expect(ValueUtility.isNumber({ value: 0 })).toBe(true);
-    expect(ValueUtility.isNumber({ value: -45.67 })).toBe(true);
-    expect(ValueUtility.isNumber({ value: '123' })).toBe(true);
-    expect(ValueUtility.isNumber({ value: '0' })).toBe(true);
-    expect(ValueUtility.isNumber({ value: '-45.67' })).toBe(true);
-    expect(ValueUtility.isNumber({ value: NaN })).toBe(false);
-    expect(ValueUtility.isNumber({ value: 'abc' })).toBe(false);
-    expect(ValueUtility.isNumber({ value: null })).toBe(false);
-    expect(ValueUtility.isNumber({ value: undefined })).toBe(false);
-  });
-
-  test('isBrowser is false without a window', () => {
-    const hadWindow = Reflect.has(globalThis, 'window');
-    const originalWindow = Reflect.get(globalThis, 'window');
-    Reflect.deleteProperty(globalThis, 'window');
-
-    expect(BrowserUtility.isBrowser()).toBe(false);
-
-    if (hadWindow) {
-      Reflect.set(globalThis, 'window', originalWindow);
-    }
-  });
-});
-
-describe('FileUtility.save', () => {
+describe('BrowserFile.save', () => {
   const stubDocument = () => {
     const clicks: Array<{ href: string; download: string; isAttached: boolean }> = [];
     let isAttached = false;
@@ -106,7 +61,7 @@ describe('FileUtility.save', () => {
     const blob = new Blob(['a,b']);
 
     try {
-      FileUtility.save({ blob, filename: 'report.csv' });
+      BrowserFile.save({ blob, filename: 'report.csv' });
 
       expect(stub.created).toEqual([blob]);
       expect(stub.clicks).toEqual([
@@ -114,7 +69,7 @@ describe('FileUtility.save', () => {
       ]);
       // Not revoked in the click itself, nor until the delay has passed.
       expect(stub.revoked).toEqual([]);
-      jest.advanceTimersByTime(FileUtility.REVOKE_DELAY_MS - 1);
+      jest.advanceTimersByTime(REVOKE_DELAY_MS - 1);
       expect(stub.revoked).toEqual([]);
 
       jest.advanceTimersByTime(1);
@@ -129,8 +84,8 @@ describe('FileUtility.save', () => {
     const stub = stubDocument();
 
     try {
-      FileUtility.save({ blob: new Blob(['x']) });
-      FileUtility.save({ blob: new Blob(['x']), filename: '' });
+      BrowserFile.save({ blob: new Blob(['x']) });
+      BrowserFile.save({ blob: new Blob(['x']), filename: '' });
 
       expect(stub.clicks.map((entry) => entry.download)).toEqual(['download', 'download']);
     } finally {
@@ -144,7 +99,7 @@ describe('FileUtility.save', () => {
     Reflect.deleteProperty(globalThis, 'document');
 
     try {
-      expect(() => FileUtility.save({ blob: new Blob(['x']) })).toThrow('no document');
+      expect(() => BrowserFile.save({ blob: new Blob(['x']) })).toThrow('no document');
     } finally {
       if (hadDocument) {
         Reflect.set(globalThis, 'document', originalDocument);
@@ -204,7 +159,7 @@ describe('file utilities', () => {
       );
 
       const blob = new Blob(['ARDOR test content'], { type: 'text/plain' });
-      const dataUrl = await FileUtility.toDataUrl({ blob });
+      const dataUrl = await BrowserFile.toDataUrl({ blob });
 
       expect(dataUrl.startsWith('data:text/plain')).toBe(true);
       expect(dataUrl.endsWith(`;base64,${btoa('ARDOR test content')}`)).toBe(true);
@@ -214,7 +169,7 @@ describe('file utilities', () => {
   test('toDataUrl rejects when the reader fails', async () => {
     await withStubReader({ fail: true, text: '' }, async () => {
       const blob = new Blob(['ARDOR test content'], { type: 'text/plain' });
-      const error = await RejectionUtility.rejectionOf({ task: FileUtility.toDataUrl({ blob }) });
+      const error = await RejectionUtility.rejectionOf({ task: BrowserFile.toDataUrl({ blob }) });
 
       expect((error as Error).message).toBe('read failed');
     });

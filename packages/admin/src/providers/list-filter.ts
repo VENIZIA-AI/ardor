@@ -2,7 +2,7 @@ import type { TFilter } from '@venizia/ignis-filter';
 import type { TExtraRequest } from '@venizia/ignis-kernel/repository';
 import type { GetListParams } from 'ra-core';
 
-import { type ICustomParams, ValueUtility } from '@venizia/ardor-kernel';
+import type { ICustomParams } from '@venizia/ardor-kernel';
 
 /**
  * The IGNIS filter a list request sends. IGNIS refuses a filter key it does not have.
@@ -75,7 +75,7 @@ export class ListFilterBuilder {
 
     for (const key in rest) {
       // Skip only undefined and null: `false` and `0` are filters.
-      if (!ValueUtility.isDefined(rest[key])) {
+      if (rest[key] == null) {
         continue;
       }
 
@@ -105,7 +105,7 @@ export class ListFilterBuilder {
     }
 
     const definedColumns = Object.fromEntries(
-      Object.entries(columns).filter(([, value]) => ValueUtility.isDefined(value)),
+      Object.entries(columns).filter(([, value]) => value != null),
     );
 
     return {

@@ -266,13 +266,13 @@ export const fileNameOf = (response: Response): string | undefined => {
 };
 ```
 
-To hand a download to the user, read the file and save it. `FileUtility.save({ blob, filename })` makes the browser download the blob under that name, or `download` when there is none; it works in a browser only:
+To hand a download to the user, read the file and save it. `BrowserFile.save({ blob, filename })` makes the browser download the blob under that name, or `download` when there is none; it works in a browser only:
 
 ```ts
 import { getError } from '@venizia/ignis-inversion';
 
 import {
-  FileUtility,
+  BrowserFile,
   type IResponseSchema,
   NetworkResponseReader,
   RequestTypes,
@@ -295,7 +295,7 @@ export const saveDownload = async (response: Response): Promise<void> => {
     type: RequestTypes.GET_ONE,
   });
 
-  FileUtility.save({ blob: data, filename });
+  BrowserFile.save({ blob: data, filename });
 };
 ```
 

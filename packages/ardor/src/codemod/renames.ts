@@ -26,11 +26,6 @@ export class NamespaceModules {
  */
 export class FunctionRenames {
   static readonly TARGETS: Readonly<Record<string, IMemberTarget>> = {
-    isDefined: { owner: 'ValueUtility', member: 'isDefined' },
-    isString: { owner: 'ValueUtility', member: 'isString' },
-    isNumber: { owner: 'ValueUtility', member: 'isNumber' },
-    isBrowser: { owner: 'BrowserUtility', member: 'isBrowser' },
-    toDataUrl: { owner: 'FileUtility', member: 'toDataUrl' },
     getRuntimeConfig: { owner: 'RuntimeConfig', member: 'get' },
     createAppDispatch: { owner: 'DispatchHooks', member: 'create' },
     createAppSelectors: { owner: 'SelectorHooks', member: 'create' },

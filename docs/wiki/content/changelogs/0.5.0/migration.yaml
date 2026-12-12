@@ -290,7 +290,7 @@ value-utility-trim:
   downgrade:
     steps:
       - Pin the four ARDOR packages to 0.5.0-3 or earlier.
-  data: Nothing stored changes. `ValueUtility.isDefined`, `isString` and `isNumber` are unchanged.
+  data: Nothing stored changes.
 
 ignis-http-readers-moved:
   symbols: [HttpResponseReader, THttpHeaders, HttpWireHeaders]
@@ -932,3 +932,38 @@ ignis-0-5-0-23:
     steps:
       - 'Downgrade ARDOR first, then bring the IGNIS packages and `@venizia/dev-configs` back to the ranges of that ARDOR release.'
   data: Nothing stored changes.
+
+kernel-value-browser-utilities-removed:
+  symbols:
+    [ValueUtility.isDefined, ValueUtility.isString, ValueUtility.isNumber, BrowserUtility.isBrowser]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace --write` (a clean git tree, or `--allow-dirty`): it rewrites each call and removes the import when nothing else uses it.'
+      - 'A use that is not a call, such as `items.filter(ValueUtility.isDefined)`, is listed with its line: write `items.filter((item) => item != null)`.'
+      - 'Replace each `ValueUtility.isNumber({ value })` by hand: `typeof value === "number" && Number.isFinite(value)`, or `Number.isFinite(Number(value))` when a string that reads as a number is fine.'
+      - 'Run your formatter afterwards.'
+    before: |-
+      if (ValueUtility.isDefined(user) && ValueUtility.isString(name) && BrowserUtility.isBrowser()) show(user, name);
+    after: |-
+      if (user != null && typeof name === 'string' && typeof window !== 'undefined') show(user, name);
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-28 or earlier.
+  data: Nothing stored changes.
+  codemod: namespace
+
+file-utility-renamed-browser-file:
+  symbols: [FileUtility, FileUtility.save, FileUtility.toDataUrl, FileUtility.REVOKE_DELAY_MS]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace --write`: it renames `FileUtility` to `BrowserFile` in the import and at each use.'
+      - 'Replace each read of `FileUtility.REVOKE_DELAY_MS` by a constant of your own (the value was 30000, in milliseconds); the codemod lists them.'
+    before: |-
+      FileUtility.save({ blob, filename: 'report.csv' });
+    after: |-
+      BrowserFile.save({ blob, filename: 'report.csv' });
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-28 or earlier.
+  data: Nothing stored changes.
+  codemod: namespace

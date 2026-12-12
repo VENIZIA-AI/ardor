@@ -12,7 +12,7 @@ generated:
 
 ## kernel
 
-### `@venizia/ardor-kernel` (103)
+### `@venizia/ardor-kernel` (101)
 
 - `AbstractArdorApplication` class
 - `api` const
@@ -27,8 +27,8 @@ generated:
 - `BindingKeys` class
 - `BindingNamespaces` class
 - `BrowserClipboard` class
+- `BrowserFile` class
 - `BrowserStorage` class
-- `BrowserUtility` class
 - `component` const
 - `configuration` const
 - `CoreBindings` class
@@ -36,7 +36,6 @@ generated:
 - `DefaultAuthService` class
 - `DefaultNetworkRequestService` class
 - `Environments` class
-- `FileUtility` class
 - `IApplicationInfo` interface
 - `IArdorApplication` interface
 - `IArdorArtifactIndex` interface
@@ -116,7 +115,6 @@ generated:
 - `TValueOrPromise` type
 - `ValueOptional` type
 - `ValueOptionalExcept` type
-- `ValueUtility` class
 
 ### `@venizia/ardor-kernel/repository` (19)
 
@@ -264,7 +262,7 @@ generated:
 
 ## ardor
 
-### `@venizia/ardor` (208)
+### `@venizia/ardor` (206)
 
 - `AbstractArdorApplication` class
 - `AccessDeniedPage` const
@@ -285,8 +283,8 @@ generated:
 - `BindingKeys` class
 - `BindingNamespaces` class
 - `BrowserClipboard` class
+- `BrowserFile` class
 - `BrowserStorage` class
-- `BrowserUtility` class
 - `component` const
 - `configuration` const
 - `CoreBindings` class
@@ -304,7 +302,6 @@ generated:
 - `Environments` class
 - `ErrorText` class
 - `Features` class
-- `FileUtility` class
 - `IApplicationContextValue` interface
 - `IApplicationInfo` interface
 - `IArdorApplication` interface
@@ -472,7 +469,6 @@ generated:
 - `useWindowDimensions` const
 - `ValueOptional` type
 - `ValueOptionalExcept` type
-- `ValueUtility` class
 - `vietnameseMessages` const
 
 ### `@venizia/ardor/repository` (19)
