@@ -10,7 +10,7 @@ generated:
 
 > Generated from source - do not edit; run `make okf-gen`. Playbook: [build system](/process/build-system.md).
 
-**85 targets.**
+**83 targets.**
 
 | Target | Depends on | Description |
 |---|---|---|
@@ -84,16 +84,14 @@ generated:
 | `make split-report` | - | Report hub files, stray types, missing barrels, long files, cycles (informational). |
 | `make surface-check` | - | Gate: the public surface equals the snapshot. |
 | `make surface-gen` | - | Snapshot every exported symbol into .agents/knowledge/reference/public-surface.md. |
-| `make test` | `test-all` | test-<pkg> for every package; one with no suite says so and passes. |
+| `make test` | `test-kernel test-react test-admin test-ardor` | test-<pkg> for every package; one with no suite says so and passes. |
 | `make test-admin` | - | Run one package's suite with BUN_TEST_FLAGS. Needs a build. |
-| `make test-all` | `test-kernel test-react test-admin test-ardor` | test-<pkg> for every package; one with no suite says so and passes. |
 | `make test-ardor` | - | Run one package's suite with BUN_TEST_FLAGS. Needs a build. |
 | `make test-examples` | - | Run the test script of every example. Needs a build. |
 | `make test-kernel` | - | Run one package's suite with BUN_TEST_FLAGS. Needs a build. |
 | `make test-react` | - | Run one package's suite with BUN_TEST_FLAGS. Needs a build. |
 | `make test-scripts` | - | Run the repository gate scripts' own regression tests. |
-| `make typecheck` | `typecheck-all` | Type-check every package (tests included) without emitting. |
-| `make typecheck-all` | - | Type-check every package (tests included) without emitting. |
+| `make typecheck` | - | Type-check every package (tests included) without emitting. |
 | `make typecheck-examples` | - | Type-check every example against the built packages. Needs a build. |
 | `make vulcan-doctor` | - | Gate: the project follows VULCAN (config, layout, rules, make, adapters, style). |
 | `make vulcan-sync` | - | Write your agent adapters: CLAUDE.md, .claude/settings.json, skill links. |
