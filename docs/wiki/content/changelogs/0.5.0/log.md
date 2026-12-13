@@ -8,6 +8,7 @@ highlights:
   - '`ResponseReader` is `NetworkResponseReader`, and the request class is `NativeFetchNetworkRequest`'
   - 'IGNIS refuses a request path that leaves the base, with a new message'
   - 'The four packages need the IGNIS 0.5 line'
+released: 2026-12-13
 ---
 ARDOR 0.5.0 follows IGNIS 0.5.0, so the four packages now need the IGNIS 0.5 packages. The biggest change: every key of `CoreBindings`, and every key you write, is made by `BindingKeys.build<T>` and carries the type of its value. That means `useInjectable({ key })` gives you that type back, with no generic and no augmentation. The request class and the response reader have new names, and a few small helpers were removed or renamed. Several changes break existing code. Each entry below says what to change.
 
