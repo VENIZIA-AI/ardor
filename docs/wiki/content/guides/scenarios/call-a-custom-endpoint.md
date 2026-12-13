@@ -55,6 +55,7 @@ export const RepriceButton = () => {
       <button type="button" disabled={reprice.isPending} onClick={() => reprice.mutate()}>
         Raise prices 5%
       </button>
+      {/* send answers { data }, so the parsed answer is in data.data. */}
       {reprice.isSuccess && <p>{reprice.data.data.updated} updated</p>}
       {reprice.isError && <p role="alert">{translate(reprice.error.message)}</p>}
     </div>
