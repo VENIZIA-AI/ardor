@@ -36,7 +36,7 @@ describe('tarballUrl', () => {
 describe('waitForTarball', () => {
   const fast = { sleepFn: async () => {}, intervalMs: 1 };
 
-  test('polls the tarball URL until it answers 200', async () => {
+  test('polls a new URL each time, then checks the plain one', async () => {
     const { fetchFn, calls } = statuses({ sequence: [404, 404, 200] });
 
     await waitForTarball({
@@ -46,10 +46,17 @@ describe('waitForTarball', () => {
       ...fast,
     });
 
-    expect(calls).toHaveLength(3);
-    expect(
-      calls.every((call) => call.url.endsWith('/ardor-kernel/-/ardor-kernel-0.1.4-4.tgz')),
-    ).toBe(true);
+    const url = tarballUrl({ packageName: '@venizia/ardor-kernel', version: '0.1.4-4' });
+
+    expect(calls.map((call) => call.url)).toEqual([`${url}?t=1`, `${url}?t=2`, `${url}?t=3`, url]);
+  });
+
+  test('keeps polling while the plain URL still answers 404', async () => {
+    const { fetchFn, calls } = statuses({ sequence: [200, 404, 200] });
+
+    await waitForTarball({ packageName: 'a', version: '1.0.0', fetchFn, ...fast });
+
+    expect(calls).toHaveLength(4);
   });
 
   test('a network error is not an answer: it polls again', async () => {
@@ -57,7 +64,7 @@ describe('waitForTarball', () => {
 
     await waitForTarball({ packageName: 'a', version: '1.0.0', fetchFn, ...fast });
 
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(3);
   });
 
   test('sleeps between polls, and not after the answer', async () => {

@@ -82,7 +82,7 @@ folders, and [packages/kernel](/packages/kernel.md), [packages/react](/packages/
 `<package>-v<version>` tags the run pushes, so there is nothing to regenerate (see
 [Atlas MCP server](/reference/atlas-mcp.md)).
 
-A run can wait in the queue behind another release (one at a time, repository-wide); the script keeps waiting, with no deadline, and says so on the first poll and every five minutes (`waitForCompletion` in `scripts/release/release-wait.ts`). The wait for each package's **tarball** to answer 200 (`HEAD` every 5 s for up to 15 minutes) is the chain's, between the publish and the next package: the packument and the dist-tag are listed minutes before the tarball, and the next package's clean-install gate installs the one before it.
+A run can wait in the queue behind another release (one at a time, repository-wide); the script keeps waiting, with no deadline, and says so on the first poll and every five minutes (`waitForCompletion` in `scripts/release/release-wait.ts`). The wait for each package's **tarball** to answer 200 (`HEAD` every 5 s for up to 15 minutes, each with its own `?t=<n>` because the CDN keeps a 404 for 300 s, then one on the plain URL) is the chain's, between the publish and the next package: the packument and the dist-tag are listed minutes before the tarball, and the next package's clean-install gate installs the one before it.
 
 A release always goes through this script and the workflow: there is no way to publish from a developer machine.
 
