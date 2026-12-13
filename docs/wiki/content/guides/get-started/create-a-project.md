@@ -5,16 +5,16 @@ description: Scaffold a new ARDOR monorepo or add an admin application to an exi
 
 # Create a Project
 
-`bun x @venizia/vulcan@next project init --preset ardor` creates a monorepo with one ARDOR admin inside it. To add an admin to a monorepo that already exists, run `bun x @venizia/vulcan@next package add --preset ardor` at its root.
+`bun x @venizia/vulcan project init --preset ardor` creates a monorepo with one ARDOR admin inside it. To add an admin to a monorepo that already exists, run `bun x @venizia/vulcan package add --preset ardor` at its root.
 
-You get an ARDOR admin on Vite and React, styled with Tailwind CSS and shadcn components, with the REST data provider and i18n (no sign-in), plus a Dockerfile for an nginx image that gzips, answers `/health`, sends security headers and reads its configuration when the container starts. The commands use `@venizia/vulcan@next` until the stable release; then drop `@next`.
+You get an ARDOR admin on Vite and React, styled with Tailwind CSS and shadcn components, with the REST data provider and i18n (no sign-in), plus a Dockerfile for an nginx image that gzips, answers `/health`, sends security headers and reads its configuration when the container starts.
 
 ## Initialize a New Monorepo
 
 Pass each answer as a flag, and `init` asks nothing: `--project` (the monorepo folder), `--frontend-dir` (holds every frontend app), `--app` (the app name) and `--shared-dir` (shared code; leave it out to skip). A name is lowercase letters, digits and `-`:
 
 ```bash
-bun x @venizia/vulcan@next project init --preset ardor --project demo --frontend-dir apps --app admin
+bun x @venizia/vulcan project init --preset ardor --project demo --frontend-dir apps --app admin
 ```
 
 To name the app's package with a scope, add `--scope @acme`: the package is `@acme/admin` and the folder stays `apps/admin`. Without the flag the package is named `admin`.
@@ -145,10 +145,10 @@ The app has no sign-in and expects one route of the backend: `GET /api/hello` an
 
 ## Add an Admin to an Existing Monorepo
 
-To add an admin to a monorepo that already exists (for example one created with `bun x @venizia/vulcan@next project init --preset ignis`), run this at its root:
+To add an admin to a monorepo that already exists (for example one created with `bun x @venizia/vulcan project init --preset ignis`), run this at its root:
 
 ```bash
-bun x @venizia/vulcan@next package add --preset ardor --app web --frontend-dir apps --api api
+bun x @venizia/vulcan package add --preset ardor --app web --frontend-dir apps --api api
 ```
 
 `--api` names the backend app to proxy `/api` to (here `api`, one of the monorepo's backend apps). For an admin that talks to some other backend, pass `--no-api` instead. Without `--api <app>` or `--no-api`, and without a terminal, the command stops with `vulcan package add: missing --api <app> or --no-api`. In a terminal, `add` asks for what you leave out: the frontend folder (once chosen it is offered as the answer next time), the app name and the backend app. `--scope @acme` names the package `@acme/web` and leaves the folder `apps/web`. The dev server port is 5173, or the next free one when another app already uses it. The proxy target is `http://localhost:<port of that backend app>`, read from the backend's `.env.example`.
@@ -160,7 +160,7 @@ The monorepo's catalog keeps its versions of the IGNIS packages and of `@venizia
 A feature is a package of routes, resources and messages that more than one app mounts. To add one to the monorepo, run this at its root:
 
 ```bash
-bun x @venizia/vulcan@next package add --preset ardor --lib merchant --dir libs --scope @acme
+bun x @venizia/vulcan package add --preset ardor --lib merchant --dir libs --scope @acme
 ```
 
 `--dir` is the folder of the libraries (without it, VULCAN uses the folder of the libraries the monorepo already has), and `--scope` sets the package scope (without it the package is named `merchant`). Without `--lib` or `--app`, the command asks in a terminal and stops without one.
