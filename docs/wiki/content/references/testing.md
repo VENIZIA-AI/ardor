@@ -46,6 +46,19 @@ The first argument is an instance or a function that returns one. Pass a functio
 - A request a service makes with its own transport, or a socket it opens when it is built. Name such a binding in `skipBindings`.
 - A wrong API url, a server that is down, an expired token: nothing here reaches the network.
 
+## A signed-in session needs no fake auth service
+
+`DefaultAuthService` keeps the session in `localStorage`, so install a `FakeStorage` and use the real service. `install` returns the function that puts the storage back.
+
+```ts
+import { DefaultAuthService } from '@venizia/ardor';
+import { FakeStorage } from '@venizia/ardor/testing';
+
+const restore = new FakeStorage().install();
+new DefaultAuthService().saveAuth({ userId: '1', token: { value: 'test-token', type: 'Bearer' } });
+// run the code under test, then call restore()
+```
+
 ## Fake the browser APIs your code reads
 
 happy-dom and some other test hosts have a `ResizeObserver` or `IntersectionObserver` whose `observe()` does nothing, no `matchMedia`, a `localStorage` that never fails and a `navigator.clipboard` that does not exist. ARDOR's hooks and helpers read all of them, so the same entry holds a fake of each. Each `install` returns a function that puts back what was there; call it in `afterEach`.
