@@ -106,7 +106,7 @@ Override the other methods the same way when your backend differs: `update` send
 
 | What you see | Cause and fix |
 |---|---|
-| Total equals the page size | `Content-Range` is missing, or the backend is cross-origin and does not send `Access-Control-Expose-Headers: Content-Range`. |
+| Total equals the page size | Send `Content-Range`. Across origins, also send `Access-Control-Expose-Headers: Content-Range`. |
 | Update answers 404 or 405 | The backend expects `PUT`. Override `update`. |
 | A schema mismatch error (502) | The answer is not the shape the parse step expects. |
 | Requests carry no token on the preset app | Expected. Its `noAuth` regex matches every path and sign-in is off. See [Add Sign-In](../tutorials/add-sign-in). |
