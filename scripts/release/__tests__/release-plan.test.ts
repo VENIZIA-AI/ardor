@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { makeScratch } from '../../scratch';
@@ -215,6 +215,50 @@ describe('release.ts', () => {
     expect(proc.exitCode).toBe(0);
     expect(proc.stdout.toString()).toBe('');
     expect(proc.stderr.toString()).toBe('');
+  });
+
+  test('plans from origin/develop on another, dirty branch', async () => {
+    const root = makeScratch({ prefix: 'release-any-checkout-' });
+    const origin = join(root, 'origin');
+    const work = join(root, 'work');
+    const git = (cwd: string, ...args: string[]) =>
+      Bun.spawnSync(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd });
+
+    for (const path of [
+      '.github/workflows/package-release.yml',
+      'scripts/release/release-chain.ts',
+    ]) {
+      await Bun.write(join(origin, path), Bun.file(join(ROOT, path)));
+    }
+
+    for (const name of ReleasePlan.ORDER) {
+      const manifest = { name: `@scratch/${name}`, version: '0.5.0-1' };
+      await Bun.write(join(origin, 'packages', name, 'package.json'), JSON.stringify(manifest));
+    }
+
+    git(root, 'init', '-q', '-b', 'develop', origin);
+    git(origin, 'add', '-A');
+    git(origin, 'commit', '-q', '-m', 'seed');
+    git(root, 'clone', '-q', origin, work);
+    git(work, 'checkout', '-q', '-b', 'feature');
+    await Bun.write(join(work, 'packages/kernel/package.json'), '{ "version": "9.9.9" }');
+
+    // An empty registry and no GitHub: without `--yes` the script prints the plan and stops.
+    for (const tool of ['npm', 'gh']) {
+      await Bun.write(join(root, 'bin', tool), '#!/bin/sh\nexit 1\n');
+      chmodSync(join(root, 'bin', tool), 0o755);
+    }
+
+    const proc = Bun.spawnSync(['bun', join(ROOT, 'scripts/release/release.ts')], {
+      cwd: work,
+      env: { ...process.env, PATH: `${join(root, 'bin')}:${process.env.PATH}` },
+    });
+    const output = proc.stdout.toString();
+    rmSync(root, { recursive: true, force: true });
+
+    expect(proc.stderr.toString()).toBe('');
+    expect(output).toContain('prerelease -> 0.5.0-2');
+    expect(output).toContain('Re-run with --yes');
   });
 });
 
