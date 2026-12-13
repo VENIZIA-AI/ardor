@@ -8,6 +8,7 @@ description: Scaffold a new ARDOR monorepo or add an admin application to an exi
 `bun x @venizia/vulcan project init --preset ardor` creates a monorepo with one ARDOR admin inside it. To add an admin to a monorepo that already exists, run `bun x @venizia/vulcan package add --preset ardor` at its root.
 
 You get an ARDOR admin on Vite and React, styled with Tailwind CSS and shadcn components, with the REST data provider and i18n (no sign-in), plus a Dockerfile for an nginx image that gzips, answers `/health`, sends security headers and reads its configuration when the container starts.
+
 ## Initialize a New Monorepo
 
 Pass each answer as a flag, and `init` asks nothing: `--project` (the monorepo folder), `--frontend-dir` (holds every frontend app), `--app` (the app name) and `--shared-dir` (shared code; leave it out to skip). A name is lowercase letters, digits and `-`:
