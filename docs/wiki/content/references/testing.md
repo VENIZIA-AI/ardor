@@ -20,7 +20,7 @@ await assertArdorApplicationBoots(() => new Application());
 In order, and it stops at the first failure with the error the app would raise:
 
 1. Calls `start()`: the artifact index, the stereotype bindings, the features, `bindContext()`.
-2. Resolves every binding of the namespaces `services`, `repositories`, `datasources`, `components` and `configurations`, collects every failure and throws once. The message names each binding that failed and the key or class it needed.
+2. Resolves every binding of the namespaces `services`, `repositories`, `datasources`, `components` and `configurations`, collects every failure and throws once. The message names each binding that failed and the key or class it needed. Every stereotyped class the application imported is bound, whichever group or index lists it, so a class that needs a binding this application lacks fails here unless it is gated with `when` or injects it with `isOptional: true` (see [Auto-boot](../guides/core-concepts/auto-boot)).
 3. Resolves what `ArdorApplication` resolves on mount: the data provider, the auth provider (only when `AUTH_PROVIDER_OPTIONS` is `{ use: true }`) and the i18n provider, through the same function the component calls.
 4. Reads and mounts the features, and loads the features' messages of every locale the i18n provider offers (`Features.verifyMessages`), so a key two features define, or a feature loader that fails, fails here in any language. The provider's locale is not switched. `fetch` is blocked, so a loader that downloads its messages fails here: limit the check with `locale` to a language whose loader does not.
 
@@ -45,6 +45,19 @@ The first argument is an instance or a function that returns one. Pass a functio
 - Anything that fails only in a real browser: CSS, layout, the router, a page's own rendering.
 - A request a service makes with its own transport, or a socket it opens when it is built. Name such a binding in `skipBindings`.
 - A wrong API url, a server that is down, an expired token: nothing here reaches the network.
+
+## A signed-in session needs no fake auth service
+
+`DefaultAuthService` keeps the session in `localStorage`, so install a `FakeStorage` and use the real service. `install` returns the function that puts the storage back.
+
+```ts
+import { DefaultAuthService } from '@venizia/ardor';
+import { FakeStorage } from '@venizia/ardor/testing';
+
+const restore = new FakeStorage().install();
+new DefaultAuthService().saveAuth({ userId: '1', token: { value: 'test-token', type: 'Bearer' } });
+// run the code under test, then call restore()
+```
 
 ## Fake the browser APIs your code reads
 

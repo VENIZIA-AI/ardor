@@ -22,16 +22,16 @@ description: Using HttpRepository and HttpDataSource in ARDOR, bridging credenti
 |---|---|---|---|
 | `dataSource` | `HttpDataSource` | - | The datasource the requests go through |
 | `resource` | `string` | - | The first path segment, such as `products` |
-| `countPath` | `string` | none | A count route: `count` reads the total from `GET /{resource}/{countPath}` and not from `Content-Range` |
-| `findOnePath` | `string` | none | A find-one route: `findOne` asks `GET /{resource}/{findOnePath}`; without it, it asks the list route with `limit: 1` |
+| `paths.count` | `string` | none | A count route: `count` reads the total from `GET /{resource}/{paths.count}` and not from `Content-Range` |
+| `paths.findOne` | `string` | none | A find-one route: `findOne` asks `GET /{resource}/{paths.findOne}`; without it, it asks the list route with `limit: 1` |
+| `paths.search` | `string` | `'search'` | The segment of the search route: `POST /{resource}/{paths.search}` |
 | `defaultLimit` | `number` | none | The page size `find` asks for when its filter names no limit. A positive integer, else the constructor throws |
-| `searchPath` | `string` | `'search'` | The segment of the search route: `POST /{resource}/{searchPath}` |
 
 Pass them to `super({ ... })` from the repository's constructor.
 
 ## Bridging credentials with getDataSourceAuth()
 
-To share credentials, session headers, timezone settings, and 401 recovery with the REST data provider, spread `dataProvider.getDataSourceAuth()` (returning `authTokenResolver`, `headersResolver`, `onUnauthorized`, and `errorRootKey`) into the `HttpDataSource` settings (see [Data provider](data-provider)). The datasource asks the container for the data provider, which is the one react-admin uses:
+To share credentials, session headers, timezone settings, and 401 recovery with the REST data provider, spread `dataProvider.getDataSourceAuth()` (returning `resolvers.authToken`, `resolvers.headers`, `onUnauthorized`, and `errorRootKey`) into the `HttpDataSource` settings (see [Data provider](data-provider)). The datasource asks the container for the data provider, which is the one react-admin uses:
 
 ```ts
 import { CoreBindings, datasource, type IDataProvider, inject } from '@venizia/ardor';
@@ -53,18 +53,18 @@ export class SharedSessionDataSource extends HttpDataSource {
 |---|---|---|
 | `find({ filter })` | `GET /{resource}?filter=...` | No |
 | `find({ filter, options: { shouldQueryRange: true } })` | `GET /{resource}?filter=...` | Yes (returns `{ data, range }`) |
-| `findOne({ filter })` | `GET /{resource}?filter=...` (`limit: 1`), or `GET /{resource}/{findOnePath}` | No |
+| `findOne({ filter })` | `GET /{resource}?filter=...` (`limit: 1`), or `GET /{resource}/{paths.findOne}` | No |
 | `findById({ id })` | `GET /{resource}/{id}` | No |
-| `count({ where })` | `GET /{resource}?filter=...` (`limit: 1`) | Yes (unless `countPath` is configured) |
+| `count({ where })` | `GET /{resource}?filter=...` (`limit: 1`) | Yes (unless `paths.count` is configured) |
 | `existsWith({ where })` | `GET /{resource}?filter=...` (`limit: 1`) | No |
-| `search({ input })` | `POST /{resource}/{searchPath}` | No |
+| `search({ input })` | `POST /{resource}/{paths.search}` | No |
 
 - `count({ where })` executes `GET /{resource}?filter={"where":...,"limit":1}` and reads the total count from the `Content-Range` response header.
 - The `Content-Range` header format must be `<unit> <start>-<end>/<total>` (for example, `records 0-0/42`) or `records */<total>` for an empty page.
 - The repository refuses to guess: if `Content-Range` is missing, `count` throws an error rather than falling back to the page size (which would report 1 for tables of any size).
 - Cross-origin requests require the server to expose `Content-Range` in `Access-Control-Expose-Headers`.
 - If `Content-Range` carries an unknown total (`records 0-0/*` or `*/*`), `count` throws an error.
-- When an API exposes a dedicated count endpoint instead of `Content-Range`, pass `countPath` to `HttpRepository` (for example, `countPath: 'count'`). It then queries `GET /{resource}/{countPath}` with query `{ where }` and reads `{ count: number }` from the response body. If the response does not contain a finite number under `count`, it throws.
+- When an API exposes a dedicated count endpoint instead of `Content-Range`, pass `paths` to `HttpRepository` (for example, `paths: { count: 'count' }`). It then queries `GET /{resource}/{paths.count}` with query `{ where }` and reads `{ count: number }` from the response body. If the response does not contain a finite number under `count`, it throws.
 - `search({ input })` posts `input` (`{ mode: 'keyword', query }` and the other modes) and answers `{ found, isFoundExact, hits }`. `found` is the total, and `isFoundExact` is `false` when it is an estimate. An answer without `found` and `hits` throws.
 
 ```ts
@@ -121,7 +121,7 @@ export class ArticleRepository extends HttpRepository<Article> {
 | `deleteBy({ where })` | `DELETE /{resource}` | `{ where }` |
 
 - Every write method returns `{ data, count }`, where `count` reflects the server `x-response-count` header.
-- Bulk operations (`updateBy`, `deleteBy`) require a non-empty `where` selector. An empty `where` throws immediately before sending any HTTP request.
+- Bulk operations (`updateBy`, `deleteBy`) require a non-empty `where` selector. An empty `where` throws immediately before sending any HTTP request. IGNIS's `options.force` (an empty `where` on purpose) does not cross HTTP, so the repository has no way to send one.
 - There is no `createAll`: the REST backend contract does not define a bulk creation endpoint.
 
 ```ts
@@ -166,7 +166,7 @@ export class TaskRepository extends HttpRepository<TaskRecord> {
 
 ## Reading the session token
 
-`DefaultNetworkRequestService.readAuthTokenFromStorage` reads the session of an application with no `id`. An application with an `id` (`IApplicationInfo.id`, see [Two applications on one origin](./binding-keys#two-applications-on-one-origin)) keeps its session under other keys: pass `authTokenResolver: DefaultNetworkRequestService.createAuthTokenReader({ id: 'shop' })` (the same key `authService.getAuth()` reads), or build the datasource from the data provider's `getDataSourceAuth()`, as above.
+`DefaultNetworkRequestService.readAuthTokenFromStorage` reads the session of an application with no `id`. An application with an `id` (`IApplicationInfo.id`, see [Two applications on one origin](./binding-keys#two-applications-on-one-origin)) keeps its session under other keys: pass `resolvers: { authToken: DefaultNetworkRequestService.createAuthTokenReader({ id: 'shop' }) }` (the same key `authService.getAuth()` reads), or build the datasource from the data provider's `getDataSourceAuth()`, as above.
 
 ## Related
 

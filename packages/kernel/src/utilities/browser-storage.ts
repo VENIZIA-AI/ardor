@@ -1,3 +1,5 @@
+import { getError } from '@venizia/ignis-inversion';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { type IStorageCodec, LocalStorageKeys, StorageAreas, type TStorageArea } from '@/common';
 
 /** What `BrowserStorage.subscribe` tells its listener about a change. */
@@ -13,19 +15,26 @@ interface ISubscription {
 }
 
 /**
- * `localStorage` and `sessionStorage` that never throw: a missing area, a blocked accessor, a quota
- * error or text the codec cannot read gives the fallback or `false`. Nothing touches `window` at
- * import. A key under `LocalStorageKeys.PREFIX_AUTH` is the session and is never written here.
+ * `localStorage` and `sessionStorage` that never throw for what the storage does: a missing area, a
+ * blocked accessor, a quota error or text the codec cannot read gives the fallback or `false`. A
+ * prefix that is not a non-empty string throws, in `removeWhere` and in `keys`. Nothing touches
+ * `window` at import. A key under `LocalStorageKeys.PREFIX_AUTH` is the session and is never written here.
  */
 export class BrowserStorage {
   private static readonly subs = new Set<ISubscription>();
+  private static readonly logger = LoggerFactory.getLogger(['BrowserStorage']);
 
   /** The one catch: a storage that throws is the case this class absorbs, so every access runs here. */
   private static safe<TResult>(opts: { run: () => TResult; fallback: TResult }): TResult {
     try {
       return opts.run();
-      // eslint-disable-next-line venizia/no-silent-catch -- absorbing a throwing storage is the contract of BrowserStorage
-    } catch {
+    } catch (error) {
+      // The name only: a message may quote the stored text.
+      BrowserStorage.logger.debug(
+        '[safe] The storage refused | error: %s',
+        error instanceof Error ? error.name : typeof error,
+      );
+
       return opts.fallback;
     }
   }
@@ -83,7 +92,7 @@ export class BrowserStorage {
     storage?: TStorageArea;
     codec: IStorageCodec<TValue>;
   }): boolean;
-  // oxlint-disable-next-line typescript/unified-signatures -- the first overload takes the type from the codec, a union would lose that
+  /** Without a codec, or with one that may be absent, the value's own type is the stored type. */
   static set<TValue>(opts: {
     key: string;
     value: TValue;
@@ -117,14 +126,21 @@ export class BrowserStorage {
     return BrowserStorage.write({ ...opts, run: (area) => area.removeItem(opts.key) });
   }
 
-  /** The keys of the area, only those that start with `prefix` when it is given. Lists the session keys too. */
+  /**
+   * The keys of the area, only those that start with `prefix` when it is given. Lists the session keys
+   * too. A `prefix` that is given and is not a non-empty string throws.
+   */
   static keys(
     opts: {
       storage?: TStorageArea;
-      /** @default '' */
+      /** Absent: every key. */
       prefix?: string;
     } = {},
   ): Array<string> {
+    if ('prefix' in opts) {
+      BrowserStorage.assertPrefix({ prefix: opts.prefix, method: 'keys' });
+    }
+
     const { prefix = '' } = opts;
 
     return BrowserStorage.safe<Array<string>>({
@@ -143,27 +159,36 @@ export class BrowserStorage {
     });
   }
 
+  /** Throws unless `prefix` is a non-empty string: `undefined` would match nothing, `''` everything. */
+  private static assertPrefix(opts: { prefix: unknown; method: string }): void {
+    if (typeof opts.prefix !== 'string' || !opts.prefix) {
+      throw getError({
+        message: `[BrowserStorage.${opts.method}] prefix must be a non-empty string`,
+      });
+    }
+  }
+
   /**
-   * Removes every key that starts with `prefix` and answers how many it removed. An empty `prefix`
-   * removes nothing, and a session key is never removed, as in `remove`. Every subscriber of a key under the
+   * Removes every key that starts with `prefix` and answers how many it removed. A `prefix` that is
+   * not a non-empty string throws, so a name read wrongly cannot pass for a sweep, and a session key
+   * is never removed, as in `remove`. Every subscriber of a key under the
    * prefix is told, whether or not the key was stored. A key another tab removed
    * after the listing still counts: `removeItem` of a missing key does not throw.
    */
   static removeWhere(opts: { storage?: TStorageArea; prefix: string }): number {
     const { storage, prefix } = opts;
-    const keys = prefix ? BrowserStorage.keys({ storage, prefix }) : [];
+    BrowserStorage.assertPrefix({ prefix, method: 'removeWhere' });
+    const keys = BrowserStorage.keys({ storage, prefix });
 
     const removed = keys.filter((key) => BrowserStorage.remove({ key, storage })).length;
 
     // A key not stored yet, with a write waiting for it, is under the prefix too: tell its subscribers.
-    if (prefix) {
-      BrowserStorage.notify({
-        key: undefined,
-        area: BrowserStorage.area({ storage }),
-        prefix,
-        isExternal: false,
-      });
-    }
+    BrowserStorage.notify({
+      key: undefined,
+      area: BrowserStorage.area({ storage }),
+      prefix,
+      isExternal: false,
+    });
 
     return removed;
   }

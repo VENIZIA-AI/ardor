@@ -1,3 +1,4 @@
+import type { THttpMethod } from '@venizia/ignis-helpers/common';
 import type { Store } from '@reduxjs/toolkit';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import type { Container } from '@venizia/ignis-inversion';
@@ -13,14 +14,12 @@ import type {
 import type { ReactNode } from 'react';
 
 import type {
-  CoreBindings,
   DefaultNetworkRequestService,
   IDataSourceAuth,
   INetworkResponse,
   ISendParams,
-  RequestCountData,
-  TConstValue,
-  TRequestMethod,
+  IResponseSchema,
+  TRequestCountData,
   TRequestType,
 } from '@venizia/ardor-kernel';
 import type { TArdorRoute, TFeature } from '@/features/feature';
@@ -32,15 +31,14 @@ export interface IRestRequestOptions<TResource extends string = string> {
   /** What the response is read as, and what the request is logged as. */
   type: TRequestType;
   /** The HTTP method. */
-  method: TRequestMethod;
+  method: THttpMethod;
   /**
    * The path segments of the request.
    * @default [resource]
    */
   paths?: Array<string>;
-  /** The request body; encoded by `bodyType`. */
-  body?: unknown;
-  bodyType?: ISendParams['bodyType'];
+  /** The body of the request. */
+  payload?: ISendParams['payload'];
   /** The query string. */
   query?: Record<string, unknown>;
   /** The list extras, sent in a header. */
@@ -51,13 +49,13 @@ export interface IRestRequestOptions<TResource extends string = string> {
    * What the request asks the server to count.
    * @default RequestCountData.DATA_ONLY
    */
-  requestCountData?: TConstValue<typeof RequestCountData>;
+  requestCountData?: TRequestCountData;
   /** Aborts the request; it then rejects with the signal's reason. */
   signal?: AbortSignal;
 }
 
 /** The nine data methods of react-admin, as ra-core declares them. */
-export type IReactAdminDataProvider<TResource extends string = string> = Pick<
+export type TReactAdminDataProvider<TResource extends string = string> = Pick<
   DataProvider<TResource>,
   | 'getList'
   | 'getOne'
@@ -70,10 +68,26 @@ export type IReactAdminDataProvider<TResource extends string = string> = Pick<
   | 'deleteMany'
 >;
 
+/** The two shapes of `IDataProvider.send`. */
+export interface ISendRequest<TResource extends string = string> {
+  /** With a `schema`, `data` is what it checked and typed; what it refuses throws a `FetchSchemaError` (502). */
+  <TResult>(opts: {
+    resource: TResource;
+    params: ISendParams;
+    schema: IResponseSchema<TResult>;
+  }): Promise<INetworkResponse<TResult>>;
+  /** With no schema, the `data` of the response is `unknown`. */
+  (opts: {
+    resource: TResource;
+    params: ISendParams;
+    schema?: IResponseSchema;
+  }): Promise<INetworkResponse>;
+}
+
 /** react-admin's data provider with a free-form `send` and access to the network service and its auth. */
 export interface IDataProvider<
   TResource extends string = string,
-> extends IReactAdminDataProvider<TResource> {
+> extends TReactAdminDataProvider<TResource> {
   /**
    * `true` makes react-admin pass the `signal` of its queries to the read methods, so a read it no
    * longer needs (a newer filter or page) is aborted. `DefaultRestDataProvider` sets it.
@@ -81,10 +95,7 @@ export interface IDataProvider<
   supportAbortSignal?: boolean;
 
   /** A request outside react-admin's methods: the same headers and auth, the method and body of `params`. */
-  send: <TResult = unknown>(opts: {
-    resource: TResource;
-    params: ISendParams;
-  }) => Promise<INetworkResponse<TResult>>;
+  send: ISendRequest<TResource>;
 
   /** The network service every request goes through. */
   getNetworkService(): DefaultNetworkRequestService;
@@ -94,7 +105,7 @@ export interface IDataProvider<
 }
 
 /** The auth methods of react-admin, as ra-core declares them; `getPermissions` is required here. */
-export type IReactAdminAuthProvider = Required<
+export type TReactAdminAuthProvider = Required<
   Pick<AuthProvider, 'login' | 'logout' | 'checkAuth' | 'checkError' | 'getPermissions'>
 > &
   Pick<AuthProvider, 'getIdentity' | 'canAccess'>;
@@ -111,7 +122,7 @@ export interface IAuthRejection {
 }
 
 /** The auth provider of an ARDOR application: react-admin's methods, the user's roles and a token refresh. */
-export interface IAuthProvider extends IReactAdminAuthProvider {
+export interface IAuthProvider extends TReactAdminAuthProvider {
   /**
    * The roles of the signed-in user, as the browser holds them: they only show or hide interface, and
    * the backend must check every permission on every request.
@@ -122,17 +133,15 @@ export interface IAuthProvider extends IReactAdminAuthProvider {
 }
 
 /**
- * Types the provider keys of `CoreBindings` for `useInjectable({ key })` and `useProvider({ key })`.
- * The two hooks live in `@venizia/ardor-react`, which cannot import this package, so they read the
- * types from `IUseInjectableKeyTypes` and this package fills it in. The block is part of the
- * declaration files of `@venizia/ardor-admin`, which `@venizia/ardor` re-exports: an application
- * that imports either gets the types with no augmentation of its own.
+ * Types the `CoreBindings` keys whose values live in this package, so `useProvider({ key })` answers
+ * them with no generic and an application needs no augmentation of its own.
  */
-declare module '@venizia/ardor-react' {
-  interface IUseInjectableKeyTypes {
-    [CoreBindings.DEFAULT_REST_DATA_PROVIDER]: IDataProvider;
-    [CoreBindings.DEFAULT_AUTH_PROVIDER]: IAuthProvider;
-    [CoreBindings.DEFAULT_I18N_PROVIDER]: I18nProvider;
+declare module '@venizia/ardor-kernel' {
+  interface ICoreBindingTypes {
+    restDataProvider: IDataProvider;
+    authProvider: IAuthProvider;
+    i18nProvider: I18nProvider;
+    i18nProviderOptions: II18nProviderOptions;
   }
 }
 
@@ -175,7 +184,7 @@ export interface II18nProviderOptions {
 }
 
 /** The props of `ArdorApplication`: react-admin's `CoreAdmin` props except `children`, plus the ARDOR ones. */
-export interface IApplication extends Omit<CoreAdminProps, 'children'> {
+export interface IArdorApplicationProps extends Omit<CoreAdminProps, 'children'> {
   /** The container the providers and the features are resolved from. */
   container: Container;
 

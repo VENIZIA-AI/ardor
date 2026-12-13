@@ -15,7 +15,7 @@ tags: [process, docs, wiki]
    `.agents/knowledge/` bundle (what this file is part of) is a separate, agent-facing artifact -
    editing one does not update the other.
 2. All prose lives under `docs/wiki/content/`: `guides/` (get started and migration walkthroughs,
-   in subfolders), `references/` (one page per API area - application, providers, binding keys,
+   and one page per app task in `scenarios/`, in subfolders), `references/` (one page per API area - application, providers, binding keys,
    hooks, network, types), `extensions/` (one flat page per optional add-on such as the
    socket client), `best-practices/` (architectural conventions), `changelogs/` (what changed for
    users of the published packages, never internal work - indexed by `atlas` as their own `changelog` corpus). A change a user sees is
@@ -32,7 +32,8 @@ tags: [process, docs, wiki]
    page has no menu link, or if a menu link points at a page that no longer exists. The script's
    `UNLISTED` list exempts the content root `index.md` and any `extensions/components/template/` or
    `extensions/helpers/template/` page (no such page exists today). Next it runs
-   `check-snippets.mts`: every `ts`/`tsx`/`typescript` fence in `content/` is compiled against the
+   `check-snippets.mts`: every `ts`/`tsx`/`typescript` fence in `content/`, except in a dated changelog
+   file (`changelogs/<YYYY-MM-DD>-<slug>.md`, history), is compiled against the
    BUILT packages' `dist` typings, so build the packages first (`make build-all`) or every snippet
    fails. A fence tagged `no-check` (`ts no-check`, `tsx no-check`) opts out only if it is an
    excerpt - it contains `...`, or holds nothing but declarations with no body or initializer; a
@@ -46,6 +47,8 @@ tags: [process, docs, wiki]
    site with `bun run docs:build` (`make docs` also builds it, without the dependency chain the
    other Makefile targets carry - `docs` has no prerequisite target). Clean with `bun run
    docs:clean`.
+   The search is Pagefind: `docs-build.sh` runs the shared `search-index.ts` after `vitepress build`,
+   which writes `dist/pagefind/` with the pinned `pagefind` of `docs/wiki`; `docs:dev` has no index.
 5. There is no compiled output in this package any more: `content/` is plain markdown VitePress
    reads directly, and every script under `scripts/` runs straight with `bun`, no build step.
 6. Style rules for anything you write in `docs/wiki/content/`: hyphen `-` only, never an em-dash or
@@ -70,7 +73,7 @@ tags: [process, docs, wiki]
    the scheme that is a hand copy of VULCAN's) hashes the folder against its `SHARED.json` and checks that the
    VitePress pieces the shared CSS overrides still exist; `make test-scripts` runs it. `.gitattributes` marks the
    folder `-text` so git never converts a byte. The wiki link and anchor gates (`make wiki-links-check`, `make wiki-anchors-check`) are VULCAN's, set up in the Makefile with `WIKI_REPO` and `WIKI_LINKS_FLAGS`. `make lint-wiki` covers it like any other file: a lint finding in it is
-   fixed in VULCAN's copy, and `lint-fix-wiki` must leave it in step. ARDOR's accent is the `theme` of `.configs/vulcan.config.mts`, which `vulcan sync` copies to `.agents/vulcan.manifest.json` and `shared/wiki-theme.ts` reads (rebuild the wiki and compare the output of VULCAN's `css-vars.ts` (in its wiki-shared scripts) before and after to prove a colour change). The rest of ARDOR's part of the theme stays outside the folder: `design-tokens.css` (the brand ramp, three tokens: add one only when a rule uses it) and `style.css` (the rules only ARDOR has: the guide cards and the roadmap;
+   fixed in VULCAN's copy, and `lint-fix-wiki` must leave it in step. ARDOR's accent is the `theme` of `.configs/vulcan/common.mts`, which `vulcan project sync` copies to `.agents/vulcan.manifest.json` and `shared/wiki-theme.ts` reads (rebuild the wiki and compare the output of VULCAN's `css-vars.ts` (in its wiki-shared scripts) before and after to prove a colour change). The rest of ARDOR's part of the theme stays outside the folder: `design-tokens.css` (the brand ramp, three tokens: add one only when a rule uses it) and `style.css` (the rules only ARDOR has: the guide cards and the roadmap;
    the rules every wiki shares are `shared/base.css`, and a rule identical to one there is deleted from `style.css`), `home-content.ts` (every word of the home page and the footer's pitch, with `COUNTS`, the numbers of the proof
    strip) and `index.ts`, a stub that re-exports `./shared/index.ts` (the shared one imports the stylesheets, in order, and gives the wiki the shared `SiteLayout`; it reads the product files above by their fixed names). A home
    page number is a claim: `scripts/checks/__tests__/wiki-intro-counts.test.ts` counts the same things from the

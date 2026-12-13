@@ -102,7 +102,7 @@ Three rules follow from that.
 | 4 | `bindingList()` |
 | 5 | `bindContext()` |
 
-**The scope.** A class is a singleton unless its stereotype says otherwise (`@service({ scope: BindingScopes.TRANSIENT })`).
+**The scope.** A class is a singleton unless its stereotype says otherwise (`@service({ scope: BindingScopes.TRANSIENT })`). A class of a type you declared with `ArtifactTypes.define({ type, namespace, scope })` takes the scope of that definition when its own options give none.
 
 **`when`.** A stereotype option `when` decides whether the class is bound: `@service({ when: ({ application }) => ... })`. It must return a boolean at once. A class whose `when` returns `false` is left out, with its `@provide` methods.
 
@@ -157,7 +157,7 @@ import 'reflect-metadata';
 
 import { ArtifactGroup } from '@venizia/ignis-kernel/metadata';
 
-import { BaseArdorApplication, type IApplicationInfo, type IArtifactIndex } from '@venizia/ardor';
+import { BaseArdorApplication, type IApplicationInfo, type IArdorArtifactIndex } from '@venizia/ardor';
 
 export const OrdersGroup = ArtifactGroup.define({ folder: 'orders' });
 
@@ -166,7 +166,7 @@ export class Application extends BaseArdorApplication {
     return { name: 'shop', version: '1.0.0', description: 'The shop' };
   }
 
-  override artifacts(): Array<IArtifactIndex> {
+  override artifacts(): Array<IArdorArtifactIndex> {
     return [OrdersGroup];
   }
 
@@ -175,6 +175,13 @@ export class Application extends BaseArdorApplication {
 ```
 
 Several groups compose in the same array: `[AutoArtifacts, OrdersGroup, BillingGroup]`. A group has no `when`; the `when` of a stereotype is the way to leave a class out. A class that is first imported after `start()` is not bound, in a group as anywhere else.
+
+**`artifacts()` and a group do not choose what is bound.** Discovery binds every stereotyped class that was imported, whichever group or index lists it. A group imports its classes and checks they were discovered; it never limits registration to them. Bindings are lazy, so a class nobody resolves costs nothing. A class that needs a binding only some applications provide (a kit class that reads an app-only service) must say so itself:
+
+- gate it with `when`, reading the application config: `@service({ when: ({ application }) => ... })` leaves it unbound where the config says no; or
+- inject the app-only binding with `@inject({ key, isOptional: true })`, so the class resolves without it.
+
+`assertArdorApplicationBoots` resolves every binding of the five namespaces, so a class that needs an app-only binding and is neither gated nor optional fails that test in an application that lacks the binding.
 
 ## The rules
 

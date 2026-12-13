@@ -12,6 +12,7 @@ import React from 'react';
 import {
   BaseArdorApplication,
   BaseService,
+  BindingKeys,
   configuration,
   Features,
   provide,
@@ -29,7 +30,7 @@ export class OrderService extends BaseService {
 
 // A value with no class has a key: keep it in a constants class.
 export class OrdersBindings {
-  static readonly PAGE_SIZE = 'orders.pageSize';
+  static readonly PAGE_SIZE = BindingKeys.build<number>({ key: 'orders.pageSize' });
 }
 
 @configuration()
@@ -100,7 +101,7 @@ The `Features` helpers: `define()` types a feature, `read()` resolves bound feat
 | --- | --- | --- | --- |
 | `name` | `string` | None (required) | Unique identifier for the feature within an application. |
 | `configurations` | `Array<TClass<unknown>>` | `undefined` | Stereotyped `@configuration()` classes of the feature. |
-| `artifacts` | `IArtifactIndex` | `undefined` | The feature's own stereotyped classes, by value, per group (`services`, `repositories`, ...). |
+| `artifacts` | `IArdorArtifactIndex` | `undefined` | The feature's own stereotyped classes, by value, per group (`services`, `repositories`, ...). |
 | `resources` | `Array<ResourceProps>` | `undefined` | React-admin `<Resource>` definitions mounted into the view tree. |
 | `routes` | `Array<TArdorRoute>` | `undefined` | Custom routes; each may declare `access`, `auth` and `layout`. |
 | `messages` | `TFeatureMessages` | `undefined` | Locale codes mapped to message objects or lazy loaders. |
@@ -114,7 +115,7 @@ The `Features` helpers: `define()` types a feature, `read()` resolves bound feat
 - **`menu`:** Each entry is `{ label, to, access?, icon? }`. `label` is a translation key; `icon` is a name your shell maps to an icon, since ARDOR renders no menu. See [Menu entries](#menu-entries).
 - **`resources`:** Handled as `feature.resources ?? []` in `packages/admin/src/features/feature.ts`.
 - **`routes`:** Handled as `feature.routes ?? []` in `packages/admin/src/features/feature.ts`. A route without `access` or `auth: { use: true }` is open to anyone who types its path, signed in or not, unless the application sets `requireAuth`. See [A route that needs permission](#a-route-that-needs-permission) and [Public pages and pages outside the layout](#public-pages-and-pages-outside-the-layout).
-- **`messages`:** A dictionary mapping locale codes to message objects or lazy loader functions returning `Promise<object>`. Handled as `feature.messages?.[locale]` in `packages/admin/src/features/messages.ts`.
+- **`messages`:** A dictionary mapping locale codes to message objects or lazy loader functions returning `Promise<object>`. Handled as `feature.messages?.[locale]` in `packages/admin/src/helpers/feature-messages.ts`.
 - **`permissions`:** Descriptive metadata: the permission names the feature's pages use, for a role editor to list. ARDOR enforces nothing with it. A permission is enforced only by `access`, on a route or on a menu entry. See [Permission](./permission).
 - **`[extension]`:** Preserved by `Features.define<TExtension>()`. ARDOR carries the extension and never reads it. An extension must not declare a field ARDOR declares, such as `menu`.
 
@@ -141,7 +142,7 @@ export const SettingsFeature: TFeature = Features.define({
 ```
 
 - An app with an `access` route fails at mount, naming the route, when sign-in is off or no permission provider is bound: nothing could answer, and the route would be open.
-- A user who is not allowed is sent to the default access-denied page, as for a denied resource.
+- A user who is not allowed is sent to the default access-denied page, as for a denied resource. The `show` and `edit` pages of a resource are mounted only after their own access check, so a denied user sends no `getOne`.
 - `access` works the same in the `routes` prop of `ArdorApplication`, and with a route that gives `Component` instead of `element`.
 - Hiding a page is not protection: the backend must check every request.
 
@@ -154,7 +155,7 @@ Two more fields sit next to `access` on a route:
 | None | Inside the layout. Signed in only when the application sets `requireAuth`. |
 | `auth: { use: true }` | Renders only for a signed-in user, with no permission check. A signed-out user goes to sign-in. |
 | `auth: { use: false }` | Marks the route public. With `access` as well, `Features.mount()` throws. |
-| `layout: { use: false }` | Renders outside the layout, in a second `<CustomRoutes noLayout>`. Under `requireAuth` it still waits for sign-in, unless the route says `auth: { use: false }` too. |
+| `layout: { use: false }` | Renders in `<CustomRoutes noLayout>`; under `requireAuth` it waits for sign-in. |
 
 ```tsx
 import React from 'react';
@@ -251,7 +252,7 @@ export const IndustryShell: React.FC<{
 
 ## Message loading and suspense
 
-Feature messages are merged per locale by `FeatureMessages` in `packages/admin/src/features/messages.ts`. Message keys remain flat without an artificial prefix.
+Feature messages are merged per locale by `FeatureMessagesHelper` in `packages/admin/src/helpers/feature-messages.ts`. Message keys remain flat without an artificial prefix.
 
 - **Duplicate message keys:** If two features define the same leaf key for a locale, the i18n provider throws when it is built, checking every locale in `languages` and the fallback locale, never when a user switches language:
   `[features] Message '${key}' (${locale}) is defined by both '${owner}' and '${feature}' | Give each feature its own keys, or relabel it in the application's own i18nSources`
@@ -260,41 +261,15 @@ Feature messages are merged per locale by `FeatureMessages` in `packages/admin/s
 
 ## Menu entries
 
-`useMenuEntries()` returns the `menu` entries of the mounted features, in feature order, each with the name of its `feature`. An entry without `access` is always listed. An entry with `access` is listed once the `canAccess` of the [permission provider](./permission) allows it, so a menu never flashes a link the user may not open: while the check runs, or when it fails, the entry is left out. Without a permission provider, or without sign-in, every entry is listed.
-
-The hooks here are read through `Ardor`, the same functions as the bare `useX` exports (see [Hooks](./hooks#one-name-for-every-hook-ardor)).
-
-```tsx
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { Ardor } from '@venizia/ardor';
-
-export const ShellMenu: React.FC = () => {
-  const entries = Ardor.useMenuEntries();
-  const translate = Ardor.useUntypedTranslate();
-
-  return (
-    <nav>
-      <ul>
-        {entries.map((entry) => (
-          <li key={`${entry.feature}:${entry.to}`}>
-            <Link to={entry.to}>{translate(entry.label)}</Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-};
-```
+`useMenuEntries()` returns the `menu` entries of the mounted features; which entries it lists and where it can be called are in [useMenuEntries](./hooks#usemenuentries).
 
 - **Link with `Link`, not `<a href>`**: a plain anchor reloads the page. `label` is a translation key, so read it with `useUntypedTranslate`.
-- **Call it inside `ArdorApplication`**, such as in the `layout` or `menu` you pass: it reads react-admin's auth provider and query cache.
 - **The answers share react-admin's cache** under `['auth', 'canAccess', { resource, action }]`, so a sign-in of another user or `useRefreshToken` renews them.
 - **Hiding a link is not protection.** Give the route the same `access`, and let the backend check every request.
 
 ## Reading features with useFeatures
 
-The `useFeatures()` hook returns the features `ArdorApplication` mounts: the `features` prop when the shell passed one, else every feature bound under `CoreBindings.FEATURES`. Outside `ArdorApplication` it reads the container, and returns an empty array when `CoreBindings.FEATURES` is not bound.
+The `useFeatures()` hook returns the features `ArdorApplication` mounts; its rules are in [useFeatures](./hooks#usefeatures).
 
 ```tsx
 import React from 'react';

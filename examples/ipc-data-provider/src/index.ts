@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 
-import { BindingScopes } from '@venizia/ignis-inversion';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { BindingScopes, getError } from '@venizia/ignis-inversion';
 
 import {
   BaseArdorApplication,
@@ -10,56 +11,117 @@ import {
   type IApplicationInfo,
   type IDataProvider,
   type INetworkResponse,
+  type IResponseSchema,
+  NetworkResponseReader,
   type IRestDataProviderOptions,
   type ISendParams,
   provide,
-  RequestMethods,
+  RequestBodyEncoder,
   type TAuthProviderOptions,
 } from '@venizia/ardor';
 
 // --- the transport: what a desktop shell exposes instead of fetch (Tauri's `invoke`, a Worker
 // port, an Electron bridge). One in-memory implementation is enough to show the seam.
-type TCommand = (payload: ISendParams) => unknown;
+type TCommand = (params: ISendParams) => unknown;
 
-// `ISendParams.body` is `unknown`: read the one field this command needs.
-const usernameOf = (body: unknown): string =>
-  typeof body === 'object' && body !== null && 'username' in body ? String(body.username) : '';
+// `ISendParams.payload.data` is `unknown`: read the one field this command needs.
+const usernameOf = (data: unknown): string =>
+  typeof data === 'object' && data !== null && 'username' in data ? String(data.username) : '';
 
 const COMMANDS: Record<string, TCommand> = {
-  products: (payload) => {
+  products: (params) => {
     const rows = [
       { id: 1, name: 'Espresso', price: 30000 },
       { id: 2, name: 'Latte', price: 45000 },
       { id: 3, name: 'Cold brew', price: 50000 },
     ];
-    const id = payload.query?.id;
+    const id = params.query?.id;
+
     return id === undefined ? rows : rows.find((row) => row.id === Number(id));
   },
-  'auth/login': (payload) => ({
+  'auth/login': (params) => ({
     userId: 7,
-    token: { value: `ipc-${usernameOf(payload.body)}`, type: 'Bearer' },
+    token: { value: `ipc-${usernameOf(params.payload?.data)}`, type: 'Bearer' },
   }),
 };
 
-const invoke = <TResponse>(opts: {
-  command: string;
-  payload: ISendParams;
-}): Promise<INetworkResponse<TResponse>> => {
+const invoke = (opts: { command: string; params: ISendParams }): Promise<INetworkResponse> => {
   const handler = COMMANDS[opts.command];
+
   if (!handler) {
     return Promise.reject({ message: `[ipc] unknown command ${opts.command}`, statusCode: 404 });
   }
-  return Promise.resolve({ data: handler(opts.payload) as TResponse });
+
+  return Promise.resolve({ data: handler(opts.params) });
 };
+
+// --- the schemas: `send` types the data a schema checked, and a zod schema would do the same.
+interface IDrink {
+  id: number;
+  name: string;
+}
+
+const isDrink = (value: unknown): value is IDrink =>
+  typeof value === 'object' &&
+  value !== null &&
+  'id' in value &&
+  typeof value.id === 'number' &&
+  'name' in value &&
+  typeof value.name === 'string';
+
+const isDrinkList = (value: unknown): value is IDrink[] =>
+  Array.isArray(value) && value.every(isDrink);
+
+const isSession = (value: unknown): value is { userId: number } =>
+  typeof value === 'object' &&
+  value !== null &&
+  'userId' in value &&
+  typeof value.userId === 'number';
+
+const schemaOf = <TValue>(opts: {
+  name: string;
+  isValid: (value: unknown) => value is TValue;
+}): IResponseSchema<TValue> => ({
+  parse: (data) => {
+    if (!opts.isValid(data)) {
+      throw getError({ message: `[ipc] the answer is not a ${opts.name}` });
+    }
+
+    return data;
+  },
+});
 
 // --- the provider: only `send` changes; the react-admin methods, the filter mapping and `value()`
 // come from the base class. A shell with no HTTP at all overrides those too, in the same shape.
 export class IpcDataProvider extends DefaultRestDataProvider {
-  override send<TResponse = unknown>(opts: {
+  override send<TResult>(opts: {
     resource: string;
     params: ISendParams;
-  }): Promise<INetworkResponse<TResponse>> {
-    return invoke<TResponse>({ command: opts.resource, payload: opts.params });
+    schema: IResponseSchema<TResult>;
+  }): Promise<INetworkResponse<TResult>>;
+  /** As above with no schema: the data is unknown. */
+  override send(opts: {
+    resource: string;
+    params: ISendParams;
+    schema?: IResponseSchema;
+  }): Promise<INetworkResponse>;
+  override send(opts: {
+    resource: string;
+    params: ISendParams;
+    schema?: IResponseSchema;
+  }): Promise<INetworkResponse> {
+    const { resource, params, schema } = opts;
+
+    // This override does not call the base method, so it runs the base's check of the removed names.
+    RequestBodyEncoder.assertPayload({ options: params, owner: this.constructor.name });
+
+    const answered = invoke({ command: resource, params });
+
+    if (!schema) {
+      return answered;
+    }
+
+    return answered.then((response) => NetworkResponseReader.checkData({ response, schema }));
   }
 }
 
@@ -69,7 +131,7 @@ export class IpcConfiguration {
   // The base class still needs its options; the URL is never used by the IPC send.
   @provide({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })
   restDataProviderOptions(): IRestDataProviderOptions {
-    return { url: 'ipc://local', noAuthPathRegex: /./ };
+    return { url: 'ipc://local', noAuth: { regex: /./ } };
   }
 
   // No react-admin shell here: nothing signs in through an auth provider.
@@ -99,17 +161,20 @@ const dataProvider = application.get<IDataProvider>({
   key: CoreBindings.DEFAULT_REST_DATA_PROVIDER,
 });
 
-const list = await dataProvider.send<{ id: number; name: string }[]>({
+const list = await dataProvider.send({
   resource: 'products',
-  params: { method: RequestMethods.GET },
+  params: { method: HTTP.Methods.GET },
+  schema: schemaOf({ name: 'drink list', isValid: isDrinkList }),
 });
-const one = await dataProvider.send<{ id: number; name: string }>({
+const one = await dataProvider.send({
   resource: 'products',
-  params: { method: RequestMethods.GET, query: { id: 2 } },
+  params: { method: HTTP.Methods.GET, query: { id: 2 } },
+  schema: schemaOf({ name: 'drink', isValid: isDrink }),
 });
-const login = await dataProvider.send<{ userId: number }>({
+const login = await dataProvider.send({
   resource: 'auth/login',
-  params: { method: RequestMethods.POST, body: { username: 'barista' } },
+  params: { method: HTTP.Methods.POST, payload: { data: { username: 'barista' } } },
+  schema: schemaOf({ name: 'session', isValid: isSession }),
 });
 
 console.log(
@@ -117,7 +182,7 @@ console.log(
 );
 
 try {
-  await dataProvider.send({ resource: 'nope', params: { method: RequestMethods.GET } });
+  await dataProvider.send({ resource: 'nope', params: { method: HTTP.Methods.GET } });
 } catch (error) {
   console.log(`[ipc] unknown command rejected as expected: ${JSON.stringify(error)}`);
 }
@@ -126,4 +191,5 @@ if (list.data.length !== 3 || one.data.name !== 'Latte' || login.data.userId !==
   console.error('[ipc] FAILED - unexpected data');
   process.exit(1);
 }
+
 console.log('[ipc] OK');

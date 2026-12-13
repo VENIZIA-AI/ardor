@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:
 import React from 'react';
 import { configureStore, type Store } from '@reduxjs/toolkit';
 import { QueryClient, useQuery } from '@tanstack/react-query';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
-import { type AuthProvider, useTranslate } from 'ra-core';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { type AuthProvider, useEditController, useShowController, useTranslate } from 'ra-core';
 import { MemoryRouter } from 'react-router-dom';
 
 import { ArdorApplication } from '@/components/application';
@@ -15,8 +15,9 @@ import { DefaultI18nProvider } from '@/providers/i18n';
 import { SelectorHooks, useApplicationLogger } from '@venizia/ardor-react';
 import { CoreBindings, DefaultAuthService } from '@venizia/ardor-kernel';
 import { FakeStorage } from '@venizia/ardor-kernel/testing';
-import { LoggerFactory, LogLevels } from '@venizia/ignis-helpers/core';
-import { Container } from '@venizia/ignis-inversion';
+import { type ILogger, LoggerFactory, LogLevels } from '@venizia/ignis-helpers/core';
+import { BindingKeys, Container } from '@venizia/ignis-inversion';
+import { ActScreen } from '@/__tests__/support/act-screen';
 
 const ReportList = () => {
   const translate = useTranslate();
@@ -37,18 +38,26 @@ const createContainer = (opts: {
   });
 
   const container = new Container();
-  container.bind({ key: CoreBindings.FEATURES }).toValue([reports]);
-  container.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toValue({});
+  container
+    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.FEATURES }) })
+    .toValue([reports]);
+  container
+    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+    .toValue({});
 
   if (opts.withAuthProvider ?? true) {
-    container.bind({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }).toValue({ use: true });
-    container.bind({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }).toValue({
-      checkAuth: () => Promise.resolve(),
-      checkError: () => Promise.resolve(),
-      login: () => Promise.resolve(),
-      logout: () => Promise.resolve(),
-      getPermissions: () => Promise.resolve(),
-    });
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+      .toValue({ use: true });
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
+      .toValue({
+        checkAuth: () => Promise.resolve(),
+        checkError: () => Promise.resolve(),
+        login: () => Promise.resolve(),
+        logout: () => Promise.resolve(),
+        getPermissions: () => Promise.resolve(),
+      });
   }
 
   container
@@ -83,7 +92,7 @@ describe('ArdorApplication with features', () => {
     );
 
     expect(screen.getByText('loading')).toBeDefined();
-    const result = await screen.findByText('Monthly reports');
+    const result = await ActScreen.findByText('Monthly reports');
     expect(result).toBeDefined();
     expect(load).toHaveBeenCalledTimes(1);
   });
@@ -102,7 +111,7 @@ describe('ArdorApplication with features', () => {
       </MemoryRouter>,
     );
 
-    const result = await screen.findByText('Monthly reports');
+    const result = await ActScreen.findByText('Monthly reports');
     expect(result).toBeDefined();
   });
 
@@ -123,7 +132,7 @@ describe('ArdorApplication with features', () => {
     );
 
     expect(screen.getByText('loading')).toBeDefined();
-    await screen.findByText('Monthly reports');
+    await ActScreen.findByText('Monthly reports');
     expect(loadSource).toHaveBeenCalledTimes(1);
   });
 
@@ -144,7 +153,7 @@ describe('ArdorApplication with features', () => {
         </MemoryRouter>,
       );
 
-      await screen.findByText('Monthly reports');
+      await ActScreen.findByText('Monthly reports');
       expect(error.mock.calls.some((call) => String(call[0]).includes('failed to load'))).toBe(
         true,
       );
@@ -171,7 +180,7 @@ describe('ArdorApplication with features', () => {
     );
 
     const { rerender } = render(tree('one'));
-    const result = await screen.findByText('Monthly reports');
+    const result = await ActScreen.findByText('Monthly reports');
     expect(result).toBeDefined();
     rerender(tree('two'));
     rerender(tree('three'));
@@ -204,8 +213,12 @@ const reports = Features.define({
 
 const createFeatureContainer = () => {
   const container = new Container();
-  container.bind({ key: CoreBindings.FEATURES }).toValue([invoices, reports]);
-  container.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toValue({});
+  container
+    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.FEATURES }) })
+    .toValue([invoices, reports]);
+  container
+    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+    .toValue({});
   container
     .bind({ key: CoreBindings.DEFAULT_I18N_PROVIDER })
     .toValue(new DefaultI18nProvider({}, [invoices, reports]).value(container));
@@ -229,34 +242,34 @@ describe('ArdorApplication features prop', () => {
 
   test('mounts every bound feature when no list is passed', async () => {
     renderAt({ path: '/reports' });
-    const result = await screen.findByText('Monthly reports');
+    const result = await ActScreen.findByText('Monthly reports');
     expect(result).toBeDefined();
     cleanup();
 
     renderAt({ path: '/invoices' });
-    const result2 = await screen.findByText('Open invoices');
+    const result2 = await ActScreen.findByText('Open invoices');
     expect(result2).toBeDefined();
     cleanup();
 
     renderAt({ path: '/reminders' });
-    const result3 = await screen.findByText('Reminders');
+    const result3 = await ActScreen.findByText('Reminders');
     expect(result3).toBeDefined();
   });
 
   test("mounts only the passed list's resources and routes", async () => {
     renderAt({ path: '/invoices', features: [invoices] });
-    const result = await screen.findByText('Open invoices');
+    const result = await ActScreen.findByText('Open invoices');
     expect(result).toBeDefined();
     cleanup();
 
     renderAt({ path: '/reminders', features: [invoices] });
-    const result2 = await screen.findByText('Reminders');
+    const result2 = await ActScreen.findByText('Reminders');
     expect(result2).toBeDefined();
     cleanup();
 
     // The container still binds `reports`; the list left it out, so its page is not mounted.
     const { container } = renderAt({ path: '/reports', features: [invoices] });
-    await act(async () => {});
+    await ActScreen.settle();
 
     expect(screen.queryByText('Monthly reports')).toBeNull();
     expect(container.textContent).toBe('');
@@ -264,7 +277,7 @@ describe('ArdorApplication features prop', () => {
 
   test('an empty list mounts no feature', async () => {
     const { container } = renderAt({ path: '/invoices', features: [] });
-    await act(async () => {});
+    await ActScreen.settle();
 
     expect(screen.queryByText('Open invoices')).toBeNull();
     expect(container.textContent).toBe('');
@@ -282,7 +295,9 @@ describe('ArdorApplication features prop', () => {
       routes: [{ path: '/names', element: <MountedNames /> }],
     });
     const container = createFeatureContainer();
-    container.bind({ key: CoreBindings.FEATURES }).toValue([invoices, reports, names]);
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.FEATURES }) })
+      .toValue([invoices, reports, names]);
 
     render(
       <MemoryRouter initialEntries={['/names']}>
@@ -294,7 +309,7 @@ describe('ArdorApplication features prop', () => {
       </MemoryRouter>,
     );
 
-    const result = await screen.findByText('mounted: invoices,names');
+    const result = await ActScreen.findByText('mounted: invoices,names');
     expect(result).toBeDefined();
   });
 });
@@ -333,7 +348,7 @@ describe('ArdorApplication logger', () => {
         </MemoryRouter>,
       );
 
-      await screen.findByText('Logged');
+      await ActScreen.findByText('Logged');
 
       return { debug: debug.mock.calls.length, info: info.mock.calls.length };
     } finally {
@@ -342,6 +357,68 @@ describe('ArdorApplication logger', () => {
       info.mockRestore();
     }
   };
+
+  /** The logger the loading fallback and the mounted page each read, on every render. */
+  const readLoggers = async (opts: { logger?: ILogger }) => {
+    const loading: unknown[] = [];
+    const mounted: unknown[] = [];
+
+    const Loading = () => {
+      loading.push(useApplicationLogger());
+
+      return <span>loading</span>;
+    };
+
+    const Page = () => {
+      mounted.push(useApplicationLogger());
+
+      return <h1>Mounted</h1>;
+    };
+
+    render(
+      <MemoryRouter>
+        <ArdorApplication
+          container={createContainer({
+            load: () => Promise.resolve({ reports: { title: 'Monthly reports' } }),
+            list: Page,
+          })}
+          logger={opts.logger}
+          suspense={<Loading />}
+        />
+      </MemoryRouter>,
+    );
+
+    await ActScreen.findByText('Mounted');
+
+    return { loading, mounted };
+  };
+
+  test('gives the loading fallback and the mounted pages the logger the application passes', async () => {
+    const logger = LoggerFactory.getLogger(['passed']);
+
+    const { loading, mounted } = await readLoggers({ logger });
+
+    expect(loading.length).toBeGreaterThan(0);
+    expect(mounted.length).toBeGreaterThan(0);
+    expect([...loading, ...mounted].every((read) => read === logger)).toBe(true);
+  });
+
+  test('builds its default logger once, for the loading fallback and the mounted pages', async () => {
+    const build = spyOn(LoggerFactory, 'getLogger');
+
+    try {
+      const { loading, mounted } = await readLoggers({});
+      const reads = [...loading, ...mounted];
+      const built = build.mock.calls.filter(([scopes]) => scopes.includes('ArdorApplication'));
+
+      expect(loading.length).toBeGreaterThan(0);
+      expect(mounted.length).toBeGreaterThan(0);
+      expect(reads.every((read) => read === reads[0])).toBe(true);
+      expect(built).toHaveLength(1);
+    } finally {
+      build.mockRestore();
+    }
+  });
 
   test('drops its debug lines under LoggerFactory.use({ level: LogLevels.INFO }) and keeps the others', async () => {
     const calls = await mountAndRead({ level: LogLevels.INFO });
@@ -365,7 +442,9 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
   const renderWithSession = () => {
     const authService = new DefaultAuthService();
     const container = createContainer({ load: () => Promise.resolve({ reports: { title: 'R' } }) });
-    container.bind({ key: CoreBindings.DEFAULT_AUTH_SERVICE }).toValue(authService);
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
+      .toValue(authService);
     const queryClient = new QueryClient();
     queryClient.setQueryData(['reports', 'getList'], [{ id: 1, title: 'private' }]);
 
@@ -388,7 +467,9 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
   test('a page that is open shows the data of the user signed in now, not the one that left', async () => {
     const authService = new DefaultAuthService();
     const container = createContainer({ load: () => Promise.resolve({ reports: { title: 'R' } }) });
-    container.bind({ key: CoreBindings.DEFAULT_AUTH_SERVICE }).toValue(authService);
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
+      .toValue(authService);
     authService.saveAuth({
       userId: 7,
       username: 'alice',
@@ -414,26 +495,32 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
         />
       </MemoryRouter>,
     );
-    await screen.findByText('data: jwt-alice');
+    await ActScreen.findByText('data: jwt-alice');
 
-    authService.saveAuth({
-      userId: 8,
-      username: 'bob',
-      token: { value: 'jwt-bob', type: 'Bearer' },
+    act(() => {
+      authService.saveAuth({
+        userId: 8,
+        username: 'bob',
+        token: { value: 'jwt-bob', type: 'Bearer' },
+      });
     });
 
-    await screen.findByText('data: jwt-bob');
+    await ActScreen.findByText('data: jwt-bob');
     expect(screen.queryByText('data: jwt-alice')).toBeNull();
   });
 
   test('is emptied when the session ends by any route', async () => {
     const { authService, queryClient } = renderWithSession();
-    await screen.findByText('R');
-    authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
+    await ActScreen.findByText('R');
+    act(() => {
+      authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
+    });
     await settle();
     expect(queryClient.getQueryData(['reports', 'getList'])).toBeDefined();
 
-    authService.cleanUp();
+    act(() => {
+      authService.cleanUp();
+    });
     await settle();
 
     expect(queryClient.getQueryData(['reports', 'getList'])).toBeUndefined();
@@ -441,12 +528,16 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
 
   test('is emptied after the redirect, not at once, when the session ends', async () => {
     const { authService, queryClient } = renderWithSession();
-    await screen.findByText('R');
-    authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
+    await ActScreen.findByText('R');
+    act(() => {
+      authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
+    });
     await settle();
     const clear = spyOn(queryClient, 'resetQueries');
 
-    authService.cleanUp();
+    act(() => {
+      authService.cleanUp();
+    });
     expect(clear).not.toHaveBeenCalled();
     await settle();
 
@@ -456,28 +547,38 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
 
   test('is emptied at once when another user signs in over the first, canAccess answers included', async () => {
     const { authService, queryClient } = renderWithSession();
-    await screen.findByText('R');
-    authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
+    await ActScreen.findByText('R');
+    act(() => {
+      authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
+    });
     await settle();
     queryClient.setQueryData(['auth', 'canAccess', { resource: 'orders', action: 'list' }], true);
 
-    authService.saveAuth({ userId: 8, token: { value: 'bob', type: 'Bearer' } });
+    act(() => {
+      authService.saveAuth({ userId: 8, token: { value: 'bob', type: 'Bearer' } });
+    });
 
     expect(queryClient.getQueryData(['reports', 'getList'])).toBeUndefined();
     expect(
       queryClient.getQueryData(['auth', 'canAccess', { resource: 'orders', action: 'list' }]),
     ).toBeUndefined();
+
+    await settle();
   });
 
   test('is emptied when the next user signs in within the same tick as the sign-out', async () => {
     const { authService, queryClient } = renderWithSession();
-    await screen.findByText('R');
-    authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
+    await ActScreen.findByText('R');
+    act(() => {
+      authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
+    });
     await settle();
     queryClient.setQueryData(['auth', 'canAccess', { resource: 'orders', action: 'list' }], true);
 
-    authService.cleanUp();
-    authService.saveAuth({ userId: 8, token: { value: 'bob', type: 'Bearer' } });
+    act(() => {
+      authService.cleanUp();
+      authService.saveAuth({ userId: 8, token: { value: 'bob', type: 'Bearer' } });
+    });
     await settle();
 
     expect(queryClient.getQueryData(['reports', 'getList'])).toBeUndefined();
@@ -488,13 +589,17 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
 
   test('is kept when the token of the same user is refreshed', async () => {
     const { authService, queryClient } = renderWithSession();
-    await screen.findByText('R');
-    authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
+    await ActScreen.findByText('R');
+    act(() => {
+      authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
+    });
     await settle();
     queryClient.setQueryData(['auth', 'canAccess', { resource: 'orders', action: 'list' }], true);
     const clear = spyOn(queryClient, 'resetQueries');
 
-    authService.saveAuth({ userId: 7, token: { value: 'jwt-2', type: 'Bearer' } });
+    act(() => {
+      authService.saveAuth({ userId: 7, token: { value: 'jwt-2', type: 'Bearer' } });
+    });
     await settle();
 
     expect(clear).not.toHaveBeenCalled();
@@ -506,10 +611,12 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
 
   test('is kept by the first sign-in of a visitor who had no session', async () => {
     const { authService, queryClient } = renderWithSession();
-    await screen.findByText('R');
+    await ActScreen.findByText('R');
     const clear = spyOn(queryClient, 'resetQueries');
 
-    authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
+    act(() => {
+      authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
+    });
     await settle();
 
     expect(clear).not.toHaveBeenCalled();
@@ -520,7 +627,9 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
     const authService = new DefaultAuthService();
     authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
     const container = createContainer({ load: () => Promise.resolve({ reports: { title: 'R' } }) });
-    container.bind({ key: CoreBindings.DEFAULT_AUTH_SERVICE }).toValue(authService);
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
+      .toValue(authService);
     const queryClient = new QueryClient();
     queryClient.setQueryData(['reports', 'getList'], [{ id: 1, title: 'private' }]);
     render(
@@ -533,33 +642,43 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
         />
       </MemoryRouter>,
     );
-    await screen.findByText('R');
+    await ActScreen.findByText('R');
 
-    authService.saveAuth({ userId: 8, token: { value: 'bob', type: 'Bearer' } });
+    act(() => {
+      authService.saveAuth({ userId: 8, token: { value: 'bob', type: 'Bearer' } });
+    });
 
     expect(queryClient.getQueryData(['reports', 'getList'])).toBeUndefined();
+
+    await settle();
   });
 
   test('is emptied when another tab signs in another user', async () => {
     const { authService, queryClient } = renderWithSession();
-    await screen.findByText('R');
-    authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
+    await ActScreen.findByText('R');
+    act(() => {
+      authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
+    });
     await settle();
     queryClient.setQueryData(['auth', 'canAccess', { resource: 'orders', action: 'list' }], true);
 
     // What another tab does: it writes the keys, and this tab hears the `storage` events.
-    new DefaultAuthService().saveAuth({ userId: 8, token: { value: 'bob', type: 'Bearer' } });
+    act(() => {
+      new DefaultAuthService().saveAuth({ userId: 8, token: { value: 'bob', type: 'Bearer' } });
 
-    for (const key of ['@app/auth/token', '@app/auth/identity']) {
-      globalThis.dispatchEvent(
-        Object.assign(new Event('storage'), { key, storageArea: localStorage }),
-      );
-    }
+      for (const key of ['@app/auth/token', '@app/auth/identity']) {
+        globalThis.dispatchEvent(
+          Object.assign(new Event('storage'), { key, storageArea: localStorage }),
+        );
+      }
+    });
 
     expect(queryClient.getQueryData(['reports', 'getList'])).toBeUndefined();
     expect(
       queryClient.getQueryData(['auth', 'canAccess', { resource: 'orders', action: 'list' }]),
     ).toBeUndefined();
+
+    await settle();
   });
 
   test('is emptied once, with the token of the new user, when another tab writes its session key by key', async () => {
@@ -574,8 +693,10 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
 
     const restoreStorage = new EventPerWriteStorage().install();
     const { authService, queryClient } = renderWithSession();
-    await screen.findByText('R');
-    authService.saveAuth({ userId: 7, token: { value: 'jwt-alice', type: 'Bearer' } });
+    await ActScreen.findByText('R');
+    act(() => {
+      authService.saveAuth({ userId: 7, token: { value: 'jwt-alice', type: 'Bearer' } });
+    });
     await settle();
     const seen: Array<string | undefined> = [];
     const reset = spyOn(queryClient, 'resetQueries').mockImplementation(() => {
@@ -584,7 +705,9 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
       return Promise.resolve();
     });
 
-    new DefaultAuthService().saveAuth({ userId: 8, token: { value: 'jwt-bob', type: 'Bearer' } });
+    act(() => {
+      new DefaultAuthService().saveAuth({ userId: 8, token: { value: 'jwt-bob', type: 'Bearer' } });
+    });
     await settle();
     restoreStorage();
 
@@ -594,8 +717,10 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
 
   test('is emptied once, for the last of two switches close together, and ends with the token of the last user', async () => {
     const { authService, queryClient } = renderWithSession();
-    await screen.findByText('R');
-    authService.saveAuth({ userId: 7, token: { value: 'jwt-carol', type: 'Bearer' } });
+    await ActScreen.findByText('R');
+    act(() => {
+      authService.saveAuth({ userId: 7, token: { value: 'jwt-carol', type: 'Bearer' } });
+    });
     await settle();
     const seen: Array<string | undefined> = [];
     const reset = spyOn(queryClient, 'resetQueries').mockImplementation(() => {
@@ -611,13 +736,17 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
       );
     };
 
-    otherTab.saveAuth({ userId: 8, token: { value: 'jwt-alice', type: 'Bearer' } });
-    // The second switch has stored its identity when this tab handles the event of the first token.
-    localStorage.setItem('@app/auth/identity', JSON.stringify({ userId: 9 }));
-    tokenEvent();
+    act(() => {
+      otherTab.saveAuth({ userId: 8, token: { value: 'jwt-alice', type: 'Bearer' } });
+      // The second switch has stored its identity when this tab handles the event of the first token.
+      localStorage.setItem('@app/auth/identity', JSON.stringify({ userId: 9 }));
+      tokenEvent();
+    });
     await settle();
-    otherTab.saveAuth({ userId: 9, token: { value: 'jwt-bob', type: 'Bearer' } });
-    tokenEvent();
+    act(() => {
+      otherTab.saveAuth({ userId: 9, token: { value: 'jwt-bob', type: 'Bearer' } });
+      tokenEvent();
+    });
     await settle();
 
     expect(reset).toHaveBeenCalledTimes(1);
@@ -626,13 +755,17 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
 
   test('stops listening when the application unmounts', async () => {
     const { authService, queryClient } = renderWithSession();
-    await screen.findByText('R');
-    authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
+    await ActScreen.findByText('R');
+    act(() => {
+      authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
+    });
     await settle();
     const clear = spyOn(queryClient, 'resetQueries');
 
     cleanup();
-    authService.cleanUp();
+    act(() => {
+      authService.cleanUp();
+    });
     await settle();
 
     expect(clear).not.toHaveBeenCalled();
@@ -640,10 +773,12 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
 
   test('is kept while the session lives', async () => {
     const { authService, queryClient } = renderWithSession();
-    await screen.findByText('R');
+    await ActScreen.findByText('R');
 
-    authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
-    authService.saveAuth({ userId: 7, token: { value: 'jwt2', type: 'Bearer' } });
+    act(() => {
+      authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
+      authService.saveAuth({ userId: 7, token: { value: 'jwt2', type: 'Bearer' } });
+    });
     await settle();
 
     expect(queryClient.getQueryData(['reports', 'getList'])).toBeDefined();
@@ -673,7 +808,7 @@ describe('ArdorApplication reduxStore', () => {
   test('is not needed: an application without one mounts and renders a route', async () => {
     renderApplication({ element: <p>Hello without a store</p> });
 
-    const result = await screen.findByText('Hello without a store');
+    const result = await ActScreen.findByText('Hello without a store');
     expect(result).toBeDefined();
   });
 
@@ -683,7 +818,7 @@ describe('ArdorApplication reduxStore', () => {
       element: <Greeting />,
     });
 
-    const result2 = await screen.findByText('Hello from the store');
+    const result2 = await ActScreen.findByText('Hello from the store');
     expect(result2).toBeDefined();
   });
 });
@@ -697,20 +832,29 @@ describe('ArdorApplication route access', () => {
     checkAuth: () => Promise<void>;
     canAccess: (params: { resource: string; action: string }) => Promise<boolean>;
     features?: Array<TFeature>;
+    logout?: () => Promise<void>;
   }) => {
     const features = opts.features ?? [];
     const container = new Container();
-    container.bind({ key: CoreBindings.FEATURES }).toValue(features);
-    container.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toValue({});
-    container.bind({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }).toValue({ use: true });
-    container.bind({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }).toValue({
-      checkAuth: opts.checkAuth,
-      checkError: () => Promise.resolve(),
-      login: () => Promise.resolve(),
-      logout: () => Promise.resolve(),
-      getPermissions: () => Promise.resolve(),
-      canAccess: opts.canAccess,
-    });
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.FEATURES }) })
+      .toValue(features);
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+      .toValue({});
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+      .toValue({ use: true });
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
+      .toValue({
+        checkAuth: opts.checkAuth,
+        checkError: () => Promise.resolve(),
+        login: () => Promise.resolve(),
+        logout: opts.logout ?? (() => Promise.resolve()),
+        getPermissions: () => Promise.resolve(),
+        canAccess: opts.canAccess,
+      });
     container
       .bind({ key: CoreBindings.DEFAULT_I18N_PROVIDER })
       .toValue(new DefaultI18nProvider({}, features).value(container));
@@ -749,7 +893,7 @@ describe('ArdorApplication route access', () => {
       routes: [{ path: '/admin-only', element: <AdminPage /> }],
     });
 
-    const result = await screen.findByText('Admin only');
+    const result = await ActScreen.findByText('Admin only');
     expect(result).toBeDefined();
     expect(canAccess).toHaveBeenCalledTimes(0);
   });
@@ -768,13 +912,14 @@ describe('ArdorApplication route access', () => {
       ],
     });
 
-    await waitFor(() => expect(canAccess).toHaveBeenCalledTimes(1));
-    await act(async () => {});
+    await ActScreen.until(() => canAccess.mock.calls.length >= 1);
+    expect(canAccess).toHaveBeenCalledTimes(1);
+    await ActScreen.settle();
 
     expect(canAccess.mock.calls[0]?.[0]).toMatchObject({ resource: 'settings', action: 'edit' });
     expect(screen.queryByText('Admin only')).toBeNull();
     // The one default page holds here too, not a blank layout.
-    const title = await screen.findByRole('heading', { name: 'Access denied' });
+    const title = await ActScreen.findByRole('heading', { name: 'Access denied' });
     expect(title).toBeDefined();
   });
 
@@ -793,17 +938,19 @@ describe('ArdorApplication route access', () => {
       ],
     });
 
-    const result2 = await screen.findByText('Admin only');
+    const result2 = await ActScreen.findByText('Admin only');
     expect(result2).toBeDefined();
   });
 
   test('a route with access does not render, and asks nothing, while checkAuth rejects', async () => {
     const canAccess = mock(allowed);
+    const logout = mock(() => Promise.resolve());
 
     renderRoute({
       container: createGuardedContainer({
         checkAuth: () => Promise.reject(new Error('signed out')),
         canAccess,
+        logout,
       }),
       routes: [
         {
@@ -814,8 +961,10 @@ describe('ArdorApplication route access', () => {
       ],
     });
 
-    await act(async () => {});
+    // react-admin logs the user out, then redirects on a timer: the turn after the call applies it.
+    await ActScreen.until(() => logout.mock.calls.length > 0);
 
+    expect(logout).toHaveBeenCalled();
     expect(screen.queryByText('Admin only')).toBeNull();
     expect(canAccess).toHaveBeenCalledTimes(0);
   });
@@ -891,8 +1040,9 @@ describe('ArdorApplication route access', () => {
       routes: guardedRoutes,
     });
 
-    await waitFor(() => expect(canAccess).toHaveBeenCalledTimes(1));
-    await act(async () => {});
+    await ActScreen.until(() => canAccess.mock.calls.length >= 1);
+    expect(canAccess).toHaveBeenCalledTimes(1);
+    await ActScreen.settle();
     expect(screen.queryByText('Admin only')).toBeNull();
   });
 
@@ -914,8 +1064,9 @@ describe('ArdorApplication route access', () => {
       routes: [{ path: '/from-component', Component: AdminPage, access }],
     });
 
-    await waitFor(() => expect(canAccess).toHaveBeenCalledTimes(1));
-    await act(async () => {});
+    await ActScreen.until(() => canAccess.mock.calls.length >= 1);
+    expect(canAccess).toHaveBeenCalledTimes(1);
+    await ActScreen.settle();
     expect(screen.queryByText('Admin only')).toBeNull();
     cleanup();
 
@@ -928,8 +1079,9 @@ describe('ArdorApplication route access', () => {
       }),
     });
 
-    await waitFor(() => expect(canAccess).toHaveBeenCalledTimes(2));
-    await act(async () => {});
+    await ActScreen.until(() => canAccess.mock.calls.length >= 2);
+    expect(canAccess).toHaveBeenCalledTimes(2);
+    await ActScreen.settle();
     expect(screen.queryByText('Admin only')).toBeNull();
   });
 });
@@ -949,17 +1101,23 @@ describe('ArdorApplication route toggles', () => {
     canAccess?: (params: { resource: string; action: string }) => Promise<boolean>;
   }) => {
     const container = new Container();
-    container.bind({ key: CoreBindings.FEATURES }).toValue([]);
-    container.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toValue({});
-    container.bind({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }).toValue({ use: true });
-    container.bind({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }).toValue({
-      checkAuth: opts.checkAuth,
-      checkError: () => Promise.resolve(),
-      login: () => Promise.resolve(),
-      logout: () => Promise.resolve(),
-      getPermissions: () => Promise.resolve(),
-      ...(opts.canAccess ? { canAccess: opts.canAccess } : {}),
-    });
+    container.bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.FEATURES }) }).toValue([]);
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+      .toValue({});
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+      .toValue({ use: true });
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
+      .toValue({
+        checkAuth: opts.checkAuth,
+        checkError: () => Promise.resolve(),
+        login: () => Promise.resolve(),
+        logout: () => Promise.resolve(),
+        getPermissions: () => Promise.resolve(),
+        ...(opts.canAccess ? { canAccess: opts.canAccess } : {}),
+      });
     container
       .bind({ key: CoreBindings.DEFAULT_I18N_PROVIDER })
       .toValue(new DefaultI18nProvider({}, []).value(container));
@@ -1010,7 +1168,7 @@ describe('ArdorApplication route toggles', () => {
       ],
     });
 
-    const result = await screen.findByText('Accept invite');
+    const result = await ActScreen.findByText('Accept invite');
     expect(result).toBeDefined();
     expect(screen.queryByText('the layout')).toBeNull();
   });
@@ -1028,7 +1186,7 @@ describe('ArdorApplication route toggles', () => {
       ],
     });
 
-    const result = await screen.findByText('Login page');
+    const result = await ActScreen.findByText('Login page');
     expect(result).toBeDefined();
     expect(screen.queryByText('Invoice')).toBeNull();
   });
@@ -1044,7 +1202,7 @@ describe('ArdorApplication route toggles', () => {
       ],
     });
 
-    const result = await screen.findByText('Invoice');
+    const result = await ActScreen.findByText('Invoice');
     expect(result).toBeDefined();
   });
 
@@ -1055,7 +1213,7 @@ describe('ArdorApplication route toggles', () => {
       routes: [{ path: '/inside', element: <Page text="Inside" /> }],
     });
 
-    const result = await screen.findByText('Inside');
+    const result = await ActScreen.findByText('Inside');
     expect(result).toBeDefined();
     expect(screen.getByText('the layout')).toBeDefined();
   });
@@ -1075,7 +1233,7 @@ describe('ArdorApplication route toggles', () => {
       ],
     });
 
-    const result = await screen.findByText('Login page');
+    const result = await ActScreen.findByText('Login page');
     expect(result).toBeDefined();
     expect(screen.queryByText('My profile')).toBeNull();
     expect(canAccess).toHaveBeenCalledTimes(0);
@@ -1090,7 +1248,7 @@ describe('ArdorApplication route toggles', () => {
       routes: [{ path: '/profile', element: <Page text="My profile" />, auth: { use: true } }],
     });
 
-    const result = await screen.findByText('My profile');
+    const result = await ActScreen.findByText('My profile');
     expect(result).toBeDefined();
     expect(canAccess).toHaveBeenCalledTimes(0);
   });
@@ -1112,7 +1270,7 @@ describe('ArdorApplication route toggles', () => {
       ],
     });
 
-    const result = await screen.findByText('Login page');
+    const result = await ActScreen.findByText('Login page');
     expect(result).toBeDefined();
     expect(screen.queryByText('Kiosk')).toBeNull();
   });
@@ -1126,7 +1284,7 @@ describe('ArdorApplication route toggles', () => {
       routes: [{ path: '/status', element: <Page text="Status" />, auth: { use: false } }],
     });
 
-    const result = await screen.findByText('Status');
+    const result = await ActScreen.findByText('Status');
     expect(result).toBeDefined();
     expect(checkAuth).toHaveBeenCalledTimes(0);
   });
@@ -1146,7 +1304,7 @@ describe('ArdorApplication route toggles', () => {
       routes: [{ path: '/lazy', element: <LazyPage /> }],
     });
 
-    const fallback = await screen.findByText('loading');
+    const fallback = await ActScreen.findByText('loading');
     expect(fallback).toBeDefined();
     expect(screen.getByText('the layout')).toBeDefined();
 
@@ -1154,7 +1312,7 @@ describe('ArdorApplication route toggles', () => {
       resolvePage({ default: () => <Page text="Lazy page" /> });
     });
 
-    const result = await screen.findByText('Lazy page');
+    const result = await ActScreen.findByText('Lazy page');
     expect(result).toBeDefined();
     expect(screen.getByText('the layout')).toBeDefined();
   });
@@ -1189,8 +1347,10 @@ describe('ArdorApplication route toggles', () => {
 describe('ArdorApplication access-denied page', () => {
   const createDeniedContainer = () => {
     const container = new Container();
-    container.bind({ key: CoreBindings.FEATURES }).toValue([]);
-    container.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toValue({});
+    container.bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.FEATURES }) }).toValue([]);
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+      .toValue({});
     container
       .bind({ key: CoreBindings.DEFAULT_I18N_PROVIDER })
       .toValue(new DefaultI18nProvider({}, []).value(container));
@@ -1205,7 +1365,7 @@ describe('ArdorApplication access-denied page', () => {
       </MemoryRouter>,
     );
 
-    const title = await screen.findByRole('heading', { name: 'Access denied' });
+    const title = await ActScreen.findByRole('heading', { name: 'Access denied' });
     expect(title).toBeDefined();
     expect(screen.getByText("You don't have permission to open this page.")).toBeDefined();
     expect(screen.getByRole('link', { name: 'Go to the home page' }).getAttribute('href')).toBe(
@@ -1226,8 +1386,220 @@ describe('ArdorApplication access-denied page', () => {
       </MemoryRouter>,
     );
 
-    const result = await screen.findByText('Ask your administrator');
+    const result = await ActScreen.findByText('Ask your administrator');
     expect(result).toBeDefined();
     expect(screen.queryByText('Access denied')).toBeNull();
+  });
+});
+
+describe('ArdorApplication show and edit pages of a resource', () => {
+  const OrderList = () => <h1>Orders list</h1>;
+
+  interface IPageCounters {
+    shown: number;
+    edited: number;
+  }
+
+  const createCounters = (): IPageCounters => ({ shown: 0, edited: 0 });
+
+  const createPages = (counters: IPageCounters) => {
+    const OrderShow = () => {
+      const { record } = useShowController();
+      React.useEffect(() => {
+        counters.shown += 1;
+      }, []);
+
+      return <h1>{record ? `Order ${record.id}` : 'Loading order'}</h1>;
+    };
+
+    const OrderEdit = () => {
+      const { record } = useEditController();
+      React.useEffect(() => {
+        counters.edited += 1;
+      }, []);
+
+      return (
+        <>
+          <h1>{record ? `Editing ${record.id}` : 'Loading edit'}</h1>
+          <input aria-label="Note" defaultValue="" />
+        </>
+      );
+    };
+
+    return { OrderShow, OrderEdit };
+  };
+
+  const createOrdersContainer = (opts: {
+    getOne: () => Promise<{ data: { id: string } }>;
+    canAccess?: (params: { resource: string; action: string }) => Promise<boolean>;
+  }) => {
+    const container = new Container();
+    container.bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.FEATURES }) }).toValue([]);
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+      .toValue({
+        getOne: opts.getOne,
+        getList: () => Promise.resolve({ data: [], total: 0 }),
+        getMany: () => Promise.resolve({ data: [] }),
+        getManyReference: () => Promise.resolve({ data: [], total: 0 }),
+        create: () => Promise.resolve({ data: { id: '1' } }),
+        update: () => Promise.resolve({ data: { id: '1' } }),
+        updateMany: () => Promise.resolve({ data: [] }),
+        delete: () => Promise.resolve({ data: { id: '1' } }),
+        deleteMany: () => Promise.resolve({ data: [] }),
+      });
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+      .toValue({ use: true });
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
+      .toValue({
+        checkAuth: () => Promise.resolve(),
+        checkError: () => Promise.resolve(),
+        login: () => Promise.resolve(),
+        logout: () => Promise.resolve(),
+        getPermissions: () => Promise.resolve(),
+        ...(opts.canAccess ? { canAccess: opts.canAccess } : {}),
+      });
+    container
+      .bind({ key: CoreBindings.DEFAULT_I18N_PROVIDER })
+      .toValue(new DefaultI18nProvider({}, []).value(container));
+
+    return container;
+  };
+
+  const renderOrders = (opts: { container: Container; counters: IPageCounters; path: string }) => {
+    const { OrderShow, OrderEdit } = createPages(opts.counters);
+    const resources = [{ name: 'orders', list: OrderList, show: OrderShow, edit: OrderEdit }];
+    const tree = (
+      <MemoryRouter initialEntries={[opts.path]}>
+        <ArdorApplication
+          container={opts.container}
+          reduxStore={configureStore({ reducer: () => ({}) })}
+          suspense={<span>loading</span>}
+          resources={resources}
+        />
+      </MemoryRouter>
+    );
+
+    return { ...render(tree), tree };
+  };
+
+  const refused = () => Promise.reject(new Error('connection refused'));
+  const found = () => Promise.resolve({ data: { id: '1' } });
+  const denied = () => Promise.resolve(false);
+  const allowed = () => Promise.resolve(true);
+
+  test.each([
+    ['show', '/orders/1/show'],
+    ['edit', '/orders/1'],
+  ])(
+    'a denied user who opens %s lands on the access-denied page and no getOne is sent, over 10 runs',
+    async (_action, path) => {
+      for (let run = 0; run < 10; run++) {
+        const getOne = mock(refused);
+        renderOrders({
+          container: createOrdersContainer({ getOne, canAccess: denied }),
+          counters: createCounters(),
+          path,
+        });
+
+        const title = await ActScreen.findByRole('heading', { name: 'Access denied' });
+        expect(title).toBeDefined();
+        expect(screen.queryByText('Orders list')).toBeNull();
+        expect(getOne).toHaveBeenCalledTimes(0);
+        cleanup();
+      }
+    },
+  );
+
+  test('a user who may open the pages sees them, with one getOne each', async () => {
+    const showGetOne = mock(found);
+    const counters = createCounters();
+    renderOrders({
+      container: createOrdersContainer({ getOne: showGetOne, canAccess: allowed }),
+      counters,
+      path: '/orders/1/show',
+    });
+
+    const title = await ActScreen.findByText('Order 1');
+    expect(title).toBeDefined();
+    expect(showGetOne).toHaveBeenCalledTimes(1);
+    cleanup();
+
+    const editGetOne = mock(found);
+    renderOrders({
+      container: createOrdersContainer({ getOne: editGetOne, canAccess: allowed }),
+      counters,
+      path: '/orders/1',
+    });
+
+    const editing = await ActScreen.findByText('Editing 1');
+    expect(editing).toBeDefined();
+    expect(editGetOne).toHaveBeenCalledTimes(1);
+  });
+
+  test('an application with no permission provider shows the page with one getOne and no flash of its own', async () => {
+    const getOne = mock(found);
+    const counters = createCounters();
+    renderOrders({
+      container: createOrdersContainer({ getOne }),
+      counters,
+      path: '/orders/1/show',
+    });
+
+    const title = await ActScreen.findByText('Order 1');
+    expect(title).toBeDefined();
+    expect(getOne).toHaveBeenCalledTimes(1);
+    expect(counters.shown).toBe(1);
+    expect(screen.queryByText('loading')).toBeNull();
+  });
+
+  test('a parent that renders again neither remounts the page nor fetches again', async () => {
+    const getOne = mock(found);
+    const counters = createCounters();
+    const { rerender, tree } = renderOrders({
+      container: createOrdersContainer({ getOne, canAccess: allowed }),
+      counters,
+      path: '/orders/1/show',
+    });
+
+    await ActScreen.findByText('Order 1');
+    rerender(tree);
+    rerender(tree);
+    await ActScreen.settle();
+
+    expect(screen.getByText('Order 1')).toBeDefined();
+    expect(counters.shown).toBe(1);
+    expect(getOne).toHaveBeenCalledTimes(1);
+  });
+
+  test('a new resources array on every render does not remount the page, refetch or lose what was typed', async () => {
+    const getOne = mock(found);
+    const counters = createCounters();
+    const { OrderShow, OrderEdit } = createPages(counters);
+    const container = createOrdersContainer({ getOne, canAccess: allowed });
+    const reduxStore = configureStore({ reducer: () => ({}) });
+    const App = () => (
+      <MemoryRouter initialEntries={['/orders/1']}>
+        <ArdorApplication
+          container={container}
+          reduxStore={reduxStore}
+          suspense={<span>loading</span>}
+          resources={[{ name: 'orders', list: OrderList, show: OrderShow, edit: OrderEdit }]}
+        />
+      </MemoryRouter>
+    );
+    const { rerender } = render(<App />);
+
+    await ActScreen.findByText('Editing 1');
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'draft' } });
+    rerender(<App />);
+    rerender(<App />);
+    await ActScreen.settle();
+
+    expect(screen.getByLabelText('Note')).toHaveProperty('value', 'draft');
+    expect(counters.edited).toBe(1);
+    expect(getOne).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,4 +1,6 @@
-/** The built-in English messages: react-admin's `ra` catalogue and ARDOR's own keys under `ardor`. */
+/**
+ * The built-in English messages: react-admin's `ra` catalogue and ARDOR's own keys under `ardor`.
+ */
 export const englishMessages = {
   ra: {
     action: {
@@ -215,6 +217,12 @@ export const englishMessages = {
       title: 'Access denied',
       message: "You don't have permission to open this page.",
       home: 'Go to the home page',
+    },
+  },
+  // The code of the error a response schema throws, so `useNotifyError` has a text for it.
+  core: {
+    fetch: {
+      schema_mismatch: 'The server answered something unexpected.',
     },
   },
 };

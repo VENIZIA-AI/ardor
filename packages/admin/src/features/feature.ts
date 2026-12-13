@@ -1,18 +1,17 @@
 import { getError, type Container } from '@venizia/ignis-inversion';
+import type { IAuthorizationRequest } from '@venizia/ignis-kernel';
 import type { I18nProvider, ResourceProps } from 'ra-core';
 import { createContext } from 'react';
 import type { RouteProps } from 'react-router-dom';
 
 import { CoreBindings, type IFeatureBase } from '@venizia/ardor-kernel';
 
-import { LazyLocales } from '@/providers/i18n-sources';
-import { FeatureMessages } from './messages';
+import { FeatureMessagesHelper } from '@/helpers/feature-messages';
+import type { TI18nSource } from '@/common';
+import { LazyLocales } from '@/utilities/lazy-locales';
 
 /** What a user must be allowed to do, as the permission provider's `canAccess` is asked. */
-export interface IRouteAccess {
-  resource: string;
-  action: string;
-}
+export interface IRouteAccess extends Pick<IAuthorizationRequest, 'resource' | 'action'> {}
 
 /**
  * A react-router route, plus who may open it and whether it renders inside the layout. react-admin
@@ -37,7 +36,7 @@ export type TArdorRoute = RouteProps & {
 };
 
 /** Per locale: the messages, or a loader for them. */
-export type TFeatureMessages = Record<string, object | (() => Promise<object>)>;
+export type TFeatureMessages = Record<string, TI18nSource>;
 
 /** A menu link of a feature, as `useMenuEntries` lists it. ARDOR renders no menu: the shell does. */
 export interface IMenuEntry {
@@ -72,7 +71,9 @@ export type TFeature<TExtension extends object = {}> = IFeatureBase &
  */
 export const MountedFeaturesContext = createContext<Container | undefined>(undefined);
 
-/** Defines, reads, mounts and loads the messages of the features an application binds. */
+/**
+ * Defines, reads, mounts and loads the messages of the features an application binds.
+ */
 export class Features {
   /** Types a feature, keeping the shell's extension. */
   static define<TExtension extends object = {}>(
@@ -206,7 +207,7 @@ export class Features {
     const locale = i18nProvider.getLocale();
 
     return (
-      FeatureMessages.hasLoader({ features, locale }) ||
+      FeatureMessagesHelper.hasLoader({ features, locale }) ||
       LazyLocales.isPending({ provider: i18nProvider, locale })
     );
   }
@@ -225,7 +226,7 @@ export class Features {
     const locale = opts.locale ?? i18nProvider.getLocale();
 
     if (
-      !FeatureMessages.hasLoader({ features, locale }) &&
+      !FeatureMessagesHelper.hasLoader({ features, locale }) &&
       !LazyLocales.isPending({ provider: i18nProvider, locale })
     ) {
       return;
@@ -243,7 +244,7 @@ export class Features {
     features: Array<TFeature>;
     locales: Array<string>;
   }): Promise<void> {
-    const messages = new FeatureMessages({ features: opts.features });
+    const messages = new FeatureMessagesHelper({ features: opts.features });
 
     await Promise.all(opts.locales.map((locale) => messages.read({ locale })));
   }

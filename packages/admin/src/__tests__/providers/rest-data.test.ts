@@ -1,21 +1,25 @@
+import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { Container } from '@venizia/ignis-inversion';
 import {
   RequestBodyTypes,
   RequestChannel,
   RequestCountData,
-  RequestMethods,
   RequestTypes,
   type IApplicationInfo,
   type IRestDataProviderOptions,
+  type ISendParams,
 } from '@venizia/ardor-kernel';
 import { HttpDataSource, HttpExtraRequest, HttpRepository } from '@venizia/ardor-kernel/repository';
 import {
   CoreBindings,
   DefaultAuthService,
   DefaultNetworkRequestService,
+  LocalStorageKeys,
 } from '@venizia/ardor-kernel';
 import { DefaultRestDataProvider } from '@/providers/rest-data';
+import type { IRestRequestOptions } from '@/common';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
 
 interface IRecordedRequest {
   method: string;
@@ -56,7 +60,7 @@ const createProvider = (opts: { baseUrl: string }): DefaultRestDataProvider => {
   const { baseUrl } = opts;
   const restDataProviderOptions: IRestDataProviderOptions = {
     url: baseUrl,
-    noAuthPathRegex: /./,
+    noAuth: { regex: /./ },
   };
   const applicationInfo: IApplicationInfo = {
     name: 'ardor-admin-test',
@@ -158,6 +162,10 @@ beforeAll(() => {
         );
       }
 
+      if (isCollectionGet && url.pathname === '/unranged') {
+        return Response.json([{ id: 1 }, { id: 2 }]);
+      }
+
       if (isCollectionGet) {
         return new Response(JSON.stringify([{ id: 1 }]), {
           status: 200,
@@ -246,10 +254,7 @@ describe('getList behavior', () => {
     const filter = parseFilterQuery({ raw: recordedRequests[0].query['filter'] });
 
     // A falsy value is a value: dropping it sends a different query than the caller wrote.
-    expect(filter['archived']).toBe(false);
-    expect(filter['revision']).toBe(0);
-    expect(filter['note']).toBe('');
-    expect('omitted' in filter).toBe(false);
+    expect(filter['where']).toEqual({ archived: false, revision: 0, note: '' });
   });
 
   test('wraps filter without where into where and lifts include and fields to filter root', async () => {
@@ -327,6 +332,20 @@ describe('getList behavior', () => {
     expect(filter['params']).toBeUndefined();
     expect(filter['tenantKey']).toBeUndefined();
     expect(filter['viewMode']).toBeUndefined();
+  });
+
+  test('resolves the number of rows as the total when the response has no content-range', async () => {
+    const provider = createProvider({ baseUrl });
+    const result = await provider.getList({
+      resource: 'unranged',
+      params: {
+        pagination: { page: 1, perPage: 10 },
+        sort: { field: 'id', order: 'ASC' },
+        filter: {},
+      },
+    });
+
+    expect(result.total).toBe(2);
   });
 
   test('resolves total count parsed from content-range response header', async () => {
@@ -484,7 +503,7 @@ describe('getMany behavior', () => {
 
     expect(doRequest).toHaveBeenCalledTimes(1);
     const sent = doRequest.mock.calls[0][0];
-    expect(sent.method).toBe(RequestMethods.GET);
+    expect(sent.method).toBe('GET');
     expect(sent.paths).toEqual(['posts']);
     expect(sent.body).toBeUndefined();
     expect(sent.query).toMatchObject({ filter: { where: { id: { inq: ids } } } });
@@ -720,11 +739,11 @@ describe('send behavior', () => {
     await provider.send({
       resource: 'analytics',
       params: {
-        method: RequestMethods.POST,
+        method: HTTP.Methods.POST,
         query: { timeframe: 'monthly' },
         headers: { 'x-client-platform': 'ardor-web' },
         requestCountData: RequestCountData.DATA_ONLY,
-        body: { metrics: ['views', 'clicks'] },
+        payload: { data: { metrics: ['views', 'clicks'] } },
       },
     });
 
@@ -742,14 +761,31 @@ describe('send behavior', () => {
     expect(firstCallArgs.type).toBe(RequestTypes.SEND);
   });
 
+  test('a number header is sent as its text, and a null one removes the header of that name', async () => {
+    const provider = createProvider({ baseUrl });
+    const headers: Record<string, string | number> = { 'x-count': 5, 'x-request-count': 0 };
+    // What an untyped caller can pass: the type allows no null.
+    Reflect.set(headers, 'x-request-count', null);
+
+    await provider.send({
+      resource: 'analytics',
+      params: { method: HTTP.Methods.GET, headers },
+    });
+
+    expect(recordedRequests[0].headers.get('x-count')).toBe('5');
+    expect(recordedRequests[0].headers.has('x-request-count')).toBe(false);
+  });
+
   test('forwards form-url-encoded bodyType correctly', async () => {
     const provider = createProvider({ baseUrl });
     await provider.send({
       resource: 'oauth/token',
       params: {
-        method: RequestMethods.POST,
-        bodyType: RequestBodyTypes.FORM_URL_ENCODED,
-        body: { ['grant_type']: 'password', username: 'ardor-admin' },
+        method: HTTP.Methods.POST,
+        payload: {
+          data: { ['grant_type']: 'password', username: 'ardor-admin' },
+          type: RequestBodyTypes.FORM_URL_ENCODED,
+        },
       },
     });
 
@@ -888,7 +924,7 @@ describe('react-admin provider adapter behavior', () => {
 
     const sendResult = await dataProvider.send({
       resource: 'health-check',
-      params: { method: RequestMethods.GET },
+      params: { method: HTTP.Methods.GET },
     });
 
     expect(sendResult.data).toEqual([{ id: 1 }]);
@@ -1015,7 +1051,7 @@ describe('buildListFilter', () => {
     }
 
     const provider = new OneRowProvider(
-      { url: baseUrl, noAuthPathRegex: /./ },
+      { url: baseUrl, noAuth: { regex: /./ } },
       { name: 'ardor-admin-test', version: '1.0.0', description: 'x' },
     );
 
@@ -1065,12 +1101,103 @@ describe('per-call headers', () => {
     await provider.send({
       resource: 'echo',
       params: {
-        method: RequestMethods.POST,
-        body: { a: 1 },
+        method: HTTP.Methods.POST,
+        payload: { data: { a: 1 } },
         headers: { 'Content-Type': 'text/plain' },
       },
     });
 
     expect(recordedRequests[0].headers.get('content-type')).toBe('text/plain');
+  });
+});
+
+describe('noAuth options', () => {
+  const applicationInfo: IApplicationInfo = { name: 'app', version: '1.0.0', description: 'app' };
+
+  test.each([{ noAuthPaths: ['/auth/sign-in'] }, { noAuthPathRegex: /./ }])(
+    'the provider refuses the removed key of %p when it is built',
+    (legacy) => {
+      const options = { url: 'http://localhost', ...legacy };
+
+      expect(() => new DefaultRestDataProvider(options, applicationInfo)).toThrow(
+        /\[DefaultRestDataProvider\] noAuthPath\w* was replaced by noAuth: \{ paths, regex \}/,
+      );
+    },
+  );
+
+  test('the message names the provider class that was built', () => {
+    class ShopRestDataProvider extends DefaultRestDataProvider {}
+    const options = { url: 'http://localhost', ...{ noAuthPaths: [] } };
+
+    expect(() => new ShopRestDataProvider(options, applicationInfo)).toThrow(
+      '[ShopRestDataProvider] noAuthPaths was replaced',
+    );
+  });
+
+  test('noAuth.paths and noAuth.regex reach the network service', async () => {
+    const provider = new DefaultRestDataProvider(
+      { url: baseUrl, noAuth: { paths: ['open'], regex: '^public' } },
+      applicationInfo,
+    );
+    const service = provider.getNetworkService();
+    const props = (resource: string) =>
+      service.getRequestProps({
+        resource,
+        restDataProviderOptions: { url: baseUrl },
+        applicationInfo,
+      });
+
+    localStorage.setItem(LocalStorageKeys.scoped({}).token, JSON.stringify({ value: 't' }));
+
+    expect(new Headers(props('open').headers).has('authorization')).toBe(false);
+    expect(new Headers(props('public-things').headers).has('authorization')).toBe(false);
+    expect(new Headers(props('orders').headers).has('authorization')).toBe(true);
+    localStorage.clear();
+  });
+});
+
+describe('the removed body options', () => {
+  test.each([{ body: { a: 1 } }, { bodyType: RequestBodyTypes.JSON }])(
+    'send refuses %p before anything is sent',
+    async (legacy) => {
+      recordedRequests.length = 0;
+      const params: ISendParams = { method: HTTP.Methods.POST };
+      Object.assign(params, legacy);
+      const error = await RejectionUtility.rejectionOf({
+        task: createProvider({ baseUrl }).value(new Container()).send({ resource: 'echo', params }),
+      });
+
+      expect(String(error)).toContain('was replaced by payload: { data, type }');
+      expect(recordedRequests).toHaveLength(0);
+    },
+  );
+
+  test('a subclass that calls request with the removed body is refused', async () => {
+    class LegacyProvider extends DefaultRestDataProvider {
+      legacy() {
+        const options: IRestRequestOptions = {
+          resource: 'echo',
+          type: RequestTypes.SEND,
+          method: HTTP.Methods.POST,
+        };
+        Object.assign(options, { body: { a: 1 } });
+
+        return this.request(options);
+      }
+    }
+
+    recordedRequests.length = 0;
+    const provider = new LegacyProvider(
+      { url: baseUrl, noAuth: { regex: /./ } },
+      {
+        name: 'app',
+        version: '1.0.0',
+        description: 'app',
+      },
+    );
+    const error = await RejectionUtility.rejectionOf({ task: (async () => provider.legacy())() });
+
+    expect(String(error)).toContain('[LegacyProvider] body was replaced');
+    expect(recordedRequests).toHaveLength(0);
   });
 });

@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { makeScratch } from '../../scratch';
@@ -216,19 +216,66 @@ describe('release.ts', () => {
     expect(proc.stdout.toString()).toBe('');
     expect(proc.stderr.toString()).toBe('');
   });
+
+  test('plans from origin/develop on another, dirty branch', async () => {
+    const root = makeScratch({ prefix: 'release-any-checkout-' });
+    const origin = join(root, 'origin');
+    const work = join(root, 'work');
+    const git = (cwd: string, ...args: string[]) =>
+      Bun.spawnSync(['git', '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd });
+
+    for (const path of [
+      '.github/workflows/package-release.yml',
+      'scripts/release/release-chain.ts',
+    ]) {
+      await Bun.write(join(origin, path), Bun.file(join(ROOT, path)));
+    }
+
+    for (const name of ReleasePlan.ORDER) {
+      const manifest = { name: `@scratch/${name}`, version: '0.5.0-1' };
+      await Bun.write(join(origin, 'packages', name, 'package.json'), JSON.stringify(manifest));
+    }
+
+    git(root, 'init', '-q', '-b', 'develop', origin);
+    git(origin, 'add', '-A');
+    git(origin, 'commit', '-q', '-m', 'seed');
+    git(root, 'clone', '-q', origin, work);
+    git(work, 'checkout', '-q', '-b', 'feature');
+    await Bun.write(join(work, 'packages/kernel/package.json'), '{ "version": "9.9.9" }');
+
+    // An empty registry and no GitHub: without `--yes` the script prints the plan and stops.
+    for (const tool of ['npm', 'gh']) {
+      await Bun.write(join(root, 'bin', tool), '#!/bin/sh\nexit 1\n');
+      chmodSync(join(root, 'bin', tool), 0o755);
+    }
+
+    const proc = Bun.spawnSync(['bun', join(ROOT, 'scripts/release/release.ts')], {
+      cwd: work,
+      env: { ...process.env, PATH: `${join(root, 'bin')}:${process.env.PATH}` },
+    });
+    const output = proc.stdout.toString();
+    rmSync(root, { recursive: true, force: true });
+
+    expect(proc.stderr.toString()).toBe('');
+    expect(output).toContain('prerelease -> 0.5.0-2');
+    expect(output).toContain('Re-run with --yes');
+  });
 });
 
 describe('ReleasePlan.resolveFromManifests', () => {
   const scratch = (versions: Record<string, string>): string => {
     const root = makeScratch({ prefix: 'release-plan-' });
+
     for (const [name, version] of Object.entries(versions)) {
       mkdirSync(join(root, 'packages', name), { recursive: true });
       writeFileSync(join(root, 'packages', name, 'package.json'), JSON.stringify({ version }));
     }
+
     scratches.push(root);
 
     return root;
   };
+
   const scratches: string[] = [];
   const all = (version: string) => ({
     kernel: version,
@@ -555,9 +602,11 @@ describe('ReleasePlan.checkBuiltOn (S4.2)', () => {
 
 describe('release-plan.ts plan', () => {
   const scratches: string[] = [];
+
   const dispatch = (opts: { versions: string; argv: string[]; env?: Record<string, string> }) => {
     const root = makeScratch({ prefix: 'release-plan-cli-' });
     scratches.push(root);
+
     for (const name of ALL) {
       mkdirSync(join(root, 'packages', name), { recursive: true });
       writeFileSync(
@@ -565,6 +614,7 @@ describe('release-plan.ts plan', () => {
         JSON.stringify({ version: opts.versions }),
       );
     }
+
     const output = join(root, 'output.txt');
     const proc = Bun.spawnSync(
       [
@@ -872,6 +922,7 @@ describe('ReleasePlan.changelogOf: what a stable needs of its version folder (#7
 
     return root;
   };
+
   const stable = (packages: string[] = ALL) => ({
     version: '0.4.9',
     kind: 'stable' as const,

@@ -1,3 +1,4 @@
+import { BindingKeys } from '@venizia/ignis-inversion';
 import 'reflect-metadata';
 
 import { describe, expect, test } from 'bun:test';
@@ -5,11 +6,11 @@ import { describe, expect, test } from 'bun:test';
 import { TestArdorApplication } from './test-application';
 import { configuration, provide, service } from '@/base/metadata';
 import { CoreBindings, type IApplicationInfo, type IFeatureBase } from '@/common';
-import { RejectionHelper } from '@venizia/dev-configs/testing';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
 
 @configuration()
 class InventoryConfiguration {
-  @provide({ key: 'test.features.inventory' })
+  @provide({ key: BindingKeys.build<unknown>({ key: 'test.features.inventory' }) })
   inventory() {
     return 'from the inventory feature';
   }
@@ -22,6 +23,9 @@ class ForgottenConfiguration {}
 class OrderLedgerService {}
 
 class OrderService {}
+
+// Never decorated: a feature that lists it under a defined type has lost its binding.
+class ForgottenEmitter {}
 
 const inventory: IFeatureBase = {
   name: 'inventory',
@@ -68,15 +72,17 @@ describe('AbstractArdorApplication.features', () => {
     const application = createApplication({ features: [inventory] });
     await application.start();
 
-    expect(application.get<string>({ key: 'test.features.inventory' })).toBe(
-      'from the inventory feature',
-    );
+    expect(
+      application.get<string>({
+        key: BindingKeys.build<string>({ key: 'test.features.inventory' }),
+      }),
+    ).toBe('from the inventory feature');
   });
 
   test('throws on two features with one name', async () => {
     const application = createApplication({ features: [inventory, { name: 'inventory' }] });
 
-    const result = await RejectionHelper.rejectionOf({ task: application.start() });
+    const result = await RejectionUtility.rejectionOf({ task: application.start() });
     expect(result).toMatchObject({
       message: expect.stringMatching(/\[features\] Two features are named 'inventory'/),
     });
@@ -87,7 +93,7 @@ describe('AbstractArdorApplication.features', () => {
       features: [{ name: 'billing', configurations: [ForgottenConfiguration] }],
     });
 
-    const result = await RejectionHelper.rejectionOf({ task: application.start() });
+    const result = await RejectionUtility.rejectionOf({ task: application.start() });
     expect(result).toMatchObject({
       message: expect.stringMatching(
         /\[features\] 'billing' lists ForgottenConfiguration, which was never discovered/,
@@ -101,9 +107,9 @@ describe('AbstractArdorApplication.features', () => {
     });
     await application.start();
 
-    expect(application.get({ key: 'services.OrderLedgerService' })).toBeInstanceOf(
-      OrderLedgerService,
-    );
+    expect(
+      application.get({ key: BindingKeys.build<unknown>({ key: 'services.OrderLedgerService' }) }),
+    ).toBeInstanceOf(OrderLedgerService);
   });
 
   test('throws when a feature lists a class in artifacts that was never discovered', async () => {
@@ -111,10 +117,28 @@ describe('AbstractArdorApplication.features', () => {
       features: [{ name: 'orders', artifacts: { services: [OrderService] } }],
     });
 
-    const result = await RejectionHelper.rejectionOf({ task: application.start() });
+    const result = await RejectionUtility.rejectionOf({ task: application.start() });
     expect(result).toMatchObject({
       message: expect.stringContaining(
         "[features] 'orders' lists OrderService in artifacts.services, which was never discovered | Decorate it with its stereotype and import its module before start()",
+      ),
+    });
+  });
+
+  test('throws when a feature lists a class of a defined type that was never discovered', async () => {
+    const application = createApplication({
+      features: [
+        {
+          name: 'orders',
+          artifacts: { custom: { 'feature-index-emitter': [ForgottenEmitter] } },
+        },
+      ],
+    });
+
+    const result = await RejectionUtility.rejectionOf({ task: application.start() });
+    expect(result).toMatchObject({
+      message: expect.stringContaining(
+        "[features] 'orders' lists ForgottenEmitter in artifacts.custom.feature-index-emitter, which was never discovered",
       ),
     });
   });
@@ -130,13 +154,19 @@ describe('AbstractArdorApplication.features', () => {
       }
 
       bindContext(): void {
-        this.bind({ key: 'test.features.inventory' }).toValue('from bindContext');
+        this.bind({ key: BindingKeys.build<unknown>({ key: 'test.features.inventory' }) }).toValue(
+          'from bindContext',
+        );
       }
     }
 
     const application = new OverridingApplication();
     await application.start();
 
-    expect(application.get<string>({ key: 'test.features.inventory' })).toBe('from bindContext');
+    expect(
+      application.get<string>({
+        key: BindingKeys.build<string>({ key: 'test.features.inventory' }),
+      }),
+    ).toBe('from bindContext');
   });
 });

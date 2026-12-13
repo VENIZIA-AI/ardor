@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
-import { Container } from '@venizia/ignis-inversion';
+import { BindingKeys, Container, getError } from '@venizia/ignis-inversion';
 
 import type { IAuthProvider, IAuthRejection } from '@/common';
 import {
@@ -12,15 +12,16 @@ import {
   CoreBindings,
   DefaultAuthService,
   type IAuthTokenRecord,
-  type IAuthUser,
+  type IStoredAuthUser,
   type ISignInSession,
   LocalStorageKeys,
+  SESSION_CHANGED_CODE,
 } from '@venizia/ardor-kernel';
-import { RejectionHelper } from '@venizia/dev-configs/testing';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
 
 interface IStartedCall {
   readonly token: IAuthTokenRecord;
-  readonly user: IAuthUser;
+  readonly user: IStoredAuthUser;
 }
 
 interface IHooks {
@@ -41,6 +42,8 @@ interface IApi {
   refreshed: boolean;
   refreshResult: boolean;
   whoamiDelay: number;
+  /** The check is answered as a 401 of a session that ended, with the stored one gone. */
+  whoamiIsStale: boolean;
 }
 
 /** What the subclass below records, and how its hooks behave in the test at hand. */
@@ -62,12 +65,14 @@ const api: IApi = {
   refreshed: false,
   refreshResult: true,
   whoamiDelay: 0,
+  whoamiIsStale: false,
 };
 
 class RecordingAuthProvider extends DefaultAuthProvider {
   protected override unauthenticatedRejection(opts: {
     reason: TSessionClearReason;
   }): IAuthRejection {
+    hooks.events.push('rejection:built');
     hooks.rejectionReasons.push(opts.reason);
 
     return super.unauthenticatedRejection(opts);
@@ -120,35 +125,49 @@ const createContainer = (opts?: {
 }): Container => {
   const container = new Container();
   service = new DefaultAuthService();
-  container.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toValue({
-    send: (request: { resource: string }) => {
-      if (request.resource === '/auth/whoami') {
-        api.checkCalls += 1;
-        const answer = { data: api.whoamiHasData ? { id: 7 } : null };
-
-        return new Promise((resolve) => setTimeout(() => resolve(answer), api.whoamiDelay));
-      }
-
-      return Promise.resolve({ data: api.signIn });
-    },
-    getNetworkService: () => ({
-      refresh: () => {
-        api.refreshed = true;
-
-        return Promise.resolve(api.refreshResult);
-      },
-    }),
-  });
   container
-    .bind({ key: CoreBindings.AUTH_PROVIDER_OPTIONS })
+    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+    .toValue({
+      send: (request: { resource: string }) => {
+        if (request.resource === '/auth/whoami') {
+          api.checkCalls += 1;
+
+          if (api.whoamiIsStale) {
+            // Cleared with no notice to this tab's service, so the check itself ends the session.
+            localStorage.clear();
+
+            return Promise.reject(
+              getError({ statusCode: 401, messageCode: SESSION_CHANGED_CODE, message: 'ended' }),
+            );
+          }
+
+          const answer = { data: api.whoamiHasData ? { id: 7 } : null };
+
+          return new Promise((resolve) => setTimeout(() => resolve(answer), api.whoamiDelay));
+        }
+
+        return Promise.resolve({ data: api.signIn });
+      },
+      getNetworkService: () => ({
+        refresh: () => {
+          api.refreshed = true;
+
+          return Promise.resolve(api.refreshResult);
+        },
+      }),
+    });
+  container
+    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
     .toValue(
       opts?.withCheckPath === false
         ? { use: true }
         : { use: true, paths: { checkAuth: '/auth/whoami' } },
     );
-  container.bind({ key: CoreBindings.DEFAULT_AUTH_SERVICE }).toValue(service);
   container
-    .bind({ key: CoreBindings.DEFAULT_AUTH_PROVIDER })
+    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
+    .toValue(service);
+  container
+    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
     .toProvider(opts?.providerClass ?? RecordingAuthProvider);
 
   return container;
@@ -190,6 +209,7 @@ beforeEach(() => {
   api.refreshed = false;
   api.refreshResult = true;
   api.whoamiDelay = 0;
+  api.whoamiIsStale = false;
   hooks.timeout = 1000;
 });
 
@@ -292,7 +312,7 @@ describe('onSessionStarted', () => {
   test('a checkAuth with no session stored announces nothing', async () => {
     const provider = buildProvider();
 
-    await RejectionHelper.rejectionOf({ task: provider.checkAuth({}) });
+    await RejectionUtility.rejectionOf({ task: provider.checkAuth({}) });
 
     expect(hooks.started).toEqual([]);
   });
@@ -357,7 +377,7 @@ describe('onSessionCleared', () => {
     const provider = buildProvider();
     await signIn(provider);
 
-    const rejection = await RejectionHelper.rejectionOf({
+    const rejection = await RejectionUtility.rejectionOf({
       task: provider.checkError({ status: 401 }),
     });
 
@@ -370,7 +390,7 @@ describe('onSessionCleared', () => {
     const provider = buildProvider();
     await signIn(provider);
 
-    await RejectionHelper.rejectionOf({ task: provider.checkError({ status: 403 }) });
+    await RejectionUtility.rejectionOf({ task: provider.checkError({ status: 403 }) });
     await provider.checkError({ status: 500 });
 
     expect(hooks.cleared).toEqual([]);
@@ -382,8 +402,8 @@ describe('onSessionCleared', () => {
     await signIn(provider);
     api.whoamiHasData = false;
 
-    await RejectionHelper.rejectionOf({ task: provider.checkAuth({}) });
-    await RejectionHelper.rejectionOf({ task: provider.checkAuth({}) });
+    await RejectionUtility.rejectionOf({ task: provider.checkAuth({}) });
+    await RejectionUtility.rejectionOf({ task: provider.checkAuth({}) });
 
     expect(hooks.cleared).toEqual([SessionClearReasons.REJECTED]);
     expect(localStorage.getItem(LocalStorageKeys.KEY_AUTH_TOKEN)).not.toBeNull();
@@ -394,8 +414,8 @@ describe('onSessionCleared', () => {
     await signIn(provider);
     localStorage.clear();
 
-    await RejectionHelper.rejectionOf({ task: provider.checkAuth({}) });
-    await RejectionHelper.rejectionOf({ task: provider.checkAuth({}) });
+    await RejectionUtility.rejectionOf({ task: provider.checkAuth({}) });
+    await RejectionUtility.rejectionOf({ task: provider.checkAuth({}) });
 
     expect(hooks.cleared).toEqual([SessionClearReasons.REJECTED]);
   });
@@ -404,8 +424,8 @@ describe('onSessionCleared', () => {
     const provider = buildProvider();
 
     await provider.logout({});
-    await RejectionHelper.rejectionOf({ task: provider.checkAuth({}) });
-    await RejectionHelper.rejectionOf({ task: provider.checkError({ status: 401 }) });
+    await RejectionUtility.rejectionOf({ task: provider.checkAuth({}) });
+    await RejectionUtility.rejectionOf({ task: provider.checkError({ status: 401 }) });
 
     expect(hooks.cleared).toEqual([]);
   });
@@ -414,7 +434,7 @@ describe('onSessionCleared', () => {
     const provider = buildProvider();
     await signIn(provider);
     api.whoamiHasData = false;
-    await RejectionHelper.rejectionOf({ task: provider.checkAuth({}) });
+    await RejectionUtility.rejectionOf({ task: provider.checkAuth({}) });
     api.whoamiHasData = true;
 
     await provider.checkAuth({});
@@ -473,7 +493,7 @@ describe('a hook that throws or is async', () => {
     expect(localStorage.getItem(LocalStorageKeys.KEY_AUTH_TOKEN)).toBeNull();
 
     await signIn(provider);
-    const rejection = await RejectionHelper.rejectionOf({
+    const rejection = await RejectionUtility.rejectionOf({
       task: provider.checkError({ status: 401 }),
     });
 
@@ -490,6 +510,49 @@ describe('a hook that throws or is async', () => {
     expect(result).toEqual(expect.objectContaining({ redirectTo: '/' }));
     expect(logged.error).toHaveBeenCalledTimes(1);
     expect(logged.error.mock.calls[0][1]).toBe('onSessionStarted');
+  });
+
+  test('the logged failure names the limit, and logout still ends the session', async () => {
+    hooks.timeout = 20;
+    hooks.onCleared = () => new Promise(() => undefined);
+    const provider = buildProvider();
+    await signIn(provider);
+
+    await provider.logout({});
+
+    expect(localStorage.getItem(LocalStorageKeys.KEY_AUTH_TOKEN)).toBeNull();
+    expect(logged.error).toHaveBeenCalledTimes(1);
+    expect(logged.error.mock.calls[0][1]).toBe('onSessionCleared');
+    expect(logged.error.mock.calls[0][2]).toEqual(
+      expect.objectContaining({ message: 'did not settle in 20 ms' }),
+    );
+  });
+
+  test('a limit a subclass keeps in a field of its own is the one used', async () => {
+    class FieldLimitProvider extends RecordingAuthProvider {
+      private readonly limit = 15;
+
+      protected override get sessionHookTimeout(): number {
+        return this.limit;
+      }
+    }
+
+    hooks.onStarted = () => new Promise(() => undefined);
+
+    await signIn(buildProvider({ providerClass: FieldLimitProvider }));
+
+    expect(logged.error.mock.calls[0][2]).toEqual(
+      expect.objectContaining({ message: 'did not settle in 15 ms' }),
+    );
+  });
+
+  test.each([1, 2_147_483_647])('a limit of %d ms runs the hook', async (limit) => {
+    hooks.timeout = limit;
+
+    await signIn(buildProvider());
+
+    expect(hooks.events).toEqual(['started:begin', 'started:end']);
+    expect(logged.error).not.toHaveBeenCalled();
   });
 
   test('a hook that calls a provider method waits behind itself only until the timeout', async () => {
@@ -561,7 +624,7 @@ describe('the order react-admin and the network can produce', () => {
     api.whoamiHasData = false;
     api.whoamiDelay = 30;
 
-    const checking = RejectionHelper.rejectionOf({ task: provider.checkAuth({}) });
+    const checking = RejectionUtility.rejectionOf({ task: provider.checkAuth({}) });
     storeSession({ token: 'jwt-2', userId: 7 });
     await provider.refreshToken();
     const rejection = await checking;
@@ -575,10 +638,202 @@ describe('the order react-admin and the network can produce', () => {
     const provider = buildProvider();
     await signIn(provider);
 
-    await RejectionHelper.rejectionOf({ task: provider.checkError({ status: 401 }) });
+    await RejectionUtility.rejectionOf({ task: provider.checkError({ status: 401 }) });
     await provider.logout({});
 
     expect(hooks.cleared).toEqual([SessionClearReasons.UNAUTHORIZED]);
+  });
+});
+
+describe('a sessionHookTimeout no timer takes', () => {
+  const messageFor = (opts: { limit: unknown; provider: string }) => {
+    return `[${opts.provider}] sessionHookTimeout must be above 0 and at most 2147483647 | got: ${opts.limit}`;
+  };
+
+  /** The listeners the provider holds on the service the container hands it. */
+  const watchListeners = () => {
+    const active = new Set<object>();
+    const subscribe = service.subscribe.bind(service);
+
+    spyOn(service, 'subscribe').mockImplementation((opts) => {
+      const stop = subscribe(opts);
+      active.add(opts);
+
+      return () => {
+        active.delete(opts);
+        stop();
+      };
+    });
+
+    return active;
+  };
+
+  // A string is what a JavaScript subclass can answer; a timer would not take it.
+  test.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY, 2_147_483_648, '5'])(
+    '%p fails the build of the provider, naming it',
+    (limit) => {
+      Reflect.set(hooks, 'timeout', limit);
+
+      expect(() => buildProvider()).toThrow(
+        messageFor({ limit, provider: 'RecordingAuthProvider' }),
+      );
+    },
+  );
+
+  test('a field of a subclass is read after it is assigned, and refused there too', () => {
+    class FieldLimitProvider extends RecordingAuthProvider {
+      private readonly limit = 0;
+
+      protected override get sessionHookTimeout(): number {
+        return this.limit;
+      }
+    }
+
+    expect(() => buildProvider({ providerClass: FieldLimitProvider })).toThrow(
+      messageFor({ limit: 0, provider: 'FieldLimitProvider' }),
+    );
+  });
+
+  test('each build throws the same error, leaves no listener and keeps the stored session', () => {
+    storeSession({ token: 'stored', userId: 3 });
+    const stored = localStorage.getItem(LocalStorageKeys.KEY_AUTH_TOKEN);
+    const container = createContainer();
+    const active = watchListeners();
+    hooks.timeout = 0;
+    const build = () => container.get({ key: CoreBindings.DEFAULT_AUTH_PROVIDER });
+
+    for (const _ of [1, 2, 3]) {
+      expect(build).toThrow(messageFor({ limit: 0, provider: 'RecordingAuthProvider' }));
+    }
+
+    expect(active.size).toBe(0);
+    expect(localStorage.getItem(LocalStorageKeys.KEY_AUTH_TOKEN)).toBe(stored);
+    expect(hooks.events).toEqual([]);
+  });
+
+  test('value() called again on one instance throws the same error', () => {
+    const container = createContainer();
+    const active = watchListeners();
+    hooks.timeout = -1;
+    const instance = container.instantiate(RecordingAuthProvider);
+    expect(active.size).toBe(1);
+
+    for (const _ of [1, 2]) {
+      expect(() => instance.value(container)).toThrow('got: -1');
+    }
+
+    expect(active.size).toBe(0);
+  });
+
+  test('a getter that throws leaves its own error and no listener', () => {
+    const failure = getError({ message: 'no limit configured' });
+
+    class ThrowingLimitProvider extends RecordingAuthProvider {
+      protected override get sessionHookTimeout(): number {
+        throw failure;
+      }
+    }
+
+    const container = createContainer({ providerClass: ThrowingLimitProvider });
+    const active = watchListeners();
+    let thrown: unknown;
+
+    try {
+      container.get({ key: CoreBindings.DEFAULT_AUTH_PROVIDER });
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBe(failure);
+    expect(active.size).toBe(0);
+  });
+
+  test('a good limit keeps the one listener', () => {
+    const container = createContainer();
+    const active = watchListeners();
+
+    container.get({ key: CoreBindings.DEFAULT_AUTH_PROVIDER });
+
+    expect(active.size).toBe(1);
+  });
+
+  test('a limit that turns bad after the build skips the hook, logs it, and logout still completes', async () => {
+    const logged = spyOn(
+      LoggerFactory.getLogger(['DefaultAuthProvider']),
+      'error',
+    ).mockImplementation(() => undefined);
+
+    try {
+      const provider = buildProvider();
+      await signIn(provider);
+      hooks.events = [];
+      hooks.timeout = 0;
+
+      await provider.logout({});
+
+      expect(hooks.events).toEqual([]);
+      expect(localStorage.getItem(LocalStorageKeys.KEY_AUTH_TOKEN)).toBeNull();
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged.mock.calls[0][1]).toBe('onSessionCleared');
+    } finally {
+      logged.mockRestore();
+    }
+  });
+});
+
+describe('a checkAuth that ends the session', () => {
+  const slowClear = () => {
+    hooks.onCleared = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 15));
+      hooks.events.push('cleared:end');
+    };
+  };
+
+  const rejectedAfterTheHook = async (provider: IAuthProvider) => {
+    const rejection = await RejectionUtility.rejectionOf({ task: provider.checkAuth({}) });
+    hooks.events.push('rejected');
+
+    expect(rejection).toEqual({ redirectTo: '/login' });
+    // `unauthenticatedRejection` is asked only once the hook is done: an override may read what it left.
+    expect(hooks.events.slice(-4)).toEqual([
+      'cleared:rejected',
+      'cleared:end',
+      'rejection:built',
+      'rejected',
+    ]);
+    expect(hooks.rejectionReasons).toEqual([SessionClearReasons.REJECTED]);
+  };
+
+  test('with the token gone, rejects only after onSessionCleared has finished', async () => {
+    const provider = buildProvider();
+    await signIn(provider);
+    localStorage.clear();
+    slowClear();
+
+    await rejectedAfterTheHook(provider);
+    expect(api.checkCalls).toBe(0);
+  });
+
+  test('with a stale answer and nobody signed in, rejects only after onSessionCleared has finished', async () => {
+    const provider = buildProvider();
+    await signIn(provider);
+    slowClear();
+    api.whoamiIsStale = true;
+
+    await rejectedAfterTheHook(provider);
+  });
+
+  test('parallel calls with the token gone each reject, and the hook runs once', async () => {
+    const provider = buildProvider();
+    await signIn(provider);
+    localStorage.clear();
+
+    const rejections = await Promise.all(
+      [1, 2, 3].map(() => RejectionUtility.rejectionOf({ task: provider.checkAuth({}) })),
+    );
+
+    expect(rejections).toEqual([1, 2, 3].map(() => ({ redirectTo: '/login' })));
+    expect(hooks.cleared).toEqual([SessionClearReasons.REJECTED]);
   });
 });
 
@@ -593,7 +848,7 @@ describe('without paths.checkAuth', () => {
     expect(hooks.started).toHaveLength(1);
 
     localStorage.clear();
-    await RejectionHelper.rejectionOf({ task: provider.checkAuth({}) });
+    await RejectionUtility.rejectionOf({ task: provider.checkAuth({}) });
 
     expect(hooks.cleared).toEqual([SessionClearReasons.REJECTED]);
   });
@@ -629,7 +884,7 @@ describe('a change of the session made outside the provider', () => {
 
     service.cleanUp();
     service.cleanUp();
-    await RejectionHelper.rejectionOf({ task: provider.checkError({ status: 401 }) });
+    await RejectionUtility.rejectionOf({ task: provider.checkError({ status: 401 }) });
 
     expect(hooks.cleared).toEqual([SessionClearReasons.EXTERNAL]);
   });
@@ -639,7 +894,7 @@ describe('a change of the session made outside the provider', () => {
     await signIn(provider);
     await provider.logout({});
     await signIn(provider);
-    await RejectionHelper.rejectionOf({ task: provider.checkError({ status: 401 }) });
+    await RejectionUtility.rejectionOf({ task: provider.checkError({ status: 401 }) });
 
     expect(hooks.cleared).toEqual([SessionClearReasons.LOGOUT, SessionClearReasons.UNAUTHORIZED]);
   });
@@ -665,11 +920,11 @@ describe('a change of the session made outside the provider', () => {
 describe('unauthenticatedRejection', () => {
   test('by default every place rejects with a redirect to the login page, and names its reason', async () => {
     const provider = buildProvider();
-    const noToken = await RejectionHelper.rejectionOf({ task: provider.checkAuth({}) });
+    const noToken = await RejectionUtility.rejectionOf({ task: provider.checkAuth({}) });
     storeSession({ token: 'stored', userId: 3 });
     api.whoamiHasData = false;
-    const noData = await RejectionHelper.rejectionOf({ task: provider.checkAuth({}) });
-    const unauthorized = await RejectionHelper.rejectionOf({
+    const noData = await RejectionUtility.rejectionOf({ task: provider.checkAuth({}) });
+    const unauthorized = await RejectionUtility.rejectionOf({
       task: provider.checkError({ status: 401 }),
     });
 
@@ -687,10 +942,10 @@ describe('unauthenticatedRejection', () => {
 
   test('a guest app rejects checkAuth with no redirect and no message', async () => {
     const provider = buildProvider({ providerClass: GuestAuthProvider });
-    const noToken = await RejectionHelper.rejectionOf({ task: provider.checkAuth({}) });
+    const noToken = await RejectionUtility.rejectionOf({ task: provider.checkAuth({}) });
     storeSession({ token: 'stored', userId: 3 });
     api.whoamiHasData = false;
-    const noData = await RejectionHelper.rejectionOf({ task: provider.checkAuth({}) });
+    const noData = await RejectionUtility.rejectionOf({ task: provider.checkAuth({}) });
 
     expect(noToken).toEqual({ redirectTo: false, message: false });
     expect(noData).toEqual({ redirectTo: false, message: false });
@@ -700,7 +955,7 @@ describe('unauthenticatedRejection', () => {
     const provider = buildProvider({ providerClass: GuestAuthProvider });
     await signIn(provider);
 
-    const rejection = await RejectionHelper.rejectionOf({
+    const rejection = await RejectionUtility.rejectionOf({
       task: provider.checkError({ status: 401 }),
     });
 
@@ -712,7 +967,7 @@ describe('unauthenticatedRejection', () => {
   test('a 403 and any other status are not affected', async () => {
     const provider = buildProvider({ providerClass: GuestAuthProvider });
 
-    const forbidden = await RejectionHelper.rejectionOf({
+    const forbidden = await RejectionUtility.rejectionOf({
       task: provider.checkError({ status: 403 }),
     });
     await provider.checkError({ status: 500 });

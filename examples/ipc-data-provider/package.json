@@ -10,11 +10,12 @@
     "typecheck": "bun check --no-pretty -p tsconfig.json",
     "lint": "devz lint",
     "lint:fix": "devz lint --fix",
-    "test": "bun test --pass-with-no-tests",
+    "test": "bun test --max-concurrency=10",
     "clean": "sh scripts/clean.sh"
   },
   "dependencies": {
     "@venizia/ardor": "workspace:*",
+    "@venizia/ignis-helpers": "catalog:",
     "@venizia/ignis-inversion": "catalog:",
     "react": "catalog:",
     "reflect-metadata": "catalog:"

@@ -1,15 +1,15 @@
 import React from 'react';
 
-import { BrowserUtility } from '@venizia/ardor-kernel';
-
 const readWindowDimensions = () => {
   // Where there is no window (a server render) the size is 0 x 0 until the browser measures it.
-  return BrowserUtility.isBrowser()
+  return typeof window !== 'undefined'
     ? { width: window.innerWidth, height: window.innerHeight }
     : { width: 0, height: 0 };
 };
 
-/** The window's `innerWidth` and `innerHeight`, updated on resize; 0 x 0 where there is no window. */
+/**
+ * The window's `innerWidth` and `innerHeight`, updated on resize; 0 x 0 where there is no window.
+ */
 export const useWindowDimensions = () => {
   const [windowDimensions, setWindowDimensions] = React.useState(readWindowDimensions);
 

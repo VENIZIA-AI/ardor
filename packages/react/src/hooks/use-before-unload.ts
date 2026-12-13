@@ -8,7 +8,9 @@ export interface IUseBeforeUnloadOptions {
   message?: string;
 }
 
-/** While `enabled`, asks the browser to confirm before the page is left or reloaded. */
+/**
+ * While `enabled`, asks the browser to confirm before the page is left or reloaded.
+ */
 export const useBeforeUnload = (opts: IUseBeforeUnloadOptions) => {
   const { enabled = true, message } = opts;
 

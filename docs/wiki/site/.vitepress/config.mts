@@ -4,7 +4,7 @@ import { writeChangelogFeed } from './theme/shared/changelog-loader.ts';
 import { venziaCodeTheme } from './theme/shared/code-theme.ts';
 import { WikiTheme } from './theme/shared/wiki-theme.ts';
 
-// The colours of the wiki are the project's resolved theme, as `vulcan sync` wrote it to the manifest.
+// The colours of the wiki are the project's resolved theme, as `vulcan project sync` wrote it to the manifest.
 const THEME = WikiTheme.read({
   manifest: new URL('../../../../.agents/vulcan.manifest.json', import.meta.url).pathname,
 });
@@ -33,6 +33,18 @@ const guidesSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Build an admin', link: '/guides/tutorials/build-an-admin' },
       { text: 'Add sign-in', link: '/guides/tutorials/add-sign-in' },
       { text: 'Add a language', link: '/guides/tutorials/add-a-language' },
+    ],
+  },
+  {
+    text: 'Scenarios',
+    collapsed: false,
+    items: [
+      { text: 'Overview', link: '/guides/scenarios/' },
+      { text: 'Your own API', link: '/guides/scenarios/your-own-api' },
+      { text: 'A list with filters', link: '/guides/scenarios/a-list-with-filters' },
+      { text: 'A form with validation', link: '/guides/scenarios/a-form-with-validation' },
+      { text: 'Call a custom endpoint', link: '/guides/scenarios/call-a-custom-endpoint' },
+      { text: 'Theme the preset app', link: '/guides/scenarios/theme-the-app' },
     ],
   },
   {
@@ -208,10 +220,6 @@ const config = defineConfig({
         output: {
           manualChunks: (id) => {
             if (id.includes('node_modules')) {
-              // Split search functionality
-              if (id.includes('minisearch') || id.includes('mark.js')) {
-                return 'search';
-              }
               // Split Vue core
               if (id.includes('@vue/')) {
                 return 'vue-vendor';
@@ -224,7 +232,6 @@ const config = defineConfig({
   },
   themeConfig: {
     logo: '/logo.svg',
-    search: { provider: 'local' },
     nav: [
       { text: 'Guides', link: '/guides/' },
       { text: 'References', link: '/references/' },

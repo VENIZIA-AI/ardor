@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { ReleaseNotes } from '../release-notes';
+import { captureConsole } from './console-capture';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const CHANGELOGS = join(ROOT, 'docs/wiki/content/changelogs');
@@ -56,7 +57,10 @@ describe('ReleaseNotes: the notes of a version folder', () => {
     expect(ReleaseNotes.hasBlocks({ migration: '{}\n' })).toBe(false);
     expect(ReleaseNotes.hasBlocks({ migration: 'an-item:\n  symbols: [A]\n' })).toBe(true);
     // A file that does not parse ships, and the changelog gate is where it fails.
-    expect(ReleaseNotes.hasBlocks({ migration: 'a: [\n' })).toBe(true);
+    const unparsed = captureConsole(() => ReleaseNotes.hasBlocks({ migration: 'a: [\n' }));
+    expect(unparsed.value).toBe(true);
+    expect(unparsed.err).toHaveLength(1);
+    expect(unparsed.err[0]).toContain('migration.yaml does not parse');
     expect(
       ReleaseNotes.hasBlocks({ migration: readIf(join(CHANGELOGS, '0.4.7/migration.yaml')) }),
     ).toBe(true);
@@ -76,18 +80,18 @@ const vulcan = (args: string[]): { status: number; stdout: string } | undefined 
     : undefined;
 };
 
-const vulcanRuns = vulcan(['changelog', 'notes', '--version', '0.4.7']) !== undefined;
+const vulcanRuns = vulcan(['migrate', 'notes', '--version', '0.4.7']) !== undefined;
 
 if (!vulcanRuns) {
   // The parity checks below need the VULCAN this repository pins; without it they are skipped, not passed.
   process.stderr.write(
-    'release-notes.test.ts: `vulcan changelog notes` does not run here - the parity tests are skipped\n',
+    'release-notes.test.ts: `vulcan migrate notes` does not run here - the parity tests are skipped\n',
   );
 }
 
-describe.skipIf(!vulcanRuns)('ReleaseNotes agrees with `vulcan changelog notes`', () => {
+describe.skipIf(!vulcanRuns)('ReleaseNotes agrees with `vulcan migrate notes`', () => {
   test('the notes of 0.4.7 are byte for byte what the command prints', () => {
-    const printed = vulcan(['changelog', 'notes', '--version', '0.4.7']);
+    const printed = vulcan(['migrate', 'notes', '--version', '0.4.7']);
     const log = readFileSync(join(CHANGELOGS, '0.4.7/log.md'), 'utf8');
 
     expect(printed?.status).toBe(0);
@@ -96,15 +100,17 @@ describe.skipIf(!vulcanRuns)('ReleaseNotes agrees with `vulcan changelog notes`'
     );
   });
 
-  test('every folder: the same notes, and the same decision on the migration file', () => {
-    for (const version of FOLDERS) {
+  // One test per folder: each starts the command twice, so a single test would grow with every release.
+  test.each(FOLDERS)(
+    '%s: the same notes, and the same decision on the migration file',
+    (version) => {
       const log = readFileSync(join(CHANGELOGS, version, 'log.md'), 'utf8');
       const migration = readIf(join(CHANGELOGS, version, 'migration.yaml'));
-      const notes = vulcan(['changelog', 'notes', '--version', version]);
-      const attached = vulcan(['changelog', 'notes', '--version', version, '--migration']);
+      const notes = vulcan(['migrate', 'notes', '--version', version]);
+      const attached = vulcan(['migrate', 'notes', '--version', version, '--migration']);
 
       expect(ReleaseNotes.notesOf({ log, names: NAMES, version })).toBe(notes?.stdout ?? '');
       expect(ReleaseNotes.hasBlocks({ migration })).toBe((attached?.stdout.trim() ?? '') !== '');
-    }
-  });
+    },
+  );
 });

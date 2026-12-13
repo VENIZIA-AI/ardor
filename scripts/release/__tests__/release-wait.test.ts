@@ -4,14 +4,18 @@ import { tarballUrl, waitForCompletion, waitForTarball } from '../release-wait';
 /** A fetch that answers each call with the next status, and the last one forever. */
 const statuses = (opts: { sequence: Array<number | 'network-error'> }) => {
   const calls: Array<{ url: string; method: string | undefined }> = [];
+
   const fetchFn = async (url: string, init?: { method?: string }) => {
     const step = opts.sequence[Math.min(calls.length, opts.sequence.length - 1)];
     calls.push({ url, method: init?.method });
+
     if (step === 'network-error') {
       throw new Error('socket closed');
     }
+
     return { ok: step >= 200 && step < 300, status: step };
   };
+
   return { fetchFn, calls };
 };
 
@@ -32,7 +36,7 @@ describe('tarballUrl', () => {
 describe('waitForTarball', () => {
   const fast = { sleepFn: async () => {}, intervalMs: 1 };
 
-  test('polls the tarball URL until it answers 200', async () => {
+  test('polls a new URL each time, then checks the plain one', async () => {
     const { fetchFn, calls } = statuses({ sequence: [404, 404, 200] });
 
     await waitForTarball({
@@ -42,10 +46,17 @@ describe('waitForTarball', () => {
       ...fast,
     });
 
-    expect(calls).toHaveLength(3);
-    expect(
-      calls.every((call) => call.url.endsWith('/ardor-kernel/-/ardor-kernel-0.1.4-4.tgz')),
-    ).toBe(true);
+    const url = tarballUrl({ packageName: '@venizia/ardor-kernel', version: '0.1.4-4' });
+
+    expect(calls.map((call) => call.url)).toEqual([`${url}?t=1`, `${url}?t=2`, `${url}?t=3`, url]);
+  });
+
+  test('keeps polling while the plain URL still answers 404', async () => {
+    const { fetchFn, calls } = statuses({ sequence: [200, 404, 200] });
+
+    await waitForTarball({ packageName: 'a', version: '1.0.0', fetchFn, ...fast });
+
+    expect(calls).toHaveLength(4);
   });
 
   test('a network error is not an answer: it polls again', async () => {
@@ -53,7 +64,7 @@ describe('waitForTarball', () => {
 
     await waitForTarball({ packageName: 'a', version: '1.0.0', fetchFn, ...fast });
 
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(3);
   });
 
   test('sleeps between polls, and not after the answer', async () => {
@@ -141,14 +152,17 @@ describe('release.ts', () => {
 describe('waitForCompletion', () => {
   const run = (opts: { statuses: Array<{ status: string; conclusion: string }> }) => {
     let polls = 0;
+
     const readRun = async () => {
       const step = opts.statuses[Math.min(polls, opts.statuses.length - 1)]!;
       polls += 1;
+
       return step;
     };
 
     return { readRun, polls: () => polls };
   };
+
   const noSleep = async () => {};
 
   test('returns the conclusion of a run that completes', async () => {

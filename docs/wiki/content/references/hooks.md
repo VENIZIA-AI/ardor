@@ -75,6 +75,7 @@ It costs nothing in the bundle: a bundler keeps only the hooks you call through 
 | Keep a value in `localStorage` or `sessionStorage`, in step across hooks and tabs | `useStoredState` | Browser storage | `{ value, setValue, remove }` |
 | Track window inner dimensions on resize | `useWindowDimensions` | Browser window | `{ width, height }` |
 | Know whether a media query matches | `useMediaQuery` | Browser window | `boolean` |
+| Know the current breakpoint (`sm`, `md`, ...) | `useBreakpoint` | Browser window | `{ name, isAtLeast, isBelow }` |
 | Know whether the tab is visible | `useDocumentVisibility` | Browser DOM | `'visible' \| 'hidden'` |
 | Know whether the browser is online | `useOnlineStatus` | Browser window | `boolean` |
 
@@ -143,9 +144,9 @@ export function TenantHeaderButton() {
 }
 ```
 
-- **Parameters**: `opts: IUseInjectableByTarget<TInstance> | IUseInjectableByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TUseInjectableKeys; container?: Container }`. `TUseInjectableOptions` is the union of the two.
-- **Return value**: for `{ target }`, the instance type of the class. For `{ key }`, the type that [`IUseInjectableKeyTypes`](../best-practices/module-augmentation) lists for the key (`IDataProvider`, `IAuthProvider` and react-admin's `I18nProvider` for the three `CoreBindings` providers), else the type you pass as the generic, `unknown` without one.
-- **Gotcha**: the generic of a `{ key }` that is not in `IUseInjectableKeyTypes` is your claim: nothing checks it against what the binding holds. A key bound by `toValue` or `toProvider` holds the value, not a class: `CoreBindings.DEFAULT_REST_DATA_PROVIDER` holds the `IDataProvider` the provider returns, not a `DefaultRestDataProvider`.
+- **Parameters**: `opts: IUseInjectableByTarget<TInstance> | IUseInjectableByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TBindingKey<TValue>; container?: Container }`. `TUseInjectableOptions` is the union of the two.
+- **Return value**: for `{ target }`, the instance type of the class. For `{ key }`, the type the key carries (`BindingKeys.build<T>` gives `T`; the three `CoreBindings` providers give `IDataProvider`, `IAuthProvider` and react-admin's `I18nProvider`).
+- **Gotcha**: a plain string is not a key: `{ key: 'x' }` does not compile, and a generic you write with a typed key must be a subtype or a supertype of its type. A key bound by `toValue` or `toProvider` holds the value, not a class: `CoreBindings.DEFAULT_REST_DATA_PROVIDER` holds the `IDataProvider` the provider returns, not a `DefaultRestDataProvider`.
 - **Gotcha**: a hook resolves on every render, as the container does for every `get`. A `BindingScopes.TRANSIENT` binding gives a new instance each time, so keep an instance that holds state in a `SINGLETON` binding (the default).
 - **Gotcha**: when resolving by `{ target }`, the class must have a registered binding key recorded by a stereotype decorator (`@service()`, `@repository()`, etc.) or registration helper; resolving an undecorated class throws an error. If the key is bound to another class (two classes of the same name share `<namespace>.<ClassName>`), the hook throws and names the key and the class. A subclass bound under the key of its parent is accepted. If code minifiers rename classes, keys derived from `<namespace>.<ClassName>` change unless pinned with `binding: { namespace, key }` on the class or resolved by `{ target }` (see [Binding keys](./binding-keys)). Defined in `packages/react/src/hooks/use-injectable.ts`.
 
@@ -165,7 +166,7 @@ export function OrderTotal() {
 }
 ```
 
-- **Parameters**: `opts: IUseArtifactByTarget<TInstance> | IUseArtifactByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TUseInjectableKeys; container?: Container }`.
+- **Parameters**: `opts: IUseArtifactByTarget<TInstance> | IUseArtifactByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TBindingKey<TValue>; container?: Container }`.
 - **Return value**: `TInstance` (inferred from `target`, or supplied type argument).
 - **Gotcha**: When passing `target`, throws if the class is bound under a namespace other than `services`. Defined in `packages/react/src/hooks/use-artifact.ts`.
 
@@ -185,7 +186,7 @@ export function StockDisplay() {
 }
 ```
 
-- **Parameters**: `opts: IUseArtifactByTarget<TInstance> | IUseArtifactByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TUseInjectableKeys; container?: Container }`.
+- **Parameters**: `opts: IUseArtifactByTarget<TInstance> | IUseArtifactByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TBindingKey<TValue>; container?: Container }`.
 - **Return value**: `TInstance` (inferred from `target`, or supplied type argument).
 - **Gotcha**: When passing `target`, throws if the class is bound under a namespace other than `repositories`. Defined in `packages/react/src/hooks/use-artifact.ts`.
 
@@ -219,8 +220,8 @@ export function DataProviderWidget() {
 }
 ```
 
-- **Parameters**: `opts: IUseArtifactByTarget<TInstance> | IUseArtifactByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TUseInjectableKeys; container?: Container }`.
-- **Return value**: for `{ target }`, the instance type of the class. For `{ key }` of `CoreBindings.DEFAULT_REST_DATA_PROVIDER`, `DEFAULT_AUTH_PROVIDER` or `DEFAULT_I18N_PROVIDER`, `IDataProvider`, `IAuthProvider` or react-admin's `I18nProvider`; the same for any key in `IUseInjectableKeyTypes`. For another key, the type you pass as the generic (your claim), else `unknown`.
+- **Parameters**: `opts: IUseArtifactByTarget<TInstance> | IUseArtifactByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TBindingKey<TValue>; container?: Container }`.
+- **Return value**: for `{ target }`, the instance type of the class. For `{ key }` of `CoreBindings.DEFAULT_REST_DATA_PROVIDER`, `DEFAULT_AUTH_PROVIDER` or `DEFAULT_I18N_PROVIDER`, `IDataProvider`, `IAuthProvider` or react-admin's `I18nProvider`; the same for any key made by `BindingKeys.build<T>`, which answers `T`.
 - **Gotcha**: when passing `target`, throws if the class is bound under a namespace other than `providers`. Resolves on every render, like `useInjectable`. Defined in `packages/react/src/hooks/use-artifact.ts`.
 
 ### useComponent
@@ -239,7 +240,7 @@ export function BannerView() {
 }
 ```
 
-- **Parameters**: `opts: IUseArtifactByTarget<TInstance> | IUseArtifactByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TUseInjectableKeys; container?: Container }`.
+- **Parameters**: `opts: IUseArtifactByTarget<TInstance> | IUseArtifactByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TBindingKey<TValue>; container?: Container }`.
 - **Return value**: `TInstance` (inferred from `target`, or supplied type argument).
 - **Gotcha**: When passing `target`, throws if the class is bound under a namespace other than `components`. Defined in `packages/react/src/hooks/use-artifact.ts`.
 
@@ -259,7 +260,7 @@ export function EnvironmentLabel() {
 }
 ```
 
-- **Parameters**: `opts: IUseArtifactByTarget<TInstance> | IUseArtifactByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TUseInjectableKeys; container?: Container }`.
+- **Parameters**: `opts: IUseArtifactByTarget<TInstance> | IUseArtifactByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TBindingKey<TValue>; container?: Container }`.
 - **Return value**: `TInstance` (inferred from `target`, or supplied type argument).
 - **Gotcha**: When passing `target`, throws if the class is bound under a namespace other than `configurations`. Defined in `packages/react/src/hooks/use-artifact.ts`.
 
@@ -380,7 +381,7 @@ export function RefreshTokenButton() {
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
-import { isApplicationError } from '@venizia/ignis-inversion';
+import { ApplicationError } from '@venizia/ignis-inversion';
 
 export function DeleteAction(props: { onDelete: () => Promise<void> }) {
   const notifyError = Ardor.useNotifyError();
@@ -388,7 +389,7 @@ export function DeleteAction(props: { onDelete: () => Promise<void> }) {
 
   const handleClick = () => {
     props.onDelete().catch((error: unknown) => {
-      if (isApplicationError(error)) {
+      if (ApplicationError.isApplicationError(error)) {
         notifyError(error);
         return;
       }
@@ -403,7 +404,60 @@ export function DeleteAction(props: { onDelete: () => Promise<void> }) {
 
 - **Parameters**: None. The returned callback accepts `(error: ApplicationError, options?: NotificationOptions & { type?: NotificationType }) => void`.
 - **Return value**: Notification callback function.
-- **Gotcha**: Reads `error.normalized?.code` as the translation key and `error.normalized?.args` as `messageArgs`. Passing an error without a `normalized` property results in an `undefined` notification message. Defined in `packages/admin/src/hooks/use-notify-error.ts`.
+- **Gotcha**: Reads `error.normalized?.code` as the translation key and `error.normalized?.args` as `messageArgs`. A 5xx shows the app's own sentence for `error.normalized.code` only when the catalogue in use has a complete one: every `%{token}` filled, a plural form picked, no object or `null` among the arguments, and no argument named `_` from the server. Any other 5xx shows `ra.notification.http_error` with no arguments, and the server's own text is never shown. `options.messageArgs` replace the error's arguments, for that check and on screen. A response schema mismatch (`core.fetch.schema_mismatch`) keeps its code. The function changes with the i18n provider object: build the provider once, outside the render, or an effect that depends on the function runs again on every render. With no code that is a text, as for an error that an untyped `catch` handed over, a status of 500 or higher and an `Error` show `ra.notification.http_error` (an `abort(new Error())` reason too, because it looks like any other error). An `AbortError` below 500 and anything else, such as a text or an object with only a message, show nothing. `options` apply to that notification too; to show a text of your own for such a failure, call react-admin's `notify`. The choice of text is made by `ErrorText.resolve`; an app that builds its own error text can call it to get the same decision as the notification. Defined in `packages/admin/src/hooks/use-notify-error.ts`.
+- **Sentences for a 5xx**: write them without parameters, because an IGNIS server outside development sends no arguments for a 5xx. `core.system_error` is the code of every server error without one of its own: a sentence for it shows for every unexpected failure. An error keeps its code in lower case (`server.pluralWords` becomes `server.pluralwords`), so write the keys of these sentences in lower case. Give your error codes a namespace of their own: a code that is also a key of another message, such as `ra.action.delete`, shows that message. A custom i18n provider that ignores `_` and decorates a missing key (such as `[missing server.closed]`) shows that text.
+- **react-admin's own notifications** keep the generic message for a 5xx, because `DefaultRestDataProvider` rejects it with that key as its `message`. To show your sentence there, call the hook in the mutation's `onError`:
+
+```tsx
+import { Ardor } from '@venizia/ardor';
+import { ApplicationError } from '@venizia/ignis-inversion';
+import { useDelete } from 'ra-core';
+
+export function DeleteProduct(props: { id: number }) {
+  const notifyError = Ardor.useNotifyError();
+  const [deleteOne] = useDelete();
+
+  const handleClick = () => {
+    void deleteOne(
+      'products',
+      { id: props.id },
+      {
+        onError: (error: unknown) => {
+          if (ApplicationError.isApplicationError(error)) {
+            notifyError(error);
+          }
+        },
+      },
+    );
+  };
+
+  return <button onClick={handleClick}>Delete</button>;
+}
+```
+
+### ErrorText.resolve
+
+```tsx
+import { ErrorText, useUntypedTranslate } from '@venizia/ardor';
+import type { ApplicationError } from '@venizia/ignis-inversion';
+
+export function useErrorLabel() {
+  const translate = useUntypedTranslate();
+
+  return (error: ApplicationError): string | undefined => {
+    const text = ErrorText.resolve({ error, translate });
+
+    // 'text': translate(text.key, text.args); 'generic': translate(text.key); 'none': show nothing
+    return text.type === 'none'
+      ? undefined
+      : translate(text.key, text.type === 'text' ? text.args : undefined);
+  };
+}
+```
+
+- **Parameters**: `opts = { error: ApplicationError; translate: (key: string, options?: Record<string, unknown>) => string; messageArgs?: Record<string, unknown> }`. `translate` is passed in as any function `(key: string, options?: Record<string, unknown>) => string`: use `useUntypedTranslate` from `@venizia/ardor`, `ra-core`'s `useTranslate`, or `i18nProvider.translate`. ARDOR's own typed `useTranslate` does not fit, because its key type is narrower and a key known only at run time belongs to `useUntypedTranslate`. `messageArgs`, when present, replaces the error's own arguments for the text.
+- **Return value**: a `TErrorText`: `{ type: 'text', key, args }` where `key` is the error's code (lower case) and `args` are `messageArgs` if the property is present in `opts`, else `error.normalized.args`; `{ type: 'generic', key: 'ra.notification.http_error' }` with no arguments; or `{ type: 'none' }`.
+- **Gotcha**: For a 5xx, the code becomes type `text` only when `translate(code, { ...args, _: '' })` is not empty, is not the code itself, and holds no `%{` and no `||||`; otherwise the error stays type `generic`. The refusal rule applies only to a 5xx that is hidden (status 500 or higher, not `core.fetch.schema_mismatch`): then an object, `null` or an array among the arguments, or an argument named `_` in the error's own arguments, forces type `generic` without translating. A status below 500 and the schema mismatch are always type `text` with the code, whatever the arguments. Defined in `packages/admin/src/common/error-text.ts`; `translate` is passed in, so the function itself has no React and no `ra-core` import.
 
 ### useRequestHeaderLocale
 
@@ -418,7 +472,7 @@ export function LocaleHeaderSync() {
 
 - **Parameters**: Optional `opts?: { key?: string }`.
 - **Return value**: `void`.
-- **Gotcha**: Requires `CoreBindings.DEFAULT_REST_DATA_PROVIDER` to be bound in the container. The header name defaults to `HeaderConstants.X_LOCALE` (`'x-locale'`) if `key` is omitted. Defined in `packages/admin/src/hooks/use-request-header-locale.ts`.
+- **Gotcha**: Requires `CoreBindings.DEFAULT_REST_DATA_PROVIDER` to be bound in the container. The header name defaults to `HTTP.Headers.LOCALE` (`'x-locale'`) if `key` is omitted. Defined in `packages/admin/src/hooks/use-request-header-locale.ts`.
 
 ### useFeatures
 
@@ -537,7 +591,7 @@ export function ProductSearch() {
 
 - **Parameters**: `opts: IUseDebounceOptions<TValue>` - `value`, optional `delay` (default `App.DEFAULT_DEBOUNCE_TIME` = 500 ms), optional `enabled` (default `true`).
 - **Return value**: `IUseDebounceReturn<TValue>` containing `{ debouncedValue: TValue }`.
-- **Gotcha**: When `enabled` is `false` or outside the browser (`!BrowserUtility.isBrowser()`), the timer does not run and `debouncedValue` keeps the last value it had. Defined in `packages/react/src/hooks/use-debounce.ts`.
+- **Gotcha**: When `enabled` is `false` or outside the browser (`typeof window === 'undefined'`), the timer does not run and `debouncedValue` keeps the last value it had. Defined in `packages/react/src/hooks/use-debounce.ts`.
 
 ### useAutosave
 
@@ -811,12 +865,27 @@ export function Layout() {
 - **Return value**: `boolean`: whether the query matches now, and again after each change. A new `query` is read at once and the old one is no longer listened to.
 - **Gotcha**: In a server render it is `false` and `window.matchMedia` is not called; the browser value arrives on the client render. Defined in `packages/react/src/hooks/use-media-query.ts`.
 
+### useBreakpoint
+
+```tsx
+import { Ardor } from '@venizia/ardor';
+
+export function Navigation() {
+  const { name, isAtLeast } = Ardor.useBreakpoint();
+  return <nav data-breakpoint={name}>{isAtLeast('md') ? 'Sidebar' : 'Drawer'}</nav>;
+}
+```
+
+- **Parameters**: none, or `opts: { breakpoints: Record<string, number> }`, a table of names and widths in CSS pixels. The default table follows Tailwind: `sm` 640, `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536 (`DefaultBreakpoints`).
+- **Return value**: `{ name, isAtLeast(name), isBelow(name) }`. `name` is the widest name reached, and `null` below the smallest. `isAtLeast(name)` is true from the width of `name` up, and `isBelow(name)` is its opposite. The names are the keys of the table, so `isAtLeast('xxl')` on a table with no `xxl` does not compile. The table is read by width, not by key order.
+- **Gotcha**: it reads the viewport through one `(min-width)` media query per breakpoint, as CSS does, so browser zoom (which changes the CSS width) moves the name with the layout. It re-renders only when the name changes, and an inline table, new on every render, is not subscribed again. In a server render `name` is `null` and `window.matchMedia` is not called. Defined in `packages/react/src/hooks/use-breakpoint.ts`; it shares its `matchMedia` code with `useMediaQuery`.
+
 ### useDocumentVisibility
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function PauseWhenHidden() {
+export function StopWhenHidden() {
   const visibility = Ardor.useDocumentVisibility();
   return <span>{visibility === 'visible' ? 'Live' : 'Paused'}</span>;
 }

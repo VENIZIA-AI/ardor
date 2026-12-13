@@ -1,3 +1,4 @@
+import { Parser } from '@venizia/ignis-helpers/core';
 import { type Container, inject } from '@venizia/ignis-inversion';
 import type { I18nProvider, TranslationMessages } from 'ra-core';
 import polyglotI18nProvider from 'ra-i18n-polyglot';
@@ -12,10 +13,11 @@ import {
 } from '@venizia/ardor-kernel';
 import type { II18nProviderOptions } from '@/common';
 import { englishMessages } from '@/common/locales';
-import { deepMerge, isRecord } from '@/common/merge';
+import { mergeMessages } from '@/common/merge';
 import type { TFeature } from '@/features/feature';
-import { FeatureMessages } from '@/features/messages';
-import { LazyLocales, LocaleSources } from './i18n-sources';
+import { FeatureMessagesHelper } from '@/helpers/feature-messages';
+import { LocaleSourcesHelper } from '@/helpers/locale-sources';
+import { LazyLocales } from '@/utilities/lazy-locales';
 
 /**
  * The options hold data (`i18nSources`, `languages`); the hooks are `resolveInitialLocale` and
@@ -44,7 +46,7 @@ import { LazyLocales, LocaleSources } from './i18n-sources';
 export class DefaultI18nProvider extends BaseProvider<I18nProvider> {
   private static readonly DEFAULT_LOCALE = 'en';
 
-  protected localeSources: LocaleSources;
+  protected localeSources: LocaleSourcesHelper;
   /** Where the chosen locale is kept; absent when it is not persisted. Set by `value()` before the initial locale is read. */
   private localeKey?: string;
 
@@ -55,7 +57,7 @@ export class DefaultI18nProvider extends BaseProvider<I18nProvider> {
     protected features: Array<TFeature> = [],
   ) {
     super({ scope: DefaultI18nProvider.name });
-    this.localeSources = new LocaleSources({
+    this.localeSources = new LocaleSourcesHelper({
       sources: i18nProviderOptions.i18nSources ?? { en: englishMessages },
       logger: this.logger,
     });
@@ -104,6 +106,8 @@ export class DefaultI18nProvider extends BaseProvider<I18nProvider> {
    * The messages of a locale, later over earlier: ARDOR's English, the features' and the
    * application's messages of the fallback locale, then the features' (`messages`) and the
    * application's own of the locale. A lazy source that has not loaded or failed to load adds nothing.
+   * A value that does not fit the messages (an array or a number, a message over a group or a group
+   * over a message) is left out and logged by its key.
    */
   protected composeMessages(opts: {
     locale: string;
@@ -113,17 +117,30 @@ export class DefaultI18nProvider extends BaseProvider<I18nProvider> {
     const { locale, messages } = opts;
     const fallback = opts.fallback ?? { locale: this.fallbackLocale, messages: {} };
 
-    // A merge of (partial) message sets is a set of messages, which a merge that takes any object
-    // cannot say in its type: the assertion is here, where the sources are known, not inside it.
-    return deepMerge({
-      sources: [
-        englishMessages,
-        fallback.messages,
-        messages,
-        this.localeSources.readNow({ locale: fallback.locale }) ?? {},
-        this.localeSources.readNow({ locale }) ?? {},
-      ],
-    }) as TranslationMessages;
+    const merged: TranslationMessages = structuredClone(englishMessages);
+    const layers = [
+      { name: `the features (${fallback.locale})`, source: fallback.messages },
+      { name: `the features (${locale})`, source: messages },
+      {
+        name: `i18nSources (${fallback.locale})`,
+        source: this.localeSources.readNow({ locale: fallback.locale }) ?? {},
+      },
+      { name: `i18nSources (${locale})`, source: this.localeSources.readNow({ locale }) ?? {} },
+    ];
+
+    for (const { name, source } of layers) {
+      const skipped = mergeMessages({ target: merged, source });
+
+      if (skipped.length > 0) {
+        this.logger.warn(
+          '[composeMessages] Messages of the wrong shape are left out of %s | keys: %s',
+          name,
+          skipped.join(', '),
+        );
+      }
+    }
+
+    return merged;
   }
 
   protected get fallbackLocale(): string {
@@ -146,7 +163,7 @@ export class DefaultI18nProvider extends BaseProvider<I18nProvider> {
 
     const initialLocale = this.resolveInitialLocale({ locales });
 
-    const featureMessages = new FeatureMessages({ features: this.features });
+    const featureMessages = new FeatureMessagesHelper({ features: this.features });
 
     // A key two features define is a mistake of the build, found here for every locale the messages
     // can be read in, never when a user switches language.
@@ -221,6 +238,11 @@ export class DefaultI18nProvider extends BaseProvider<I18nProvider> {
       {
         allowMissing: true,
         onMissingKey: (key: string, options: unknown, locale: string) => {
+          // The lookup below passes the key as its default, so a key that is no text would recurse.
+          if (typeof key !== 'string') {
+            return '';
+          }
+
           const entry = `${locale}:${key}`;
 
           if (!reported.has(entry)) {
@@ -232,7 +254,10 @@ export class DefaultI18nProvider extends BaseProvider<I18nProvider> {
           // A number is polyglot's shorthand for the plural count.
           const extra = typeof options === 'number' ? { ['smart_count']: options } : options;
 
-          return i18nProvider.translate(key, { ...(isRecord(extra) ? extra : {}), _: key });
+          return i18nProvider.translate(key, {
+            ...(Parser.isPlainRecord(extra) ? extra : {}),
+            _: key,
+          });
         },
       },
     );

@@ -1,8 +1,14 @@
 import 'reflect-metadata';
 
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { BindingScopes, type Container, inject, type TClass } from '@venizia/ignis-inversion';
-import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
+import { describe, expect, test } from 'bun:test';
+import {
+  BindingKeys,
+  BindingScopes,
+  type Container,
+  inject,
+  type TClass,
+} from '@venizia/ignis-inversion';
+import { restoreArtifactsAfterEach } from '@/__tests__/support/artifact-registry';
 
 import { BaseArdorApplication } from '@/applications';
 import type { IDataProvider } from '@/common';
@@ -58,12 +64,16 @@ const createApplication = (opts: ITestApplicationOptions = {}) => {
     }
 
     bindContext(): void {
-      this.bind({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }).toValue({
+      this.bind({
+        key: BindingKeys.build<unknown>({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }),
+      }).toValue({
         url: 'http://localhost/api',
       });
 
       if (opts.auth) {
-        this.bind({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }).toValue(opts.auth);
+        this.bind({
+          key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }),
+        }).toValue(opts.auth);
       }
 
       opts.context?.(this);
@@ -124,27 +134,16 @@ describe('BaseArdorApplication binds the default providers', () => {
 
 describe('an application overrides a default', () => {
   // Decorating a class adds it to the process-wide discovery list: put the list back after each test.
-  const registry = MetadataRegistry.getInstance();
-  let discoveredBefore: ReadonlyArray<object> = [];
-
-  beforeEach(() => {
-    discoveredBefore = registry.getDiscoveredArtifacts();
-  });
-
-  afterEach(() => {
-    registry.clearDiscoveredArtifacts();
-
-    for (const target of discoveredBefore) {
-      registry.addDiscoveredArtifact({ target });
-    }
-  });
+  restoreArtifactsAfterEach();
 
   test('with one toProvider line in bindContext', async () => {
     const Marked = markedProvider({ source: Sources.CONTEXT });
     const application = await started({
       context: (app) => {
         app
-          .bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })
+          .bind({
+            key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }),
+          })
           .toProvider(Marked)
           .setScope(BindingScopes.SINGLETON);
       },
@@ -219,7 +218,11 @@ describe('an application overrides a default', () => {
     const application = await started({
       listed: { [CoreBindings.DEFAULT_REST_DATA_PROVIDER]: ListedDataProvider },
       context: (app) => {
-        app.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toProvider(Marked);
+        app
+          .bind({
+            key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }),
+          })
+          .toProvider(Marked);
       },
     });
 
@@ -265,7 +268,10 @@ describe('BaseArdorApplication.start() validates the configuration', () => {
   test('auth options without the use toggle reject at start', async () => {
     const legacy = { paths: { signIn: '/auth/sign-in' } };
     const application = createApplication({
-      context: (target) => target.bind({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }).toValue(legacy),
+      context: (target) =>
+        target
+          .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+          .toValue(legacy),
     });
 
     const message = await rejection(application.start());

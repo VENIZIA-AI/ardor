@@ -1,5 +1,5 @@
 import { ArdorApplication, CoreBindings, type DefaultAuthService } from '@venizia/ardor';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 import { Application } from '@/application';
@@ -21,37 +21,34 @@ export const startShell = async (opts: { roles?: Array<string> } = {}) => {
   return application;
 };
 
-/**
- * Makes every request of the test reject, so a page that fetches fails loudly; returns the undo. With
- * `isPending`, a request never settles instead: for a page that react-admin fetches for a user it then sends
- * elsewhere (a denied show page), where an answer that came back at once would redirect to the list first.
- */
-export const blockNetwork = (opts: { isPending?: boolean } = {}): (() => void) => {
+/** Makes every request of the test reject, so a page that fetches fails loudly; returns the undo. */
+export const blockNetwork = (): (() => void) => {
   const original = globalThis.fetch;
-  globalThis.fetch = Object.assign(
-    () =>
-      opts.isPending
-        ? new Promise<Response>(() => {})
-        : Promise.reject(new TypeError('No network in tests')),
-    { preconnect: original.preconnect },
-  );
+  globalThis.fetch = Object.assign(() => Promise.reject(new TypeError('No network in tests')), {
+    preconnect: original.preconnect,
+  });
 
   return () => {
     globalThis.fetch = original;
   };
 };
 
-/** The shell as main.tsx mounts it, under a memory router: react-admin's own router needs a real browser. */
-export const renderShell = (opts: { application: Application; path: string }): void => {
-  render(
-    <MemoryRouter initialEntries={[opts.path]}>
-      <ArdorApplication
-        container={opts.application}
-        suspense={<p>Loading</p>}
-        loginPage={LoginPage}
-        layout={ShellLayout}
-        dashboard={HomePage}
-      />
-    </MemoryRouter>,
-  );
+/**
+ * The shell as main.tsx mounts it, under a memory router: react-admin's own router needs a real browser.
+ * It resolves once the updates react-admin makes right after the first render have run.
+ */
+export const renderShell = async (opts: { application: Application; path: string }) => {
+  await act(async () => {
+    render(
+      <MemoryRouter initialEntries={[opts.path]}>
+        <ArdorApplication
+          container={opts.application}
+          suspense={<p>Loading</p>}
+          loginPage={LoginPage}
+          layout={ShellLayout}
+          dashboard={HomePage}
+        />
+      </MemoryRouter>,
+    );
+  });
 };

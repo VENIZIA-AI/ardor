@@ -63,7 +63,7 @@ export class App extends BaseArdorApplication {
 }
 ```
 
-Registration runs least explicit first, so the most explicit wins a shared key: the defaults of `BaseArdorApplication`, then stereotypes, then features, then `bindingList()`, then `bindContext()`. A lower step never replaces a class declared `allowOverride: false` (by a stereotype or by a by-hand call); `bindingList()` throws for it, and only `bindContext()` replaces it. Two classes that pin one key with `binding` throw at `start()` instead of letting the later import win.
+The order of registration, and so who wins a shared key, is in [Auto boot](../guides/core-concepts/auto-boot#what-happens-at-start). A lower step never replaces a class declared `allowOverride: false` (by a stereotype or by a by-hand call); `bindingList()` throws for it, and only `bindContext()` replaces it. Two classes that pin one key with `binding` throw at `start()` instead of letting the later import win.
 
 An `HttpRepository` has no model, so it is declared `@repository({ type: RepositoryTypes.REMOTE, dataSource })`, and `@repository` injects the datasource into the first constructor parameter. The two ways mix: `@inject({ target })` on a datasource registered by hand works there too. See [Repositories](../references/repository).
 
@@ -86,7 +86,7 @@ import {
 export class ApiConfiguration {
   @provide({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })
   restDataProviderOptions(): IRestDataProviderOptions {
-    return { url: '/api', noAuthPaths: ['/auth/sign-in'] };
+    return { url: '/api', noAuth: { paths: ['/auth/sign-in'] } };
   }
 
   @provide({ key: CoreBindings.AUTH_PROVIDER_OPTIONS })
@@ -114,9 +114,12 @@ import { BindingScopes } from '@venizia/ignis-inversion';
 import {
   BaseArdorApplication,
   CoreBindings,
-  CountRestDataProvider,
+  DefaultRestDataProvider,
   type IApplicationInfo,
 } from '@venizia/ardor';
+
+// A provider of the app's own: its overrides of the default one go here.
+class ShopDataProvider extends DefaultRestDataProvider {}
 
 export class App extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
@@ -125,7 +128,7 @@ export class App extends BaseArdorApplication {
 
   bindContext(): void {
     this.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })
-      .toProvider(CountRestDataProvider)
+      .toProvider(ShopDataProvider)
       .setScope(BindingScopes.SINGLETON);
   }
 }

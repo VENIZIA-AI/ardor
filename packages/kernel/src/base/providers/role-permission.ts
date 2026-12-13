@@ -1,5 +1,6 @@
 import { BaseHelper } from '@venizia/ignis-helpers/core';
 import { getError, inject } from '@venizia/ignis-inversion';
+import type { IAuthorizationRequest } from '@venizia/ignis-kernel';
 
 import {
   CoreBindings,
@@ -8,17 +9,14 @@ import {
 } from '@/common';
 import type { DefaultAuthService } from '../services/auth';
 
-interface IGrant {
-  resource: string;
-  action: string;
-}
+type TGrant = Pick<IAuthorizationRequest, 'resource' | 'action'>;
 
 class GrantPattern {
   static readonly WILDCARD = '*';
   static readonly SEPARATOR = '.';
 
   /** Splits a grant pattern into its resource and action; throws, naming the role and the pattern, when it is not one. */
-  static parse(opts: { role: string; pattern: unknown }): IGrant {
+  static parse(opts: { role: string; pattern: unknown }): TGrant {
     const { role, pattern } = opts;
 
     if (typeof pattern === 'string') {
@@ -39,7 +37,7 @@ class GrantPattern {
     });
   }
 
-  static matches(opts: { grant: IGrant; resource: string; action: string }): boolean {
+  static matches(opts: { grant: TGrant; resource: string; action: string }): boolean {
     const { grant, resource, action } = opts;
 
     return (
@@ -95,7 +93,7 @@ class GrantPattern {
  * ```
  */
 export class RolePermissionProvider extends BaseHelper implements IPermissionProvider {
-  private readonly grants = new Map<string, ReadonlyArray<IGrant>>();
+  private readonly grants = new Map<string, ReadonlyArray<TGrant>>();
 
   constructor(
     @inject({ key: CoreBindings.DEFAULT_AUTH_SERVICE })
@@ -113,7 +111,7 @@ export class RolePermissionProvider extends BaseHelper implements IPermissionPro
     }
   }
 
-  async canAccess(opts: { resource: string; action: string; record?: unknown }): Promise<boolean> {
+  async canAccess(opts: Parameters<IPermissionProvider['canAccess']>[0]): Promise<boolean> {
     const { resource, action } = opts;
 
     // Roles can outlive the token (another tab, a corrupt key): without a token no one is signed in.

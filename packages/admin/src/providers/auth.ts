@@ -1,4 +1,4 @@
-import { type Container, getError, inject, isApplicationError } from '@venizia/ignis-inversion';
+import { type Container, getError, inject } from '@venizia/ignis-inversion';
 import { removeDoubleSlashes } from 'ra-core';
 
 import {
@@ -8,51 +8,21 @@ import {
   type DefaultAuthService,
   type IAuthProviderOptions,
   type TAuthProviderOptions,
-  type IApplicationInfo,
   type IAuthTokenRecord,
-  type IAuthUser,
+  type IStoredAuthUser,
   type ISignInSession,
   type IPermissionProvider,
-  LocalStorageKeys,
-  RequestMethods,
-  SESSION_CHANGED_CODE,
   StorageAreas,
-  type TStringConstValue,
 } from '@venizia/ardor-kernel';
 import type { IAuthProvider, IAuthRejection, IDataProvider } from '@/common';
+import { SessionCheck } from '@/utilities/session-check';
+import { ReactAdminAuthFactory } from '@/utilities/react-admin-auth';
+import { SessionHookQueue } from '@/utilities/session-hook-queue';
+import { SignInResponse } from '@/utilities/sign-in-response';
+import { type ILoginParams, SessionClearReasons, type TSessionClearReason } from './auth-types';
+import { WireMethods } from '@/utilities/wire-methods';
 
-/** What the login form hands to `login`: the user name and the password, and whatever else the form holds. */
-export interface ILoginParams {
-  username?: string;
-  password?: string;
-  [field: string]: unknown;
-}
-
-/** Why `onSessionCleared` was called. */
-export class SessionClearReasons {
-  /** `logout` ran. */
-  static readonly LOGOUT = 'logout';
-  /** `checkError` met a 401. */
-  static readonly UNAUTHORIZED = 'unauthorized';
-  /** The session was cleared by code that is not this provider, such as the network service's `onAuthFailure`. */
-  static readonly EXTERNAL = 'external';
-  /** `checkAuth` rejected: no token is stored, or the server answered with no data. */
-  static readonly REJECTED = 'rejected';
-}
-
-/** One of the `SessionClearReasons` values. */
-export type TSessionClearReason = TStringConstValue<typeof SessionClearReasons>;
-
-/** The status of a failure: react-admin's `HttpError` has `status`, the data provider's `ApplicationError` has `statusCode`. */
-const readStatus = (error: unknown): unknown => {
-  if (typeof error !== 'object' || error === null) {
-    return undefined;
-  }
-
-  const { status, statusCode } = error as { status?: unknown; statusCode?: unknown };
-
-  return status ?? statusCode;
-};
+export { type ILoginParams, SessionClearReasons, type TSessionClearReason } from './auth-types';
 
 /**
  * The options hold data (`paths`); behaviour is in the protected hooks around `login` and the page
@@ -81,7 +51,7 @@ const readStatus = (error: unknown): unknown => {
  *   }
  *
  *   bindContext(): void {
- *     this.bind({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }).toValue({ url: '/api', noAuthPaths: ['/auth/sign-in'] });
+ *     this.bind({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }).toValue({ url: '/api', noAuth: { paths: ['/auth/sign-in'] } });
  *     // Sign-in is off unless the options say use: true.
  *     this.bind({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }).toValue({ use: true });
  *     this.bind({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }).toProvider(AppAuthProvider).setScope(BindingScopes.SINGLETON);
@@ -89,12 +59,10 @@ const readStatus = (error: unknown): unknown => {
  * }
  * ```
  */
-export class DefaultAuthProvider<
-  TResource extends string = string,
-> extends BaseProvider<IAuthProvider> {
+export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
   constructor(
     @inject({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })
-    protected restDataProvider: IDataProvider<TResource>,
+    protected restDataProvider: IDataProvider,
     @inject({ key: CoreBindings.AUTH_PROVIDER_OPTIONS, isOptional: true })
     protected authProviderOptions: TAuthProviderOptions = { use: false },
     @inject({ key: CoreBindings.DEFAULT_AUTH_SERVICE })
@@ -125,8 +93,13 @@ export class DefaultAuthProvider<
   /** The reason of the `cleanUp` this provider is running, for the listener of the service. */
   private clearing?: TSessionClearReason;
 
-  /** The hook calls run one after the other, so a slow `onSessionStarted` ends before a later `onSessionCleared`. */
-  private hookQueue: Promise<void> = Promise.resolve();
+  /** The session hooks, each awaited for at most `sessionHookTimeout`. */
+  private readonly hookQueue = new SessionHookQueue({
+    timeoutMs: () => this.sessionHookTimeout,
+    onFailure: ({ name, error }) => {
+      this.logger.error('[%s] The hook failed, carrying on | error: %o', name, error);
+    },
+  });
 
   // --- Paths -----------------------------------------------------------------------------------
 
@@ -155,7 +128,10 @@ export class DefaultAuthProvider<
     return '/access-denied';
   }
 
-  /** How long, in milliseconds, `login`, `logout` and the checks wait for a session hook before they log it and carry on. */
+  /**
+   * How long, in milliseconds, `login`, `logout` and the checks wait for a session hook before they log
+   * it and carry on. Above 0 and at most 2147483647: `value()` throws for anything else.
+   */
   protected get sessionHookTimeout(): number {
     return 10_000;
   }
@@ -190,75 +166,16 @@ export class DefaultAuthProvider<
    * would pass `login` and fail every check after it.
    */
   protected readSignInSession(opts: { data: unknown }): ISignInSession {
-    const { userId, token, roles } = (opts.data ?? {}) as {
-      userId?: unknown;
-      token?: unknown;
-      roles?: unknown;
-    };
-
-    const record =
-      typeof token === 'string'
-        ? { value: token, type: 'Bearer' }
-        : (token as { value?: unknown; type?: unknown } | undefined);
-
-    if (typeof record?.value !== 'string' || record.value.length === 0) {
-      throw getError({
-        message:
-          '[login] The sign-in response carries no token | Expect { userId, token: { value, type } } or { token: <jwt> }',
-      });
-    }
-
-    const claims = this.decodeJwtClaims({ jwt: record.value });
-
-    const isUserId = (value: unknown): value is number | string => {
-      return typeof value === 'number' || (typeof value === 'string' && value.length > 0);
-    };
-
-    const resolvedUserId = [userId, claims?.userId, claims?.sub].find(isUserId);
-
-    if (resolvedUserId === undefined) {
-      throw getError({
-        message:
-          '[login] The sign-in response carries no user id | Send userId next to the token, or put a userId or sub claim in the JWT',
-      });
-    }
-
-    return {
-      userId: resolvedUserId,
-      token: {
-        value: record.value,
-        type: typeof record.type === 'string' ? record.type : 'Bearer',
-      },
-      roles: this.readRoleNames({ roles: roles ?? claims?.roles }),
-    };
+    return SignInResponse.readSession({
+      data: opts.data,
+      decodeClaims: (params) => this.decodeJwtClaims(params),
+      readRoleNames: (params) => this.readRoleNames(params),
+    });
   }
 
   /** The claims of a JWT, or `undefined` for a token that is not one. The signature is not checked. */
   protected decodeJwtClaims(opts: { jwt: string }): Record<string, unknown> | undefined {
-    const segment = opts.jwt.split('.')[1];
-
-    if (!segment) {
-      return undefined;
-    }
-
-    try {
-      const bytes = Uint8Array.from(atob(segment.replace(/-/g, '+').replace(/_/g, '/')), (char) =>
-        char.charCodeAt(0),
-      );
-      const claims: unknown = JSON.parse(new TextDecoder().decode(bytes));
-
-      return typeof claims === 'object' && claims !== null
-        ? (claims as Record<string, unknown>)
-        : undefined;
-    } catch (error) {
-      // The name only: the message of a JSON parse error quotes the payload it could not parse.
-      this.logger.debug(
-        '[decodeJwtClaims] The token payload cannot be decoded, reading no claims | error: %s',
-        error instanceof Error ? error.name : typeof error,
-      );
-
-      return undefined;
-    }
+    return SignInResponse.decodeClaims({ jwt: opts.jwt, logger: this.logger });
   }
 
   /**
@@ -266,26 +183,7 @@ export class DefaultAuthProvider<
    * its `name` (IGNIS's role model has an `identifier`). An entry that is neither is skipped.
    */
   protected readRoleNames(opts: { roles: unknown }): Array<string> {
-    if (!Array.isArray(opts.roles)) {
-      return [];
-    }
-
-    const names: Array<string> = [];
-
-    for (const role of opts.roles as Array<unknown>) {
-      const named =
-        typeof role === 'object' && role !== null ? (role as Record<string, unknown>) : {};
-      const name =
-        typeof role === 'string'
-          ? role
-          : [named.identifier, named.name].find((v) => typeof v === 'string');
-
-      if (typeof name === 'string' && name.length > 0) {
-        names.push(name);
-      }
-    }
-
-    return names;
+    return SignInResponse.readRoleNames(opts);
   }
 
   /** The username `login` remembers with the identity. Default: `params.username`. */
@@ -332,7 +230,7 @@ export class DefaultAuthProvider<
    */
   protected onSessionStarted(_opts: {
     token: IAuthTokenRecord;
-    user: IAuthUser;
+    user: IStoredAuthUser;
   }): void | Promise<void> {
     return undefined;
   }
@@ -349,50 +247,23 @@ export class DefaultAuthProvider<
     return undefined;
   }
 
-  /**
-   * Calls a hook after the hooks called before it. Its failure, and a hook that has not settled after
-   * `sessionHookTimeout`, are logged and never reach the caller. A hook that waits for a provider
-   * method waits behind itself until that timeout.
-   */
-  private runSessionHook(opts: { name: string; run: () => void | Promise<void> }): Promise<void> {
-    const done = this.hookQueue.then(async () => {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const timeout = new Promise<void>((_resolve, reject) => {
-        timer = setTimeout(() => {
-          reject(getError({ message: `did not settle in ${this.sessionHookTimeout} ms` }));
-        }, this.sessionHookTimeout);
-      });
-
-      try {
-        await Promise.race([opts.run(), timeout]);
-      } catch (error) {
-        this.logger.error('[%s] The hook failed, carrying on | error: %o', opts.name, error);
-      } finally {
-        clearTimeout(timer);
-      }
-    });
-    this.hookQueue = done;
-
-    return done;
-  }
-
   /** Announces a session unless it is the one announced last. The claim is made before the hook is awaited. */
   private startSession(opts: {
     token: IAuthTokenRecord;
-    user: IAuthUser;
+    user: IStoredAuthUser;
     isExternal?: boolean;
   }): Promise<void> {
     const session = [opts.user?.userId, opts.token.value].join('|');
 
     if (session === this.announcedSession) {
-      return this.hookQueue;
+      return this.hookQueue.idle;
     }
 
     const userId = `${opts.user?.userId}`;
 
     // Another user over the one announced, with no sign-out between: that session ends first, with what it stored.
     if (this.announcedUserId !== undefined && this.announcedUserId !== userId) {
-      this.clearStoredDataOfLeavingUser({ isExternal: opts.isExternal === true });
+      this.runClearStoredData({ isSessionOnly: opts.isExternal === true });
       this.endSession({ reason: SessionClearReasons.EXTERNAL }).catch((error: unknown) => {
         this.logger.error('[endSession] failed | error: %o', error);
       });
@@ -401,7 +272,7 @@ export class DefaultAuthProvider<
     this.announcedSession = session;
     this.announcedUserId = userId;
 
-    return this.runSessionHook({
+    return this.hookQueue.run({
       name: 'onSessionStarted',
       run: () => this.onSessionStarted(opts),
     });
@@ -410,16 +281,23 @@ export class DefaultAuthProvider<
   /** Announces the end of the session announced last, once. A session never announced ends silently. */
   private endSession(opts: { reason: TSessionClearReason }): Promise<void> {
     if (this.announcedSession === undefined) {
-      return this.hookQueue;
+      return this.hookQueue.idle;
     }
 
     this.announcedSession = undefined;
     this.announcedUserId = undefined;
 
-    return this.runSessionHook({
+    return this.hookQueue.run({
       name: 'onSessionCleared',
       run: () => this.onSessionCleared(opts),
     });
+  }
+
+  /** Ends the session as rejected, then rejects with `unauthenticatedRejection`. */
+  private async endRejected(): Promise<never> {
+    await this.endSession({ reason: SessionClearReasons.REJECTED });
+
+    return Promise.reject(this.unauthenticatedRejection({ reason: SessionClearReasons.REJECTED }));
   }
 
   /** Announces or ends the session after the service saved or cleared it. */
@@ -433,31 +311,28 @@ export class DefaultAuthProvider<
     return this.endSession({ reason: this.clearing ?? SessionClearReasons.EXTERNAL });
   }
 
-  /** An override that throws must not stop the session from ending. */
-  private runClearStoredData(): void {
+  /**
+   * Removes what the user who leaves took into the page. A switch made in this tab clears the stored
+   * data as a sign-out does. A switch another tab made was cleared there before the new user wrote
+   * anything, so this tab clears only its own `sessionStorage` (`isSessionOnly`): the `localStorage`
+   * now holds the new user's data. A sweep that throws, such as an override of `clearStoredData`, is
+   * logged and must not stop the session from ending.
+   */
+  private runClearStoredData(opts: { isSessionOnly?: boolean } = {}): void {
     try {
-      this.clearStoredData();
+      if (!opts.isSessionOnly) {
+        this.clearStoredData();
+
+        return;
+      }
+
+      BrowserStorage.removeWhere({
+        storage: StorageAreas.SESSION,
+        prefix: this.authService.keys.prefixes.store,
+      });
     } catch (error) {
       this.logger.error('[clearStoredData] failed, the session ends anyway | error: %o', error);
     }
-  }
-
-  /**
-   * What the user who leaves took into the page. A switch made in this tab clears the stored data as a
-   * sign-out does. A switch another tab made was cleared there before the new user wrote anything, so
-   * this tab clears only its own `sessionStorage`: the `localStorage` now holds the new user's data.
-   */
-  private clearStoredDataOfLeavingUser(opts: { isExternal: boolean }): void {
-    if (!opts.isExternal) {
-      this.runClearStoredData();
-
-      return;
-    }
-
-    BrowserStorage.removeWhere({
-      storage: StorageAreas.SESSION,
-      prefix: this.authService.keys.storePrefix,
-    });
   }
 
   private async clearSession(opts: { reason: TSessionClearReason }): Promise<void> {
@@ -495,7 +370,7 @@ export class DefaultAuthProvider<
    * Override it to keep preferences, or put them under another prefix.
    */
   protected clearStoredData(): void {
-    const prefix = this.authService.keys.storePrefix;
+    const prefix = this.authService.keys.prefixes.store;
 
     BrowserStorage.removeWhere({ storage: StorageAreas.LOCAL, prefix });
     BrowserStorage.removeWhere({ storage: StorageAreas.SESSION, prefix });
@@ -511,8 +386,11 @@ export class DefaultAuthProvider<
    */
   async login(params: ILoginParams): Promise<unknown> {
     const response = await this.restDataProvider.send({
-      resource: this.signInPath as TResource,
-      params: { method: RequestMethods.POST, body: this.buildSignInBody({ params }) },
+      resource: this.signInPath,
+      params: {
+        method: WireMethods.POST,
+        payload: { data: this.buildSignInBody({ params }) },
+      },
     });
 
     const session = this.readSignInSession({ data: response.data });
@@ -557,11 +435,7 @@ export class DefaultAuthProvider<
     }
 
     if (!token?.value) {
-      await this.endSession({ reason: SessionClearReasons.REJECTED });
-
-      return Promise.reject(
-        this.unauthenticatedRejection({ reason: SessionClearReasons.REJECTED }),
-      );
+      return this.endRejected();
     }
 
     const checkAuthPath = this.paths?.checkAuth;
@@ -573,7 +447,8 @@ export class DefaultAuthProvider<
     }
 
     const checked = this.announcedSession;
-    const { response, isStale } = await this.askCheckAuth({
+    const { response, isStale } = await SessionCheck.askCheckAuth({
+      dataProvider: this.restDataProvider,
       resource: checkAuthPath,
     });
 
@@ -583,11 +458,7 @@ export class DefaultAuthProvider<
         return Promise.resolve();
       }
 
-      await this.endSession({ reason: SessionClearReasons.REJECTED });
-
-      return Promise.reject(
-        this.unauthenticatedRejection({ reason: SessionClearReasons.REJECTED }),
-      );
+      return this.endRejected();
     }
 
     if (!response?.data) {
@@ -606,24 +477,6 @@ export class DefaultAuthProvider<
     return Promise.resolve();
   }
 
-  /** The `checkAuth` request. `isStale` is a 401 that answers a user who is gone (`SESSION_CHANGED_CODE`): it has no answer. */
-  private async askCheckAuth(opts: { resource: string }) {
-    try {
-      const response = await this.restDataProvider.send({
-        resource: opts.resource as TResource,
-        params: { method: RequestMethods.GET },
-      });
-
-      return { response, isStale: false };
-    } catch (error) {
-      if (isApplicationError(error) && error.normalized.code === SESSION_CHANGED_CODE) {
-        return { response: undefined, isStale: true };
-      }
-
-      throw error;
-    }
-  }
-
   /**
    * Resolves for every error but 401 and 403. A 401 clears the session (unless
    * `unauthenticatedRejection` says `logoutUser: false`) and rejects with that rejection; a 403
@@ -632,9 +485,9 @@ export class DefaultAuthProvider<
    * `SESSION_CHANGED_CODE`) resolves and leaves the signed-in session alone.
    */
   async checkError(error: unknown) {
-    const status = readStatus(error);
+    const status = SessionCheck.readStatus({ error });
 
-    if (isApplicationError(error) && error.normalized.code === SESSION_CHANGED_CODE) {
+    if (SessionCheck.isSessionChanged({ error })) {
       return Promise.resolve();
     }
 
@@ -711,48 +564,31 @@ export class DefaultAuthProvider<
     return isRefreshed;
   }
 
+  /**
+   * The object react-admin gets. Throws for a `sessionHookTimeout` out of its range, and for a getter
+   * that throws; the provider then stops listening, so build a new one.
+   */
   override value(container: Container): IAuthProvider {
-    // A subclass of DefaultAuthService with its own constructor must forward the application info to
-    // super(info): without it the service keeps the unscoped session, silently shared with every other
-    // application of the origin. Refuse that here, where the application info is at hand.
-    const id = container.get<IApplicationInfo>({
-      key: CoreBindings.APPLICATION_INFO,
-      isOptional: true,
-    })?.id;
+    // Checked here: the fields a subclass getter may read are assigned by now.
+    try {
+      const timeoutMs = this.sessionHookTimeout;
 
-    if (id !== undefined && this.authService.keys.token !== LocalStorageKeys.scoped({ id }).token) {
-      throw getError({
-        message: `[DefaultAuthProvider] The auth service does not use the application id '${id}': a subclass of DefaultAuthService with its own constructor passes the application info to super(info)`,
-      });
+      // The longest delay a timer takes. IGNIS's `Execution` keeps its own copy of the limit private.
+      if (!(Number.isFinite(timeoutMs) && timeoutMs > 0 && timeoutMs <= 2_147_483_647)) {
+        throw getError({
+          message: `[${this.constructor.name}] sessionHookTimeout must be above 0 and at most 2147483647 | got: ${timeoutMs}`,
+        });
+      }
+    } catch (error) {
+      this.dispose();
+      throw error;
     }
 
-    // A subclass with its own constructor rarely forwards the optional 4th argument to `super`.
-    const permissionProvider =
-      this.permissionProvider ??
-      container.get<IPermissionProvider>({
-        key: CoreBindings.PERMISSION_PROVIDER,
-        isOptional: true,
-      });
-
-    return {
-      login: (params: ILoginParams) => this.login(params),
-      logout: (params?: unknown) => this.logout(params),
-      checkError: (error: unknown) => this.checkError(error),
-      checkAuth: (params?: unknown) => this.checkAuth(params),
-      getIdentity: (params?: unknown) => this.getIdentity(params),
-      getPermissions: (params?: unknown) => this.getPermissions(params),
-      getRoles: (params?: unknown) => this.getRoles(params),
-      refreshToken: () => this.refreshToken(),
-      // Absent without a permission provider, so react-admin keeps allowing everything.
-      ...(permissionProvider
-        ? {
-            canAccess: (params: { resource: string; action: string; record?: unknown }) => {
-              const { resource, action, record } = params;
-
-              return permissionProvider.canAccess({ resource, action, record });
-            },
-          }
-        : {}),
-    };
+    return ReactAdminAuthFactory.build({
+      container,
+      provider: this,
+      authService: this.authService,
+      permissionProvider: this.permissionProvider,
+    });
   }
 }

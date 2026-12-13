@@ -14,13 +14,15 @@ type TFetch = (url: string, init?: { method?: string }) => Promise<{ ok: boolean
 /** `https://registry.npmjs.org/@scope/name/-/name-1.2.3.tgz`: the file is named by the unscoped name. */
 const tarballUrl = (opts: { packageName: string; version: string }): string => {
   const unscoped = opts.packageName.split('/').pop() ?? opts.packageName;
+
   return `${REGISTRY}/${opts.packageName}/-/${unscoped}-${opts.version}.tgz`;
 };
 
 /**
- * Polls the tarball URL until it answers 2xx. A 404 and a network error both mean "not yet": the
+ * Polls the tarball until it answers 2xx. A 404 and a network error both mean "not yet": the
  * registry is eventually consistent, and a dropped connection says nothing about the package.
- * Fifteen minutes by default, because the lag has been seen at several minutes.
+ * The CDN keeps a 404 for 300 s, so each poll has its own query string; the plain URL, which an
+ * install asks for, is checked once the poll answers. Fifteen minutes by default.
  */
 const waitForTarball = async (opts: {
   packageName: string;
@@ -34,7 +36,7 @@ const waitForTarball = async (opts: {
     packageName,
     version,
     fetchFn = fetch,
-    sleepFn = (ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+    sleepFn = (ms) => Bun.sleep(ms),
     intervalMs = 5_000,
     attempts = 180,
   } = opts;
@@ -44,10 +46,14 @@ const waitForTarball = async (opts: {
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
-      const response = await fetchFn(url, { method: 'HEAD' });
+      const probe = await fetchFn(`${url}?t=${attempt}`, { method: 'HEAD' });
 
-      if (response.ok) {
-        return;
+      if (probe.ok) {
+        const plain = await fetchFn(url, { method: 'HEAD' });
+
+        if (plain.ok) {
+          return;
+        }
       }
     } catch (error) {
       lastFailure = String(error);
@@ -79,13 +85,7 @@ const waitForCompletion = async (opts: {
   intervalMs?: number;
   onWaiting?: (opts: { runId: string; polls: number }) => void;
 }): Promise<string> => {
-  const {
-    runId,
-    readRun,
-    sleepFn = (ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
-    intervalMs = 10_000,
-    onWaiting,
-  } = opts;
+  const { runId, readRun, sleepFn = (ms) => Bun.sleep(ms), intervalMs = 10_000, onWaiting } = opts;
 
   let waitingPolls = 0;
 

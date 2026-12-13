@@ -1,11 +1,9 @@
+import { Parser } from '@venizia/ignis-helpers/core';
 import { shallowEqual, useSelector } from 'react-redux';
 
 const isPlain = (value: unknown): value is object => {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    (Array.isArray(value) || [Object.prototype, null].includes(Object.getPrototypeOf(value)))
-  );
+  // `isRecord` first: `Array.isArray` throws on a revoked Proxy of a function.
+  return Parser.isRecord(value) && (Array.isArray(value) || Parser.isPlainObject(value));
 };
 
 /**
@@ -36,7 +34,9 @@ const deepEqual = (a: unknown, b: unknown): boolean => {
   );
 };
 
-/** Builds the typed selector hooks of a Redux store. */
+/**
+ * Builds the typed selector hooks of a Redux store.
+ */
 export class SelectorHooks {
   /** The three typed selector hooks of a store: bind your `RootState` once, and export what comes back. */
   static create<TState>() {

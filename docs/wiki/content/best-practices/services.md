@@ -93,6 +93,31 @@ export class ProductRepository extends HttpRepository<IProduct> {
 
 See the [repository reference](../references/repository) for the datasource settings, the request each write sends, and what the repository refuses to guess.
 
+### A route beside the CRUD ones
+
+A route that is not a read or a write of the resource, such as `POST products/import`, is called with `this.execute({ paths, body, schema })` inside the repository; `query` adds a query string. It sends through the datasource, with the auth token, and throws as every repository call does. With a zod `schema` it returns the answer, parsed and typed by the schema; an answer the schema refuses throws a `FetchSchemaError` (502). Without a `schema` it returns `void`: the answer is not returned, so there is no type to write.
+
+```ts no-check
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { z } from 'zod';
+
+const ImportAnswer = z.object({ imported: z.number() });
+
+export class ImportRepository extends HttpRepository {
+  // ... the decorator and the constructor, as in the example above
+
+  // With a schema: returns { imported: number }.
+  importRows(opts: { rows: Array<{ sku: string }> }) {
+    return this.execute({ paths: ['products', 'import'], body: opts, schema: ImportAnswer });
+  }
+
+  // Without one: returns void.
+  clearCache() {
+    return this.execute({ paths: ['products', 'cache'], method: HTTP.Methods.DELETE });
+  }
+}
+```
+
 ## Options objects on every method
 
 Every constructor here takes a single options object. Do the same on every public method you add. `getPrice({ id })`, never `getPrice(id)`. Callers can add a field later without breaking every call site, and the argument names show up at the call site.
@@ -151,14 +176,16 @@ export class PricingService extends BaseService {
 When a method goes through the kernel transport, unwrap the response before returning. The caller wants the payload, not the envelope. Keep the envelope handling inside the service. `IDataProvider.send` is the transport call: it takes the resource and an `ISendParams` and answers an `INetworkResponse`.
 
 ```ts
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-inversion';
+
 import {
   api,
   BaseService,
   CoreBindings,
   type IDataProvider,
   inject,
-  type INetworkResponse,
-  RequestMethods,
+  type IResponseSchema,
   service,
 } from '@venizia/ardor';
 
@@ -166,6 +193,25 @@ interface IQuote {
   id: number;
   total: number;
 }
+
+const isQuote = (value: unknown): value is IQuote =>
+  typeof value === 'object' &&
+  value !== null &&
+  'id' in value &&
+  typeof value.id === 'number' &&
+  'total' in value &&
+  typeof value.total === 'number';
+
+// A zod schema would do the same: `parse` answers the checked value and throws what it refuses.
+const quoteListSchema: IResponseSchema<Array<IQuote>> = {
+  parse: (data) => {
+    if (!Array.isArray(data) || !data.every(isQuote)) {
+      throw getError({ message: '[list] the answer is not a list of quotes' });
+    }
+
+    return data;
+  },
+};
 
 @service()
 export class QuoteService extends BaseService {
@@ -177,10 +223,12 @@ export class QuoteService extends BaseService {
   }
 
   @api()
-  async list(): Promise<INetworkResponse<Array<IQuote>>['data']> {
-    const response = await this.dataProvider.send<Array<IQuote>>({
+  async list(): Promise<Array<IQuote>> {
+    const response = await this.dataProvider.send({
+      // Checks the answer and types `data`; a zod schema fits.
+      schema: quoteListSchema,
       resource: 'quotes',
-      params: { method: RequestMethods.GET },
+      params: { method: HTTP.Methods.GET },
     });
 
     return response.data;
@@ -203,7 +251,7 @@ Do the same in a service. Throw, do not return `null` or `undefined` on failure.
 
 ## Keep react-admin types out
 
-A service in the kernel layer should not import from `ra-core`. `GetListParams`, `RaRecord`, and friends belong to `IReactAdminDataProvider` in the admin package. That is the adapter between react-admin and your services.
+A service in the kernel layer should not import from `ra-core`. `GetListParams`, `RaRecord`, and friends belong to `TReactAdminDataProvider` in the admin package. That is the adapter between react-admin and your services.
 
 Inside a service, `ISendParams` and `INetworkResponse` are enough. They describe what goes over the wire. If a service signature needs a react-admin type, the react-admin logic has leaked one layer too far. Move it into the data provider.
 

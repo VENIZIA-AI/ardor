@@ -40,11 +40,11 @@ docs/wiki/
 
 Every page must be reachable from the sidebar in `site/.vitepress/config.mts`; `scripts/check-sidebar.mts`
 fails the build on an orphan page or a dead link, and `scripts/check-snippets.mts` compiles every
-```` ```ts ```` fence against the built packages.
+```` ```ts ```` fence against the built packages, except in a dated changelog file.
 
 ## MCP
 
-`vulcan sync` registers `atlas` in your `.mcp.json` (a per-machine file, ignored by git): VULCAN's atlas (`vulcan x atlas mcp`) run
+`vulcan project sync` registers `atlas` in your `.mcp.json` (a per-machine file, ignored by git): VULCAN's atlas (`vulcan atlas mcp`) run
 against this checkout, which searches this site, its changelogs and the agent knowledge bundle.
 
 ## License

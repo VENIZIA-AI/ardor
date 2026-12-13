@@ -1,0 +1,1034 @@
+typed-core-bindings:
+  symbols: [ICoreBindingTypes, TCoreBindingType]
+  upgrade:
+    steps:
+      - 'Bind each value under a `CoreBindings` key with the type that key carries (the table below); a value of another type is a compile error.'
+      - 'Run `bun check`; each error at a bind under a `CoreBindings` key is a place to change.'
+      - 'In a test that binds a partial fake, make an untyped key from the constant: `BindingKeys.build<unknown>({ key: CoreBindings.APPLICATION_INFO })`.'
+    before: |-
+      container.bind({ key: CoreBindings.APPLICATION_INFO }).toValue({ id: 'info' });
+    after: |-
+      container.bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.APPLICATION_INFO }) }).toValue({ id: 'info' });
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.4.8 or earlier, with the IGNIS packages of the 0.4.8 line, where the keys of CoreBindings are plain strings.
+  data: Nothing stored changes. The key strings are the same, so a stored or sent key still matches. The four values whose types live in `@venizia/ardor-admin` (the three default providers and the i18n options) are typed through `ICoreBindingTypes`, which that package merges into; code that imports only `@venizia/ardor-kernel` reads them as `unknown`.
+
+typed-injectable-keys:
+  symbols:
+    [
+      IUseInjectableKeyTypes,
+      IUseInjectableKeysOverrides,
+      TUseInjectableKeys,
+      TUseInjectableKeysDefault,
+      IUseInjectableByKey,
+      useInjectable,
+      useProvider,
+      useService,
+      useRepository,
+      useComponent,
+      useConfiguration,
+    ]
+  upgrade:
+    steps:
+      - 'Delete each `declare module` block that adds a key to `IUseInjectableKeyTypes` or `IUseInjectableKeysOverrides`.'
+      - 'Make the key with `BindingKeys.build<T>({ key })` and give `T` the type the block listed; use the constant where the value is bound and where the hook reads it.'
+      - 'Drop the generic you wrote with `useInjectable({ key })`: the key carries the type.'
+      - 'Keep `IUseTranslateKeysOverrides` blocks; they are unchanged.'
+    before: |-
+      class ClockKeys {
+        static readonly NOW = '@app/clock/now';
+      }
+      declare module '@venizia/ardor' {
+        interface IUseInjectableKeyTypes {
+          [ClockKeys.NOW]: () => number;
+        }
+      }
+      const now = useInjectable({ key: ClockKeys.NOW });
+    after: |-
+      class ClockKeys {
+        static readonly NOW = BindingKeys.build<() => number>({ key: '@app/clock/now' });
+      }
+      const now = useInjectable({ key: ClockKeys.NOW });
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.4.8 or earlier, with the IGNIS packages of the 0.4.8 line, and restore the `declare module` blocks.
+  data: Nothing stored changes. The hooks take only a key made by `BindingKeys.build`; a plain string, a template literal or a symbol does not compile. A key made with `build<unknown>` answers `unknown`. `IUseInjectableByKey` is now generic over the value type of the key, not over a string union.
+
+built-keys-only:
+  symbols:
+    [
+      BindingKeys.build,
+      Container.get,
+      Container.bind,
+      Container.isBound,
+      Container.getBinding,
+      inject,
+      provide,
+    ]
+  upgrade:
+    steps:
+      - 'Run `bun run devz codemod binding-keys` inside the package (needs `@venizia/dev-configs` 0.5): it rewrites each literal key to `BindingKeys.build<T>({ key })` and lists each key it left as `build<unknown>` so you can name the real type.'
+      - 'Run `bun check`; each key it still reports is a plain string that needs the same wrap. A `Symbol` key becomes a string key by hand.'
+    before: |-
+      container.get<Mailer>({ key: 'services.Mailer' });
+      @provide({ key: 'services.Mailer' })
+    after: |-
+      container.get({ key: BindingKeys.build<Mailer>({ key: 'services.Mailer' }) });
+      @provide({ key: BindingKeys.build<Mailer>({ key: 'services.Mailer' }) })
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.4.8 or earlier, with the IGNIS packages of the 0.4.8 line, and restore the files from git.
+  data: Nothing stored changes; the key strings do not change. `bindingList()` still returns a record keyed by plain strings, and the application builds each key itself. `BindingKeys` is exported by `@venizia/ardor` and `@venizia/ardor-kernel`.
+
+network-response-reader-rename:
+  symbols: [ResponseReader, NetworkResponseReader]
+  upgrade:
+    steps:
+      - 'Rename `ResponseReader` to `NetworkResponseReader` in each import and use.'
+    before: |-
+      import { ResponseReader } from '@venizia/ardor';
+      const name = ResponseReader.readFilename({ headers: response.headers });
+    after: |-
+      import { NetworkResponseReader } from '@venizia/ardor';
+      const name = NetworkResponseReader.readFilename({ headers: response.headers });
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.4.8 or earlier and rename `NetworkResponseReader` back to `ResponseReader`.
+  data: Nothing stored changes. The behaviour is the same; the name no longer collides with the `ResponseReader` of `@venizia/ignis-helpers`. There is no alias. Rename it by hand; there is no codemod.
+
+native-fetch-network-request:
+  symbols:
+    [
+      NodeFetchNetworkRequest,
+      NativeFetchNetworkRequest,
+      DefaultNetworkRequestService.networkRequest,
+    ]
+  upgrade:
+    steps:
+      - "In a service subclass that assigns the protected `networkRequest`, use `NativeFetchNetworkRequest` from `@venizia/ignis-helpers/core`, and `BaseNetworkRequest<'native'>` for a request with a fetcher of your own."
+      - 'A fetcher you pass must send with `acceptStatus` that accepts every status, because `doRequest` reads a 4xx or 5xx `Response` itself.'
+    before: |-
+      this.networkRequest = new NodeFetchNetworkRequest({ name, networkOptions: { baseUrl } });
+    after: |-
+      this.networkRequest = new NativeFetchNetworkRequest({ name, networkOptions: { baseUrl } });
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.4.8 or earlier, with the IGNIS packages of the 0.4.8 line, and rename the class back.
+  data: "Nothing stored changes. `doRequest` sends every status through to ARDOR's own reader, so a non-2xx still becomes the same `ApplicationError`. A call that carries headers still sends those alone, and a header removed with `removeHeaders` is not sent; the default `content-type` is dropped unless the call names it, so a multipart body keeps the boundary `fetch` writes. A raw body (`FormData`, `Blob`, `URLSearchParams`, bytes, a stream) with no `content-type` of its own is sent with none, with or without call headers."
+
+request-path-refusal:
+  symbols: [DefaultNetworkRequestService.doRequest]
+  upgrade:
+    steps:
+      - 'Match the new text in a test or a handler: a path that leaves the base now answers `A request path must stay under the base path`, where it answered `[doRequest] Invalid path to send request!`.'
+      - 'Give a relative base URL (`/api`) only where the code runs in a page or a worker; with no location it is refused.'
+    before: |-
+      expect(error.message).toContain('[doRequest] Invalid path to send request!');
+    after: |-
+      expect(error.message).toContain('A request path must stay under the base path');
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.4.8 or earlier, with the IGNIS packages of the 0.4.8 line.
+  data: Nothing stored changes. The status is still 400 for a path and nothing is sent; a relative base without a location, and a base URL with a `?` or a `#`, answer a 500. The refusal now comes from IGNIS, which also refuses a base that carries a `?` or a `#`. A relative base resolves against the page's origin, and a space in a path is percent-encoded (`a%20b`).
+
+connectors-http-types-removed:
+  symbols:
+    [
+      THttpQuery,
+      TAuthTokenResolver,
+      THttpHeadersResolver,
+      HttpResourceEntity,
+      THttpRepositoryOptions,
+    ]
+  upgrade:
+    steps:
+      - 'Replace each use with a type of your own, or inline it. `TAuthTokenResolver` was `(context: IHttpRequestContext) => IAuthToken | undefined`, `THttpHeadersResolver` was `(context: IHttpRequestContext) => THttpHeaders | undefined` and `THttpQuery<E>` was `{ filter?: TFilter<E> }`.'
+    before: |-
+      import type { TAuthTokenResolver } from '@venizia/ardor/repository';
+      const resolve: TAuthTokenResolver = () => token;
+    after: |-
+      import type { IAuthToken, IHttpRequestContext } from '@venizia/ardor/repository';
+      const resolve = (_context: IHttpRequestContext): IAuthToken | undefined => token;
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.4.8 or earlier, with the IGNIS packages of the 0.4.8 line, where the five types exist.
+  data: Nothing stored changes. These types are removed by IGNIS from `@venizia/ignis-connectors/http`, which `@venizia/ardor/repository` re-exports; `THttpFetch` stays. There is no codemod.
+
+ignis-0-5-peers:
+  symbols:
+    [
+      '@venizia/ignis-kernel',
+      '@venizia/ignis-helpers',
+      '@venizia/ignis-inversion',
+      '@venizia/ignis-filter',
+      '@venizia/ignis-connectors',
+      '@venizia/ignis-boot',
+      '@venizia/dev-configs',
+    ]
+  upgrade:
+    steps:
+      - 'Upgrade the IGNIS packages of the app to 0.5.0, with `@venizia/dev-configs` 0.5.0 for the app preset.'
+    before: |-
+      "@venizia/ignis-kernel": "^0.4.8"
+    after: |-
+      "@venizia/ignis-kernel": "^0.5.0"
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.4.8 or earlier, and the IGNIS packages to the 0.4 line.
+  data: Nothing stored changes. The four ARDOR packages declare `^0.5.0` peers on the IGNIS packages (while IGNIS 0.5.0 is a prerelease the ranges are `^0.5.0-17` for `@venizia/ignis-connectors`, `^0.5.0-16` for `@venizia/ignis-kernel`, `^0.5.0-15` for `@venizia/ignis-helpers` and `@venizia/ignis-boot`, `^0.5.0-8` for `@venizia/ignis-filter`, and `^0.5.0-7` for `@venizia/ignis-inversion`); an app on a 0.4 IGNIS line does not satisfy them. The app preset needs `@venizia/dev-configs` `^0.5.0-13` while it is a prerelease.
+
+ignis-0-5-peer-ranges:
+  symbols:
+    [
+      '@venizia/ignis-kernel',
+      '@venizia/ignis-helpers',
+      '@venizia/ignis-inversion',
+      '@venizia/ignis-filter',
+      '@venizia/ignis-connectors',
+      '@venizia/ignis-boot',
+      '@venizia/dev-configs',
+    ]
+  upgrade:
+    steps:
+      - 'While IGNIS 0.5.0 is a prerelease, the version numbers in the data note of `ignis-0-5-peers` are old.'
+      - "Take the ranges from `peerDependencies` of the ARDOR packages you install, and from the `ignis-0-5-peers` item of that release's changelog, which also names the `@venizia/dev-configs` range."
+      - 'Upgrade the IGNIS packages and `@venizia/dev-configs` to those ranges before you upgrade ARDOR.'
+  downgrade:
+    steps:
+      - 'Downgrade ARDOR first, then bring the IGNIS packages and `@venizia/dev-configs` back to the ranges of that ARDOR release.'
+  data: Nothing stored changes.
+
+ignis-registry-namespaces:
+  symbols: ['@venizia/ignis-kernel', '@venizia/ignis-connectors']
+  upgrade:
+    steps:
+      - Upgrade @venizia/ignis-kernel to ^0.5.0-20 and @venizia/ignis-connectors to ^0.5.0-22 together with ARDOR.
+      - 'Move each flat call of MetadataRegistry to the namespace `registry.artifacts`: `getDiscoveredArtifacts()` -> `artifacts.list()`, `getArtifactMetadata({ target })` -> `artifacts.get({ target })`, `getProvideMetadata({ target })` -> `artifacts.provides({ target })`, `clearDiscoveredArtifacts()` -> `artifacts.reset()`, `addDiscoveredArtifact({ target })` -> `artifacts.register({ target, metadata })`. `metadata.type` is required, and `register` replaces the options of the class. `getBindingKey` and `setBindingKey` stay on the registry.'
+      - 'To restore the discovered list in a test, read the options of each class with `artifacts.get({ target })` before `artifacts.reset()`, then call `artifacts.register({ target, metadata })` with the saved options in the same order. A bare `artifacts.register({ target, metadata: { type: ArtifactTypes.SERVICE } })` applies only to a class that had no options.'
+      - 'Read the IGNIS 0.5.0-20 kernel upgrade notes for the other registry changes: `registry-stores-removed`, `registry-return-types`, `registry-errors-and-guards` and `include-read-permission`.'
+    before: |-
+      const saved = registry.getDiscoveredArtifacts();
+      registry.clearDiscoveredArtifacts();
+      for (const target of saved) {
+        registry.addDiscoveredArtifact({ target });
+      }
+    after: |-
+      const saved = registry.artifacts.list().map((target) => ({ target, metadata: registry.artifacts.get({ target }) }));
+      registry.artifacts.reset();
+      for (const { target, metadata } of saved) {
+        registry.artifacts.register({ target, metadata: metadata ?? { type: ArtifactTypes.SERVICE } });
+      }
+  downgrade:
+    steps:
+      - Pin @venizia/ardor-kernel, @venizia/ardor-react, @venizia/ardor-admin and @venizia/ardor to the release before this one.
+      - Pin @venizia/ignis-kernel and @venizia/ignis-connectors to the versions of that release.
+  data: Nothing stored changes.
+
+http-repository-paths:
+  symbols: [HttpRepository]
+  upgrade:
+    steps:
+      - 'Move the constructor options `countPath`, `findOnePath` and `searchPath` into one `paths` object with the keys `count`, `findOne` and `search`.'
+      - 'Replace reads of the protected fields `countPath`, `findOnePath` and `searchPath` with `this.paths.count`, `this.paths.findOne` and `this.paths.search`.'
+      - 'In a subclass, replace `getEntity().name` and `entity.name` with `this.resource`, a protected string. Code outside a subclass has no public way to read the resource name. From JavaScript, `entity` reads undefined and `getEntity()` throws a TypeError.'
+      - 'If a slot was typed `IRepository` or `TClass<IRepository>`, retype it `IBaseRepository` or `TClass<IBaseRepository>`. Import `IBaseRepository` from `@venizia/ignis-kernel/repository`; ARDOR does not re-export it.'
+      - 'In JavaScript, remove the old option names from the object you pass. They are ignored: `count` then reads `Content-Range`, `findOne` asks the list route, and `search` posts to `<resource>/search`.'
+    before: |-
+      class ProductRepository extends HttpRepository<Product> {
+        constructor(dataSource: HttpDataSource) {
+          super({ dataSource, resource: 'products', countPath: 'count', findOnePath: 'find-one' });
+        }
+
+        resourceName() {
+          return this.getEntity().name;
+        }
+      }
+    after: |-
+      class ProductRepository extends HttpRepository<Product> {
+        constructor(dataSource: HttpDataSource) {
+          super({ dataSource, resource: 'products', paths: { count: 'count', findOne: 'find-one' } });
+        }
+
+        resourceName() {
+          return this.resource;
+        }
+      }
+  downgrade:
+    steps:
+      - Pin @venizia/ardor-kernel, @venizia/ardor-react, @venizia/ardor-admin and @venizia/ardor to the release before this one.
+      - Pin @venizia/ignis-helpers, @venizia/ignis-boot, @venizia/ignis-kernel and @venizia/ignis-connectors to the versions of that release, all four together.
+  data: Nothing stored changes.
+
+data-source-auth-attempt:
+  symbols:
+    [IDataSourceAuth, IDataSourceUnauthorizedInfo, DefaultNetworkRequestService.getDataSourceAuth]
+  upgrade:
+    steps:
+      - 'Pass the second argument where you call `getDataSourceAuth().onUnauthorized`, in a test or in code that wraps the hook: `{ attempt: 1 }` for the first 401.'
+      - "A hook of your own that you give `HttpDataSource` takes `(context, info)`; on `info.attempt` 2, the retry's own 401, return `false`."
+    before: |-
+      const isRefreshed = await auth.onUnauthorized(context);
+    after: |-
+      const isRefreshed = await auth.onUnauthorized(context, { attempt: 1 });
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.4.8 or earlier, with the IGNIS packages of the 0.4.8 line.
+  data: "Nothing stored changes. IGNIS calls the hook on the retry's own 401 too; ARDOR answers false there without refreshing, so a request is refreshed once and retried once, as before."
+
+value-utility-trim:
+  symbols: [ValueUtility.isObject, ValueUtility.isValidDate]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace` to list each place (file:line); it writes nothing.'
+      - 'Replace `ValueUtility.isObject({ value })` with `typeof value === "object" && value !== null && !Array.isArray(value)`.'
+      - 'Replace `ValueUtility.isValidDate({ value })` with `!Number.isNaN(new Date(value).valueOf())`.'
+    before: |-
+      if (ValueUtility.isValidDate({ value: input })) save(input);
+    after: |-
+      if (!Number.isNaN(new Date(input).valueOf())) save(input);
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-3 or earlier.
+  data: Nothing stored changes. `ValueUtility.isDefined`, `isString` and `isNumber` are unchanged.
+
+ignis-http-readers-moved:
+  symbols: [HttpResponseReader, THttpHeaders, HttpWireHeaders]
+  upgrade:
+    steps:
+      - 'Import `HttpResponseReader` and `THttpHeaders` from `@venizia/ignis-helpers/core` and not from `@venizia/ardor/repository`.'
+      - 'Replace `HttpWireHeaders` with `HttpHeaders` from `@venizia/ignis-helpers/core`.'
+      - 'Install ARDOR 0.5.0-3 or later with IGNIS kernel 0.5.0-2 or later: ARDOR 0.5.0-2 with that kernel fails on import.'
+    before: |-
+      import { HttpResponseReader } from '@venizia/ardor/repository';
+    after: |-
+      import { HttpResponseReader } from '@venizia/ignis-helpers/core';
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-2 with IGNIS kernel 0.5.0-1, or to 0.4.8 with the IGNIS 0.4 line.
+  data: Nothing stored changes. Only where these classes are imported from changes.
+
+header-constants-removed:
+  symbols: [HeaderConstants]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace` to list each place (file:line); it writes nothing.'
+      - 'Import `HTTP` from `@venizia/ignis-helpers/common` and read `HTTP.Headers.<NAME>` where you read `HeaderConstants.<NAME>`.'
+      - 'Two names change: `X_AUTH_PROVIDER` is `AUTH_PROVIDER` and `X_LOCALE` is `LOCALE`. Every other name is the same.'
+      - 'The two regular expressions are removed with no replacement; write your own if you used them.'
+    before: |-
+      headers[HeaderConstants.X_LOCALE] = locale;
+    after: |-
+      headers[HTTP.Headers.LOCALE] = locale;
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-3 or earlier.
+  data: Nothing stored changes. The header names on the wire are the same strings.
+
+network-headers-removed:
+  symbols: [NetworkHeaders, DefaultNetworkRequestService.headers]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace` to list each place (file:line); it writes nothing.'
+      - 'Replace `NetworkHeaders.merge({ sources: [a, b] })` with `HttpHeaders.merge({ layers: [a, b] })` from `@venizia/ignis-helpers/core`; a layer is a record, a `Headers` or a list of pairs; it answers a `Headers`, and `Object.fromEntries(...)` gives the record.'
+      - 'A layer that is `null` or `undefined` is skipped, as `NetworkHeaders.merge` skipped a missing source, so an optional layer needs no guard.'
+      - 'Replace `NetworkHeaders.toRecord({ headers })` with `Object.fromEntries(new Headers(headers))`.'
+      - 'A subclass of `DefaultNetworkRequestService` that reads `this.headers[name]` reads `this.headers.get(name)`. The codemod does not list that read: search your subclasses for `this.headers[`.'
+    before: |-
+      const headers = NetworkHeaders.merge({ sources: [base, extra] });
+    after: |-
+      const headers = Object.fromEntries(HttpHeaders.merge({ layers: [base, extra] }));
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-3 or earlier.
+  data: Nothing stored changes. Header names are lowercase on the wire, as before.
+
+authentication-removed:
+  symbols: [Authentication]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace` to list each place (file:line); it writes nothing.'
+      - 'Replace `Authentication.TYPE_BEARER` with `App.TOKEN_TYPE` (or the string `"Bearer"`), and `Authentication.TYPE_BASIC`, `STRATEGY_BASIC` and `STRATEGY_JWT` with your own strings.'
+      - 'Replace `Authentication.isValid(value)` with your own check.'
+    before: |-
+      token: { value, type: Authentication.TYPE_BEARER },
+    after: |-
+      token: { value, type: App.TOKEN_TYPE },
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-3 or earlier.
+  data: Nothing stored changes. A stored token keeps its own type, and one with none is still sent as Bearer.
+
+to-error-removed:
+  symbols: [ResponseReader.toError, NetworkResponseReader.toError]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace` to list each place (file:line); it writes nothing.'
+      - 'Replace `NetworkResponseReader.toError({ response })` (`ResponseReader.toError` in 0.4.8) with `HttpResponseReader.toApplicationError({ response, rootKey: NetworkResponseReader.ERROR_ROOT_KEY })`, importing `HttpResponseReader` from `@venizia/ignis-helpers/core`.'
+    before: |-
+      throw await NetworkResponseReader.toError({ response });
+    after: |-
+      throw await HttpResponseReader.toApplicationError({ response, rootKey: NetworkResponseReader.ERROR_ROOT_KEY });
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-3 or earlier.
+  data: Nothing stored changes. The error carries the same status, text, code, args and request ids.
+
+auth-recovery-helper:
+  symbols: [AuthRecovery, AuthRecoveryHelper]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace` to list each place (file:line); it writes nothing.'
+      - 'Rename `AuthRecovery` to `AuthRecoveryHelper` (import and use).'
+      - 'Remove the `logger` option from `new AuthRecoveryHelper({ ... })`: the helper logs under its own name.'
+    before: |-
+      const recovery = new AuthRecovery({ logger, getRefreshTokenPath, refresh, onFailure, isNoAuthPath });
+    after: |-
+      const recovery = new AuthRecoveryHelper({ getRefreshTokenPath, refresh, onFailure, isNoAuthPath });
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-3 or earlier.
+  data: Nothing stored changes. Only the name and the logger scope change.
+
+use-injectable-no-claim:
+  symbols: [useInjectable, IUseInjectableByTarget, IUseInjectableByKey]
+  upgrade:
+    steps:
+      - 'Find each `useInjectable<X>(opts)` where `opts` is typed as both `{ target }` and `{ key }`: the compiler now refuses the generic.'
+      - 'Pass `{ target }` (the class gives the type) or a key made by `BindingKeys.build<X>` (the key gives it), and drop the generic.'
+      - 'Where one variable has to hold either shape, call `useInjectable(opts)` without a generic and narrow the `unknown` result.'
+    before: |-
+      const service = useInjectable<PricingService>(opts);
+    after: |-
+      const service = useInjectable({ target: PricingService });
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-3 or earlier.
+  data: Nothing stored changes. Only the type of the call changes; at run time `useInjectable` resolves the same binding.
+
+const-classes-extend-const-class:
+  symbols:
+    [
+      RequestMethods.SCHEME_SET,
+      RequestTypes.SCHEME_SET,
+      RequestBodyTypes.SCHEME_SET,
+      Environments.SCHEME_SET,
+      RequestChannel.SCHEME_SET,
+      RequestCountData.SCHEME_SET,
+      UnresolvedPolicies.SCHEME_SET,
+    ]
+  upgrade:
+    steps:
+      - 'Run `bun node_modules/.bin/devz codemod const-classes .` (needs `@venizia/dev-configs` 0.5.0-6) to list each place, then `bun node_modules/.bin/devz codemod const-classes . --write` to rewrite each `X.SCHEME_SET.has(value)` of these classes to `X.isValid(value)` and each spread of the set to `X.values()`. It also converts your exported string-literal unions into `ConstClass` classes (`export type TMode = "a" | "b"` becomes `class Modes extends ConstClass`), so review that part of the diff; `--map <file>` with `{ "skip": true }` for an entry leaves a union as it is.'
+      - 'Replace by hand what it lists as manual: a `new Set(X.SCHEME_SET)` is `new Set(X.values())`, and `X.SCHEME_SET.size` is `X.values().length`.'
+      - 'In a browser app, import `ConstClass` from `@venizia/ignis-helpers/common`, never from the helpers root: the root loads Node built-ins.'
+      - 'From 0.5.0-14 `RequestMethods` is removed: follow the entry `request-methods-removed` for it.'
+    before: |-
+      if (RequestBodyTypes.SCHEME_SET.has(bodyType)) send(bodyType);
+      const known = [...RequestTypes.SCHEME_SET];
+    after: |-
+      if (RequestBodyTypes.isValid(bodyType)) send(bodyType);
+      const known = RequestTypes.values();
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-6 or earlier and restore the files from git.
+  data: 'Nothing stored changes. The values are the same strings. `isValid` takes `unknown` now and narrows to the union of the values; `values()` answers them as a tuple, base class first. `LocalStorageKeys` keeps its `SCHEME_SET` and its `isValid(value: string)`.'
+
+stored-auth-user-rename:
+  symbols: [IAuthUser]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace --write` inside the package; it renames `IAuthUser` imported from an ARDOR package to `IStoredAuthUser`. An import of the same name from an IGNIS package stays as it is.'
+      - 'Run `bun check`; rename by hand what is left: a re-export (`export type { IAuthUser } from`), `import(...)` types and a namespace import.'
+      - 'Rename by hand each `declare module` block of an ARDOR package that adds fields to `IAuthUser`: the codemod does not change it, and TypeScript then declares a new type of the old name instead of reporting an error.'
+    before: |-
+      import type { IAuthUser } from '@venizia/ardor';
+      const readName = (opts: { user: IAuthUser }) => opts.user.username;
+    after: |-
+      import type { IStoredAuthUser } from '@venizia/ardor';
+      const readName = (opts: { user: IStoredAuthUser }) => opts.user.username;
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-12 or earlier and rename IStoredAuthUser back to IAuthUser.
+  data: Nothing stored changes. Only the name of the type changes.
+  codemod: namespace
+
+ardor-artifact-index-rename:
+  symbols: [IArtifactIndex]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace --write` inside the package; it renames `IArtifactIndex` imported from an ARDOR package to `IArdorArtifactIndex`. An import of the same name from an IGNIS package stays as it is.'
+      - 'Run `bun check`; rename by hand what is left: a re-export (`export type { IArtifactIndex } from`), `import(...)` types and a namespace import.'
+      - 'Rename by hand each `declare module` block of an ARDOR package that adds fields to `IArtifactIndex`: the codemod does not change it, and TypeScript then declares a new type of the old name instead of reporting an error.'
+    before: |-
+      import type { IArtifactIndex } from '@venizia/ardor';
+      const indexes: Array<IArtifactIndex> = [];
+    after: |-
+      import type { IArdorArtifactIndex } from '@venizia/ardor';
+      const indexes: Array<IArdorArtifactIndex> = [];
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-12 or earlier and rename IArdorArtifactIndex back to IArtifactIndex.
+  data: Nothing stored changes. Only the name of the type changes.
+  codemod: namespace
+
+application-props-rename:
+  symbols: [IApplication]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace --write` inside the package; it renames `IApplication` imported from an ARDOR package to `IArdorApplicationProps`. An import of the same name from an IGNIS package stays as it is.'
+      - 'Run `bun check`; rename by hand what is left: a re-export (`export type { IApplication } from`), `import(...)` types and a namespace import.'
+      - 'Rename by hand each `declare module` block of an ARDOR package that adds fields to `IApplication`: the codemod does not change it, and TypeScript then declares a new type of the old name instead of reporting an error.'
+    before: |-
+      import type { IApplication } from '@venizia/ardor';
+      const readResources = (opts: { props: IApplication }) => opts.props.resources;
+    after: |-
+      import type { IArdorApplicationProps } from '@venizia/ardor';
+      const readResources = (opts: { props: IArdorApplicationProps }) => opts.props.resources;
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-12 or earlier and rename IArdorApplicationProps back to IApplication.
+  data: Nothing stored changes. Only the name of the type changes.
+  codemod: namespace
+
+application-info-open-keys:
+  symbols: [IApplicationInfo]
+  upgrade:
+    steps:
+      - 'Run `bun check`; each "Index signature for type ''string'' is missing" at an `IApplicationInfo` is a value typed by your own `interface` or class.'
+      - 'Make that type a `type` alias, or let the interface extend `IApplicationInfo`. A class instance is copied into an object: `{ ...info }` for plain fields.'
+      - 'Replace `Omit<IApplicationInfo, K>` with `Pick<IApplicationInfo, ...>` of the fields you keep.'
+    before: |-
+      interface IShopInfo {
+        name: string;
+        version: string;
+        description: string;
+      }
+      const read = (opts: { info: IShopInfo }): IApplicationInfo => opts.info;
+    after: |-
+      type TShopInfo = {
+        name: string;
+        version: string;
+        description: string;
+      };
+      const read = (opts: { info: TShopInfo }): IApplicationInfo => opts.info;
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-12 or earlier. A `type` alias fits that release too; remove any key of your own from an `IApplicationInfo` literal.
+  data: Nothing stored changes. Only what TypeScript accepts changes.
+
+auth-provider-resource-generic-removed:
+  symbols: [DefaultAuthProvider]
+  upgrade:
+    steps:
+      - 'Run `bun check`; each "Type ''DefaultAuthProvider'' is not generic" is a type argument to remove.'
+      - 'In a subclass with its own constructor, type the data provider parameter as `IDataProvider`, with no type argument.'
+    before: |-
+      class ShopAuthProvider extends DefaultAuthProvider<'auth/sign-in'> {}
+    after: |-
+      class ShopAuthProvider extends DefaultAuthProvider {}
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-12 or earlier. A class with no type argument compiles there too.
+  data: Nothing stored changes. Only what TypeScript accepts changes.
+
+unchecked-response-types-removed:
+  symbols:
+    [
+      IDataProvider,
+      DefaultRestDataProvider,
+      DefaultNetworkRequestService,
+      NetworkResponseReader,
+      IResponseSchema,
+      CountRestDataProvider,
+      RequestCountData,
+    ]
+  upgrade:
+    steps:
+      - 'Run `bun check` to see every place to change. "Expected 0 type arguments" and "Property ''schema'' is missing" mark each `send`, `doRequest`, `request`, `read` or `convertResponse` that named a type nothing checked; an error on the use of `data` marks one whose type came from the code around it.'
+      - 'At each place, drop the type argument and pass a `schema`: a zod schema, or an object whose `parse` returns the checked value and throws otherwise. Without a schema, narrow `data` before you use it.'
+      - 'In a subclass that overrides `send` or `request`, declare the two overloads, and hand an answer your own transport built to `NetworkResponseReader.checkData` when a schema is given.'
+      - 'Pass a schema only to a route that answers JSON or a file. With one, plain text that is no JSON, broken JSON, an empty body and a 204 are refused (`invalid_json`). A route that answers either one of those or JSON needs two code paths, or no schema and your own check.'
+      - 'Make a count route, and the body of a `DATA_WITH_COUNT` list, send `count` as a non-negative integer or a string of digits. Any other value now gives 0 and a warning, where it was passed on before.'
+      - 'If you use `CountRestDataProvider` and your list routes send `Content-Range`, as IGNIS CRUD routes do, remove the binding: the default provider reads the total from the header, with one request per list.'
+      - "With `RequestCountData.DATA_WITH_COUNT` on a request that is no list, code that read another key of the body than `data`, `count` or `total` from the answer passes `headers: { 'x-request-count': RequestCountData.DATA_WITH_COUNT }` in place of `requestCountData`, so the server is asked the same, and reads the body from `data`."
+      - 'An `IDataProvider` written as an object literal, a test fake included, needs a `send` that is a function with both overload declarations (`schema` required, answering `INetworkResponse<TResult>`; `schema` optional, answering `INetworkResponse`) and one implementation that hands its answer to `NetworkResponseReader.checkData` when a schema is given. An arrow function cannot declare both; no cast is needed.'
+    before: |-
+      const response = await dataProvider.send<{ message: string }>({ resource: 'hello', params: { method: 'GET' } });
+    after: |-
+      const response = await dataProvider.send({ resource: 'hello', params: { method: 'GET' }, schema: helloSchema });
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-12 or earlier, remove each `schema` property and name the type with a type argument again.'
+  data: Nothing stored or sent changes. A response that does not fit its schema is now refused where it passed through before.
+
+no-auth-options:
+  symbols: [INoAuthOptions, IRestDataProviderOptions, DefaultNetworkRequestService]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod no-auth src` to preview, then add `--write`. It rewrites the object literals it can move whole, and lists with file and line what it left. It reads TypeScript files only: search JavaScript and JSON yourself.'
+      - 'At each listed place, write `noAuth: { paths, regex }`; read `options.noAuth?.paths` and `options.noAuth?.regex` where you read the old names.'
+      - 'Check every place that merges two options objects, in any file. Where both set `noAuth`, merge them: `noAuth: { ...base.noAuth, ...extra.noAuth }`. A plain spread keeps only the last one, nothing throws, and a request meant to go without a token then carries it.'
+      - 'Run `bun check`, then start the app: a provider or service given an old name, or a `noAuth` of another shape, throws and says so.'
+      - 'A subclass of `DefaultNetworkRequestService` keeps `this.noAuthPaths`, `this.noAuthPathRegexes`, `isNoAuthPath` and `compileNoAuthPathRegex`.'
+    before: |-
+      return { url: '/api', noAuthPaths: ['/auth/sign-in'], noAuthPathRegex: /^public/ };
+    after: |-
+      return { url: '/api', noAuth: { paths: ['/auth/sign-in'], regex: /^public/ } };
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-12 or earlier and write `noAuthPaths` and `noAuthPathRegex` again.'
+  data: Nothing stored changes. Once every old option is moved and merged, the same requests carry a token as before.
+  codemod: no-auth
+
+request-payload:
+  symbols:
+    [ISendParams, IRestRequestOptions, IGetRequestPropsParams, RequestBodyEncoder, IRequestPayload]
+  upgrade:
+    steps:
+      - 'First find your own code that reads the old names, in TypeScript and JavaScript: a data provider or transport (`params.body`, `params.bodyType`) and every override of `send`, `request` or `getRequestProps` (`opts.body`, `params.body`, and the `body` read from the result before or after `super`). ARDOR now calls them with `payload`, the sign-in request included, so these reads give `undefined`, often with no error: the request goes out without its body, or a value computed from the body is wrong.'
+      - 'There, read `payload?.data` and `payload?.type`. In a `send` or `request` override that does not call `super`, call `RequestBodyEncoder.assertPayload` first, so that an old caller is refused: `{ options: params, owner: "MyProvider" }` in `send`, `{ options: opts, owner: "MyProvider" }` in `request`, which also passes `payload` on to `getRequestProps`.'
+      - 'Replace `body: x` with `payload: { data: x }`, and `body: x, bodyType: t` with `payload: { data: x, type: t }`, wherever you call `send`, `request`, `getRequestProps` or `RequestBodyEncoder.encode`. Leave out `payload` where there was no body.'
+      - 'Run `bun check`. It marks an object literal written at the call; an options object kept in a variable or spread into the call, and a type of your own with a `body` field, compile unchanged.'
+      - 'A base method given `body` or `bodyType` throws and names `payload` the first time it runs. An override of yours does not, unless it calls the base method with those options.'
+      - 'Leave the encoded side as it is: the `body` that `getRequestProps` and `encode` return and the `body` of `doRequest`. An override of `encodeBody({ bodyType, body })` keeps its signature; where it called `RequestBodyEncoder.encode(opts)`, call `super.encodeBody(opts)`.'
+      - 'There is no codemod: `body` is also the name of other things (`fetch`, `HttpRepository.execute`).'
+    before: |-
+      await dataProvider.send({ resource: 'upload', params: { method: 'POST', body: files, bodyType: RequestBodyTypes.FORM_DATA } });
+    after: |-
+      await dataProvider.send({ resource: 'upload', params: { method: 'POST', payload: { data: files, type: RequestBodyTypes.FORM_DATA } } });
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-12 or earlier and write `body` and `bodyType` again.'
+  data: Nothing stored changes. The same bytes are sent.
+
+scoped-key-prefixes:
+  symbols: [IScopedKeys, LocalStorageKeys, DefaultAuthService.keys]
+  upgrade:
+    steps:
+      - 'Run `bun check`: it marks each typed read of `authPrefix`, `storePrefix` or `prefsPrefix`.'
+      - 'Replace `keys.authPrefix` with `keys.prefixes.auth`, `keys.storePrefix` with `keys.prefixes.store` and `keys.prefsPrefix` with `keys.prefixes.prefs`, overrides of `clearStoredData` and `isSessionKey` included.'
+      - 'Search JavaScript, and TypeScript that casts, for the three old names: they read as `undefined`. `BrowserStorage` throws for that prefix, which the auth provider logs as `[clearStoredData] failed` while the session still ends and the data stays. A comparison of your own such as `key.startsWith(keys.authPrefix)` just matches nothing.'
+    before: |-
+      BrowserStorage.removeWhere({ storage: StorageAreas.LOCAL, prefix: authService.keys.storePrefix });
+    after: |-
+      BrowserStorage.removeWhere({ storage: StorageAreas.LOCAL, prefix: authService.keys.prefixes.store });
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-12 or earlier and read `authPrefix`, `storePrefix` and `prefsPrefix` again.'
+  data: Nothing stored changes. The key strings are the same, so sessions and stored data are found as before.
+
+storage-prefix-checked:
+  symbols: [BrowserStorage.removeWhere, BrowserStorage.keys]
+  upgrade:
+    steps:
+      - 'Where you call `BrowserStorage.keys` with a prefix that may be empty or `undefined`, leave the option out to list every key: `prefix ? { storage, prefix } : { storage }`.'
+      - 'Where you call `BrowserStorage.removeWhere` with a prefix that may be empty, call it only when there is one.'
+    before: |-
+      const keys = BrowserStorage.keys({ prefix: maybePrefix });
+    after: |-
+      const keys = BrowserStorage.keys(maybePrefix ? { prefix: maybePrefix } : {});
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-12 or earlier.'
+  data: Nothing stored changes.
+
+request-methods-removed:
+  symbols: [RequestMethods, TRequestMethod, DefaultNetworkRequestService]
+  upgrade:
+    steps:
+      - 'Add `@venizia/ignis-helpers` to the dependencies of each package that does not list it.'
+      - "Run `bun run ardor codemod http-methods src` to preview, then add `--write`. It rewrites the type `TRequestMethod` and a value where ARDOR itself sends it (the `params` of a data provider `send`, a network service `doRequest`, an `ISendParams`; the receiver must be typed as ARDOR's), and lists with file and line what it left."
+      - 'Fix what it listed. Where ARDOR hands you a method (an override of `request` or `doRequest`, a transport), it is uppercase: compare `method.toLowerCase() === HTTP.Methods.X`. In your own `fetch` call write `HTTP.Methods.X.toUpperCase()`. Replace `isValid` and `values()` with `Object.values(HTTP.Methods)`.'
+      - 'Search for comparisons with an uppercase text or `HTTP.Methods` in an override of `send`: it receives what the caller wrote, which is lowercase when the caller writes `HTTP.Methods.X`.'
+    before: |-
+      import { RequestMethods, type ISendParams } from '@venizia/ardor';
+      export const params: ISendParams = { method: RequestMethods.PATCH };
+      export const isPatch = (method: string) => method === RequestMethods.PATCH;
+    after: |-
+      import type { ISendParams } from '@venizia/ardor';
+      import { HTTP } from '@venizia/ignis-helpers/common';
+      export const params: ISendParams = { method: HTTP.Methods.PATCH };
+      export const isPatch = (method: string) => method.toLowerCase() === HTTP.Methods.PATCH;
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-13 and import RequestMethods and TRequestMethod from ARDOR again.
+  data: Nothing stored changes. The same methods are sent.
+  codemod: http-methods
+
+data-source-resolvers:
+  symbols: [IDataSourceAuth, DefaultNetworkRequestService.getDataSourceAuth]
+  upgrade:
+    steps:
+      - 'Upgrade `@venizia/ignis-connectors` and the four ARDOR packages together.'
+      - 'In every `HttpDataSource` settings, move `authTokenResolver` to `resolvers.authToken` and `headersResolver` to `resolvers.headers`. A call of `auth.authTokenResolver` is `auth.resolvers.authToken`.'
+      - 'Check each place that spreads `getDataSourceAuth()` and also writes `resolvers`: spread `auth.resolvers` inside yours, or the token is no longer sent.'
+    before: |-
+      super({ baseUrl: '/api', authTokenResolver: DefaultNetworkRequestService.readAuthTokenFromStorage });
+    after: |-
+      super({ baseUrl: '/api', resolvers: { authToken: DefaultNetworkRequestService.readAuthTokenFromStorage } });
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-13, and the IGNIS packages to the versions used with it, and write the old setting names again.
+  data: Nothing stored changes. The same headers and token are sent.
+
+react-admin-provider-types-rename:
+  symbols: [IReactAdminDataProvider, IReactAdminAuthProvider]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace --write` inside the package; it renames both types, imported from an ARDOR package, to `TReactAdminDataProvider` and `TReactAdminAuthProvider`.'
+      - 'Run `bun check`; rename by hand what is left: a re-export by name, `import(...)` types and a namespace import.'
+    before: |-
+      import type { IReactAdminAuthProvider, IReactAdminDataProvider } from '@venizia/ardor';
+      export type TProviders = [IReactAdminDataProvider, IReactAdminAuthProvider];
+    after: |-
+      import type { TReactAdminAuthProvider, TReactAdminDataProvider } from '@venizia/ardor';
+      export type TProviders = [TReactAdminDataProvider, TReactAdminAuthProvider];
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-13 or earlier and rename the two types back.
+  data: Nothing stored changes. Only the names of the types change.
+  codemod: namespace
+
+notify-server-error:
+  symbols: [useNotifyError, NETWORK_TIMEOUT_CODE]
+  upgrade:
+    steps:
+      - 'Search your messages for codes that come with a status of 500 or higher, `ardor.network.timeout` (`NETWORK_TIMEOUT_CODE`) included. If you have none, change nothing.'
+      - "Where `useNotifyError` showed one of them, read `error.normalized.code` and call react-admin's `notify` with it; pass every other error to `notifyError` as before."
+    before: |-
+      notifyError(error);
+    after: |-
+      if (error.normalized.code === NETWORK_TIMEOUT_CODE) {
+        notify(error.normalized.code, { type: 'error', messageArgs: error.normalized.args });
+      } else {
+        notifyError(error);
+      }
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-15 or earlier. The branch you added keeps working there, so it can stay.'
+  data: Nothing stored changes. Only the text of the notification changes.
+
+provider-server-error-message:
+  symbols: [DefaultRestDataProvider, CountRestDataProvider]
+  upgrade:
+    steps:
+      - 'Find where you show or compare `error.message` of a data provider call (`useGetOne` and its siblings, a mutation `onError`, a `catch` around `send`).'
+      - "Where the message is shown, pass it through react-admin's `translate`, or call `useNotifyError`. Where a 5xx needs the server's text, read `error.cause`."
+      - 'To tell 5xx errors apart, compare `error.statusCode` or `error.normalized.code`; both are unchanged.'
+    before: |-
+      return <p>{error.message}</p>;
+    after: |-
+      return <p>{translate(error.message, { _: error.message })}</p>;
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-15 or earlier. Translating the message keeps working there, and `error.cause` is no longer the failed request.'
+  data: Nothing stored changes. Only the message of the rejected error changes.
+
+list-filter-keys:
+  symbols: [ListFilterBuilder, IListFilter, DefaultRestDataProvider, CountRestDataProvider]
+  upgrade:
+    steps:
+      - 'Find the lists that send a key which is not a column of the model: a key in `filter` beside `filter.where` (a search input such as `q`), or an extra param of `getList` or `getManyReference`. The key is now a `where` entry, and the server refuses it.'
+      - 'Replace such a key with a condition on a column. For a value the route reads from the query string, put it in `filter.params` or `meta`.'
+      - 'In a `buildListFilter` or `requestList` override, or a transport, that reads such a key off the filter, read it from `filter.where`.'
+      - 'With `CountRestDataProvider`, check the count route accepts the keys: they are now in the `where` it receives.'
+    before: |-
+      // sent as { where: { status: 'open' }, tenantId: 't1' }
+      dataProvider.getList('orders', { filter: { where: { status: 'open' }, tenantId: 't1' } });
+    after: |-
+      // tenantId is a query string value, not a column
+      dataProvider.getList('orders', { filter: { where: { status: 'open' }, params: { tenantId: 't1' } } });
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-15 or earlier, and keep an IGNIS release that still ignores unknown filter keys.'
+  data: Nothing stored changes.
+
+utility-type-names:
+  symbols: [ValueOf, ValueOrPromise]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace --write` inside the package; it renames both types, imported from an ARDOR package, to `TValueOf` and `TValueOrPromise`.'
+      - 'Run `bun node_modules/.bin/devz codemod public-names --write <paths>` for the same names, and the IGNIS type guards, imported from IGNIS packages.'
+      - 'Run `bun check`; rename by hand what is left: a re-export by name, `import(...)` types and a namespace import.'
+    before: |-
+      import type { ValueOf, ValueOrPromise } from '@venizia/ardor';
+      export type A = ValueOf<{ a: 1 }>;
+      export type B = ValueOrPromise<string>;
+    after: |-
+      import type { TValueOf, TValueOrPromise } from '@venizia/ardor';
+      export type A = TValueOf<{ a: 1 }>;
+      export type B = TValueOrPromise<string>;
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-16 or earlier with the IGNIS releases that go with it, and rename the two types back.'
+  data: Nothing stored changes. Only the names of the types change.
+  codemod: namespace
+
+response-count-digits:
+  symbols: [NetworkResponseReader, DefaultNetworkRequestService.doRequest]
+  upgrade:
+    steps:
+      - 'This is the `count` that `NetworkResponseReader` and `doRequest` answer, and the data provider calls that pass it on. `HttpRepository` of `@venizia/ardor/repository` has its own reader and does not change.'
+      - 'Check what your server, and any proxy before it, sends in `x-response-count`: one header, digits only. If it already does, change nothing.'
+      - 'Fix a server or a proxy that sends a thousands separator (`1,000`), a decimal, a sign, an exponent, text beside the number, or the header twice.'
+      - 'Where code reads `count`, handle `undefined`, as for an answer with no header.'
+    before: |-
+      x-response-count: 12, 12
+    after: |-
+      x-response-count: 12
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-18 or earlier; a header of digits reads the same in both, except a number so large that it reads as `Infinity` (about 309 digits), which 0.5.0-18 answers and later releases leave out.'
+  data: Nothing stored changes.
+
+session-hook-timeout-checked:
+  symbols: [DefaultAuthProvider]
+  upgrade:
+    steps:
+      - 'Search your subclasses of `DefaultAuthProvider` for `sessionHookTimeout`. If there is no override, or it answers a number above 0 and at most 2147483647, change nothing.'
+      - 'Where it answers 0, a negative number, `NaN`, `Infinity` or a larger number, answer the milliseconds you want; for the longest limit, 2147483647.'
+      - 'Where it reads a configuration value, give it a default, so a missing value is not `NaN`.'
+    before: |-
+      protected override get sessionHookTimeout(): number {
+        return Number.POSITIVE_INFINITY;
+      }
+    after: |-
+      protected override get sessionHookTimeout(): number {
+        return 2_147_483_647;
+      }
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-18 or earlier; a limit in range means the same in both.'
+  data: Nothing stored changes.
+
+notify-server-error-sentence:
+  symbols: [useNotifyError, NETWORK_TIMEOUT_CODE]
+  upgrade:
+    steps:
+      - 'This replaces `notify-server-error`: `useNotifyError` now shows a complete sentence you have for a code that comes with a status of 500 or higher. Coming from 0.4.x, or from 0.5.0-15 or earlier, do not add the branch that entry asks for; pass every error to `notifyError`.'
+      - "Coming from 0.5.0-16 to 0.5.0-18: where you read `error.normalized.code` and called react-admin's `notify` yourself to show such a sentence, call `notifyError(error)`."
+      - 'Search your messages for codes that come with a status of 500 or higher, `core.system_error` and `ardor.network.timeout` (`NETWORK_TIMEOUT_CODE`) included. A code with no complete sentence shows the generic message.'
+      - 'To keep the generic message for a code, remove its sentence. `core.system_error` is the code of every server error without one of its own.'
+      - 'Write these sentences without parameters, or pass `messageArgs` to `notifyError`: an IGNIS server outside development sends no arguments for a 5xx.'
+      - "To show the sentence in a mutation too, call `notifyError` in its `onError`: react-admin's own notification keeps the generic message."
+    before: |-
+      if (error.normalized.code === NETWORK_TIMEOUT_CODE) {
+        notify(error.normalized.code, { type: 'error', messageArgs: error.normalized.args });
+      } else {
+        notifyError(error);
+      }
+    after: |-
+      notifyError(error);
+  downgrade:
+    steps:
+      - "On 0.5.0-16 to 0.5.0-18 `useNotifyError` shows the generic message for these codes: where you want your sentence there, read `error.normalized.code` and call react-admin's `notify` yourself."
+      - 'Pin the four ARDOR packages to 0.5.0-18 or earlier.'
+  data: Nothing stored changes. Only the text of the notification changes.
+
+provider-refusal-message-filled:
+  symbols: [DefaultRestDataProvider, CountRestDataProvider, DefaultAuthProvider]
+  upgrade:
+    steps:
+      - 'Find where code compares `error.message` of a data provider call, `login` or `checkAuth` with a text that has `%{...}` placeholders. Compare `error.normalized.code` instead; where you need the template itself, read `error.normalized.text`.'
+      - 'Where code passes `error.message` to `translate`, or a catalogue has the text with its placeholders as a key, it now receives the filled text: translate `error.normalized.code` with `error.normalized.args`, or `error.normalized.text` with the same arguments.'
+      - 'Check what logs or reports `error.message` or `error.stack`: the message can now hold the values of the arguments, and so can the first line of the stack. Masking by argument name does not cover text. Where a value must not be recorded, leave out both and log `error.normalized.code`.'
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-19 or earlier. Comparing `error.normalized.code` keeps working there.'
+  data: Nothing stored changes. Only the message of the rejected error changes.
+
+provider-network-error-message:
+  symbols: [DefaultRestDataProvider, CountRestDataProvider, DefaultAuthProvider, useNotifyError]
+  upgrade:
+    steps:
+      - 'Find code that checks the error of a data provider call, `login` or `checkAuth` with `instanceof TypeError`, or compares its message with a browser text such as `Failed to fetch`. Check that it is an `ApplicationError` and read `error.cause`.'
+      - 'Code that tests `error.name === "TypeError"`, or reads a missing `statusCode` as "no connection", checks `error.cause` too: the error now has the name `Error` and a status.'
+      - 'Where code branches on `ApplicationError.isApplicationError(error)`, a request with no answer now takes that branch. If the other branch logged it, log it there too.'
+      - 'Where code shows `error.message` itself, it now receives the key `ra.notification.http_error` for such a request: pass it through `translate`, or call `useNotifyError`.'
+      - 'Where errors are reported or logged, record `error.cause` as well: what the `TypeError` carried, such as `code` and `path` in Bun, is on the cause, and `JSON.stringify(error)` does not include it.'
+      - 'If your catalogue has a sentence for `core.system_error`, `useNotifyError` now shows it for a request with no answer as well; code that compares that code now matches these errors.'
+      - 'Where code treats a `statusCode` of 500 or higher as an answer of the server, a request with no answer is now one of them: `error.cause instanceof TypeError` tells it apart.'
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-19 or earlier, and check `error instanceof TypeError` again: there the error is the `TypeError` itself.'
+  data: Nothing stored changes. Only the rejected error changes.
+
+notify-error-without-code:
+  symbols: [useNotifyError]
+  upgrade:
+    steps:
+      - 'Where you show a text of your own for a failure with no error code, as in `notifyError(new Error("x"), { messageArgs: { _: text } })`, call react-admin''s `notify(text, { type: "error" })` instead: the generic message shows now.'
+      - 'Where you hand `notifyError` a text, an object with only a message and no status of 500 or higher, or an `AbortError`, and want something shown, call `notify` with your text: nothing shows now.'
+  downgrade:
+    steps:
+      - "Pin the four ARDOR packages to 0.5.0-19 or earlier. A call to react-admin's `notify` keeps working there."
+  data: Nothing stored changes. Only the notification changes.
+
+runtime-config-default-skips-transform:
+  symbols: [RuntimeConfig.get]
+  upgrade:
+    steps:
+      - 'Find each `RuntimeConfig.get` with both a `transform` and a `defaultValue`. The compiler reports nothing.'
+      - 'If its `transform` answers something other than `undefined` or `null` for `undefined`, an unset or blank value now answers `defaultValue` instead: make `defaultValue` the answer you want.'
+      - 'If its `transform` throws or logs for a missing value, it no longer runs then: use `getRequired` when the value must be there, or drop the `defaultValue` and handle `undefined` in `transform`.'
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0-19 or earlier. There `transform` is called with `undefined` for an unset value: make each one answer `undefined` or `null` for it, so the default applies.'
+  data: Nothing stored changes.
+
+own-origin-401-recovery:
+  symbols:
+    [
+      DefaultNetworkRequestService,
+      DefaultNetworkRequestService.getDataSourceAuth,
+      SESSION_CHANGED_CODE,
+    ]
+  upgrade:
+    steps:
+      - 'Find each request your app sends with a `baseUrl` of another origin than the `baseUrl` of the service, and each `HttpDataSource` of another origin that uses `getDataSourceAuth()`. A 401 from them now stands: handle it where you call, or refresh that origin yourself.'
+      - 'If you override `createNetworkService` in a data provider, give the service the same `baseUrl` as the provider `url`.'
+      - 'Do not rely on a refresh with an empty or custom-scheme `baseUrl`: it refreshes nothing.'
+    before: |-
+      await service.doRequest({ baseUrl: 'https://files.example.test', paths: ['report'], method: 'GET', type: RequestTypes.GET_ONE });
+    after: |-
+      // A 401 from files.example.test stands. Handle it here.
+      await service.doRequest({ baseUrl: 'https://files.example.test', paths: ['report'], method: 'GET', type: RequestTypes.GET_ONE }).catch(handleUnauthorized);
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-21 or earlier.
+  data: Nothing stored changes.
+
+data-source-context-url:
+  symbols: [IDataSourceRequestContext, DefaultNetworkRequestService.getDataSourceAuth]
+  upgrade:
+    steps:
+      - 'Add `url` to each `IDataSourceRequestContext` you build, in a test or in code that wraps the hooks of `getDataSourceAuth()`.'
+    before: |-
+      await auth.onUnauthorized({ paths: ['orders'] }, { attempt: 1 });
+    after: |-
+      await auth.onUnauthorized({ paths: ['orders'], url: 'https://api.example.test/orders' }, { attempt: 1 });
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-21 or earlier.
+  data: Nothing stored changes.
+
+ignis-0-5-0-23:
+  symbols:
+    [
+      '@venizia/ignis-kernel',
+      '@venizia/ignis-helpers',
+      '@venizia/ignis-inversion',
+      '@venizia/ignis-filter',
+      '@venizia/ignis-connectors',
+      '@venizia/ignis-boot',
+      '@venizia/dev-configs',
+    ]
+  upgrade:
+    steps:
+      - 'Upgrade the IGNIS packages and `@venizia/dev-configs` to the ranges of the item, before you upgrade ARDOR.'
+      - 'Read the upgrade notes of IGNIS 0.5.0-23 for its own changes.'
+  downgrade:
+    steps:
+      - 'Downgrade ARDOR first, then bring the IGNIS packages and `@venizia/dev-configs` back to the ranges of that ARDOR release.'
+  data: Nothing stored changes.
+
+list-filter-extract-query-params-removed:
+  symbols: [ListFilterBuilder.extractQueryParams]
+  upgrade:
+    steps:
+      - 'Replace each call of `ListFilterBuilder.extractQueryParams({ params })` by `{ ...params }`.'
+    before: |-
+      const queryKey = ListFilterBuilder.extractQueryParams({ params: filter.params });
+    after: |-
+      const queryKey = { ...filter.params };
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-28 or earlier.
+  data: Nothing stored changes.
+
+kernel-value-browser-utilities-removed:
+  symbols:
+    [ValueUtility.isDefined, ValueUtility.isString, ValueUtility.isNumber, BrowserUtility.isBrowser]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace --write` (a clean git tree, or `--allow-dirty`): it rewrites each call and removes the import when nothing else uses it.'
+      - 'A use that is not a call, such as `items.filter(ValueUtility.isDefined)`, is listed with its line: write `items.filter((item) => item != null)`.'
+      - 'Replace each `ValueUtility.isNumber({ value })` by hand: `typeof value === "number" && Number.isFinite(value)`, or `Number.isFinite(Number(value))` when a string that reads as a number is fine.'
+      - 'Run your formatter afterwards.'
+    before: |-
+      if (ValueUtility.isDefined(user) && ValueUtility.isString(name) && BrowserUtility.isBrowser()) show(user, name);
+    after: |-
+      if (user != null && typeof name === 'string' && typeof window !== 'undefined') show(user, name);
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-28 or earlier.
+  data: Nothing stored changes. `ValueUtility.isDefined`, `isString` and `isNumber` are removed with `ValueUtility`, and so is `BrowserUtility.isBrowser`.
+  codemod: namespace
+
+file-utility-renamed-browser-file:
+  symbols: [FileUtility, FileUtility.save, FileUtility.toDataUrl, FileUtility.REVOKE_DELAY_MS]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace --write`: it renames `FileUtility` to `BrowserFile` in the import and at each use.'
+      - 'Replace each read of `FileUtility.REVOKE_DELAY_MS` by a constant of your own (the value was 30000, in milliseconds); the codemod lists them.'
+    before: |-
+      FileUtility.save({ blob, filename: 'report.csv' });
+    after: |-
+      BrowserFile.save({ blob, filename: 'report.csv' });
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-28 or earlier.
+  data: Nothing stored changes.
+  codemod: namespace
+
+build-info-file-options-removed:
+  symbols:
+    [
+      onUnresolved,
+      frameworkScope,
+      TUnresolvedPolicy,
+      UnresolvedPolicies,
+      DEFAULT_BUILD_INFO_FILE_NAME,
+      DEFAULT_FRAMEWORK_SCOPE,
+    ]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod build-info-options --write` (a clean git tree, or `--allow-dirty`): it deletes `onUnresolved` and `frameworkScope` from each `buildInfoFile({ ... })` call.'
+      - 'Options that are not a literal are listed with their line: delete the two keys by hand.'
+      - 'A build with no commit no longer fails: the commit is written as `unspecified`. Check the commit in `build-info.json` if your pipeline relied on the failure.'
+      - 'Delete your imports of `TUnresolvedPolicy`, `UnresolvedPolicies`, `DEFAULT_BUILD_INFO_FILE_NAME` and `DEFAULT_FRAMEWORK_SCOPE` from `@venizia/ardor/vite`.'
+    before: |-
+      buildInfoFile({ fileName: 'build-info.json', onUnresolved: 'unspecified' })
+    after: |-
+      buildInfoFile({ fileName: 'build-info.json' })
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-28 or earlier.
+  data: Nothing stored changes.
+  codemod: build-info-options
+
+value-utility-is-number-rule:
+  symbols: [ValueUtility.isNumber]
+  upgrade:
+    steps:
+      - 'Where you wrote `Number.isFinite(Number(value))` for `ValueUtility.isNumber({ value })`, change it: it accepts an empty or blank string, `null` and `[]`, which the removed function refused.'
+      - 'This also replaces the note of `value-utility-trim` that `isDefined`, `isString` and `isNumber` are unchanged: all three are removed.'
+    before: |-
+      ValueUtility.isNumber({ value })
+    after: |-
+      (typeof value === 'number' || typeof value === 'string') && !Number.isNaN(Number.parseFloat(String(value))) && Number.isFinite(Number(value))
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.0-28 or earlier.
+  data: Nothing stored changes.
+
+build-info-options-codemod-wrappers:
+  symbols: [onUnresolved, frameworkScope]
+  upgrade:
+    steps:
+      - 'The codemod `build-info-options` changes only direct `buildInfoFile({ ... })` calls. If your own function wraps or re-exports `buildInfoFile`, search for `onUnresolved` and `frameworkScope` and delete them by hand.'
+  downgrade:
+    steps:
+      - Nothing to undo for the wrapper itself; the steps of `build-info-file-options-removed` apply.
+  data: Nothing stored changes.

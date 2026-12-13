@@ -75,7 +75,7 @@ drift.
 ONLY home for the code and the interpolation args. `useNotifyError` renders an `ApplicationError`
 with one lookup on `error.normalized.code` (a `doRequest` failure carries the server's code and
 args, `core.system_error` when it sent none), letting [i18n](/architecture/i18n.md) resolve the message from
-the translation table. Pass `transform` to build `normalized` yourself from a snapshot
+the translation table (a server 5xx shows a generic one unless the table has a complete sentence for its code). Pass `transform` to build `normalized` yourself from a snapshot
 (`{ message: TErrorNormalized, statusCode, extra }`):
 
 ```typescript
@@ -84,7 +84,9 @@ transform: snapshot => ({ ...snapshot.message, text: renderVi(snapshot.message) 
 
 The originating side never substitutes `%{name}` into the text - it ships the template plus `args`
 and the RENDERING side (the notification hook, or a component) translates. That is why the input
-carries `args` rather than a pre-formatted string.
+carries `args` rather than a pre-formatted string. One exception: react-admin's own notifications show
+`error.message` with no arguments, so `DefaultRestDataProvider.request()` fills the `message` of a
+refusal below 500 from `normalized.args` before it rejects; `normalized.text` keeps the template.
 
 `messageCode` and `messageArgs` are INPUTS only. There is no flat `error.messageCode` field and
 `extra` never mirrors `messageArgs`. Read `normalized.code` / `normalized.args`.
@@ -115,12 +117,12 @@ is a consumed key, so the failure would vanish - the compiler now rejects it. Wr
 
 ## Requests carry their own vocabulary, not their own error codes
 
-`RequestMethods`, `RequestTypes` and `RequestBodyTypes` in
+`RequestTypes` and `RequestBodyTypes` in
 `packages/kernel/src/common/constants.ts` describe the shape of a data provider request - the
-verb, the record type, the body encoding. They are const classes with a `SCHEME_SET` and
+record type and the body encoding (the verb is IGNIS's `HTTP.Methods`). They are const classes that extend `ConstClass`, with `values()` and
 `isValid` (see [const classes](/conventions/const-classes.md)), not error catalogs. Only the tests
 call `isValid` today and no request error catalog exists: the closed value types
-(`TRequestMethod`, `TRequestType`, `TRequestBodyType`) are the only guard. A runtime check added
+(`THttpMethod` of IGNIS, `TRequestType`, `TRequestBodyType`) are the only guard. A runtime check added
 at a boundary raises through `getError`, keeping the vocabulary and the failure separate - the
 constant classes stay data, and a status and a code are paired in the error, never on the
 vocabulary.
@@ -142,19 +144,19 @@ NOT reach the caller - it only steers where the failure is recorded.
 
 There is only ONE `ApplicationError`, and `instanceof` still does not work reliably across a
 package or bundling boundary - a CJS build and an ESM build of the same source yield two
-constructor functions. Use `isApplicationError()` instead, which recognizes the error by shape:
+constructor functions. Use `ApplicationError.isApplicationError()` instead, which recognizes the error by shape:
 
 ```typescript
-import { isApplicationError } from '@venizia/ignis-inversion';
+import { ApplicationError } from '@venizia/ignis-inversion';
 
-if (isApplicationError(error)) {
+if (ApplicationError.isApplicationError(error)) {
   console.log(error.statusCode, error.normalized.text);
 }
 ```
 
 Code that must distinguish "an error the framework already shaped" from "a raw failure to
 sanitize" - for example a hook deciding whether to wrap a network failure as a generic 503 before
-notifying the user - has to use `isApplicationError()`. Skipping it lets a real `404` arrive at the
+notifying the user - has to use `ApplicationError.isApplicationError()`. Skipping it lets a real `404` arrive at the
 caller mislabeled as a bogus `503`.
 
 ## Never leak internals in a user-facing notification

@@ -1,15 +1,17 @@
 import type {
   TConstValue,
+  THttpMethod,
   TNumberConstValue,
   TPrettify,
   TStringConstValue,
-  ValueOf,
+  TValueOf,
   ValueOptional,
   ValueOptionalExcept,
-  ValueOrPromise,
+  TValueOrPromise,
 } from '@venizia/ignis-helpers/common';
 import type { TBuildInfoRecord } from '@venizia/ignis-helpers/core';
 import type { TClass } from '@venizia/ignis-inversion';
+import type * as Ignis from '@venizia/ignis-kernel';
 import type { TExtraRequest } from '@venizia/ignis-kernel/repository';
 
 import type { AbstractArdorApplication } from '@/base/applications/abstract';
@@ -18,13 +20,12 @@ import type {
   Environments,
   RequestBodyTypes,
   RequestCountData,
-  RequestMethods,
   RequestTypes,
   StorageAreas,
 } from './constants';
 
-/** A record id: a string or a number. */
-export type IdType = string | number;
+/** A record id: a string or a number. IGNIS's `IdType` without `bigint`, which `JSON.stringify` and react-admin refuse. */
+export type IdType = Ignis.NumberIdType | Ignis.StringIdType;
 
 // The utility types are IGNIS's: one declaration, re-exported by name so ARDOR's surface is unchanged.
 export type {
@@ -32,26 +33,30 @@ export type {
   TNumberConstValue,
   TPrettify,
   TStringConstValue,
-  ValueOf,
+  TValueOf,
   ValueOptional,
   ValueOptionalExcept,
-  ValueOrPromise,
+  TValueOrPromise,
 };
 
-/** One of the `RequestMethods` values. */
-export type TRequestMethod = TStringConstValue<typeof RequestMethods>;
 /** One of the `Environments` values. */
 export type TEnvironment = TStringConstValue<typeof Environments>;
+
+/** A request body before it is encoded: what to send, and how. */
+export interface IRequestPayload {
+  data: unknown;
+  /** How `data` is encoded; it goes through as JSON when absent. */
+  type?: TRequestBodyType;
+}
 
 /** What `IDataProvider.send` takes. */
 export interface ISendParams {
   /** Required: `send` throws without it. */
-  method?: TRequestMethod;
+  method?: THttpMethod;
   /** How the response is read. `RequestTypes.SEND` when absent. */
   requestType?: TRequestType;
-  /** How `body` is encoded; it goes through as JSON when absent. */
-  bodyType?: TRequestBodyType;
-  body?: unknown;
+  /** The body of the request. */
+  payload?: IRequestPayload;
   /** Sent as the query string of the request. */
   query?: Record<string, unknown>;
   /** Added to the headers of this request. */
@@ -60,7 +65,7 @@ export interface ISendParams {
    * Whether the response carries a count; sent in `x-request-count`.
    * @default RequestCountData.DATA_ONLY
    */
-  requestCountData?: TConstValue<typeof RequestCountData>;
+  requestCountData?: TRequestCountData;
   /** The list extras to ask the route for, sent in `x-request-extra`. */
   extra?: TExtraRequest;
   /** Aborts the request; it then rejects with the signal's reason. */
@@ -87,18 +92,20 @@ export interface IStorageCodec<TValue> {
 /** One of the `RequestTypes` values. */
 export type TRequestType = TStringConstValue<typeof RequestTypes>;
 
+/** One of the `RequestCountData` values. */
+export type TRequestCountData = TConstValue<typeof RequestCountData>;
+
 /** What `DefaultNetworkRequestService.getRequestProps` takes. */
 export interface IGetRequestPropsParams {
-  /** Decides whether the request goes without a token (`noAuthPaths`, `noAuthPathRegex`). */
+  /** Decides whether the request goes without a token (`noAuth`). */
   resource: string;
   /**
    * Whether the response carries a count.
    * @default RequestCountData.DATA_ONLY
    */
-  requestCountData?: TConstValue<typeof RequestCountData>;
-  body?: unknown;
-  /** How `body` is encoded. */
-  bodyType?: TRequestBodyType;
+  requestCountData?: TRequestCountData;
+  /** The body of the request, encoded by `getRequestProps`. */
+  payload?: IRequestPayload;
   /** Gives the request channel. */
   restDataProviderOptions: IRestDataProviderOptions;
   /** Gives the name the tracing id starts with. */
@@ -126,7 +133,7 @@ export interface ICustomParams {
  * The identity `saveAuth` stores and `getUser` reads back: every field is absent when nothing is
  * stored. It has no index signature, so an interface of your own that has these fields fits it.
  */
-export interface IAuthUser {
+export interface IStoredAuthUser {
   userId?: IdType;
   username?: string;
   referenceId?: IdType;
@@ -135,8 +142,8 @@ export interface IAuthUser {
 
 /** What `login` read from the sign-in response. `roles` are names. */
 export interface ISignInSession {
-  userId: number | string;
-  token: { value: string; type: string };
+  userId: IdType;
+  token: Required<Pick<IAuthTokenRecord, 'value' | 'type'>>;
   roles: Array<string>;
 }
 
@@ -172,7 +179,7 @@ export type TAuthProviderOptions = { use: false } | ({ use: true } & IAuthProvid
 /** How a request recovers from a 401. */
 export interface IAuthRecoveryOptions {
   /**
-   * A request to this path never starts a refresh: it is the refresh. Listing it in `noAuthPaths`
+   * A request to this path never starts a refresh: it is the refresh. Listing it in `noAuth.paths`
    * as well keeps the expired token off that request.
    * @example
    * ```ts
@@ -186,7 +193,7 @@ export interface IAuthRecoveryOptions {
    *       url: 'https://api.example.com',
    *       // The refresh path is also a no-auth path: the expired token stays off that request, so the
    *       // server identifies the session another way, such as a cookie.
-   *       noAuthPaths: ['/auth/sign-in', '/auth/refresh'],
+   *       noAuth: { paths: ['/auth/sign-in', '/auth/refresh'] },
    *       authRecovery: { refreshTokenPath: '/auth/refresh' },
    *     };
    *   }
@@ -200,26 +207,28 @@ export interface IAuthRecoveryOptions {
 export type TNoAuthPathRegex = string | RegExp | Array<string | RegExp>;
 
 /**
- * Data only. A request that matches goes without an `Authorization` header; to send none at all (an
- * API with no sign-in) set `noAuthPathRegex: /./`.
+ * Data only: the `noAuth` options. A request that matches goes without an `Authorization` header; to
+ * send none at all (an API with no sign-in) set `noAuth: { regex: /./ }`.
  */
 export interface INoAuthOptions {
   /**
    * Exact resource paths which will be requested without authorization header.
    */
-  noAuthPaths?: Array<string>;
+  paths?: Array<string>;
 
   /**
    * Pattern(s) of resource paths which will be requested without authorization header.
    * Accept `RegExp` or `string` (which will be compiled with `new RegExp(...)`).
    */
-  noAuthPathRegex?: TNoAuthPathRegex;
+  regex?: TNoAuthPathRegex;
 }
 
 /** Data only: where and how the REST data provider sends. */
-export interface IRestDataProviderOptions extends INoAuthOptions {
+export interface IRestDataProviderOptions {
   /** The base URL requests are sent to. */
   url: string;
+  /** Which requests go without a token. Absent: every request carries the stored one. */
+  noAuth?: INoAuthOptions;
   /**
    * Sent in `x-request-channel`.
    * @default RequestChannel.WEB
@@ -253,6 +262,13 @@ export interface IAuthTokenRecord {
 /** What an `HttpDataSource` hook reads from the request it is asked about. */
 export interface IDataSourceRequestContext {
   paths: Array<string>;
+  /** The URL the request is sent to: a 401 recovers only on the origin of the service's `baseUrl`. */
+  url: string;
+}
+
+/** What `onUnauthorized` is told besides the request: `attempt` is 1 for the first 401 and 2 for the retry's own. */
+export interface IDataSourceUnauthorizedInfo {
+  attempt: number;
 }
 
 /**
@@ -261,10 +277,25 @@ export interface IDataSourceRequestContext {
  * paths, and one shared refresh per 401 burst. The hooks run on every send, the retry included.
  */
 export interface IDataSourceAuth {
-  authTokenResolver: (context: IDataSourceRequestContext) => IAuthTokenRecord | undefined;
-  headersResolver: (context: IDataSourceRequestContext) => Record<string, string>;
-  onUnauthorized: (context: IDataSourceRequestContext) => Promise<boolean>;
+  /** A `resolvers` of your own replaces both: spread this one into it to keep the token. */
+  resolvers: {
+    authToken: (context: IDataSourceRequestContext) => IAuthTokenRecord | undefined;
+    headers: (context: IDataSourceRequestContext) => Record<string, string>;
+  };
+  onUnauthorized: (
+    context: IDataSourceRequestContext,
+    info: IDataSourceUnauthorizedInfo,
+  ) => Promise<boolean>;
   errorRootKey: string;
+}
+
+/**
+ * A schema that checks the data of a response: `parse` answers the checked value and throws what it
+ * refuses. A zod schema is one. Whatever `parse` throws is read as a refusal, a bug inside it
+ * included.
+ */
+export interface IResponseSchema<TResult = unknown> {
+  parse(data: unknown): TResult;
 }
 
 /** What `DefaultNetworkRequestService.doRequest` answers. */
@@ -301,7 +332,7 @@ export interface IFeatureBase {
    * `start()` checks each was discovered.
    * @default {}
    */
-  artifacts?: IArtifactIndex;
+  artifacts?: IArdorArtifactIndex;
   /**
    * The permission names the feature's pages use, in the application's vocabulary: metadata for a
    * role editor to list. Descriptive only, it enforces nothing; `access` on a route or a menu entry
@@ -314,15 +345,14 @@ export interface IFeatureBase {
  * The index `ignis-artifacts generate` (from `@venizia/ignis-boot`) emits: every stereotyped class,
  * by value, per kind. Referencing them keeps a bundler from dropping a module nothing else imports,
  * and `start()` checks each was discovered. `controllers` stays empty in a browser application.
+ *
+ * The field names come from the installed IGNIS. A group a newer IGNIS adds passes this type, but
+ * `start()` does not check it.
  */
-export interface IArtifactIndex {
-  configurations?: ReadonlyArray<TClass<unknown>>;
-  dataSources?: ReadonlyArray<TClass<unknown>>;
-  components?: ReadonlyArray<TClass<unknown>>;
-  repositories?: ReadonlyArray<TClass<unknown>>;
-  services?: ReadonlyArray<TClass<unknown>>;
-  controllers?: ReadonlyArray<TClass<unknown>>;
-}
+export interface IArdorArtifactIndex
+  extends
+    Partial<Record<Exclude<keyof Ignis.IArtifactIndex, 'custom'>, ReadonlyArray<TClass<unknown>>>>,
+    Pick<Ignis.IArtifactIndex, 'custom'> {}
 
 /**
  * Answers whether the current actor may act on a resource. Bound by the application under
@@ -330,7 +360,9 @@ export interface IArtifactIndex {
  * to do: the backend must check every permission on every request.
  */
 export interface IPermissionProvider {
-  canAccess(opts: { resource: string; action: string; record?: unknown }): Promise<boolean>;
+  canAccess(
+    opts: Pick<Ignis.IAuthorizationRequest, 'resource' | 'action'> & { record?: unknown },
+  ): Promise<boolean>;
 }
 
 /** The options of `RolePermissionProvider`, bound under `CoreBindings.PERMISSION_PROVIDER_OPTIONS`. */
@@ -412,18 +444,17 @@ export type TFullPaths<T, DeepLevel extends number = 10> = DeepLevel extends nev
         }[keyof T]
       : never;
 
-/** What an application is: bound under `CoreBindings.APPLICATION_INFO`, and the name a tracing id starts with. */
-export interface IApplicationInfo {
-  name: string;
-  version: string;
-  description: string;
+/**
+ * What an application is: bound under `CoreBindings.APPLICATION_INFO`, and the name a tracing id starts
+ * with. IGNIS's `IApplicationInfo`, so it takes keys of your own, plus ARDOR's `id`.
+ */
+export interface IApplicationInfo extends Ignis.IApplicationInfo {
   /**
    * Scopes the session and store keys in browser storage to this application (`LocalStorageKeys.scoped`),
    * so two applications on one origin do not share a session. Give every application of an origin an id.
    * Without one the keys are the unscoped ones.
    */
   id?: string;
-  author?: { name: string; email: string; url?: string };
 }
 
 /** The `build-info.json` that the `buildInfoFile` Vite plugin of `@venizia/ardor/vite` writes: IGNIS's build stamp and the installed versions of the framework packages. */

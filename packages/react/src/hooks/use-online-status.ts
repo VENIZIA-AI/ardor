@@ -10,7 +10,9 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-/** Whether the browser is online, kept by the `online` and `offline` events. `true` in a server render. */
+/**
+ * Whether the browser is online, kept by the `online` and `offline` events. `true` in a server render.
+ */
 export const useOnlineStatus = (): boolean => {
   return React.useSyncExternalStore(
     subscribe,

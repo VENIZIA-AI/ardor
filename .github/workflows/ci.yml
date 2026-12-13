@@ -33,15 +33,20 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # Checkout runs `git init`, which prints a hint when no default branch name is configured.
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: init.defaultBranch
+          GIT_CONFIG_VALUE_0: develop
         with:
           # The atlas computes releases from the tags; a shallow clone has none.
           fetch-depth: 0
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: latest
+          bun-version: 1.4.5
 
       - name: Install
         id: install
@@ -69,6 +74,10 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: make runners-check
 
+      - name: Source layout
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: make layout-check
+
       - name: Browser purity probe
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: make purity-test
@@ -87,21 +96,26 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # Checkout runs `git init`, which prints a hint when no default branch name is configured.
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: init.defaultBranch
+          GIT_CONFIG_VALUE_0: develop
         with:
           # The atlas computes releases from the tags; a shallow clone has none.
           fetch-depth: 0
 
       # The clean-install gate loads every entry under Node's ESM loader as well as Bun's.
       - name: Setup Node.js
-        uses: actions/setup-node@v6.4.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: latest
+          bun-version: 1.4.5
 
       - name: Install
         id: install
@@ -111,14 +125,9 @@ jobs:
         id: build
         run: make build-all
 
-      # Packs the packages and creates an app from the packed preset outside the repository: a preset
-      # that does not build a green app blocks the release.
-      - name: VULCAN preset smoke
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: make preset-smoke
-
-      # The make targets own the test command (make/project.mk: NODE_ENV=test, the setup preload and the
-      # optional BUN_TEST_FLAGS), so CI and a developer's `make test-<pkg>` run the very same command.
+      # The make targets own the test command (make/project.mk: NODE_ENV=test, the setup preload, the cap of
+      # 10 concurrent tests and the optional BUN_TEST_FLAGS), so CI and a developer's `make test-<pkg>`
+      # run the very same command.
       - name: Test - kernel
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: make test-kernel
@@ -189,3 +198,38 @@ jobs:
       - name: Clean install
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: make clean-install
+
+  # A job of its own because it is the longest gate: it builds for itself and runs beside the tests.
+  preset-smoke:
+    name: VULCAN preset smoke
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # Checkout runs `git init`, which prints a hint when no default branch name is configured.
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: init.defaultBranch
+          GIT_CONFIG_VALUE_0: develop
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.5
+
+      - name: Install
+        run: bun install
+
+      - name: Build
+        run: make build-all
+
+      # Packs the packages and creates an app from the packed preset outside the repository: a preset
+      # that does not build a green app blocks the release.
+      - name: VULCAN preset smoke
+        run: make preset-smoke

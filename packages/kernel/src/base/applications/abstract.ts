@@ -1,25 +1,28 @@
 import {
   ArtifactBindingKeys,
+  ArtifactGroup,
   ArtifactNamespaces,
+  ArtifactTypes,
   BindingNamespaces,
+  type IArtifactRegistrationOptions,
   MetadataRegistry,
 } from '@venizia/ignis-kernel/metadata';
 import {
   type Binding,
+  BindingKeys,
   BindingScopes,
   Container,
   getError,
   type TBindingKey,
-  type TBindingScope,
   type TClass,
 } from '@venizia/ignis-inversion';
 
 import {
   CoreBindings,
   type IApplicationInfo,
-  type IArtifactIndex,
+  type IArdorArtifactIndex,
   type IFeatureBase,
-  type ValueOrPromise,
+  type TValueOrPromise,
 } from '@/common';
 import { ApplicationInfoGuard } from './app-info';
 
@@ -31,24 +34,19 @@ const ArtifactIndexKinds = [
   'repositories',
   'services',
   'controllers',
-] as const satisfies ReadonlyArray<keyof IArtifactIndex>;
+] as const satisfies ReadonlyArray<keyof IArdorArtifactIndex>;
 
-/** Per-registration choices for `service()`, `repository()`, `dataSource()` and `component()`. */
-export interface IArtifactRegistration {
-  /** Bind under this key instead of `<namespace>.<ClassName>`. */
-  binding?: { namespace: string; key: string };
-  /**
-   * The scope of the binding.
-   * @default The scope declared on the class, else `BindingScopes.SINGLETON`
-   */
-  scope?: TBindingScope;
-  /**
-   * `false` refuses to replace a binding already under the key, and keeps `bindingList()` from
-   * replacing this one; only `bindContext()` does.
-   * @default true
-   */
-  allowOverride?: boolean;
-}
+/**
+ * Per-registration choices for `service()`, `repository()`, `dataSource()` and `component()`.
+ * `binding` binds under that key instead of `<namespace>.<ClassName>`. `scope` defaults to the scope
+ * declared on the class, else `BindingScopes.SINGLETON`. `allowOverride` defaults to `true`; `false`
+ * refuses to replace a binding already under the key, and keeps `bindingList()` from replacing this one
+ * (only `bindContext()` does).
+ */
+export interface IArtifactRegistration extends Pick<
+  IArtifactRegistrationOptions,
+  'binding' | 'scope' | 'allowOverride'
+> {}
 
 /**
  * Two ways to register, as in IGNIS: stereotype discovery, or `service()`/`repository()`/
@@ -57,18 +55,18 @@ export interface IArtifactRegistration {
  */
 export abstract class AbstractArdorApplication extends Container {
   /** The application's own bindings; `preConfigure` runs it last, so they win over discovered and feature bindings. */
-  abstract bindContext(): ValueOrPromise<void>;
+  abstract bindContext(): TValueOrPromise<void>;
   /** The `IApplicationInfo` that `preConfigure` binds under `CoreBindings.APPLICATION_INFO`. */
-  abstract getAppInfo(): ValueOrPromise<IApplicationInfo>;
+  abstract getAppInfo(): TValueOrPromise<IApplicationInfo>;
 
   /** What `start()` resolved from `artifacts()`; unset when `preConfigure()` runs without it. */
-  private resolvedIndexes: Array<IArtifactIndex> | undefined;
+  private resolvedIndexes: Array<IArdorArtifactIndex> | undefined;
 
   /** The keys bound with `allowOverride: false`, each with the class that holds it; only `bindContext()` may replace them. */
   private readonly lockedKeys = new Map<TBindingKey, Function>();
 
   /** Stays synchronous unless `getAppInfo()` returns a promise: a subclass may still return either. */
-  preConfigure(): ValueOrPromise<void> {
+  preConfigure(): TValueOrPromise<void> {
     this.bind({ key: CoreBindings.APPLICATION_INSTANCE }).toValue(this);
 
     const info = this.getAppInfo();
@@ -80,7 +78,7 @@ export abstract class AbstractArdorApplication extends Container {
     return this.bindInfoAndArtifacts({ info });
   }
 
-  private bindInfoAndArtifacts(opts: { info: IApplicationInfo }): ValueOrPromise<void> {
+  private bindInfoAndArtifacts(opts: { info: IApplicationInfo }): TValueOrPromise<void> {
     ApplicationInfoGuard.assert({ info: opts.info });
     this.bind({ key: CoreBindings.APPLICATION_INFO }).toValue(opts.info);
 
@@ -90,7 +88,8 @@ export abstract class AbstractArdorApplication extends Container {
     this.registerArtifacts();
     this.registerFeatures({ features: this.features() });
 
-    for (const [key, target] of Object.entries(this.bindingList())) {
+    for (const [name, target] of Object.entries(this.bindingList())) {
+      const key = BindingKeys.build<unknown>({ key: name });
       const holder = this.lockedKeys.get(key);
 
       if (holder !== undefined) {
@@ -114,20 +113,23 @@ export abstract class AbstractArdorApplication extends Container {
    */
   registerArtifacts(): void {
     const registry = MetadataRegistry.getInstance();
-    const discovered = registry.getDiscoveredArtifacts();
+    const discovered = registry.artifacts.list();
     this.assertIndexed({
       indexes: this.resolvedIndexes ?? this.artifacts(),
       discovered: new Set(discovered),
     });
 
     const targets = discovered
-      .filter((target): target is Function => typeof target === 'function')
+      .filter(
+        (target): target is TClass<unknown> =>
+          typeof target === 'function' && typeof target.prototype === 'object',
+      )
       .filter((target) => this.isSelected({ target }));
 
     // Two classes a minifier named alike derive one key, and the second would silently replace the
     // first. Checked here, never at decoration, so a hot reload that re-decorates a class is no error.
     const entries = targets.flatMap((target) => {
-      const metadata = registry.getArtifactMetadata({ target });
+      const metadata = registry.artifacts.get({ target });
 
       if (!metadata) {
         return [];
@@ -148,7 +150,7 @@ export abstract class AbstractArdorApplication extends Container {
         continue;
       }
 
-      const metadata = registry.getArtifactMetadata({ target });
+      const metadata = registry.artifacts.get({ target });
       const holder = this.lockedKeys.get(key);
 
       if (
@@ -164,11 +166,13 @@ export abstract class AbstractArdorApplication extends Container {
         this.lockedKeys.set(key, target);
       }
 
-      this.bind({ key })
-        .toClass(target as TClass<unknown>)
-        .setScope(metadata?.scope ?? BindingScopes.SINGLETON);
+      const definition = metadata ? ArtifactTypes.definitionOf({ type: metadata.type }) : undefined;
 
-      for (const entry of registry.getProvideMetadata({ target })) {
+      this.bind({ key })
+        .toClass(target)
+        .setScope(metadata?.scope ?? definition?.scope ?? BindingScopes.SINGLETON);
+
+      for (const entry of registry.artifacts.provides({ target })) {
         this.bind({ key: entry.key })
           .toProvider((container) => {
             const instance = container.get<Record<string | symbol, () => unknown>>({ key });
@@ -240,7 +244,7 @@ export abstract class AbstractArdorApplication extends Container {
    */
   private isSelected(opts: { target: Function }): boolean {
     const { target } = opts;
-    const when = MetadataRegistry.getInstance().getArtifactMetadata({ target })?.when;
+    const when = MetadataRegistry.getInstance().artifacts.get({ target })?.when;
 
     if (when === undefined) {
       return true;
@@ -277,7 +281,7 @@ export abstract class AbstractArdorApplication extends Container {
    * The generated artifact indexes (`ignis-artifacts generate`). Discovery still binds every
    * stereotyped class; an index only holds each class by value and has `start()` check it.
    */
-  artifacts(): Array<IArtifactIndex> {
+  artifacts(): Array<IArdorArtifactIndex> {
     return [];
   }
 
@@ -287,36 +291,20 @@ export abstract class AbstractArdorApplication extends Container {
   }
 
   /**
-   * `artifacts()` with each group without `content` replaced by the index its `resolve()` returns.
-   * Resolving imports the modules, which decorates their classes: it must finish before
-   * `registerArtifacts()` reads the discovery list.
+   * `artifacts()` with each group replaced by its index. Resolving imports the modules, which
+   * decorates their classes: it must finish before `registerArtifacts()` reads the discovery list.
    */
-  private async resolveArtifactIndexes(): Promise<Array<IArtifactIndex>> {
-    const resolved: Array<IArtifactIndex> = [];
+  private async resolveArtifactIndexes(): Promise<Array<IArdorArtifactIndex>> {
+    const resolved: Array<IArdorArtifactIndex> = [];
 
     for (const entry of this.artifacts()) {
-      const group = entry as {
-        isArtifactGroup?: boolean;
-        content?: IArtifactIndex;
-        resolve?: () => Promise<IArtifactIndex>;
-      };
-
-      if (group.isArtifactGroup !== true || group.content !== undefined) {
+      if (!ArtifactGroup.isGroup(entry)) {
         resolved.push(entry);
         continue;
       }
 
-      // Such a group (`ArtifactGroup.define()`, `application()`) resolves only through a resolver in
-      // IGNIS's realm, which this package cannot reach; skipping it would bind none of its classes.
-      if (typeof group.resolve !== 'function') {
-        throw getError({
-          message:
-            '[artifacts] A group has neither content nor resolve | Return AutoArtifacts from @venizia/ignis-boot/auto, or build with IgnisArtifactsPlugin so the group arrives with its content',
-        });
-      }
-
-      const result = await group.resolve();
-      resolved.push(result);
+      const index = await ArtifactGroup.resolveContent({ group: entry });
+      resolved.push(index);
     }
 
     return resolved;
@@ -327,33 +315,62 @@ export abstract class AbstractArdorApplication extends Container {
    * artifact group (`isArtifactGroup`) is not an index - its kind fields throw when read - so only
    * its inlined `content` is checked.
    */
-  private assertIndexed(opts: { indexes: Array<IArtifactIndex>; discovered: Set<unknown> }): void {
+  private assertIndexed(opts: {
+    indexes: Array<IArdorArtifactIndex>;
+    discovered: Set<unknown>;
+  }): void {
     const { indexes, discovered } = opts;
 
     for (const entry of indexes) {
-      const group = entry as { isArtifactGroup?: boolean; content?: IArtifactIndex };
-      const index = group.isArtifactGroup === true ? group.content : entry;
+      const index: IArdorArtifactIndex | undefined = ArtifactGroup.isGroup(entry)
+        ? entry.content
+        : entry;
 
       if (!index) {
         continue;
       }
 
-      for (const kind of ArtifactIndexKinds) {
-        for (const [position, target] of (index[kind] ?? []).entries()) {
-          // A cycle leaves `undefined` here: a bundler's eager class list is built while the module of
-          // the class is still evaluating. Say so, rather than fail on `.name` below.
-          if (typeof target !== 'function') {
-            throw getError({
-              message: `[artifacts] '${kind}' lists an entry that is not a class (position ${position}) | Usually an import cycle: the module that imports the index (or @venizia/ignis-boot/auto) must not define decorated classes or be imported by them`,
-            });
-          }
+      for (const { field, targets } of AbstractArdorApplication.listsOf({ index })) {
+        this.assertListed({ field, targets, discovered });
+      }
+    }
+  }
 
-          if (!discovered.has(target)) {
-            throw getError({
-              message: `[artifacts] '${kind}' lists ${target.name}, which was never discovered | Decorate it with its stereotype and regenerate the index`,
-            });
-          }
-        }
+  /** Every class list of an index: the six built-in fields, then `custom.<type>` for each defined type. */
+  private static listsOf(opts: {
+    index: IArdorArtifactIndex;
+  }): Array<{ field: string; targets: ReadonlyArray<unknown> }> {
+    const { index } = opts;
+
+    return [
+      ...ArtifactIndexKinds.map((field) => ({ field, targets: index[field] ?? [] })),
+      ...Object.entries(index.custom ?? {}).map(([type, targets]) => ({
+        field: `custom.${type}`,
+        targets,
+      })),
+    ];
+  }
+
+  private assertListed(opts: {
+    field: string;
+    targets: ReadonlyArray<unknown>;
+    discovered: Set<unknown>;
+  }): void {
+    const { field, targets, discovered } = opts;
+
+    for (const [position, target] of targets.entries()) {
+      // A cycle leaves `undefined` here: a bundler's eager class list is built while the module of
+      // the class is still evaluating. Say so, rather than fail on `.name` below.
+      if (typeof target !== 'function') {
+        throw getError({
+          message: `[artifacts] '${field}' lists an entry that is not a class (position ${position}) | Usually an import cycle: the module that imports the index (or @venizia/ignis-boot/auto) must not define decorated classes or be imported by them`,
+        });
+      }
+
+      if (!discovered.has(target)) {
+        throw getError({
+          message: `[artifacts] '${field}' lists ${target.name}, which was never discovered | Decorate it with its stereotype and regenerate the index`,
+        });
       }
     }
   }
@@ -365,7 +382,7 @@ export abstract class AbstractArdorApplication extends Container {
    */
   private registerFeatures(opts: { features: Array<IFeatureBase> }): void {
     const { features } = opts;
-    const discovered = new Set(MetadataRegistry.getInstance().getDiscoveredArtifacts());
+    const discovered = new Set(MetadataRegistry.getInstance().artifacts.list());
     const names = new Set<string>();
 
     for (const feature of features) {
@@ -385,17 +402,19 @@ export abstract class AbstractArdorApplication extends Container {
         }
       }
 
-      for (const group of ArtifactIndexKinds) {
-        for (const [position, target] of (feature.artifacts?.[group] ?? []).entries()) {
+      for (const { field, targets } of AbstractArdorApplication.listsOf({
+        index: feature.artifacts ?? {},
+      })) {
+        for (const [position, target] of targets.entries()) {
           if (typeof target !== 'function') {
             throw getError({
-              message: `[features] '${feature.name}' lists an entry in artifacts.${group} that is not a class (position ${position}) | Usually an import cycle: the feature module must not be imported by the classes it lists`,
+              message: `[features] '${feature.name}' lists an entry in artifacts.${field} that is not a class (position ${position}) | Usually an import cycle: the feature module must not be imported by the classes it lists`,
             });
           }
 
           if (!discovered.has(target)) {
             throw getError({
-              message: `[features] '${feature.name}' lists ${target.name} in artifacts.${group}, which was never discovered | Decorate it with its stereotype and import its module before start()`,
+              message: `[features] '${feature.name}' lists ${target.name} in artifacts.${field}, which was never discovered | Decorate it with its stereotype and import its module before start()`,
             });
           }
         }
@@ -406,7 +425,7 @@ export abstract class AbstractArdorApplication extends Container {
   }
 
   /** Runs after `preConfigure` in `start()`; empty by default, for a subclass to override. */
-  postConfigure(): ValueOrPromise<void> {}
+  postConfigure(): TValueOrPromise<void> {}
 
   /** Binds `target` in the service namespace; returns the binding. */
   service<T>(target: TClass<T>, opts?: IArtifactRegistration): Binding<T> {
@@ -472,7 +491,7 @@ export abstract class AbstractArdorApplication extends Container {
     opts?: IArtifactRegistration;
   }): Binding<T> {
     const { target, namespace, caller } = opts;
-    const declared = MetadataRegistry.getInstance().getArtifactMetadata({ target });
+    const declared = MetadataRegistry.getInstance().artifacts.get({ target });
     const { key } = ArtifactBindingKeys.resolve({
       target,
       namespace,

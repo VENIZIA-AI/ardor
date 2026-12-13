@@ -50,20 +50,20 @@ ARDOR structures ra-core applications inside an IGNIS inversion-of-control conta
 |---|---|---|---|
 | `key` | `string` | - | The variable name, for example `VITE_API_URL`. |
 | `buildTimeEnv` | `Record<string, unknown>` | none | The build-time source, normally `import.meta.env`. |
-| `defaultValue` | `string` | none | Used when neither source has a value. `get` only. |
+| `defaultValue` | `string` | none | Used when neither source has a value; `transform` is then not called. `get` only. |
 | `transform` | `(raw) => value` | none | Turns the value into a number, a boolean or another type. |
 
 `get` returns `string | undefined`, or a `string` when you give a `defaultValue`. `getRequired` is for a value the app cannot run without: it returns a `string`, takes no `defaultValue`, and throws an `ApplicationError` from `@venizia/ignis-inversion` when the value is unset. Its message names the key and never a value. Detect it by code, not by message; the key is in `extra.key`:
 
 ```typescript
 import { RUNTIME_CONFIG_REQUIRED_CODE, RuntimeConfig } from '@venizia/ardor';
-import { isApplicationError } from '@venizia/ignis-inversion';
+import { ApplicationError } from '@venizia/ignis-inversion';
 
 export const readMissingKey = (): unknown => {
   try {
     RuntimeConfig.getRequired({ key: 'VITE_API_URL' });
   } catch (error) {
-    if (isApplicationError(error) && error.normalized.code === RUNTIME_CONFIG_REQUIRED_CODE) {
+    if (ApplicationError.isApplicationError(error) && error.normalized.code === RUNTIME_CONFIG_REQUIRED_CODE) {
       return error.extra?.key;
     }
 
@@ -74,7 +74,7 @@ export const readMissingKey = (): unknown => {
 };
 ```
 
-With `transform`, the result has the type the function returns. `get` hands it `undefined` for an unset value and uses `defaultValue` when it answers `undefined` or `null`; `getRequired` hands it the string and throws when it answers `undefined` or `null`. A `transform` that throws, in either method, raises an error with the code `RUNTIME_CONFIG_INVALID_CODE`; the key is in `extra.key`, and the value is never in the error.
+With `transform`, the result has the type the function returns. With a `defaultValue`, `get` answers it for an unset value and does not call `transform`; without one, it hands `transform` `undefined`. For a set value, `get` uses `defaultValue` when `transform` answers `undefined` or `null`. `getRequired` hands it the string and throws when it answers `undefined` or `null`. A `transform` that throws, in either method, raises an error with the code `RUNTIME_CONFIG_INVALID_CODE`; the key is in `extra.key`, and the value is never in the error.
 
 ```typescript
 import { RuntimeConfig } from '@venizia/ardor';
@@ -96,7 +96,7 @@ export const isDebug: boolean = RuntimeConfig.get({
 
 ## Browser storage
 
-`BrowserStorage` reads and writes `localStorage` and `sessionStorage` outside React, and it never throws. A missing area (a server), a blocked accessor (private mode), a quota error or text the codec cannot read gives the fallback or `false`. Nothing touches `window` at import.
+`BrowserStorage` reads and writes `localStorage` and `sessionStorage` outside React, and what the storage does never makes it throw: a missing area (a server), a blocked accessor (private mode), a quota error or text the codec cannot read gives the fallback or `false`. Only a prefix that is not a non-empty string throws, in `removeWhere` and in `keys`. Nothing touches `window` at import.
 
 ```typescript
 import { BrowserStorage, StorageAreas } from '@venizia/ardor';
@@ -118,8 +118,8 @@ BrowserStorage.remove({ key: '@app/prefs/theme', storage: StorageAreas.LOCAL });
 - **`get`:** Answers `fallback` when the key is missing, the accessor throws, or `decode` throws.
 - **`set`:** `false` when nothing was stored: no area, a quota error, a value the codec cannot encode, or a key under `@app/auth/`.
 - **`remove`:** `false` when the key was not removed, and for a key under `@app/auth/`.
-- **`keys`:** The keys of the area, only those that start with `prefix` when it is given. `[]` where the area is missing or throws. It lists the keys under `@app/auth/` too, because listing writes nothing.
-- **`removeWhere`:** Removes every key that starts with `prefix` and answers how many it removed. `prefix` is required, and an empty one removes nothing, so a call cannot clear an area. A key under `@app/auth/` is never removed, as in `remove`, and is not counted. A key another tab removed after the listing still counts.
+- **`keys`:** The keys of the area, only those that start with `prefix` when it is given. `[]` where the area is missing or throws. A `prefix` that is given and is not a non-empty string throws; leave the option out to list every key. It lists the keys under `@app/auth/` too, because listing writes nothing.
+- **`removeWhere`:** Removes every key that starts with `prefix` and answers how many it removed. `prefix` is required, and one that is not a non-empty string throws, so a call cannot clear an area, nor sweep nothing because a name was read wrongly. A key under `@app/auth/` is never removed, as in `remove`, and is not counted. A key another tab removed after the listing still counts.
 - **`subscribe`:** `listener({ isExternal })` runs after a `set`, `remove` or `removeWhere` through `BrowserStorage` (`isExternal` is `false`) and after another tab changes the key (`true`), so a listener can skip its own writes. A listener that takes no argument still works.
 
 `storage` is `StorageAreas.LOCAL` (default, `local`) or `StorageAreas.SESSION` (`session`). `codec` is `{ encode(value): string; decode(text): TValue }`, JSON by default. With a `codec`, `fallback` may be of another type, such as `null` for "nothing is stored", and `get` answers the union.

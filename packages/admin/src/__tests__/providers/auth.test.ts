@@ -1,5 +1,15 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
-import { Container, getError, inject, type TClass } from '@venizia/ignis-inversion';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  spyOn,
+} from 'bun:test';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
+import { BindingKeys, Container, getError, inject, type TClass } from '@venizia/ignis-inversion';
 
 import type { IAuthProvider, IDataProvider } from '@/common';
 import { DefaultAuthProvider, type ILoginParams } from '@/providers/auth';
@@ -16,7 +26,7 @@ import {
   NETWORK_TIMEOUT_CODE,
   SESSION_CHANGED_CODE,
 } from '@venizia/ardor-kernel';
-import { RejectionHelper } from '@venizia/dev-configs/testing';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
 
 interface IRecordedRequest {
   readonly method: string;
@@ -42,6 +52,7 @@ let whoamiReturnsData = true;
 let whoamiUnauthorizedHook: (() => void) | undefined;
 const defaultLoginBody = { userId: 7, token: { value: 'jwt', type: 'Bearer' } };
 let loginBody: unknown = defaultLoginBody;
+let isSignInRefused = false;
 const recordedRequests: Array<IRecordedRequest> = [];
 
 let application: BaseArdorApplication;
@@ -57,21 +68,29 @@ const createTestApplication = async (options: ITestAppContextOptions): Promise<I
     }
 
     override bindContext = (): void => {
-      this.bind({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }).toValue({
+      this.bind({
+        key: BindingKeys.build<unknown>({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }),
+      }).toValue({
         url: this.baseUrl,
-        noAuthPaths: ['/auth/sign-in'],
+        noAuth: { paths: ['/auth/sign-in'] },
       });
 
-      this.bind({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }).toValue({
+      this.bind({
+        key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }),
+      }).toValue({
         use: true,
         paths: { checkAuth: '/auth/whoami', afterLogin: '/dashboard' },
       });
 
-      this.bind({ key: CoreBindings.DEFAULT_AUTH_SERVICE }).toClass(DefaultAuthService);
-      this.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toProvider(
-        DefaultRestDataProvider,
-      );
-      this.bind({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }).toProvider(DefaultAuthProvider);
+      this.bind({
+        key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }),
+      }).toClass(DefaultAuthService);
+      this.bind({
+        key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }),
+      }).toProvider(DefaultRestDataProvider);
+      this.bind({
+        key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }),
+      }).toProvider(DefaultAuthProvider);
     };
 
     override getAppInfo = (): IApplicationInfo => {
@@ -147,6 +166,16 @@ beforeAll(async () => {
       });
 
       if (url.pathname === '/auth/sign-in') {
+        if (isSignInRefused) {
+          const normalized = {
+            text: 'Too many attempts, wait %{minutes} minutes',
+            code: 'auth.locked',
+            args: { minutes: 5 },
+          };
+
+          return Response.json({ statusCode: 400, normalized }, { status: 400 });
+        }
+
         return Response.json(loginBody);
       }
 
@@ -185,6 +214,7 @@ beforeEach(() => {
   whoamiReturnsData = true;
   whoamiUnauthorizedHook = undefined;
   loginBody = defaultLoginBody;
+  isSignInRefused = false;
 });
 
 describe('BaseArdorApplication container wiring', () => {
@@ -213,6 +243,20 @@ describe('BaseArdorApplication container wiring', () => {
 });
 
 describe('login', () => {
+  test('a refused sign-in rejects with the arguments filled into the message', async () => {
+    isSignInRefused = true;
+
+    const error = await RejectionUtility.rejectionOf({
+      task: authProvider.login({ username: 'alice', password: 'secret-password' }),
+    });
+
+    expect(error).toMatchObject({
+      message: 'Too many attempts, wait 5 minutes',
+      statusCode: 400,
+      normalized: { text: 'Too many attempts, wait %{minutes} minutes', args: { minutes: 5 } },
+    });
+  });
+
   test('posts the IGNIS sign-in body to /auth/sign-in and resolves with redirect path without double slashes', async () => {
     const loginResult: unknown = await authProvider.login({
       username: 'alice',
@@ -260,10 +304,10 @@ describe('login', () => {
   });
 });
 
-interface SentRequest {
+type TSentRequest = {
   resource: string;
   body: unknown;
-}
+};
 
 const defaultSession = { userId: 7, roles: ['admin'], token: { value: 'jwt', type: 'Bearer' } };
 
@@ -272,22 +316,26 @@ const signInWith = (opts: {
   providerClass?: TClass<DefaultAuthProvider>;
   options?: TAuthProviderOptions;
   data?: unknown;
-  sent?: Array<SentRequest>;
+  sent?: Array<TSentRequest>;
 }) => {
   const container = new Container();
-  container.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toValue({
-    send: (request: { resource: string; params: { body: unknown } }) => {
-      opts.sent?.push({ resource: request.resource, body: request.params.body });
+  container
+    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+    .toValue({
+      send: (request: { resource: string; params: { payload?: { data: unknown } } }) => {
+        opts.sent?.push({ resource: request.resource, body: request.params.payload?.data });
 
-      return Promise.resolve({ data: opts.data ?? defaultSession });
-    },
-  });
+        return Promise.resolve({ data: opts.data ?? defaultSession });
+      },
+    });
   container
-    .bind({ key: CoreBindings.AUTH_PROVIDER_OPTIONS })
+    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
     .toValue(opts.options ?? { use: true });
-  container.bind({ key: CoreBindings.DEFAULT_AUTH_SERVICE }).toValue(new DefaultAuthService());
   container
-    .bind({ key: CoreBindings.DEFAULT_AUTH_PROVIDER })
+    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
+    .toValue(new DefaultAuthService());
+  container
+    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
     .toProvider(opts.providerClass ?? DefaultAuthProvider);
 
   return container.get<IAuthProvider>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER });
@@ -323,7 +371,7 @@ describe('login and the page after it', () => {
   });
 
   test('with sign-in off the provider reads no paths: the default route and page', async () => {
-    const sent: Array<SentRequest> = [];
+    const sent: Array<TSentRequest> = [];
     const outcome: unknown = await signInWith({ sent, options: { use: false } }).login({
       username: 'alice',
       password: 'secret-password',
@@ -417,7 +465,7 @@ describe('login against the sign-in response shapes', () => {
       }
     }
 
-    const sent: Array<SentRequest> = [];
+    const sent: Array<TSentRequest> = [];
     await signInWith({ providerClass: EmailAuthProvider, sent }).login({
       email: 'alice@example.com',
       password: 'secret-password',
@@ -443,7 +491,7 @@ describe('login against the sign-in response shapes', () => {
       }
     }
 
-    const sent: Array<SentRequest> = [];
+    const sent: Array<TSentRequest> = [];
     await signInWith({
       providerClass: FormAuthProvider,
       options: { use: true, paths: { signIn: '/auth/login' } },
@@ -504,7 +552,7 @@ describe('login against the sign-in response shapes', () => {
   test('rejects, and stores nothing, when no user id can be found', async () => {
     loginBody = { token: 'opaque-token' };
 
-    const error = await RejectionHelper.rejectionOf({
+    const error = await RejectionUtility.rejectionOf({
       task: authProvider.login({ username: 'alice', password: 'x' }),
     });
 
@@ -516,7 +564,7 @@ describe('login against the sign-in response shapes', () => {
   test('rejects, and stores nothing, when the response carries no token', async () => {
     loginBody = { userId: 7 };
 
-    const error = await RejectionHelper.rejectionOf({
+    const error = await RejectionUtility.rejectionOf({
       task: authProvider.login({ username: 'alice', password: 'x' }),
     });
 
@@ -550,7 +598,7 @@ describe('checkAuth, when the user who asked is gone before the answer', () => {
       new DefaultAuthService().cleanUp();
     };
 
-    const result = await RejectionHelper.rejectionOf({ task: authProvider.checkAuth({}) });
+    const result = await RejectionUtility.rejectionOf({ task: authProvider.checkAuth({}) });
 
     expect(result).toEqual({ redirectTo: '/login' });
   });
@@ -558,7 +606,7 @@ describe('checkAuth, when the user who asked is gone before the answer', () => {
 
 describe('checkAuth', () => {
   test('rejects with redirect to login when no token is stored', async () => {
-    const result = await RejectionHelper.rejectionOf({ task: authProvider.checkAuth({}) });
+    const result = await RejectionUtility.rejectionOf({ task: authProvider.checkAuth({}) });
     expect(result).toEqual({
       redirectTo: '/login',
     });
@@ -590,7 +638,7 @@ describe('checkAuth', () => {
     recordedRequests.length = 0;
     whoamiReturnsData = false;
 
-    const result = await RejectionHelper.rejectionOf({ task: authProvider.checkAuth({}) });
+    const result = await RejectionUtility.rejectionOf({ task: authProvider.checkAuth({}) });
     expect(result).toEqual({
       redirectTo: '/login',
     });
@@ -613,7 +661,7 @@ describe('checkError', () => {
       JSON.stringify({ userId: 7, username: 'alice' }),
     );
 
-    const result = await RejectionHelper.rejectionOf({
+    const result = await RejectionUtility.rejectionOf({
       task: authProvider.checkError({ status: 401 }),
     });
     expect(result).toEqual({
@@ -657,7 +705,7 @@ describe('checkError', () => {
       JSON.stringify({ userId: 7, username: 'alice' }),
     );
 
-    const result = await RejectionHelper.rejectionOf({
+    const result = await RejectionUtility.rejectionOf({
       task: authProvider.checkError({ status: 403 }),
     });
     expect(result).toEqual({
@@ -684,7 +732,7 @@ describe('checkError', () => {
       JSON.stringify({ value: 'jwt', type: 'Bearer' }),
     );
 
-    const result = await RejectionHelper.rejectionOf({
+    const result = await RejectionUtility.rejectionOf({
       task: authProvider.checkError(getError({ statusCode: 403, message: 'HTTP 403' })),
     });
     expect(result).toEqual({ redirectTo: '/access-denied', logoutUser: false });
@@ -695,7 +743,7 @@ describe('checkError', () => {
     );
     expect(result2).toBeUndefined();
 
-    const result3 = await RejectionHelper.rejectionOf({
+    const result3 = await RejectionUtility.rejectionOf({
       task: authProvider.checkError(getError({ statusCode: 401, message: 'HTTP 401' })),
     });
     expect(result3).toEqual({ redirectTo: '/login' });
@@ -753,10 +801,18 @@ describe('data stored by the signed-in user', () => {
   const build = (providerClass: TClass<DefaultAuthProvider> = DefaultAuthProvider) => {
     const authService = new DefaultAuthService();
     const container = new Container();
-    container.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toValue({});
-    container.bind({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }).toValue({ use: true });
-    container.bind({ key: CoreBindings.DEFAULT_AUTH_SERVICE }).toValue(authService);
-    container.bind({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }).toProvider(providerClass);
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+      .toValue({});
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+      .toValue({ use: true });
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
+      .toValue(authService);
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
+      .toProvider(providerClass);
 
     return {
       authService,
@@ -806,7 +862,7 @@ describe('data stored by the signed-in user', () => {
     signIn(authService);
     fill();
 
-    await RejectionHelper.rejectionOf({ task: provider.checkError({ status: 401 }) });
+    await RejectionUtility.rejectionOf({ task: provider.checkError({ status: 401 }) });
 
     expect(localStorage.getItem(STORE_KEY)).toBeNull();
   });
@@ -825,7 +881,15 @@ describe('data stored by the signed-in user', () => {
   test('an override that throws does not stop the session from ending', async () => {
     const cleared: Array<string> = [];
 
+    const disposers: Array<() => void> = [];
+
     class ThrowingProvider extends DefaultAuthProvider {
+      override value(container: Container): IAuthProvider {
+        disposers.push(() => this.dispose());
+
+        return super.value(container);
+      }
+
       protected override clearStoredData(): void {
         throw new Error('boom');
       }
@@ -834,26 +898,53 @@ describe('data stored by the signed-in user', () => {
         cleared.push(opts.reason);
       }
     }
-    const { authService, provider } = build(ThrowingProvider);
-    signIn(authService);
-    await provider.checkAuth({});
+    const logged = spyOn(
+      LoggerFactory.getLogger(['DefaultAuthProvider']),
+      'error',
+    ).mockImplementation(() => undefined);
 
-    authService.cleanUp();
-    await RejectionHelper.rejectionOf({ task: provider.checkAuth({}) });
+    try {
+      const { authService, provider } = build(ThrowingProvider);
+      signIn(authService);
+      await provider.checkAuth({});
 
-    expect(cleared).toHaveLength(1);
+      authService.cleanUp();
+      await RejectionUtility.rejectionOf({ task: provider.checkAuth({}) });
+
+      expect(cleared).toHaveLength(1);
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged).toHaveBeenCalledWith(
+        expect.stringContaining('[clearStoredData] failed, the session ends anyway'),
+        expect.objectContaining({ message: 'boom' }),
+      );
+    } finally {
+      // A provider left listening answers the storage events of later test files.
+      for (const dispose of disposers) {
+        dispose();
+      }
+
+      logged.mockRestore();
+    }
   });
 
   test('two applications with ids on one origin sweep their own store keys only', async () => {
     const buildOf = (id: string) => {
       const container = new Container();
       container
-        .bind({ key: CoreBindings.APPLICATION_INFO })
+        .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.APPLICATION_INFO }) })
         .toValue({ name: id, version: '1', description: '', id });
-      container.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toValue({});
-      container.bind({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }).toValue({ use: true });
-      container.bind({ key: CoreBindings.DEFAULT_AUTH_SERVICE }).toClass(DefaultAuthService);
-      container.bind({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }).toProvider(DefaultAuthProvider);
+      container
+        .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+        .toValue({});
+      container
+        .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+        .toValue({ use: true });
+      container
+        .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
+        .toClass(DefaultAuthService);
+      container
+        .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
+        .toProvider(DefaultAuthProvider);
 
       return {
         authService: container.get<DefaultAuthService>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }),
@@ -892,12 +983,20 @@ describe('data stored by the signed-in user', () => {
     }
     const container = new Container();
     container
-      .bind({ key: CoreBindings.APPLICATION_INFO })
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.APPLICATION_INFO }) })
       .toValue({ name: 'shop', version: '1', description: '', id: 'shop' });
-    container.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toValue({});
-    container.bind({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }).toValue({ use: true });
-    container.bind({ key: CoreBindings.DEFAULT_AUTH_SERVICE }).toClass(Forgetting);
-    container.bind({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }).toProvider(DefaultAuthProvider);
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+      .toValue({});
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+      .toValue({ use: true });
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
+      .toClass(Forgetting);
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
+      .toProvider(DefaultAuthProvider);
 
     expect(() => container.get({ key: CoreBindings.DEFAULT_AUTH_PROVIDER })).toThrow(
       "does not use the application id 'shop'",
@@ -936,7 +1035,7 @@ describe('getIdentity', () => {
     expect(authProvider.getIdentity).toBeDefined();
 
     if (authProvider.getIdentity !== undefined) {
-      const result = await RejectionHelper.rejectionOf({ task: authProvider.getIdentity({}) });
+      const result = await RejectionUtility.rejectionOf({ task: authProvider.getIdentity({}) });
       expect(result).toEqual({
         message: '[getIdentity] No userId to get user identity!',
       });
@@ -993,18 +1092,26 @@ describe('getPermissions and refreshToken', () => {
   test('refreshToken is the network service refresh, the one place a refresh is made', async () => {
     let refreshed = 0;
     const container = new Container();
-    container.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toValue({
-      getNetworkService: () => ({
-        refresh: () => {
-          refreshed += 1;
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+      .toValue({
+        getNetworkService: () => ({
+          refresh: () => {
+            refreshed += 1;
 
-          return Promise.resolve(true);
-        },
-      }),
-    });
-    container.bind({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }).toValue({ use: true });
-    container.bind({ key: CoreBindings.DEFAULT_AUTH_SERVICE }).toValue(new DefaultAuthService());
-    container.bind({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }).toProvider(DefaultAuthProvider);
+            return Promise.resolve(true);
+          },
+        }),
+      });
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+      .toValue({ use: true });
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
+      .toValue(new DefaultAuthService());
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
+      .toProvider(DefaultAuthProvider);
 
     const provider = container.get<IAuthProvider>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER });
 
@@ -1022,17 +1129,25 @@ describe('canAccess', () => {
     providerClass?: TClass<DefaultAuthProvider>;
   }) => {
     const container = new Container();
-    container.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toValue({});
-    container.bind({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }).toValue({ use: true });
-    container.bind({ key: CoreBindings.DEFAULT_AUTH_SERVICE }).toValue(new DefaultAuthService());
-    container.bind({ key: 'services.Extra' }).toValue({});
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+      .toValue({});
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+      .toValue({ use: true });
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
+      .toValue(new DefaultAuthService());
+    container.bind({ key: BindingKeys.build<unknown>({ key: 'services.Extra' }) }).toValue({});
 
     if (opts.permissionProvider) {
-      container.bind({ key: CoreBindings.PERMISSION_PROVIDER }).toValue(opts.permissionProvider);
+      container
+        .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.PERMISSION_PROVIDER }) })
+        .toValue(opts.permissionProvider);
     }
 
     container
-      .bind({ key: CoreBindings.DEFAULT_AUTH_PROVIDER })
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
       .toProvider(opts.providerClass ?? DefaultAuthProvider);
 
     return container.get<IAuthProvider>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER });
@@ -1048,7 +1163,7 @@ describe('canAccess', () => {
       authProviderOptions: TAuthProviderOptions,
       @inject({ key: CoreBindings.DEFAULT_AUTH_SERVICE })
       authService: DefaultAuthService,
-      @inject({ key: 'services.Extra' })
+      @inject({ key: BindingKeys.build<unknown>({ key: 'services.Extra' }) })
       protected extra: object,
     ) {
       super(restDataProvider, authProviderOptions, authService);
@@ -1175,7 +1290,7 @@ describe('login hooks', () => {
       }
     }
 
-    const error = await RejectionHelper.rejectionOf({
+    const error = await RejectionUtility.rejectionOf({
       task: signInWith({ providerClass: AdminOnlyAuthProvider }).login({ username: 'alice' }),
     });
 
@@ -1191,7 +1306,7 @@ describe('login hooks', () => {
       }
     }
 
-    const error = await RejectionHelper.rejectionOf({
+    const error = await RejectionUtility.rejectionOf({
       task: signInWith({ providerClass: RefusingAuthProvider }).login({ username: 'alice' }),
     });
 
@@ -1297,7 +1412,7 @@ describe('paths as protected getters', () => {
   }
 
   test('signInPath defaults to /auth/sign-in and follows paths.signIn; a subclass may override it', async () => {
-    const sent: Array<SentRequest> = [];
+    const sent: Array<TSentRequest> = [];
 
     await signInWith({ sent }).login({ username: 'alice' });
     await signInWith({ sent, options: { use: true, paths: { signIn: '/api/login' } } }).login({
@@ -1326,15 +1441,15 @@ describe('paths as protected getters', () => {
   test('the login page and the unauthorized page are overridable', async () => {
     const provider = signInWith({ providerClass: RenamedAuthProvider });
 
-    const result = await RejectionHelper.rejectionOf({ task: provider.checkAuth({}) });
+    const result = await RejectionUtility.rejectionOf({ task: provider.checkAuth({}) });
     expect(result).toEqual({ redirectTo: '/sign-in-page' });
-    const result2 = await RejectionHelper.rejectionOf({
+    const result2 = await RejectionUtility.rejectionOf({
       task: provider.checkError({ status: 401 }),
     });
     expect(result2).toEqual({
       redirectTo: '/sign-in-page',
     });
-    const result3 = await RejectionHelper.rejectionOf({
+    const result3 = await RejectionUtility.rejectionOf({
       task: provider.checkError({ status: 403 }),
     });
     expect(result3).toEqual({
@@ -1367,6 +1482,44 @@ describe('readSignInSession as a hook', () => {
       userId: 'u-5',
     });
     expect(readStorageJson({ key: LocalStorageKeys.KEY_AUTH_PERMISSION })).toEqual(['wrapped']);
+  });
+});
+
+describe('the readers readSignInSession calls', () => {
+  test('an override of decodeJwtClaims gives the user id and the roles of a token-only answer', async () => {
+    class OpaqueTokenAuthProvider extends DefaultAuthProvider {
+      protected override decodeJwtClaims(opts: { jwt: string }) {
+        return { userId: `user-of-${opts.jwt}`, roles: ['from-claims'] };
+      }
+    }
+
+    await signInWith({
+      providerClass: OpaqueTokenAuthProvider,
+      data: { token: 'opaque-token' },
+    }).login({ username: 'alice' });
+
+    expect(readStorageJson({ key: LocalStorageKeys.KEY_AUTH_IDENTITY })).toMatchObject({
+      userId: 'user-of-opaque-token',
+    });
+    expect(readStorageJson({ key: LocalStorageKeys.KEY_AUTH_PERMISSION })).toEqual(['from-claims']);
+  });
+
+  test('an override of readRoleNames reads roles of another shape', async () => {
+    class ListedRolesAuthProvider extends DefaultAuthProvider {
+      protected override readRoleNames(opts: { roles: unknown }) {
+        return typeof opts.roles === 'string' ? opts.roles.split(',') : [];
+      }
+    }
+
+    await signInWith({
+      providerClass: ListedRolesAuthProvider,
+      data: { userId: 'u-6', token: { value: 'listed-token' }, roles: 'admin,editor' },
+    }).login({ username: 'alice' });
+
+    expect(readStorageJson({ key: LocalStorageKeys.KEY_AUTH_PERMISSION })).toEqual([
+      'admin',
+      'editor',
+    ]);
   });
 });
 

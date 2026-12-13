@@ -31,12 +31,14 @@ Every ARDOR release is listed in the [changelogs](../../changelogs/) with who is
 
 | Command | What it does | For |
 |---------|--------------|-----|
-| `ardor codemod namespace` | Moves the names that 0.4.7 removed to the class members that replace them | 0.4.6 to 0.4.7 |
+| `ardor codemod namespace` | Moves the names that 0.4.7 removed to the class members that replace them, and renames the types 0.5.0 renamed | 0.4.6 to 0.4.7, and 0.5.0 |
 | `ardor codemod auth-options` | Adds `use: true` to the auth provider options of an app with sign-in | 0.4.8 |
 | `ardor codemod base-application-import` | Imports `BaseArdorApplication` from `@venizia/ardor-admin` | 0.4.8 |
+| `ardor codemod build-info-options` | Deletes `onUnresolved` and `frameworkScope` from `buildInfoFile({ ... })` | 0.5.0 |
 | `ardor codemod default-providers` | Lists the default providers an app builds by hand; it only lists, you edit them | 0.4.8 |
+| `ardor codemod no-auth` | Moves `noAuthPaths` and `noAuthPathRegex` into `noAuth: { paths, regex }` | 0.5.0 |
 
-All four take the same flags and safety rules, listed under [Flags and exit codes](#flags-and-exit-codes), except `--hooks` (only `namespace`) and `--write` (not `default-providers`). Commit your work first, preview each one, write, and run your formatter:
+All six take the same flags and safety rules, listed under [Flags and exit codes](#flags-and-exit-codes), except `--hooks` (only `namespace`) and `--write` (not `default-providers`). Commit your work first, preview each one, write, and run your formatter:
 
 ```bash
 bun run ardor codemod auth-options src
@@ -60,7 +62,7 @@ An app with sign-in must say so: the auth options need `use: true`. The codemod 
 ```
 
 - A literal that already has `use`, `true` or `false`, is left as it is.
-- Options that are not a plain object literal (a variable, a call, only a spread) are listed as `left` with their line and not changed. Add `use: true` there by hand.
+- Options that are not a plain object literal (a variable, a call, only a spread) are listed as `left` with their line and not changed, except a `const` of the same file whose object literal already has `use`. Add `use: true` first where the options are built: `{ use: true, paths }` for a variable, `{ use: true, ...base }` for a spread, `{ use: true, ...makeOptions() }` for a call (or put it inside `makeOptions`). A test that binds options from a shared fixture changes the fixture.
 - A type that no longer fits is listed as `left` too, and the `use: true` is still added: a return type, `as` or `satisfies` of `IAuthProviderOptions`, which has no `use` (type it as `TAuthProviderOptions`).
 - Each change prints a `note` that sign-in is now on. An app with no sign-in binds `{ use: false }` or no options and needs nothing.
 
@@ -89,11 +91,66 @@ src/configurations/shop.ts:20  restDataProvider(): instantiate(CountRestDataProv
 
 It also lists a bare `<expr>.instantiate(DefaultAuthService)` that a method returns. It says "delete this method" only for a default class under its own `DEFAULT_*` key: under another key, deleting the method would unbind that key, so it says to bind the class there with `.toProvider(X).setScope(BindingScopes.SINGLETON)` in `bindContext()`. For an auth provider of your own under `DEFAULT_AUTH_PROVIDER` it adds the step the migration needs: bind `CoreBindings.AUTH_PROVIDER_OPTIONS` as `{ use: true, ...paths }`, because with no options sign-in is off and `start()` fails.
 
+What to write, by case:
+
+- A default class under its own `DEFAULT_*` key (`DefaultRestDataProvider`, `DefaultAuthProvider`, `DefaultI18nProvider`, `DefaultAuthService`): delete the method, and the `APPLICATION_INSTANCE` it injects if nothing else uses it. 0.4.8 binds it.
+- Your own subclass or another class (for example `CountRestDataProvider`), or a default class under another key: delete the method and bind the class in `bindContext()`, on the key the method was bound under. Keep `.setScope(BindingScopes.SINGLETON)`: a bare `bind()` is transient.
+
+```diff
+-  @provide({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })
+-  restDataProvider() {
+-    return this.application.instantiate(CountRestDataProvider).value(this.application);
+-  }
++  bindContext(): void {
++    this.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })
++      .toProvider(CountRestDataProvider)
++      .setScope(BindingScopes.SINGLETON);
++  }
+```
+
 The exit code is 0, or 1 with `--check` when it found a place. `--write` is a usage error (exit 2): you make the change by hand.
+
+### no-auth
+
+0.5.0 groups the two no-auth options. A data provider or network service that is given `noAuthPaths` or `noAuthPathRegex` at the top of its options, or a `noAuth` that is not `{ paths, regex }`, throws when it is built.
+
+```diff
+-    return { url: '/api', noAuthPaths: ['/auth/sign-in'], noAuthPathRegex: /^public\// };
++    return { url: '/api', noAuth: { paths: ['/auth/sign-in'], regex: /^public\// } };
+```
+
+```bash
+bun run ardor codemod no-auth src
+bun run ardor codemod no-auth src --write
+```
+
+- It rewrites an object literal that holds the options as plain values, in a file that imports from ARDOR.
+- It lists as `left`, and does not change: a literal that has a spread or `noAuth`, that is spread or `Object.assign`ed into another object, that is typed `INoAuthOptions`, or that has a comment, a getter, a method or a computed name in what would move. It also lists every literal when the file makes a `noAuth` elsewhere (a literal, an assignment, a class field or a constructor parameter property), and a literal with one option when another literal of the file holds the other one. It lists reads such as `options.noAuthPaths`, destructurings, type and class members, and files that import nothing from ARDOR.
+- It reads `.ts`, `.tsx`, `.mts` and `.cts` files only. Search JavaScript and JSON yourself.
+- A rewritten literal prints a `note` unless a method returns it or it goes straight to `toValue`, `super` or a constructor. **Check each place that merges two options objects**, in any file: a spread keeps only the last `noAuth`, and the codemod cannot see a merge of objects from two files. Merge them yourself: `noAuth: { ...base.noAuth, ...extra.noAuth }`. Nothing throws for a half lost this way, and the request carries the token.
+- The protected members of a `DefaultNetworkRequestService` subclass (`this.noAuthPaths`) keep their names.
+
+### http-methods
+
+0.5.0 removes `RequestMethods` and `TRequestMethod`. Use `HTTP.Methods` and `THttpMethod` from `@venizia/ignis-helpers/common`, and add that package to your dependencies if yours does not list it.
+
+```diff
+-    dataProvider.send({ resource, params: { method: RequestMethods.PATCH } });
++    dataProvider.send({ resource, params: { method: HTTP.Methods.PATCH } });
+```
+
+```bash
+bun run ardor codemod http-methods src
+bun run ardor codemod http-methods src --write
+```
+
+- It rewrites the type `TRequestMethod`, and a value only where ARDOR itself sends it: the `method` of the `params` of a data provider's `send`, of a network service's `doRequest` argument, and of a literal declared as `ISendParams`. It reads syntax, so it takes a receiver for ARDOR's only when its declared type is `IDataProvider`, `DefaultRestDataProvider`, `CountRestDataProvider` or `DefaultNetworkRequestService` from ARDOR, when it is `this` in a class that extends one, or `provider.getNetworkService()`. In a file that declares its own `doRequest` it rewrites no `doRequest` call.
+- `HTTP.Methods` is lowercase, so it lists every other use and leaves the old import: a comparison, a `case`, a list, a computed key, any other literal, a `fetch` or `this.request` call, a call on a receiver it cannot tell is ARDOR's, `isValid` and `values`, a re-export, and a file that already uses the name `HTTP` or `THttpMethod`.
+- Where ARDOR makes the call, an override of `request` or `doRequest` gets the uppercase method: compare `method.toLowerCase() === HTTP.Methods.PATCH`. A call your own code makes reaches your override as you wrote it.
 
 ### namespace
 
-`ardor codemod namespace` moves the names that 0.4.7 removed from `@venizia/ardor` to the class members that replace them, in your source files. It also rewrites `NullableType`, `NumberIdType` and `StringIdType` to the plain types, `ISendResponse` to `INetworkResponse`, moves the kernel `Logger` stack to `@venizia/ignis-helpers/core`, and lists, without changing them, the removed names that have no replacement (`isEditableTarget`, `TDataCount`, `ISyncFC`, `.offset` of a list filter, `App.DEFAULT_LOCALE`, two `HeaderConstants` members, the `enableDebug` prop, and the hooks `useSizer` and `useInjectableContainer`). It reads imports from the four ARDOR packages; with no path it reads the current directory, and a path may be one file. The list of old and new names is in [how to update your project](../../changelogs/2026-11-01-class-namespaces#how-to-upgrade). It reads syntax only, so a name that the file also declares itself, a re-export by name and a class name already taken are listed with their line and left for you.
+`ardor codemod namespace` moves the names that 0.4.7 removed from `@venizia/ardor` to the class members that replace them, in your source files. It also rewrites `NullableType`, `NumberIdType` and `StringIdType` to the plain types, `ISendResponse` to `INetworkResponse`, `IAuthUser` to `IStoredAuthUser`, `IArtifactIndex` to `IArdorArtifactIndex`, `IApplication` to `IArdorApplicationProps`, `IReactAdminDataProvider` to `TReactAdminDataProvider` and `IReactAdminAuthProvider` to `TReactAdminAuthProvider`, moves the kernel `Logger` stack to `@venizia/ignis-helpers/core`, and lists, without changing them, the removed names that have no replacement (`isEditableTarget`, `TDataCount`, `ISyncFC`, `.offset` of a list filter, `App.DEFAULT_LOCALE`, `HeaderConstants` (use `HTTP.Headers`), the `enableDebug` prop, and the hooks `useSizer` and `useInjectableContainer`). It reads imports from the four ARDOR packages; with no path it reads the current directory, and a path may be one file. The list of old and new names is in [how to update your project](../../changelogs/2026-11-01-class-namespaces#how-to-upgrade). It reads syntax only, so a name that the file also declares itself, a re-export by name and a class name already taken are listed with their line and left for you.
 
 ```bash
 bun run ardor codemod namespace src

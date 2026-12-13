@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { HttpDataSource, HttpRepository } from '@/base/repositories';
 import { DefaultNetworkRequestService } from '@/base/services/network-request';
 import { LocalStorageKeys } from '@/common';
-import { RejectionHelper } from '@venizia/dev-configs/testing';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
 
 /**
  * ARDOR's contract with the HTTP repository it re-exports from `@venizia/ignis-connectors/http`.
@@ -27,7 +27,7 @@ const serve = (opts: { handler: THandler }) => {
 const repositoryFor = (opts: {
   server: ReturnType<typeof Bun.serve>;
   settings?: Partial<ConstructorParameters<typeof HttpDataSource>[0]>;
-  countPath?: string;
+  paths?: { count?: string; findOne?: string; search?: string };
 }) => {
   return new HttpRepository<ITicket>({
     dataSource: new HttpDataSource({
@@ -35,7 +35,7 @@ const repositoryFor = (opts: {
       ...opts.settings,
     }),
     resource: 'tickets',
-    countPath: opts.countPath,
+    paths: opts.paths,
   });
 };
 
@@ -119,7 +119,7 @@ describe('the re-exported HTTP repository', () => {
   });
 
   test('count uses a dedicated route only when one is named', async () => {
-    const counted = repositoryFor({ server, countPath: 'count' });
+    const counted = repositoryFor({ server, paths: { count: 'count' } });
     seen.length = 0;
 
     const result = await counted.count({ where: {} });
@@ -129,7 +129,6 @@ describe('the re-exported HTTP repository', () => {
 
   test('the datasource reports no transactions rather than pretending', () => {
     expect(tickets.dataSource.getCapabilities()).toEqual({ transactions: false });
-    expect(tickets.getEntity().name).toBe('tickets');
   });
 
   /**
@@ -143,7 +142,7 @@ describe('the re-exported HTTP repository', () => {
     try {
       const repository = repositoryFor({ server: bare });
 
-      const result = await RejectionHelper.rejectionOf({ task: repository.count({ where: {} }) });
+      const result = await RejectionUtility.rejectionOf({ task: repository.count({ where: {} }) });
       expect(result).toMatchObject({
         message: expect.stringMatching(/no Content-Range/),
       });
@@ -175,7 +174,7 @@ describe('the re-exported HTTP repository', () => {
 
   /**
    * Server-to-server, made falsifiable. Bun has no `localStorage`, but this suite's preload
-   * (`__tests__/setup.ts`) installs one - so it is deleted for the duration, and the deletion is
+   * (`__tests__/setup/index.ts`) installs one - so it is deleted for the duration, and the deletion is
    * asserted rather than assumed: a delete that silently failed would leave the token reachable and
    * the test green for the wrong reason.
    */
@@ -195,7 +194,7 @@ describe('the re-exported HTTP repository', () => {
     try {
       await repositoryFor({
         server: echo,
-        settings: { authTokenResolver: () => ({ value: 'server-to-server' }) },
+        settings: { resolvers: { authToken: () => ({ value: 'server-to-server' }) } },
       }).find({ filter: {} });
 
       expect(received.authorization).toBe('Bearer server-to-server');
@@ -233,7 +232,9 @@ describe('the re-exported HTTP repository', () => {
     try {
       await repositoryFor({
         server: echo,
-        settings: { authTokenResolver: DefaultNetworkRequestService.readAuthTokenFromStorage },
+        settings: {
+          resolvers: { authToken: DefaultNetworkRequestService.readAuthTokenFromStorage },
+        },
       }).find({ filter: {} });
 
       expect(headers).toEqual({ authorization: 'Bearer stored-token', provider: 'oidc' });
@@ -284,8 +285,8 @@ describe('the re-exported HTTP repository', () => {
       const odd = serve({ handler: () => Response.json({ total: 42 }) });
 
       try {
-        const result = await RejectionHelper.rejectionOf({
-          task: repositoryFor({ server: odd, countPath: 'count' }).count({ where: {} }),
+        const result = await RejectionUtility.rejectionOf({
+          task: repositoryFor({ server: odd, paths: { count: 'count' } }).count({ where: {} }),
         });
         expect(result).toMatchObject({ message: expect.stringMatching(/no numeric count/) });
       } finally {
@@ -324,7 +325,7 @@ describe('the re-exported HTTP repository', () => {
       const odd = serve({ handler: () => Response.json({ data: [{ id: 'a' }], page: 1 }) });
 
       try {
-        const result = await RejectionHelper.rejectionOf({
+        const result = await RejectionUtility.rejectionOf({
           task: repositoryFor({ server: odd }).find({ filter: {} }),
         });
         expect(result).toMatchObject({ message: expect.stringMatching(/neither an array nor/) });

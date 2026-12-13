@@ -1,9 +1,12 @@
 import {
   AuthOptionsCommand,
   BaseApplicationImportCommand,
+  BuildInfoOptionsCommand,
   CodemodFlags,
   DefaultProvidersCommand,
+  HttpMethodsCommand,
   NamespaceCommand,
+  NoAuthCommand,
   USAGE_ERROR_CODE,
 } from './cli';
 
@@ -13,7 +16,10 @@ Commands:
   codemod namespace                move the removed bare names to the class members that replace them
   codemod auth-options             add use: true to the auth provider options of an app with sign-in
   codemod base-application-import  import BaseArdorApplication from @venizia/ardor-admin
+  codemod build-info-options       delete onUnresolved and frameworkScope from buildInfoFile({ ... })
   codemod default-providers        list the default providers an app wires by hand (detect only)
+  codemod no-auth                  move noAuthPaths and noAuthPathRegex into noAuth: { paths, regex }
+  codemod http-methods             move RequestMethods to HTTP.Methods of @venizia/ignis-helpers
   codemod --list                   print the name of each codemod, one per line
 
 Run "ardor codemod <name> --help" for the options.
@@ -38,7 +44,10 @@ export class ArdorCli {
     [NamespaceCommand.NAME, (opts) => NamespaceCommand.run(opts)],
     [AuthOptionsCommand.NAME, (opts) => AuthOptionsCommand.run(opts)],
     [BaseApplicationImportCommand.NAME, (opts) => BaseApplicationImportCommand.run(opts)],
+    [BuildInfoOptionsCommand.NAME, (opts) => BuildInfoOptionsCommand.run(opts)],
     [DefaultProvidersCommand.NAME, (opts) => DefaultProvidersCommand.run(opts)],
+    [NoAuthCommand.NAME, (opts) => NoAuthCommand.run(opts)],
+    [HttpMethodsCommand.NAME, (opts) => HttpMethodsCommand.run(opts)],
   ]);
 
   /** Runs the command and returns the exit code; prints to the console. */

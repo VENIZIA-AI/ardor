@@ -1,17 +1,18 @@
+import { Parser } from '@venizia/ignis-helpers/core';
 import { getError, inject } from '@venizia/ignis-inversion';
 
 import {
   CoreBindings,
   type IApplicationInfo,
   type IAuthTokenRecord,
-  type IAuthUser,
+  type IStoredAuthUser,
   type IdType,
+  type ISignInSession,
   type IScopedKeys,
   LocalStorageKeys,
   StorageAreas,
 } from '@/common';
-import { AuthTokenStore } from '@/helpers';
-import { BrowserStorage, StorageCodecs } from '@/utilities';
+import { AuthTokenStore, BrowserStorage, StorageCodecs } from '@/utilities';
 import { BaseService } from './base';
 
 /** What a subscriber of `DefaultAuthService` is told: `isExternal` is a change another tab of the application made. */
@@ -21,7 +22,7 @@ export interface IAuthChange {
 
 /**
  * Keeps the signed-in session (token, identity, roles) in `localStorage`, everything under
- * `keys.authPrefix`: `LocalStorageKeys.PREFIX_AUTH`, or `@app/auth/<id>/` when the application has an `id`.
+ * `keys.prefixes.auth`: `LocalStorageKeys.PREFIX_AUTH`, or `@app/auth/<id>/` when the application has an `id`.
  */
 export class DefaultAuthService extends BaseService {
   private readonly listeners = new Set<(change: IAuthChange) => void>();
@@ -211,7 +212,7 @@ export class DefaultAuthService extends BaseService {
   }
 
   /** The stored identity; `{}` when nothing usable is stored, also outside a browser. */
-  getUser(): IAuthUser {
+  getUser(): IStoredAuthUser {
     const identity = this.parseStored({
       key: this.keys.identity,
       method: 'getUser',
@@ -221,8 +222,8 @@ export class DefaultAuthService extends BaseService {
   }
 
   /** A stored identity is data from the browser: an object whose known fields, when present, have their type. */
-  private isAuthUser(value: unknown): value is IAuthUser {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+  private isAuthUser(value: unknown): value is IStoredAuthUser {
+    if (!Parser.isPlainRecord(value)) {
       return false;
     }
 
@@ -277,7 +278,7 @@ export class DefaultAuthService extends BaseService {
    * not available. Roles are stored only when `roles` is given.
    */
   saveAuth(opts: {
-    userId: number | string;
+    userId: IdType;
 
     /** @default '' */
     username?: string;
@@ -286,7 +287,7 @@ export class DefaultAuthService extends BaseService {
     /** @default '' */
     referenceId?: IdType;
 
-    token: { value: string; type: string };
+    token: ISignInSession['token'];
 
     /**
      * The user's roles, where `getRoles` reads them. Left alone when absent, so a token refresh
@@ -325,18 +326,18 @@ export class DefaultAuthService extends BaseService {
   private isSessionKey(opts: { key: string }): boolean {
     const { key } = opts;
 
-    if (!key.startsWith(this.keys.authPrefix)) {
+    if (!key.startsWith(this.keys.prefixes.auth)) {
       return false;
     }
 
     return (
-      this.keys.authPrefix !== LocalStorageKeys.PREFIX_AUTH ||
-      !key.slice(this.keys.authPrefix.length).includes('/')
+      this.keys.prefixes.auth !== LocalStorageKeys.PREFIX_AUTH ||
+      !key.slice(this.keys.prefixes.auth.length).includes('/')
     );
   }
 
   /**
-   * Removes the session keys under `keys.authPrefix`, then notifies the subscribers; does nothing
+   * Removes the session keys under `keys.prefixes.auth`, then notifies the subscribers; does nothing
    * outside a browser. A service without an application `id` leaves the sessions of applications with
    * an `id` alone.
    */

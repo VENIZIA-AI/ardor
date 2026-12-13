@@ -23,17 +23,16 @@ Use this as the fast-lookup index before grepping the whole repo. It groups file
 
 ## Providers and data flow
 - `packages/kernel/src/base/providers/base.ts` and `packages/kernel/src/base/providers/index.ts` - base provider contracts.
-- `packages/admin/src/providers/rest-data.ts`, `packages/admin/src/providers/count-rest-data.ts` - the data provider pipeline implementations, see [Data provider pipeline](/architecture/data-provider-pipeline.md).
-- `packages/admin/src/providers/auth.ts` - the auth provider, tied to [Auth recovery](/architecture/auth-recovery.md) and [No-auth paths](/architecture/no-auth-paths.md).
+- `packages/admin/src/providers/rest-data.ts`, `packages/admin/src/providers/count-rest-data.ts` (react-admin object in `src/utilities/react-admin-data.ts`) - the data provider pipeline implementations, see [Data provider pipeline](/architecture/data-provider-pipeline.md).
+- `packages/admin/src/providers/auth.ts` (types in `auth-types.ts`; its sign-in readers in `src/utilities/sign-in-response.ts`, session checks in `session-check.ts`, react-admin object in `react-admin-auth.ts`, session-hook queue in `src/utilities/session-hook-queue.ts`) - the auth provider, tied to [Auth recovery](/architecture/auth-recovery.md) and [No-auth paths](/architecture/no-auth-paths.md).
 - `packages/admin/src/providers/i18n.ts` - the i18n provider, see [i18n](/architecture/i18n.md).
 - `packages/admin/src/providers/index.ts` - provider exports.
 
 ## Services
-- `packages/kernel/src/base/services/base.ts`, `auth.ts`, `network-request.ts` - the kernel service layer: base service class, auth service, network request wrapper.
+- `packages/kernel/src/base/services/base.ts`, `auth.ts`, `network-request.ts`, `network-request-base.ts` - the kernel service layer: base service class, auth service, network request wrapper and its base class (no-auth paths, token, headers, body).
 - See [Public surface](/reference/public-surface.md) for the full inventory.
 
 ## Networking
-- `packages/kernel/src/helpers/networks/headers.ts` - `NetworkHeaders`, relevant to [Header protocol](/architecture/header-protocol.md).
 
 ## Error handling
 - `packages/kernel/src/base/decorators/api.ts` - the `@api()` method decorator that logs a failing service call and rethrows it unchanged.
@@ -51,7 +50,7 @@ Use this as the fast-lookup index before grepping the whole repo. It groups file
 - `packages/react/src/hooks/` - `use-autosave.ts`, `use-before-unload.ts`, `use-confirm.ts`, `use-copy-to-clipboard.ts`, `use-debounce.ts`, `use-window-dimensions.ts`, `use-stored-state.ts`, `use-element-size.ts`, `use-resize-effect.ts`, `use-intersection.ts`, `use-media-query.ts`, `use-online-status.ts`, `use-document-visibility.ts` (with `resize-observation.ts` behind the resize hooks), and `redux/use-app-dispatch.ts` / `redux/use-app-selector.ts`. See [React hooks conventions](/conventions/react-hooks.md).
 
 ## Utilities
-- `packages/kernel/src/utilities/value.ts`, `file.ts`, `browser.ts`, `runtime-config.ts`, `browser-storage.ts`, `storage-codecs.ts`, `browser-clipboard.ts` - the static utility classes (`ValueUtility`, `FileUtility`, `BrowserUtility`, `RuntimeConfig` and the storage and clipboard helpers) used throughout the kernel.
+- `packages/kernel/src/utilities/browser-file.ts`, `runtime-config.ts`, `browser-storage.ts`, `storage-codecs.ts`, `browser-clipboard.ts` - the static utility classes (`BrowserFile`, `RuntimeConfig` and the storage and clipboard helpers) used throughout the kernel.
 
 ## Package entry points
 - `packages/kernel/src/index.ts`, `packages/react/src/index.ts`, `packages/admin/src/index.ts`, `packages/ardor/src/index.ts` - always check these first since they are the root entries of what each package exports publicly; the `exports` map in each `package.json` adds any sub-path, such as `./repository` in kernel and ARDOR. Cross-reference with [Kernel package](/packages/kernel.md), [React package](/packages/react.md), [Admin package](/packages/admin.md), and [ARDOR package](/packages/ardor.md).

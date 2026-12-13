@@ -1,6 +1,8 @@
 import type { TranslationMessages } from 'ra-core';
 
-/** The built-in Vietnamese messages, the same shape as `englishMessages`. */
+/**
+ * The built-in Vietnamese messages, the same shape as `englishMessages`.
+ */
 export const vietnameseMessages: TranslationMessages = {
   ra: {
     action: {
@@ -217,6 +219,12 @@ export const vietnameseMessages: TranslationMessages = {
       title: 'Không có quyền truy cập',
       message: 'Bạn không có quyền mở trang này.',
       home: 'Về trang chủ',
+    },
+  },
+  // The code of the error a response schema throws, so `useNotifyError` has a text for it.
+  core: {
+    fetch: {
+      schema_mismatch: 'Máy chủ trả về dữ liệu không đúng định dạng.',
     },
   },
 };

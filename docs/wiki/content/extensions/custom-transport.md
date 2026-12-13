@@ -22,21 +22,24 @@ You have an application whose container class extends `BaseArdorApplication` (`A
 | `IRestDataProviderOptions` | interface | Injected under `CoreBindings.REST_DATA_PROVIDER_OPTIONS`. `url` is required. |
 | `IApplicationInfo` | interface | Injected under `CoreBindings.APPLICATION_INFO`. |
 | `CoreBindings` | class | Keys for the two base constructor injections and the provider slot you replace. |
-| `NetworkHeaders` | class | `merge({ sources })` combines header sources; a later source wins. |
 | `@configuration()`, `@provide()` | decorators | Bind the transport function under a key of your own. |
-| `TRequestType`, `TRequestMethod` | types | Types of the request type and method constants. |
+| `TRequestType` | type | The type of the request type constants. |
+| `THttpMethod` | type | An HTTP method, from `@venizia/ignis-helpers/common`. |
 
 ## What the base class does per call
 
 Every react-admin method in `DefaultRestDataProvider`, and `send()`, ends in one protected call:
 
 ```ts
-import { type INetworkResponse, type IRestRequestOptions } from '@venizia/ardor';
+import { type INetworkResponse, type IResponseSchema, type IRestRequestOptions } from '@venizia/ardor';
 
 declare class DefaultRestDataProvider<TResource extends string = string> {
-  protected request<TResult = unknown>(
-    opts: IRestRequestOptions<TResource>,
+  protected request<TResult>(
+    opts: IRestRequestOptions<TResource> & { schema: IResponseSchema<TResult> },
   ): Promise<INetworkResponse<TResult>>;
+  protected request(
+    opts: IRestRequestOptions<TResource> & { schema?: IResponseSchema },
+  ): Promise<INetworkResponse>;
 }
 ```
 
@@ -44,11 +47,13 @@ declare class DefaultRestDataProvider<TResource extends string = string> {
 
 So there is one seam: override `request()` and every method moves to your transport, `send()` and the list methods included.
 
+The react-admin methods and `send()` hand `request()` the method in uppercase (`'PATCH'`), while `HTTP.Methods` holds lowercase values: compare `method.toLowerCase() === HTTP.Methods.PATCH`. A method your own subclass passes to `this.request()` reaches your override as you wrote it, so write it with `DefaultNetworkRequestService.toWireMethod({ method })` when your transport needs uppercase.
+
 ## What the filter mapping produces
 
 This is the part you keep. Your transport receives a `query` whose `filter` is already in the shape the base builds:
 
-- `filter.where` - the react-admin filter with `include`, `params`, `noLimit` and `fields` removed. If the incoming filter already has a `where`, it is passed through as-is.
+- `filter.where` - the react-admin filter with `include`, `params`, `noLimit` and `fields` removed. If the incoming filter already has a `where`, its other filter keys stay beside it. Any other key, of the filter or of the list params, is a `where` entry; a `null` or `undefined` one beside `where` is dropped.
 - `filter.include`, `filter.fields` - copied from the react-admin filter.
 - `filter.order` - `[\`${sort.field} ${sort.order}\`]` when `sort.field` is set.
 - `filter.limit`, `filter.skip` - from `pagination`: `limit` is `perPage` and `skip` is `(page - 1) * perPage`, with the page defaulting to 1. No `perPage` (or 0) sends neither. When `filter.noLimit` is truthy, both are cleared.
@@ -62,11 +67,12 @@ Keys of `filter.params` and of `meta` are lifted to the top level of `query`, ne
 Define a function type for your transport. It receives what the base would have handed to `doRequest` and resolves to an `INetworkResponse`.
 
 ```ts
-import { type INetworkResponse, type TRequestMethod, type TRequestType } from '@venizia/ardor';
+import { type THttpMethod } from '@venizia/ignis-helpers/common';
+import { type INetworkResponse, type TRequestType } from '@venizia/ardor';
 
 export interface ITransportRequest {
   type: TRequestType;
-  method: TRequestMethod;
+  method: THttpMethod;
   paths: string[];
   query?: { filter?: { limit?: number; skip?: number } } & Record<string, unknown>;
   headers?: HeadersInit;
@@ -75,11 +81,11 @@ export interface ITransportRequest {
   signal?: AbortSignal;
 }
 
-export type TTransport = <TResult>(req: ITransportRequest) => Promise<INetworkResponse<TResult>>;
+export type TTransport = (req: ITransportRequest) => Promise<INetworkResponse>;
 
-// A transport answers parsed JSON, as a server does: `JSON.parse` is the typed boundary.
-const reply = <TResult>(opts: { data: unknown; total?: number }): INetworkResponse<TResult> => {
-  return { data: JSON.parse(JSON.stringify(opts.data)), total: opts.total };
+// A transport answers parsed JSON, as a server does; its `data` is `unknown` until a schema checks it.
+const reply = async (opts: { data: unknown; total?: number }): Promise<INetworkResponse> => {
+  return { data: opts.data, total: opts.total };
 };
 
 // An in-memory transport, useful in tests.
@@ -109,23 +115,27 @@ The same type fits a Tauri `invoke` wrapper or a `postMessage` bridge to a Worke
 The subclass keeps the two base injections, adds a third for the transport, and overrides `request()`. The transport type from the previous section is repeated here so the snippet stands on its own.
 
 ```ts
+import { type THttpMethod } from '@venizia/ignis-helpers/common';
 import {
+  BindingKeys,
   CoreBindings,
   DefaultRestDataProvider,
   type IApplicationInfo,
   inject,
   type INetworkResponse,
+  type IResponseSchema,
   type IRestDataProviderOptions,
   type IRestRequestOptions,
-  NetworkHeaders,
-  type TRequestMethod,
+  NetworkResponseReader,
+  RequestBodyEncoder,
   type TRequestType,
 } from '@venizia/ardor';
+import { HttpHeaders } from '@venizia/ignis-helpers/core';
 
 // Same contract as in "The transport contract" above.
 export interface ITransportRequest {
   type: TRequestType;
-  method: TRequestMethod;
+  method: THttpMethod;
   paths: string[];
   query?: { filter?: { limit?: number; skip?: number } } & Record<string, unknown>;
   headers?: HeadersInit;
@@ -134,11 +144,11 @@ export interface ITransportRequest {
   signal?: AbortSignal;
 }
 
-export type TTransport = <TResult>(req: ITransportRequest) => Promise<INetworkResponse<TResult>>;
+export type TTransport = (req: ITransportRequest) => Promise<INetworkResponse>;
 
 // A key for a value with no class: the transport function.
 export class TransportBindings {
-  static readonly TRANSPORT = 'app.transport';
+  static readonly TRANSPORT = BindingKeys.build<TTransport>({ key: 'app.transport' });
 }
 
 export class TransportDataProvider<
@@ -156,56 +166,76 @@ export class TransportDataProvider<
   }
 
   // getList, getOne, ..., send: every method has already mapped its params by the time it calls this.
-  protected override request<TResult = unknown>(
-    opts: IRestRequestOptions<TResource>,
-  ): Promise<INetworkResponse<TResult>> {
+  protected override request<TResult>(
+    opts: IRestRequestOptions<TResource> & { schema: IResponseSchema<TResult> },
+  ): Promise<INetworkResponse<TResult>>;
+  /** With no schema the data is unknown. */
+  protected override request(
+    opts: IRestRequestOptions<TResource> & { schema?: IResponseSchema },
+  ): Promise<INetworkResponse>;
+  protected override request(
+    opts: IRestRequestOptions<TResource> & { schema?: IResponseSchema },
+  ): Promise<INetworkResponse> {
     const {
+      schema,
       resource,
       type,
       method,
       paths = [resource],
       query,
-      body,
-      bodyType,
+      payload,
       extra,
       headers,
       requestCountData,
       signal,
     } = opts;
 
+    // This override replaces the base method, so it runs the base's check of the removed names.
+    RequestBodyEncoder.assertPayload({ options: opts, owner: this.constructor.name });
+
     // Still from the base: headers built from the options and application info.
     const props = this.networkService.getRequestProps({
       resource,
-      body,
-      bodyType,
+      payload,
       extra,
       requestCountData,
       restDataProviderOptions: this.restDataProviderOptions,
       applicationInfo: this.applicationInfo,
     });
 
-    return this.transport({
+    const answered = this.transport({
       type,
       method,
       paths,
       query,
       // A header the caller named wins over the computed ones, as in the base.
-      headers: headers ? NetworkHeaders.merge({ sources: [props.headers, headers] }) : props.headers,
+      headers: headers
+        ? Object.fromEntries(
+            HttpHeaders.merge({ layers: [new Headers(props.headers), new Headers(headers)] }),
+          )
+        : props.headers,
       body: props.body,
       signal,
     });
+
+    // The transport answers unchecked data; a schema checks and types it. `checkData` sees the data only: refuse an empty answer in the transport.
+    if (!schema) {
+      return answered;
+    }
+
+    return answered.then((response) => NetworkResponseReader.checkData({ response, schema }));
   }
 }
 ```
 
-`@inject` comes from `@venizia/ardor`. A string key is right for `TransportBindings.TRANSPORT`: the value is a function with no class. Keep the key in a `static readonly` constants class.
+`@inject` comes from `@venizia/ardor`. A key made by `BindingKeys.build` is right for `TransportBindings.TRANSPORT`: the value is a function with no class, and the key carries its type. Keep the key in a `static readonly` constants class.
 
-`getRequestProps` throws a 401 error, "Invalid auth token to fetch!", when no token is stored and the resource is not a no-auth path. The error reaches `checkError` like any request error. An application with no sign-in sets `noAuthPathRegex: /./` in its options so that no request needs a token.
+`getRequestProps` throws a 401 error, "Invalid auth token to fetch!", when no token is stored and the resource is not a no-auth path. The error reaches `checkError` like any request error. An application with no sign-in sets `noAuth: { regex: /./ }` in its options so that no request needs a token.
 
 What still comes from the base:
 
 - The `BaseProvider<IDataProvider<TResource>>` contract. The container resolves your subclass exactly as it resolves `DefaultRestDataProvider`; you override nothing on the provider side.
-- The protected `createNetworkService()`, called once on first use, which reads `url`, `noAuthPaths`, `noAuthPathRegex`, `headers`, and `authRecovery` from the options and builds the `DefaultNetworkRequestService`. `getNetworkService()` still returns it.
+- The protected `createNetworkService()`, called once on first use, which reads `url`, `noAuth.paths`, `noAuth.regex`, `headers`, and `authRecovery` from the options and builds the `DefaultNetworkRequestService`. `getNetworkService()` still returns it.
 - `getRequestProps`, reached through `this.networkService`, which produces the `headers` and `body` for a request.
 - Not the abort and the timeout: the `signal` of a call reaches your transport in `ITransportRequest.signal`, and the `timeout` option applies to `doRequest`, which a transport replaces. Pass the signal on to what sends the request, and put your own time limit in the transport.
 - The filter mapping: the protected `buildListFilter({ params })` (a delegate of `ListFilterBuilder.build`) is shared by `getList` and `getManyReference`, and `getMany` builds its own with `ListFilterBuilder.extractQueryParams`. Keep it when you override a method, or re-use the same mapping.
@@ -216,7 +246,8 @@ What still comes from the base:
 Two of the three injections are options you bind: `CoreBindings.REST_DATA_PROVIDER_OPTIONS` (with `url`) and, from the framework, `CoreBindings.APPLICATION_INFO`. Bind the third, `TransportBindings.TRANSPORT`, with a `@provide` method of a `@configuration()` class. Replace the default data provider with one line in `bindContext()`: your provider class under `CoreBindings.DEFAULT_REST_DATA_PROVIDER`, as a singleton.
 
 ```ts
-import { BindingScopes } from '@venizia/ignis-inversion';
+import { type THttpMethod } from '@venizia/ignis-helpers/common';
+import { BindingScopes, type TBindingKey } from '@venizia/ignis-inversion';
 
 import {
   BaseArdorApplication,
@@ -227,21 +258,20 @@ import {
   type INetworkResponse,
   type IRestDataProviderOptions,
   provide,
-  type TRequestMethod,
   type TRequestType,
 } from '@venizia/ardor';
 
 // Declared in the sections above.
 interface ITransportRequest {
   type: TRequestType;
-  method: TRequestMethod;
+  method: THttpMethod;
   paths: string[];
 }
-type TTransport = <TResult>(req: ITransportRequest) => Promise<INetworkResponse<TResult>>;
+type TTransport = (req: ITransportRequest) => Promise<INetworkResponse>;
 declare const memoryTransport: TTransport;
 declare class TransportDataProvider extends DefaultRestDataProvider {}
 declare class TransportBindings {
-  static readonly TRANSPORT: 'app.transport';
+  static readonly TRANSPORT: TBindingKey<TTransport>;
 }
 
 @configuration()
@@ -254,7 +284,7 @@ export class TransportConfiguration {
   @provide({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })
   restDataProviderOptions(): IRestDataProviderOptions {
     // The url is required but never used by this transport; no sign-in, so no request needs a token.
-    return { url: '/api', noAuthPathRegex: /./ };
+    return { url: '/api', noAuth: { regex: /./ } };
   }
 }
 

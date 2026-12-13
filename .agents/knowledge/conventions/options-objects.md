@@ -33,9 +33,7 @@ options separately. Never more than 5 parameters in all; VULCAN's `venizia/max-p
 
 ## Known exceptions
 
-The kernel utilities take one options object (`ValueUtility.isNumber({ value })`, `ValueUtility.isValidDate({ value })`),
-except the type guards `ValueUtility.isDefined(value)` and `ValueUtility.isString(value)`: an options object would lose the
-narrowing. The logger methods (`debug(message, ...args)`, IGNIS's `ILogger`) stay positional, console-style. Three more
+The kernel utilities take one options object (`BrowserFile.save({ blob, filename })`). The logger methods (`debug(message, ...args)`, IGNIS's `ILogger`) stay positional, console-style. Three more
 shapes are positional on purpose:
 
 - **Registration on the application.** `service(target, opts?)` and the other per-kind methods
@@ -61,7 +59,7 @@ shapes are positional on purpose:
 ## In source
 
 Constants used across the [data provider pipeline](/architecture/data-provider-pipeline.md), such
-as `RequestMethods`, `RequestTypes`, `RequestBodyTypes` and `RequestCountData` in
+as `RequestTypes`, `RequestBodyTypes` and `RequestCountData` in
 `packages/kernel/src/common/constants.ts`, are consumed by functions that take a single options
 object describing the request - method, type, body shape - rather than a run of positional flags.
 This keeps call sites readable as the number of request-shaping concerns grows.

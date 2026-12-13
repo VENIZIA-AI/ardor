@@ -73,19 +73,19 @@ describe('deploy-docs.yml (the Docs workflow)', () => {
       "if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.job == 'atlas-index')",
     );
     expect(atlas).toContain('group: atlas-index-${{ inputs.ref || github.ref_name }}');
-    // The input reaches the action as an input of its own, never as text of a script of this workflow.
+    // The input reaches the command as an env value, never as text of a script of this workflow.
     expect(atlas).toMatch(
-      /uses: VENIZIA-AI\/vulcan\/\.github\/actions\/atlas-index@[0-9a-f]{40} # v\S+\n {8}with:\n {10}ref: \$\{\{ inputs\.ref \}\}\n {8}env:\n/,
+      /run: bun node_modules\/\.bin\/vulcan atlas index publish --key-env ATLAS_INDEX_KEY --ref "\$ATLAS_REF"\n {8}env:\n {10}ATLAS_REF: \$\{\{ inputs\.ref \}\}\n/,
     );
 
     // `ref: ${{ inputs.ref }}` is how a checkout would take the input and run what a stranger named, with the key: it
-    // appears once in the file, as the input of the atlas action checked above.
-    expect([...workflow.matchAll(/ref: \$\{\{ inputs\.ref \}\}/g)]).toHaveLength(1);
+    // appears nowhere in the file.
+    expect([...workflow.matchAll(/ ref: \$\{\{ inputs\.ref \}\}/g)]).toHaveLength(0);
 
     for (const [id, text] of Object.entries(jobs)) {
       for (const line of text.split('\n').filter((value) => value.includes('inputs.'))) {
         // inputs are read in an if, a concurrency group, a with: or an env: and nowhere else.
-        expect(/^\s+(if:|group:|ref:|JOB:)/.test(line), `${id}: ${line.trim()}`).toBe(true);
+        expect(/^\s+(if:|group:|ATLAS_REF:|JOB:)/.test(line), `${id}: ${line.trim()}`).toBe(true);
       }
     }
   });
@@ -122,6 +122,7 @@ describe('deploy-docs.yml (the Docs workflow)', () => {
       })
         .stdout.toString()
         .trim();
+
     const commit = (file: string, message: string): string => {
       mkdirSync(join(root, file, '..'), { recursive: true });
       writeFileSync(join(root, file), `${message}\n`);
@@ -236,7 +237,7 @@ describe('deploy-docs.yml (the Docs workflow)', () => {
     const withKey = steps.filter((step) => step.includes('secrets.'));
 
     expect(withKey).toHaveLength(1);
-    expect(withKey[0]).toContain('uses: VENIZIA-AI/vulcan/.github/actions/atlas-index@');
+    expect(withKey[0]).toContain('run: bun node_modules/.bin/vulcan atlas index publish ');
     expect(withKey[0]).toContain('ATLAS_INDEX_KEY: ${{ secrets.ATLAS_INDEX_KEY }}');
     expect(
       [...workflow.matchAll(/secrets\.(\w+)/g)].every((match) => match[1] === 'ATLAS_INDEX_KEY'),
@@ -245,20 +246,15 @@ describe('deploy-docs.yml (the Docs workflow)', () => {
     expect([...workflow.matchAll(/secrets\./g)]).toHaveLength(1);
   });
 
-  test('the actions of the atlas job are pinned by their full commit, VULCAN at the commit of the installed release', () => {
+  test('the actions of the atlas job are pinned by their full commit', () => {
     const uses = [...(jobs['atlas-index'] ?? '').matchAll(/^\s+uses: (.+)$/gm)].map(
       (match) => match[1] ?? '',
     );
-    const vulcanVersion: string = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
-      .devDependencies['@venizia/vulcan'];
 
-    expect(uses.length).toBeGreaterThanOrEqual(3);
+    expect(uses.length).toBeGreaterThanOrEqual(2);
     expect(
       uses.every((value) => /^[\w.-]+\/[\w.\/-]+@[0-9a-f]{40} # v\d+(\.\d+)*(-\d+)?$/.test(value)),
     ).toBe(true);
-    expect(uses.find((value) => value.startsWith('VENIZIA-AI/vulcan/'))).toContain(
-      `# v${vulcanVersion}`,
-    );
   });
 
   test('the atlas checkout has the whole history and its bun is exact', () => {

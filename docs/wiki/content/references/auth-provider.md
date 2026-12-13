@@ -5,7 +5,7 @@ description: DefaultAuthProvider and DefaultAuthService - sign-in contract, stor
 
 # Auth provider
 
-`DefaultAuthProvider` bridges react-admin authentication with the backend API through the REST data provider, storing authentication tokens, identity records, and role sets in `localStorage` via `DefaultAuthService`. `BaseArdorApplication` binds `DefaultAuthProvider`, `DefaultAuthService` and the data provider itself. Your application binds only the options, in a [configuration](../guides/core-concepts/configuration) class: `AUTH_PROVIDER_OPTIONS` with `use: true` turns sign-in on, and `REST_DATA_PROVIDER_OPTIONS` names the sign-in route in `noAuthPaths`.
+`DefaultAuthProvider` bridges react-admin authentication with the backend API through the REST data provider, storing authentication tokens, identity records, and role sets in `localStorage` via `DefaultAuthService`. `BaseArdorApplication` binds `DefaultAuthProvider`, `DefaultAuthService` and the data provider itself. Your application binds only the options, in a [configuration](../guides/core-concepts/configuration) class: `AUTH_PROVIDER_OPTIONS` with `use: true` turns sign-in on, and `REST_DATA_PROVIDER_OPTIONS` names the sign-in route in `noAuth.paths`.
 
 ```ts
 import {
@@ -22,7 +22,7 @@ export class AuthConfiguration {
   restDataProviderOptions(): IRestDataProviderOptions {
     return {
       url: 'https://api.example.com',
-      noAuthPaths: ['/auth/sign-in'],
+      noAuth: { paths: ['/auth/sign-in'] },
     };
   }
 
@@ -51,7 +51,7 @@ To replace the provider, subclass it and bind the subclass under `CoreBindings.D
 | `TAuthProviderOptions` | type | `{ use: false }`, or `{ use: true }` with the `IAuthProviderOptions` fields: the value of `AUTH_PROVIDER_OPTIONS` |
 | `IAuthProviderOptions` | interface | Configuration options for authentication routes under `paths` |
 | `IAuthProvider` | interface | Extended react-admin auth provider including `getRoles` and `refreshToken` |
-| `IReactAdminAuthProvider` | type | Standard react-admin auth provider contract |
+| `TReactAdminAuthProvider` | type | Standard react-admin auth provider contract |
 | `ILoginParams` | interface | What the login form hands to `login`: `username`, `password` and any other form field |
 | `ISignInSession` | interface | Parsed sign-in session carrying `userId`, `token`, and `roles` |
 | `SessionClearReasons`, `TSessionClearReason` | class, type | Reasons `onSessionCleared` receives: `logout`, `unauthorized`, `rejected`, `external` |
@@ -82,7 +82,7 @@ When `paths.checkAuth` is omitted, `checkAuth` verifies token existence in `loca
 
 The default sign-in flow adheres to the IGNIS authentication protocol:
 
-- **Route:** `POST` to `paths.signIn` (default `/auth/sign-in`) sent through `restDataProvider.send()`. The route must also be listed in `noAuthPaths` on `IRestDataProviderOptions` so the request travels without an `Authorization` header.
+- **Route:** `POST` to `paths.signIn` (default `/auth/sign-in`) sent through `restDataProvider.send()`. The route must also be listed in `noAuth.paths` on `IRestDataProviderOptions` so the request travels without an `Authorization` header.
 - **Request Body:** Created by `buildSignInBody({ params })` from login form parameters (`params.username` and `params.password`):
 
 ```json
@@ -130,7 +130,7 @@ With an application `id` in `IApplicationInfo`, the three keys are `@app/auth/<i
 
 ### `logout(params)`
 
-- Calls: `authService.cleanUp()`, clearing the `localStorage` session keys under `keys.authPrefix` (`@app/auth/`, or `@app/auth/<id>/` when the application info has an `id`; without an `id` the keys of applications that have one are kept), and `clearStoredData()`, which sweeps `keys.storePrefix` (`@app/store/`) in `localStorage` and `sessionStorage`.
+- Calls: `authService.cleanUp()`, clearing the `localStorage` session keys under `keys.prefixes.auth` (`@app/auth/`, or `@app/auth/<id>/` when the application info has an `id`; without an `id` the keys of applications that have one are kept), and `clearStoredData()`, which sweeps `keys.prefixes.store` (`@app/store/`) in `localStorage` and `sessionStorage`.
 - Returns: `Promise<void>`
 
 ### `checkAuth(params)`
@@ -180,7 +180,7 @@ With an application `id` in `IApplicationInfo`, the three keys are `@app/auth/<i
 | `afterLoginPath` | `protected get: string \| false` | `paths.afterLogin ?? '/'` | Redirect destination following successful sign-in |
 | `loginPagePath` | `protected get: string` | `'/login'` | Route of login page redirected to on 401 or authentication failure |
 | `unauthorizedPagePath` | `protected get: string` | `'/access-denied'` | Route a 403 redirects to; `ArdorApplication` mounts its `accessDenied` page there |
-| `sessionHookTimeout` | `protected get: number` | `10000` | Milliseconds a session hook may run before the provider logs it and carries on |
+| `sessionHookTimeout` | `protected get: number` | `10000` | Milliseconds a session hook may run before the provider logs it and carries on. Above 0 and at most 2147483647 |
 
 For `sessionHookTimeout`, see [Session hooks](#session-hooks).
 
@@ -213,7 +213,7 @@ For `sessionHookTimeout`, see [Session hooks](#session-hooks).
   - Signature: `opts: { reason: TSessionClearReason } => IAuthRejection`
   - Default: `{ redirectTo: this.loginPagePath }`
 - **`onSessionStarted(opts)`**: runs when a session starts or its token is replaced. See [Session hooks](#session-hooks).
-  - Signature: `opts: { token: IAuthTokenRecord; user: IAuthUser } => void \| Promise<void>`
+  - Signature: `opts: { token: IAuthTokenRecord; user: IStoredAuthUser } => void \| Promise<void>`
   - Default: no-op
 - **`onSessionCleared(opts)`**: runs when the announced session ends. See [Session hooks](#session-hooks).
   - Signature: `opts: { reason: TSessionClearReason } => void \| Promise<void>`
@@ -267,7 +267,7 @@ To keep a socket or a per-user cache in step with the session, override `onSessi
 import {
   DefaultAuthProvider,
   type IAuthTokenRecord,
-  type IAuthUser,
+  type IStoredAuthUser,
   type TSessionClearReason,
 } from '@venizia/ardor';
 
@@ -279,7 +279,7 @@ declare const socket: {
 export class SocketAuthProvider extends DefaultAuthProvider {
   protected override async onSessionStarted(opts: {
     token: IAuthTokenRecord;
-    user: IAuthUser;
+    user: IStoredAuthUser;
   }): Promise<void> {
     await socket.connect({ token: opts.token.value });
   }
@@ -304,9 +304,10 @@ Each hook fires once per change of the session. A re-check of the same session s
 - **Async.** The provider awaits a hook before `login`, `logout`, `checkAuth`, `checkError` or `refreshToken()` resolves or rejects. Hook calls run one after the other, so a slow `onSessionStarted` ends before a later `onSessionCleared` begins. A `checkAuth` that finds the session already announced waits for the hook of the call that announced it.
 - **Failures.** A hook that throws or rejects is logged and the call carries on. Sign-in and sign-out do not fail because a socket is down.
 - **A hook that never settles.** After `sessionHookTimeout` (10 seconds; override the getter) the provider logs it and carries on. The hook itself keeps running, and the next hook may start while it does. Put a timeout on your own `connect` too.
+- **A limit no timer takes.** `sessionHookTimeout` is a number above 0 and at most 2147483647. `value()`, which builds the object react-admin gets, throws for anything else (0, a negative number, `NaN`, `Infinity`, a larger number, a text), naming `sessionHookTimeout` and the class, and the provider stops listening to the auth service; the stored session stays. Do not use that instance again, as it no longer hears the session change: build a new provider. So the application does not start until the getter is fixed. A getter that throws fails the same way, with its own error. Three cases are not checked: an override of `value()` that does not call `super.value()`, an instance you use without calling `value()`, and a getter that answers another value after the provider was built. There a bad limit makes each hook fail: it does not run and the call carries on; the failure is logged with the timer's own message, which does not name `sessionHookTimeout`.
 - **Do not call the provider from a hook.** `this.logout()` or `this.refreshToken()` inside a hook queues behind that hook, so it waits until `sessionHookTimeout` ends the hook. Return from the hook and call it afterwards.
 - **What the provider sees.** The provider subscribes to `DefaultAuthService` (`subscribe({ listener })` runs after every `saveAuth` and `cleanUp`), so a refresh your network service makes on a 401 and a `cleanUp` from its `onAuthFailure` reach the hooks as well. It also hears the other tabs: a sign-in, sign-out or user switch in another tab of the same application runs the hooks here (a sign-out with the reason `external`). A token written straight to `localStorage` by code that is not `saveAuth` or `cleanUp` in this tab is not heard: save it with `saveAuth`.
-- **Other tabs.** When the session ends in another tab, this tab runs `clearStoredData` too, so the keys under `keys.storePrefix` in this tab's `localStorage` and `sessionStorage` are removed along with the session. The tab that did not sign out does not keep the data of the user who left.
+- **Other tabs.** When the session ends in another tab, this tab runs `clearStoredData` too, so the keys under `keys.prefixes.store` in this tab's `localStorage` and `sessionStorage` are removed along with the session. The tab that did not sign out does not keep the data of the user who left.
 - **One provider per auth service.** Each provider listens to the service in its constructor, so a second provider on the same `DefaultAuthService` calls every hook again. A provider you build and discard yourself (a test, a hot reload) stops listening with `dispose()`.
 - **A refresh is a start.** A new token for the same user calls `onSessionStarted` again with the new `token`; there is no separate hook. A token saved again with the same value stays silent.
 
@@ -331,7 +332,7 @@ export class GuestAuthProvider extends DefaultAuthProvider {
 }
 ```
 
-The values follow ra-core (5.15.5):
+The values follow ra-core (5.15.7):
 
 | Rejects | Value | What ra-core does |
 | --- | --- | --- |
@@ -348,7 +349,7 @@ A 401 whose rejection has `logoutUser: false` keeps the stored session: the prov
 
 `ArdorApplication` resolves `CoreBindings.DEFAULT_AUTH_PROVIDER` only when `CoreBindings.AUTH_PROVIDER_OPTIONS` is `{ use: true }`. An application with no sign-in binds `{ use: false }`, or nothing; `ArdorApplication` then runs without an auth provider. In this configuration, react-admin mounts no login page, runs no `checkAuth` guards, and treats all routes as public, except that a route with `access` fails at mount and names the route. A provider of your own under `DEFAULT_AUTH_PROVIDER` with no `AUTH_PROVIDER_OPTIONS` fails at start, because sign-in would be off and the provider ignored. `ArdorApplication` does not resolve the default auth provider.
 
-To ensure the REST data provider does not attach `Authorization` headers to outgoing requests, configure `noAuthPathRegex: /./` in `IRestDataProviderOptions`:
+To ensure the REST data provider does not attach `Authorization` headers to outgoing requests, configure `noAuth: { regex: /./ }` in `IRestDataProviderOptions`:
 
 ```ts
 import {
@@ -365,7 +366,7 @@ export class PublicConfiguration {
   restDataProviderOptions(): IRestDataProviderOptions {
     return {
       url: 'https://api.example.com',
-      noAuthPathRegex: /./,
+      noAuth: { regex: /./ },
     };
   }
 

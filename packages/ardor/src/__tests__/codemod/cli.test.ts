@@ -16,9 +16,10 @@ import { NamespaceCommand } from '@/codemod/cli';
 import { Migration } from '@/codemod/migrate';
 import { makeScratch, removeScratch, writeFiles } from '../vite/fixture';
 
-const OLD = "import { isDefined } from '@venizia/ardor';\nexport const a = isDefined(1);\n";
+const OLD =
+  "import { getRuntimeConfig } from '@venizia/ardor';\nexport const a = getRuntimeConfig(1);\n";
 const NEW =
-  "import { ValueUtility } from '@venizia/ardor';\nexport const a = ValueUtility.isDefined(1);\n";
+  "import { RuntimeConfig } from '@venizia/ardor';\nexport const a = RuntimeConfig.get(1);\n";
 
 const git = (opts: { cwd: string; args: string[] }) =>
   Bun.spawnSync({
@@ -99,13 +100,13 @@ describe('ardor codemod namespace', () => {
   test('--check exits 1 for what the codemod leaves, and lists it with its line', async () => {
     seed({
       'src/b.ts':
-        "import { isDefined } from '@venizia/ardor';\nexport const f = (isDefined: boolean) => isDefined;\n",
+        "import { getRuntimeConfig } from '@venizia/ardor';\nexport const f = (getRuntimeConfig: boolean) => getRuntimeConfig;\n",
     });
     await run(['--write']);
 
     const result = await run(['--check']);
     expect(result).toBe(1);
-    expect(errors.join('\n')).toContain('b.ts:1 isDefined');
+    expect(errors.join('\n')).toContain('b.ts:1 getRuntimeConfig');
   });
 
   test('--check exits 1 for the removed hooks useSizer and useInjectableContainer', async () => {
@@ -501,6 +502,6 @@ describe('ardor codemod namespace', () => {
   test('--help prints the usage', async () => {
     const result = await run(['--help']);
     expect(result).toBe(0);
-    expect(output.join('\n')).toContain('ValueUtility.<name>');
+    expect(output.join('\n')).toContain('RuntimeConfig.get');
   });
 });

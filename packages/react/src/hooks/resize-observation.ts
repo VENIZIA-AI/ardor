@@ -1,7 +1,7 @@
 /** The boxes `useElementSize` and `useResizeEffect` read. */
 export type TResizeBox = Exclude<ResizeObserverBoxOptions, 'device-pixel-content-box'>;
 
-export interface IResizeObservationOptions {
+interface IResizeObservationOptions {
   box: TResizeBox;
   /** Also observe the direct children of each target, and again whenever they change. @default false */
   children?: boolean;

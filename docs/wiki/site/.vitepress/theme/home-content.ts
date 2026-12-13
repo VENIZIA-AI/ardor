@@ -9,7 +9,7 @@
 import pkg from '../../../../../packages/ardor/package.json';
 import type { THomeContent, TSiteInfo } from './shared/home-types';
 
-export const COUNTS = { packages: 4, examples: 4, testFiles: 96, nodeBuiltins: 0 };
+export const COUNTS = { packages: 4, examples: 3, testFiles: 113, nodeBuiltins: 0 };
 
 export const VERSION: string = pkg.version;
 
@@ -40,7 +40,7 @@ export const HOME: THomeContent = {
   install: {
     label: 'Create an admin',
     lines: [
-      'bun x @venizia/vulcan init --preset ardor --project demo --frontend-dir apps --app admin',
+      'bun x @venizia/vulcan@next project init --preset ardor --project demo --frontend-dir apps --app admin',
       'cd demo && make dev',
     ],
   },
@@ -71,7 +71,7 @@ export class AdminConfiguration {
       defaultValue: '/api',
     });
 
-    return { url, noAuthPathRegex: /./ };
+    return { url, noAuth: { regex: /./ } };
   }
 
   @provide({ key: CoreBindings.AUTH_PROVIDER_OPTIONS })
@@ -107,12 +107,12 @@ createRoot(document.getElementById('root')!).render(
       body: [
         [
           'cmd',
-          'bun x @venizia/vulcan init --preset ardor --project demo --frontend-dir apps --app admin',
+          'bun x @venizia/vulcan@next project init --preset ardor --project demo --frontend-dir apps --app admin',
         ],
         ['cmd', 'cd demo && make dev'],
         ['verdict', 'the admin is on http://localhost:5173/'],
       ],
-      note: 'The commands of <a href="/guides/get-started/create-a-project">Create a project</a>.',
+      note: 'The commands of <a href="/guides/get-started/create-a-project">Create a project</a>. Use @next until the stable release.',
     },
   ],
   stats: [

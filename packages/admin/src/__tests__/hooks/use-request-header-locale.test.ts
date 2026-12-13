@@ -1,3 +1,4 @@
+import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 import React from 'react';
 import { CoreAdminContext, useLocaleState } from 'ra-core';
@@ -6,9 +7,9 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 
 import { useRequestHeaderLocale } from '@/hooks/use-request-header-locale';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
-import { CoreBindings, HeaderConstants } from '@venizia/ardor-kernel';
+import { CoreBindings } from '@venizia/ardor-kernel';
 import { ApplicationContext } from '@venizia/ardor-react';
-import { Container } from '@venizia/ignis-inversion';
+import { BindingKeys, Container } from '@venizia/ignis-inversion';
 
 interface IWrapperProps {
   children?: React.ReactNode;
@@ -42,7 +43,9 @@ const createTestHarness = (opts: ICreateTestHarnessOptions): ITestHarness => {
     },
   };
 
-  container.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toValue(fakeDataProvider);
+  container
+    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+    .toValue(fakeDataProvider);
 
   const testI18nProvider = {
     translate: (key: string): string => {
@@ -106,7 +109,7 @@ describe('useRequestHeaderLocale', () => {
 
     expect(harness.setHeadersMock).toHaveBeenCalledTimes(1);
     expect(harness.setHeadersMock).toHaveBeenCalledWith({
-      headers: { [HeaderConstants.X_LOCALE]: harness.expectedLocale },
+      headers: { [HTTP.Headers.LOCALE]: harness.expectedLocale },
     });
     expect(harness.setHeadersMock).toHaveBeenCalledWith({
       headers: { 'x-locale': harness.expectedLocale },

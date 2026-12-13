@@ -39,7 +39,7 @@ Worker port.
 
 Before touching ARDOR at all, model whatever channel you're bridging to. Here it's a `COMMANDS`
 map keyed by resource name, each entry a function taking `ISendParams` and returning raw data. An
-`invoke()` helper looks up the command and returns a `Promise<INetworkResponse<TResponse>>`, rejecting
+`invoke()` helper looks up the command and returns a `Promise<INetworkResponse>` (its `data` is `unknown`), rejecting
 with a `{ message, statusCode }` shape if the command doesn't exist - matching the error shape the
 rest of ARDOR expects, per [Error flow](/architecture/error-flow.md).
 
@@ -47,16 +47,39 @@ rest of ARDOR expects, per [Error flow](/architecture/error-flow.md).
 
 ```ts
 export class IpcDataProvider extends DefaultRestDataProvider {
-  override send<TResponse = unknown>(opts: {
+  override send<TResult>(opts: {
     resource: string;
     params: ISendParams;
-  }): Promise<INetworkResponse<TResponse>> {
-    return invoke<TResponse>({ command: opts.resource, payload: opts.params });
+    schema: IResponseSchema<TResult>;
+  }): Promise<INetworkResponse<TResult>>;
+  /** As above with no schema: the data is unknown. */
+  override send(opts: {
+    resource: string;
+    params: ISendParams;
+    schema?: IResponseSchema;
+  }): Promise<INetworkResponse>;
+  override send(opts: {
+    resource: string;
+    params: ISendParams;
+    schema?: IResponseSchema;
+  }): Promise<INetworkResponse> {
+    const { resource, params, schema } = opts;
+
+    // This override does not call the base method, so it runs the base's check of the removed names.
+    RequestBodyEncoder.assertPayload({ options: params, owner: this.constructor.name });
+
+    const answered = invoke({ command: resource, params });
+
+    if (!schema) {
+      return answered;
+    }
+
+    return answered.then((response) => NetworkResponseReader.checkData({ response, schema }));
   }
 }
 ```
 
-That's the entire override. No fetch, no headers, no URL construction. `resource` becomes the
+That's the entire override. It calls `RequestBodyEncoder.assertPayload` because it replaces the base `send`: without it a caller that still passes `body` would be sent without its data. No fetch, no headers, no URL construction. `resource` becomes the
 command name; `params` is passed straight through.
 
 ## Step 3: what still comes from the base class
@@ -79,7 +102,7 @@ provider options, even though the URL is never dereferenced by `send()`:
 export class IpcConfiguration {
   @provide({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })
   restDataProviderOptions(): IRestDataProviderOptions {
-    return { url: 'ipc://local', noAuthPathRegex: /./ };
+    return { url: 'ipc://local', noAuth: { regex: /./ } };
   }
 
   @provide({ key: CoreBindings.AUTH_PROVIDER_OPTIONS })
@@ -102,7 +125,7 @@ class Application extends BaseArdorApplication {
 `registerArtifacts()` binds each `@provide` method under its key, lazy and singleton, following
 [Binding key namespaces](/conventions/binding-key-namespaces.md) conventions for `CoreBindings`.
 `BaseArdorApplication` binds the default providers itself; the one line in `bindContext()` replaces the data provider with the IPC one.
-`noAuthPathRegex: /./` opts out of the auth pipeline entirely (every path is no-auth) -
+`noAuth: { regex: /./ }` opts out of the auth pipeline entirely (every path is no-auth) -
 see [No-auth paths](/architecture/no-auth-paths.md) - since this example has no session concept.
 
 ## Step 5: run it

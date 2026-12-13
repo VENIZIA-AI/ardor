@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ardor",
-  "version": "0.4.8",
+  "version": "0.5.0-32",
   "description": "ARDOR - frontend application framework for the VENIZIA family. One entry point over ardor-kernel, ardor-react and ardor-admin: IGNIS inversion of control, a REST data layer, auth and i18n providers, and the React bindings for a react-admin application.",
   "keywords": [
     "ardor",
@@ -55,14 +55,14 @@
       "default": "./dist/index.js"
     },
     "./repository": {
-      "types": "./dist/repository.d.ts",
-      "import": "./dist/repository.js",
-      "default": "./dist/repository.js"
+      "types": "./dist/repository/index.d.ts",
+      "import": "./dist/repository/index.js",
+      "default": "./dist/repository/index.js"
     },
     "./testing": {
-      "types": "./dist/testing.d.ts",
-      "import": "./dist/testing.js",
-      "default": "./dist/testing.js"
+      "types": "./dist/testing/index.d.ts",
+      "import": "./dist/testing/index.js",
+      "default": "./dist/testing/index.js"
     },
     "./package.json": "./package.json",
     "./vite": {
@@ -104,21 +104,21 @@
   "peerDependencies": {
     "@reduxjs/toolkit": ">=2.13.0",
     "@tanstack/react-query": ">=5.104.5",
-    "@venizia/ignis-boot": "^0.4.8",
-    "@venizia/ignis-connectors": "^0.4.8",
-    "@venizia/ignis-filter": "^0.4.7",
-    "@venizia/ignis-helpers": "^0.4.8",
-    "@venizia/ignis-inversion": "^0.4.7",
-    "@venizia/ignis-kernel": "^0.4.8",
-    "ra-core": ">=5.15.5",
-    "ra-i18n-polyglot": ">=5.15.5",
+    "@venizia/ignis-boot": "^0.5.0",
+    "@venizia/ignis-connectors": "^0.5.0",
+    "@venizia/ignis-filter": "^0.5.0",
+    "@venizia/ignis-helpers": "^0.5.0",
+    "@venizia/ignis-inversion": "^0.5.0",
+    "@venizia/ignis-kernel": "^0.5.0",
+    "ra-core": ">=5.15.7",
+    "ra-i18n-polyglot": ">=5.15.7",
     "react": ">=19.3.1",
     "react-dom": ">=19.3.1",
     "react-redux": ">=9.3.0",
     "react-router-dom": ">=7.18.4",
     "reflect-metadata": ">=0.2.2",
     "typescript": ">=5.0.0",
-    "vite": ">=8.3.5"
+    "vite": ">=8.3.7"
   },
   "peerDependenciesMeta": {
     "@venizia/ignis-boot": {
@@ -153,10 +153,10 @@
         "react-router-dom",
         "reflect-metadata"
       ],
-      "limit": "760 B"
+      "limit": "800 B"
     },
     {
-      "path": "dist/testing.js",
+      "path": "dist/testing/index.js",
       "import": "*",
       "ignore": [
         "@reduxjs/toolkit",
@@ -173,7 +173,7 @@
         "react-router-dom",
         "reflect-metadata"
       ],
-      "limit": "1150 B"
+      "limit": "1170 B"
     }
   ],
   "engines": {

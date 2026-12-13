@@ -6,9 +6,9 @@ resource: packages/kernel/src/common/constants.ts
 tags: [headers, network-request, kernel, i18n, auth, tracing]
 ---
 
-ARDOR's `DefaultNetworkRequestService` (in the kernel package) builds every outbound request with a consistent set of headers. These are defined centrally as string constants in `HeaderConstants` (`packages/kernel/src/common/constants.ts`) so the header names themselves are never hand-typed at call sites. This is the same const-class pattern used elsewhere in the kernel - see [Const classes](/conventions/const-classes.md).
+ARDOR's `DefaultNetworkRequestService` (in the kernel package) builds every outbound request with a consistent set of headers. These come from IGNIS's `HTTP.Headers` (`@venizia/ignis-helpers/common`), so the header names themselves are never hand-typed at call sites.
 
-Every name is lowercase, and the service keys its header record by lowercase name, merging sources so a later one REPLACES an earlier one whatever case either used: custom headers over the timezone pair, the per-request `x-request-*` headers over any custom header of the same name. A plain object spread kept `X-Request-Count` beside `x-request-count`, and `fetch` sent the two joined as `"1, 0"`, which no server parses. `removeHeaders({ keys })` lowercases the names it is given for the same reason, and the merging is `NetworkHeaders.merge({ sources })` (`NetworkHeaders.toRecord({ headers })` is the one reading of `HeadersInit`, shared by the service and the data provider).
+Header names are case-insensitive. The service keeps its headers in a `Headers` object and merges every source with IGNIS's `HttpHeaders.merge` (`@venizia/ignis-helpers/core`), which sets each entry in order, so a later source, or a later spelling of one name inside a source, REPLACES an earlier one: custom headers over the timezone pair, the per-request `x-request-*` headers over any custom header of the same name. A plain object spread kept `X-Request-Count` beside `x-request-count`, and `fetch` sent the two joined as `"1, 0"`, which no server parses; `new Headers({ ... })` joins two spellings the same way, so the service never builds one from a record. `removeHeaders({ keys })` deletes by name in any case. `setHeaders` and `removeHeaders` throw on a name that is not a valid header name.
 
 ## timezone and timezone-offset
 
@@ -23,7 +23,7 @@ Both are computed once at module load (`App` class fields), not per request, so 
 
 When a call requires auth, the service asks its protected hook `resolveAuthToken()` - by default `authService.getAuth()` when the service has an `authService` (the keys of its application `id`), else the static `DefaultNetworkRequestService.readAuthTokenFromStorage()` (the unscoped key; `createAuthTokenReader({ id })` reads the key of an application `id`), both delegates of `AuthTokenStore.read()` (the one reader of the stored token, shared with `DefaultAuthService.getAuth()`), which reads `localStorage` under `LocalStorageKeys.KEY_AUTH_TOKEN` and answers `undefined` where there is no `localStorage` or the value does not parse. Overriding `resolveAuthToken()` is the one way to supply a token from somewhere else. It sends:
 
-- `authorization: <type> <value>` where type defaults to `Bearer` if the stored token has no explicit type (see `Authentication.TYPE_BASIC` / `TYPE_BEARER` constants).
+- `authorization: <type> <value>` where type defaults to `Bearer` if the stored token has no explicit type (`App.TOKEN_TYPE`).
 - `x-auth-provider` - the provider name recorded alongside the token, letting the backend know which auth strategy issued it. It is omitted when the token names no provider, rather than sent as the string `undefined`.
 
 If no valid token is found, the service throws a 401 error before the request is sent rather than sending an unauthenticated call. Paths that are exempt from this requirement are governed by the no-auth path logic - see [No-auth paths](/architecture/no-auth-paths.md) and [Auth recovery](/architecture/auth-recovery.md) for what happens when a token has expired mid-flight.
@@ -37,7 +37,7 @@ Identifies the client platform on every request so the backend can distinguish w
 These two headers carry count semantics:
 
 - `x-request-count` tells the backend whether to compute a total count alongside the data. Values come from `RequestCountData`: `DATA_ONLY` (`'0'`) returns just the list, `DATA_WITH_COUNT` (`'1'`) asks for both data and count.
-- `x-response-count` is read back only for non-list request types: when the call did not ask for `DATA_WITH_COUNT`, its value is parsed into the result's `count`; a missing or non-numeric header gives `count: undefined`, never `NaN`. List totals never use it - they come from `content-range` (see below) - see [Data provider pipeline](/architecture/data-provider-pipeline.md).
+- `x-response-count` is read back only for non-list request types: when the call did not ask for `DATA_WITH_COUNT`, its value is read by `NetworkResponseReader.parseCount` into the result's `count`; a missing header, or one that is not a non-negative whole number in digits (`12abc`, `1.5`, `-1`, `12, 12`), gives `count: undefined`. List totals never use it - they come from `content-range` (see below) - see [Data provider pipeline](/architecture/data-provider-pipeline.md).
 
 ## x-request-extra and x-response-extra
 
@@ -49,9 +49,9 @@ Every request is tagged with a tracing id under `x-request-id`. The id is built 
 
 The id comes from `uuidV4()` in `@venizia/ignis-helpers/uuid`, which uses `crypto.randomUUID` where that exists and `crypto.getRandomValues` where it does not. `randomUUID` is secure-context-only, so on a plain-http origin such as `http://<lan-ip>` it is `undefined` - and because EVERY request carries this header, calling it directly used to throw before anything was sent: the whole app failed, not one call. The shared helper is the reason this is not solved twice; at 398 B gzip it also measured SMALLER than the local fallback it replaced.
 
-## content-type by bodyType
+## content-type by payload type
 
-The `content-type` header is chosen from the request's declared `bodyType`, using `RequestBodyTypes`: `none`, `form-data`, `x-www-form-urlencoded`, `json`, or `binary`. `x-www-form-urlencoded` sets `application/x-www-form-urlencoded`. `form-data` sets no `content-type`, so `fetch` writes the multipart boundary itself. Every other case - `json`, `none`, `binary`, or no `bodyType` - sends `content-type: application/json`. How each body is encoded (and why a `binary` body arrives as `{}`), and how the response `content-type` decides between JSON and a `Blob`, are in [Network layer](/architecture/network-layer.md).
+The `content-type` header is chosen from the request's declared `payload.type`, using `RequestBodyTypes`: `none`, `form-data`, `x-www-form-urlencoded`, `json`, or `binary`. `x-www-form-urlencoded` sets `application/x-www-form-urlencoded`. `form-data` sets no `content-type`, so `fetch` writes the multipart boundary itself. Every other case - `json`, `none`, `binary`, or no `payload.type` - sends `content-type: application/json`. How each body is encoded (a `binary` body goes as its bytes), and how the response `content-type` decides between JSON and a `Blob`, are in [Network layer](/architecture/network-layer.md).
 
 ## x-locale
 
@@ -59,7 +59,7 @@ The `x-locale` header carries the active UI locale. It is opt-in: nothing is sen
 
 ## setHeaders / removeHeaders
 
-The network request service keeps its header set mutable at runtime: `setHeaders({ headers })` merges new key-value pairs into the internal `headers` record (through `NetworkHeaders.merge`, so a name in another case replaces the stored one), and `removeHeaders({ keys })` strips specific keys out. This is how locale (and any static custom header) is updated after the service has already been constructed, without recreating the whole client. It cannot change `authorization` on an authenticated path: stored headers are spread first, then the computed `authorization` and `x-auth-provider` overwrite them. Update the token through the stored session, or override `resolveAuthToken()` to read it from elsewhere.
+The network request service keeps its header set mutable at runtime: `setHeaders({ headers })` merges new key-value pairs into the internal `headers` object (through `HttpHeaders.merge`, so a name in another case replaces the stored one), and `removeHeaders({ keys })` strips specific keys out. This is how locale (and any static custom header) is updated after the service has already been constructed, without recreating the whole client. It cannot change `authorization` on an authenticated path: stored headers are spread first, then the computed `authorization` and `x-auth-provider` overwrite them. Update the token through the stored session, or override `resolveAuthToken()` to read it from elsewhere.
 
 ## content-range and totals
 

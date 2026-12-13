@@ -1,15 +1,19 @@
+import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 
-import { RejectionHelper } from '@venizia/dev-configs/testing';
-import { isApplicationError } from '@venizia/ignis-inversion';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { ApplicationError } from '@venizia/ignis-inversion';
 
 import { DefaultAuthService } from '@/base/services/auth';
 import {
   DefaultNetworkRequestService,
   NETWORK_TIMEOUT_CODE,
 } from '@/base/services/network-request';
-import { RequestMethods, RequestTypes, type TRequestTimeoutOptions } from '@/common';
+import { RequestTypes, type TRequestTimeoutOptions } from '@/common';
 import { FakeStorage } from '@/testing';
+import { LogWatch } from '@/__tests__/support/log-watch';
+
+afterEach(() => LogWatch.restore());
 
 const SLOW_MS = 400;
 const REFRESH_PATH = '/auth/refresh';
@@ -20,7 +24,7 @@ const nameOf = (error: unknown): string | undefined => {
 };
 
 const codeOf = (error: unknown): string | undefined => {
-  return isApplicationError(error) ? error.normalized.code : undefined;
+  return ApplicationError.isApplicationError(error) ? error.normalized.code : undefined;
 };
 
 describe('DefaultNetworkRequestService, abort and timeout', () => {
@@ -113,9 +117,9 @@ describe('DefaultNetworkRequestService, abort and timeout', () => {
   }) => {
     const { service, path, signal } = opts;
 
-    return service.doRequest<{ data: string }>({
+    return service.doRequest({
       paths: [path],
-      method: RequestMethods.GET,
+      method: HTTP.Methods.GET,
       type: RequestTypes.GET_ONE,
       headers: service.getRequestHeader({ resource: path }),
       signal,
@@ -127,7 +131,7 @@ describe('DefaultNetworkRequestService, abort and timeout', () => {
     const startedAt = performance.now();
     setTimeout(() => controller.abort(), 20);
 
-    const error = await RejectionHelper.rejectionOf({
+    const error = await RejectionUtility.rejectionOf({
       task: get({ service: createService(), path: 'slow', signal: controller.signal }),
     });
 
@@ -140,7 +144,7 @@ describe('DefaultNetworkRequestService, abort and timeout', () => {
     const controller = new AbortController();
     controller.abort();
 
-    const error = await RejectionHelper.rejectionOf({
+    const error = await RejectionUtility.rejectionOf({
       task: get({ service: createService(), path: 'guarded', signal: controller.signal }),
     });
 
@@ -151,7 +155,7 @@ describe('DefaultNetworkRequestService, abort and timeout', () => {
 
   test('a request that outlives the timeout rejects with a 504 that names the path and the milliseconds', async () => {
     const startedAt = performance.now();
-    const error = await RejectionHelper.rejectionOf({
+    const error = await RejectionUtility.rejectionOf({
       task: get({
         service: createService({ timeout: { use: true, milliseconds: 50 } }),
         path: 'slow',
@@ -159,7 +163,7 @@ describe('DefaultNetworkRequestService, abort and timeout', () => {
     });
 
     expect(codeOf(error)).toBe(NETWORK_TIMEOUT_CODE);
-    expect(isApplicationError(error) ? error.statusCode : undefined).toBe(504);
+    expect(ApplicationError.isApplicationError(error) ? error.statusCode : undefined).toBe(504);
     expect(error instanceof Error ? error.message : '').toContain('slow');
     expect(error instanceof Error ? error.message : '').toContain('50 ms');
     expect(performance.now() - startedAt).toBeLessThan(SLOW_MS / 2);
@@ -169,7 +173,7 @@ describe('DefaultNetworkRequestService, abort and timeout', () => {
     const controller = new AbortController();
     setTimeout(() => controller.abort(), 20);
 
-    const error = await RejectionHelper.rejectionOf({
+    const error = await RejectionUtility.rejectionOf({
       task: get({
         service: createService({ timeout: { use: true, milliseconds: 200 } }),
         path: 'slow',
@@ -209,11 +213,16 @@ describe('DefaultNetworkRequestService, abort and timeout', () => {
   });
 
   test('aborting a call while a refresh that then fails is in flight rejects with the abort, not the 401', async () => {
+    const logged = LogWatch.on({ scope: 'AuthRecoveryHelper', method: 'error' });
+    const refreshEnded = new Promise<void>((resolve) => {
+      logged.mockImplementation(() => resolve());
+    });
+
     refreshDelay = 120;
     refreshStatus = 500;
     const controller = new AbortController();
 
-    const aborted = RejectionHelper.rejectionOf({
+    const aborted = RejectionUtility.rejectionOf({
       task: get({ service: createService(), path: 'guarded', signal: controller.signal }),
     });
 
@@ -224,6 +233,14 @@ describe('DefaultNetworkRequestService, abort and timeout', () => {
 
     expect(nameOf(error)).toBe('AbortError');
     expect(codeOf(error)).toBeUndefined();
+
+    // The abort leaves the refresh running; it has to fail before this test ends.
+    await refreshEnded;
+    expect(logged).toHaveBeenCalledTimes(1);
+    expect(logged).toHaveBeenCalledWith(
+      expect.stringContaining('[refresh] refreshToken failed'),
+      expect.objectContaining({ message: 'HTTP 500' }),
+    );
   });
 
   test('an abort that arrives while the refresh hangs rejects at once, with no timeout to end the wait', async () => {
@@ -231,7 +248,7 @@ describe('DefaultNetworkRequestService, abort and timeout', () => {
     const controller = new AbortController();
     const startedAt = performance.now();
 
-    const aborted = RejectionHelper.rejectionOf({
+    const aborted = RejectionUtility.rejectionOf({
       task: get({ service: createService(), path: 'guarded', signal: controller.signal }),
     });
 
@@ -248,7 +265,7 @@ describe('DefaultNetworkRequestService, abort and timeout', () => {
     const service = createService();
     const controller = new AbortController();
 
-    const aborted = RejectionHelper.rejectionOf({
+    const aborted = RejectionUtility.rejectionOf({
       task: get({ service, path: 'guarded', signal: controller.signal }),
     });
     const other = get({ service, path: 'guarded' });

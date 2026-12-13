@@ -7,14 +7,14 @@
  * every declared one was installed in the project, and `assertImportsDeclared` that every package the
  * app imports is declared (declared-imports.ts reads the source, so the folder's place cannot hide it).
  *
- *   solo      `vulcan init --preset ardor`: the app passes its checks and builds; no `{{` is left. With a
+ *   solo      `vulcan project init --preset ardor`: the app passes its checks and builds; no `{{` is left. With a
  *             .env copied from .env.example it passes them again and the dev server reads PORT and API_URL
- *   refusal   `vulcan add --preset ardor` into a catalog pinning an IGNIS outside ARDOR's peer range
- *   pair      IGNIS backends, then `vulcan add --preset ardor --api <backend>`; the proxy targets that
+ *   refusal   `vulcan package add --preset ardor` into a catalog pinning an IGNIS outside ARDOR's peer range
+ *   pair      IGNIS backends, then `vulcan package add --preset ardor --api <backend>`; the proxy targets that
  *             backend's port. The IGNIS preset is the one released on npm, or the one packed from `IGNIS_DIR`.
- *   lib       `vulcan add --preset ardor --lib merchant`: the package it makes passes its checks; `--lib`
+ *   lib       `vulcan package add --preset ardor --lib merchant`: the package it makes passes its checks; `--lib`
  *             on a preset without a lib, and a bare `add` with no terminal, are refused and write nothing.
- *             Runs when asked for, or with VULCAN_LIB=1, because it needs a VULCAN that has `add --lib`.
+ *             Runs when asked for, or with VULCAN_LIB=1, because it needs a VULCAN that has `package add --lib`.
  *   docker    the app's Dockerfile, built from the project root and run next to a stub backend: a build
  *             without a commit sha (none, HEAD, too short, not hex) stops, the image carries the commit as its
  *             revision label, and nginx serves the page, the SPA fallback, the hashed assets, `/health`, the security
@@ -28,7 +28,7 @@
  *
  * Usage: bun scripts/preset/preset-smoke.ts [solo|refusal|pair|lib|docker]   (default: every scenario that can run)
  * Env:   VULCAN_CMD  how to run VULCAN (default `bun x @venizia/vulcan@<the version the root package.json pins>`,
- *                    never `latest`; to try a checkout: `bun <vulcan checkout>/packages/cli/src/cli.ts`)
+ *                    never `latest`; to try a checkout: `bun <vulcan checkout>/packages/cli/src/entry/cli.ts`)
  *        VULCAN_TGZ  comma-separated packed tarballs of @venizia/vulcan, vulcan-atlas and vulcan-okf,
  *                    used instead of the registry's
  *        IGNIS_DIR   an IGNIS checkout, built (read only: it is only packed), for the pair scenario; without it
@@ -106,7 +106,7 @@ const readJson = (opts: { path: string }): TRecord => {
 };
 
 const tempFolder = makeScratch({ prefix: 'ardor-preset-smoke-' });
-// Its own repository: `vulcan sync` and the linters stop at the nearest `.git`, so they never read
+// Its own repository: `vulcan project sync` and the linters stop at the nearest `.git`, so they never read
 // this repository's `.git/info/exclude` or `.gitignore` (the scratch folder is ignored by both).
 Bun.spawnSync(['git', 'init', '--quiet', tempFolder], { stdout: 'ignore', stderr: 'inherit' });
 let step = 0;
@@ -121,6 +121,7 @@ const run = (opts: {
   input?: string;
 }): { code: number; output: string } => {
   step += 1;
+
   const spawn = () => {
     const spawned = Bun.spawnSync(opts.command, {
       cwd: opts.cwd,
@@ -132,6 +133,7 @@ const run = (opts: {
 
     return { proc: spawned, output: `${spawned.stdout.toString()}${spawned.stderr.toString()}` };
   };
+
   let attempt = spawn();
 
   // A fresh @venizia version resolves minutes before its tarball does: retry only that 404.
@@ -395,6 +397,7 @@ const addOverrides = (opts: {
 }) => {
   const path = join(opts.project, 'package.json');
   const manifest = readJson({ path });
+
   const place = (tarball: string): string => {
     if (opts.vendor !== true) {
       return `file:${tarball}`;
@@ -405,6 +408,7 @@ const addOverrides = (opts: {
 
     return `file:./vendor/${basename(tarball)}`;
   };
+
   const overrides = Object.fromEntries(
     [...opts.tarballs].map(([name, tarball]) => [name, place(tarball)]),
   );
@@ -432,6 +436,7 @@ const assertDeclaredDependenciesInstalled = (opts: { project: string; folder: st
   const manifest = readJson({ path: join(opts.project, opts.folder, 'package.json') });
   const declared = ['dependencies', 'devDependencies'].flatMap((field) => {
     const group = manifest[field];
+
     return isRecord(group) ? Object.keys(group) : [];
   });
   const missing = declared.filter(
@@ -536,9 +541,8 @@ const assertRootLayout = (opts: { directory: string }) => {
 };
 
 const assertScriptStandard = (opts: { directory: string }) => {
-  const scripts = Object.keys(
-    (readJson({ path: join(opts.directory, 'package.json') }).scripts ?? {}) as TRecord,
-  );
+  const declared = readJson({ path: join(opts.directory, 'package.json') }).scripts;
+  const scripts = isRecord(declared) ? Object.keys(declared) : [];
 
   assert({
     condition: APP_SCRIPTS.every((name) => scripts.includes(name)),
@@ -556,7 +560,11 @@ const freePort = (): number => {
 
   void server.stop(true);
 
-  return port as number;
+  if (port === undefined) {
+    throw new Error('[freePort] the server on port 0 names no port');
+  }
+
+  return port;
 };
 
 const HELLO = { message: 'Hello from IGNIS!' };
@@ -679,6 +687,7 @@ const assertDevServer = async (opts: { cwd: string; envFile?: boolean }) => {
   });
   let output = '';
   const decoder = new TextDecoder();
+
   const collect = async (stream: ReadableStream<Uint8Array>) => {
     for await (const chunk of stream) {
       output += decoder.decode(chunk);
@@ -693,10 +702,12 @@ const assertDevServer = async (opts: { cwd: string; envFile?: boolean }) => {
   // Vite listens on `localhost`, which a CI runner may resolve to ::1 only; ask every address.
   const hosts = ['localhost', '127.0.0.1', '[::1]'];
   let lastFailure = 'none';
+
   const answer = async (path: string): Promise<Response | undefined> => {
     for (const host of hosts) {
       try {
         const result = await fetch(`http://${host}:${port}${path}`);
+
         return result;
       } catch (error) {
         lastFailure = `${host}: ${String(error)}`;
@@ -775,7 +786,7 @@ const install = async (opts: {
   });
   run({
     cwd: opts.project,
-    command: ['bun', join(opts.project, 'node_modules/.bin/vulcan'), 'sync'],
+    command: ['bun', join(opts.project, 'node_modules/.bin/vulcan'), 'project', 'sync'],
   });
 
   for (const app of opts.apps) {
@@ -847,18 +858,11 @@ const install = async (opts: {
 
   run({
     cwd: opts.project,
-    command: ['bun', join(opts.project, 'node_modules/.bin/vulcan'), 'doctor'],
+    command: ['bun', join(opts.project, 'node_modules/.bin/vulcan'), 'project', 'doctor'],
   });
   run({
     cwd: opts.project,
-    command: [
-      'bun',
-      join(opts.project, 'node_modules/.bin/vulcan'),
-      'x',
-      'okf',
-      'check',
-      '--strict',
-    ],
+    command: ['bun', join(opts.project, 'node_modules/.bin/vulcan'), 'okf', 'check', '--strict'],
   });
 };
 
@@ -879,7 +883,7 @@ const main = async () => {
     );
   }
 
-  // `lib` needs a VULCAN with `add --lib`: it is not in the default run until that is the published one.
+  // `lib` needs a VULCAN with `package add --lib`: it is not in the default run until that is the published one.
   // Bun throws when the executable is not there at all.
   const hasDocker = ((): boolean => {
     try {
@@ -926,7 +930,7 @@ const main = async () => {
   ]);
 
   if (scenarios.includes(Scenarios.SOLO)) {
-    console.log('\nscenario solo: vulcan init --preset ardor');
+    console.log('\nscenario solo: vulcan project init --preset ardor');
     const work = join(tempFolder, 'solo');
 
     mkdirSync(work, { recursive: true });
@@ -934,6 +938,7 @@ const main = async () => {
       cwd: work,
       env: NO_INSTALL,
       args: [
+        'project',
         'init',
         '--preset',
         `file:${presetRoot}`,
@@ -1021,6 +1026,7 @@ const main = async () => {
       cwd: work,
       env: NO_INSTALL,
       args: [
+        'project',
         'init',
         '--preset',
         `file:${presetRoot}`,
@@ -1041,6 +1047,7 @@ const main = async () => {
       env: NO_INSTALL,
       expectFailure: true,
       args: [
+        'package',
         'add',
         '--preset',
         `file:${presetRoot}`,
@@ -1068,7 +1075,7 @@ const main = async () => {
   }
 
   if (scenarios.includes(Scenarios.LIB)) {
-    console.log('\nscenario lib: vulcan add --preset ardor --lib merchant');
+    console.log('\nscenario lib: vulcan package add --preset ardor --lib merchant');
     const work = join(tempFolder, 'lib');
 
     mkdirSync(work, { recursive: true });
@@ -1076,6 +1083,7 @@ const main = async () => {
       cwd: work,
       env: NO_INSTALL,
       args: [
+        'project',
         'init',
         '--preset',
         `file:${presetRoot}`,
@@ -1095,7 +1103,7 @@ const main = async () => {
       cwd: project,
       env: NO_INSTALL,
       expectFailure: true,
-      args: ['add', '--preset', `file:${presetRoot}`],
+      args: ['package', 'add', '--preset', `file:${presetRoot}`],
     });
 
     assert({
@@ -1121,7 +1129,16 @@ const main = async () => {
       cwd: project,
       env: NO_INSTALL,
       expectFailure: true,
-      args: ['add', '--preset', `file:${withoutLib}`, '--lib', 'merchant', '--dir', 'libs'],
+      args: [
+        'package',
+        'add',
+        '--preset',
+        `file:${withoutLib}`,
+        '--lib',
+        'merchant',
+        '--dir',
+        'libs',
+      ],
     });
 
     assert({
@@ -1133,6 +1150,7 @@ const main = async () => {
       cwd: project,
       env: NO_INSTALL,
       args: [
+        'package',
         'add',
         '--preset',
         `file:${presetRoot}`,
@@ -1235,6 +1253,7 @@ const main = async () => {
       cwd: work,
       env: NO_INSTALL,
       args: [
+        'project',
         'init',
         '--preset',
         `file:${presetRoot}`,
@@ -1317,6 +1336,7 @@ const main = async () => {
         condition: unstamped.output.includes('APP_BUILD_COMMIT'),
         message: 'a build without APP_BUILD_COMMIT stops and says to pass it',
       });
+
       for (const value of ['HEAD', 'abc123', 'ABCDEF1234', '0123456789abcdeg']) {
         const rejected = docker(
           ['build', '-f', dockerfile, '-t', image, '--build-arg', `APP_BUILD_COMMIT=${value}`, '.'],
@@ -1328,6 +1348,7 @@ const main = async () => {
           message: `a build whose commit is "${value}" (not a sha of 7 or more hex digits) stops`,
         });
       }
+
       docker([
         'build',
         '-f',
@@ -1410,10 +1431,12 @@ const main = async () => {
         'API_UPSTREAM=http://api:3000',
         image,
       ]);
+
       const get = async (path: string): Promise<Response> => {
         for (let attempt = 0; attempt < 40; attempt += 1) {
           try {
             const result = await fetch(`http://localhost:${port}${path}`);
+
             return result;
           } catch {
             await Bun.sleep(500);
@@ -1431,6 +1454,7 @@ const main = async () => {
       });
       // The runtime config: with no VITE_ variable, config.js is an empty frozen object and is never cached.
       const bare = await get('/config.js');
+
       const evaluateConfig = (source: string): { config: unknown; frozen: boolean } => {
         const sandbox: { window: Record<string, unknown> } = { window: {} };
 
@@ -1441,6 +1465,7 @@ const main = async () => {
           frozen: Object.isFrozen(sandbox.window.__APP_CONFIG__),
         };
       };
+
       const result = await bare.text();
       const bareConfig = evaluateConfig(result);
 
@@ -1561,10 +1586,12 @@ const main = async () => {
         'API_UPSTREAM=http://no-such-host.invalid:3000',
         image,
       ]);
+
       const orphan = async (path: string): Promise<Response> => {
         for (let attempt = 0; attempt < 40; attempt += 1) {
           try {
             const result = await fetch(`http://localhost:${orphanPort}${path}`);
+
             return result;
           } catch {
             await Bun.sleep(500);
@@ -1601,10 +1628,12 @@ const main = async () => {
         'API_UPSTREAM=',
         image,
       ]);
+
       const gateway = async (path: string): Promise<Response> => {
         for (let attempt = 0; attempt < 40; attempt += 1) {
           try {
             const result = await fetch(`http://localhost:${gatewayPort}${path}`);
+
             return result;
           } catch {
             await Bun.sleep(500);
@@ -1743,7 +1772,7 @@ const main = async () => {
   if (scenarios.includes(Scenarios.PAIR)) {
     {
       console.log(
-        '\nscenario pair: IGNIS backends, then vulcan add --preset ardor --api <backend>',
+        '\nscenario pair: IGNIS backends, then vulcan package add --preset ardor --api <backend>',
       );
       const ignisTarballs =
         ignisDirectory === undefined
@@ -1777,6 +1806,7 @@ const main = async () => {
         cwd: work,
         env: NO_INSTALL,
         args: [
+          'project',
           'init',
           '--preset',
           `file:${ignisRoot}`,
@@ -1794,6 +1824,7 @@ const main = async () => {
         cwd: project,
         env: NO_INSTALL,
         args: [
+          'package',
           'add',
           '--preset',
           `file:${ignisRoot}`,
@@ -1808,12 +1839,9 @@ const main = async () => {
       // still pins an older dev-configs hits that refusal: the catalog moves first, as the message says.
       const devConfigs = '@venizia/dev-configs';
       const devConfigsRange = peerRange({ presetRoot, name: devConfigs });
-      const pinned = String(
-        (
-          (readJson({ path: join(project, 'package.json') }).workspaces as TRecord | undefined)
-            ?.catalog as TRecord | undefined
-        )?.[devConfigs] ?? '',
-      );
+      const { workspaces } = readJson({ path: join(project, 'package.json') });
+      const catalog = isRecord(workspaces) ? workspaces.catalog : undefined;
+      const pinned = String((isRecord(catalog) ? catalog[devConfigs] : undefined) ?? '');
 
       // A pin equal to a version the preset lists is no refusal (VULCAN 0.4.9): `init` wrote it from that preset.
       if (
@@ -1825,6 +1853,7 @@ const main = async () => {
           env: NO_INSTALL,
           expectFailure: true,
           args: [
+            'package',
             'add',
             '--preset',
             `file:${presetRoot}`,
@@ -1850,6 +1879,7 @@ const main = async () => {
         cwd: project,
         env: NO_INSTALL,
         args: [
+          'package',
           'add',
           '--preset',
           `file:${presetRoot}`,
@@ -1871,7 +1901,7 @@ const main = async () => {
         command: [
           'script',
           '-qec',
-          [...vulcanCommand(), 'add', '--preset', `file:${presetRoot}`].join(' '),
+          [...vulcanCommand(), 'package', 'add', '--preset', `file:${presetRoot}`].join(' '),
           '/dev/null',
         ],
         input: 'app\n\nportal\ncore-api\n',

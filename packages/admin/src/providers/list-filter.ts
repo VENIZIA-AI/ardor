@@ -1,16 +1,15 @@
+import type { TFilter } from '@venizia/ignis-filter';
 import type { TExtraRequest } from '@venizia/ignis-kernel/repository';
 import type { GetListParams } from 'ra-core';
 
-import { type ICustomParams, ValueUtility } from '@venizia/ardor-kernel';
+import type { ICustomParams } from '@venizia/ardor-kernel';
 
-/** The IGNIS filter a list request sends. Any other key of the list params is a filter key too. */
-export interface IListFilter {
+/**
+ * The IGNIS filter a list request sends. IGNIS refuses a filter key it does not have.
+ * Each `order` entry is `'<field> <ASC|DESC>'`, and `ListFilterBuilder.build` pages with `skip`.
+ */
+export interface IListFilter extends Pick<TFilter, 'order' | 'limit' | 'skip'> {
   where: Record<string, unknown>;
-  /** Each entry is `'<field> <ASC|DESC>'`. */
-  order?: Array<string>;
-  limit?: number;
-  /** IGNIS's offset; `ListFilterBuilder.build` sets this one. */
-  skip?: number;
   include?: unknown;
   fields?: unknown;
   /** Not part of the filter sent: `ListFilterBuilder.build` moves it into the query string. */
@@ -20,18 +19,17 @@ export interface IListFilter {
   [key: string]: unknown;
 }
 
-/** Builds the filter, query and extras of a list request from react-admin's list params. */
+/**
+ * Builds the filter, query and extras of a list request from react-admin's list params.
+ */
 export class ListFilterBuilder {
-  /** `filter.params` as the keys of the query string, as a copy. */
-  static extractQueryParams(opts: { params?: Record<string, unknown> }): Record<string, unknown> {
-    return { ...opts.params };
-  }
-
   /**
    * The filter, query and list extras a list request sends, from react-admin's list params:
-   * pagination into `limit`/`skip`, sort into `order`, `noLimit` lifting both, the remaining params
-   * into the filter (except `signal`), `filter.params` and `meta` into the query, and `meta.extra`
-   * into the list extras (sent in a header).
+   * pagination into `limit`/`skip`, sort into `order`, `noLimit` lifting both, `filter.params` and
+   * `meta` into the query, and `meta.extra` into the list extras (sent in a header). A remaining list
+   * param (except `signal`) named like a filter key sets that key. Every other key, of the list
+   * params or beside `filter.where`, becomes a `where` entry unless it is `null` or `undefined`; an
+   * entry of `where` wins over it.
    */
   static build(opts: { params: GetListParams & ICustomParams }): {
     filter: IListFilter;
@@ -41,18 +39,14 @@ export class ListFilterBuilder {
     // `signal` is react-admin's abort signal, never a filter key.
     const { pagination, sort, filter: filterInput, meta, signal: _signal, ...rest } = opts.params;
 
-    let filter = {} as IListFilter;
+    let filter: IListFilter;
 
     if (filterInput?.where) {
       filter = { ...filterInput, where: { ...filterInput.where } };
     } else {
       const { include, fields, params, noLimit, ...where } = filterInput ?? {};
 
-      filter['where'] = where;
-      filter['include'] = include;
-      filter['fields'] = fields;
-      filter['params'] = params;
-      filter['noLimit'] = noLimit;
+      filter = { where, include, fields, params, noLimit };
     }
 
     if (sort?.field) {
@@ -64,7 +58,6 @@ export class ListFilterBuilder {
       filter['limit'] = undefined;
       filter['skip'] = undefined;
       filter['offset'] = undefined;
-      filter['noLimit'] = undefined;
     } else {
       const { page = 1, perPage = 0 } = pagination ?? {};
 
@@ -77,18 +70,27 @@ export class ListFilterBuilder {
 
     for (const key in rest) {
       // Skip only undefined and null: `false` and `0` are filters.
-      if (!ValueUtility.isDefined(rest[key])) {
+      if (rest[key] == null) {
         continue;
       }
 
       filter[key] = rest[key];
     }
 
-    const queryKey = ListFilterBuilder.extractQueryParams({ params: filter?.params });
-
-    if (filter?.params) {
-      filter['params'] = undefined;
-    }
+    // Only the keys of an IGNIS filter stay beside `where`; every other defined key is a column.
+    const {
+      where,
+      fields,
+      include,
+      order,
+      limit,
+      offset,
+      skip,
+      params,
+      noLimit: _noLimit,
+      ...columns
+    } = filter;
+    const queryKey = { ...params };
 
     // `meta.extra` asks for list extras, in a header; every other `meta` key goes into the query.
     const { extra, ...queryMeta } = meta ?? {};
@@ -97,6 +99,22 @@ export class ListFilterBuilder {
       queryKey[key] = queryMeta[key];
     }
 
-    return { filter, queryKey, extra };
+    const definedColumns = Object.fromEntries(
+      Object.entries(columns).filter(([, value]) => value != null),
+    );
+
+    return {
+      filter: {
+        where: { ...definedColumns, ...where },
+        fields,
+        include,
+        order,
+        limit,
+        offset,
+        skip,
+      },
+      queryKey,
+      extra,
+    };
   }
 }

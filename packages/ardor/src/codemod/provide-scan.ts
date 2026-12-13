@@ -3,7 +3,7 @@ import type * as TS from 'typescript';
 import { CodemodSource } from './source';
 import type { TTypeScript } from './transform';
 
-export interface IProvidedMethod {
+interface IProvidedMethod {
   method: TS.MethodDeclaration;
   /** The expression written as `key` in `@provide({ key })`. */
   keyNode: TS.Expression;

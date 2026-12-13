@@ -58,7 +58,7 @@ jobs:
       docs: ${{ steps.docs.outputs.docs }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -103,14 +103,14 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: latest
+          bun-version: 1.4.5
 
       - name: Install dependencies
         run: bun install
@@ -124,10 +124,10 @@ jobs:
         run: make docs
 
       - name: Setup Pages
-        uses: actions/configure-pages@v6.0.0
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5.0.0
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: docs/wiki/site/.vitepress/dist
 
@@ -148,21 +148,20 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5.0.0
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   # Publishes the signed atlas index of each commit atlas can be asked for (main, develop and the release tags)
   # to the release `atlas-index` of this repository, so a project that reads ARDOR as a source downloads it
   # instead of building it. The private key is the Actions secret ATLAS_INDEX_KEY; its public half is
-  # `atlas.index.keys` in .configs/vulcan.config.mts. VULCAN's action refuses anything but a push or a manual run
-  # on those refs and does nothing while the secret is empty. It is pinned by commit, the one of the installed
-  # VULCAN release.
+  # `atlas.index.keys` in .configs/vulcan.config.mts. `vulcan atlas index publish`, the installed VULCAN's, refuses
+  # anything but a push or a manual run on those refs and does nothing while the secret is empty.
   #
   # The release workflow pushes its release commits and tags with the Actions token, and GitHub starts no workflow
   # from those pushes, so a push never makes the pair of a release tag. A manual run does: GitHub runs it with the
   # workflow file of the ref it is started on, so start it on develop and give the tag as `ref`. The input is never
-  # checked out (the checkout is the ref the run started on); the action refuses a name that is not a plain tag or
-  # branch, or whose commit is not on the default branch or develop, before it builds anything. A release run does not need it: package-release.yml runs the same action,
-  # pinned by the same commit, in a job of its own for each tag the release pushes.
+  # checked out (the checkout is the ref the run started on); the command refuses a name that is not a plain tag or
+  # branch, or whose commit is not on the default branch or develop, before it builds anything. A release run does not need it: package-release.yml runs the same command
+  # in a job of its own for each tag the release pushes.
   atlas-index:
     name: Publish the pair
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.job == 'atlas-index')
@@ -175,7 +174,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - name: Checkout
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The release table is generated from release commits and tags; a shallow clone has none.
           fetch-depth: 0
@@ -183,15 +182,14 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
 
-      # The action runs the project's installed atlas (`vulcan x atlas index publish`).
       - name: Install
         run: bun install
 
       - name: Publish the atlas index
-        uses: VENIZIA-AI/vulcan/.github/actions/atlas-index@b4a973dfb790f2c9b5eabc4282e887133b8fcba0 # v0.4.10-21
-        with:
-          ref: ${{ inputs.ref }}
+        run: bun node_modules/.bin/vulcan atlas index publish --key-env ATLAS_INDEX_KEY --ref "$ATLAS_REF"
         env:
+          ATLAS_REF: ${{ inputs.ref }}
           ATLAS_INDEX_KEY: ${{ secrets.ATLAS_INDEX_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}

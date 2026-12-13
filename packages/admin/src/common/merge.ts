@@ -1,28 +1,43 @@
-export const isRecord = (value: unknown): value is Record<string, unknown> => {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-};
+import { Parser } from '@venizia/ignis-helpers/core';
+import type { StringMap } from 'ra-core';
 
 /**
- * A new object with the sources merged in order: a later source wins, plain objects merge
- * recursively, anything else (an array, a string) replaces, and an `undefined` never overwrites. The
- * sources are not changed. For JSON-like values only (message bundles): a `Date` becomes `{}`, an
- * array is shared with its source by reference, and `__proto__` is dropped.
+ * Merges `source` into `target` and answers the dotted keys it left out, each after `prefix`, in
+ * `skipped` when given. A message only replaces a message and a group only merges with a group, so
+ * what `target` already holds keeps its shape; a new key takes a message or a group of them. An
+ * array, a number or `null` is left out, an `undefined` never overwrites and `__proto__` is dropped.
+ * The source is not changed.
  */
-export const deepMerge = (opts: { sources: ReadonlyArray<object> }): Record<string, unknown> => {
-  const merged: Record<string, unknown> = {};
+export const mergeMessages = (opts: {
+  target: StringMap;
+  source: object;
+  prefix?: string;
+  skipped?: Array<string>;
+}): Array<string> => {
+  const { target, source, prefix = '', skipped = [] } = opts;
 
-  for (const source of opts.sources) {
-    for (const [key, value] of Object.entries(source)) {
-      if (key === '__proto__' || value === undefined) {
-        continue;
-      }
-
-      const current = merged[key];
-      merged[key] = isRecord(value)
-        ? deepMerge({ sources: [isRecord(current) ? current : {}, value] })
-        : value;
+  for (const [key, value] of Object.entries(source)) {
+    if (key === '__proto__' || value === undefined) {
+      continue;
     }
+
+    const path = `${prefix}${key}`;
+    const current = Object.hasOwn(target, key) ? target[key] : undefined;
+
+    if (typeof value === 'string' && (current === undefined || typeof current === 'string')) {
+      target[key] = value;
+      continue;
+    }
+
+    if (Parser.isPlainRecord(value) && typeof current !== 'string') {
+      const group: StringMap = current ?? {};
+      target[key] = group;
+      mergeMessages({ target: group, source: value, prefix: `${path}.`, skipped });
+      continue;
+    }
+
+    skipped.push(path);
   }
 
-  return merged;
+  return skipped;
 };

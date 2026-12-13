@@ -31,8 +31,12 @@ export type TUseTranslateFn = (key: TUseTranslateKeys, options?: TUseTranslateOp
 /** `translate` as react-admin types it, taking any string key. */
 export type TUseUntypedTranslateFn = TranslateFunction;
 
-/** For a key that exists only at run time (`errors.${code}`); a key written in code belongs to `useTranslate`. */
+/**
+ * For a key that exists only at run time (`errors.${code}`); a key written in code belongs to `useTranslate`.
+ */
 export const useUntypedTranslate: () => TUseUntypedTranslateFn = useRaTranslate;
 
-/** The same function as `useUntypedTranslate`, with the key narrowed to `TUseTranslateKeys`. */
+/**
+ * The same function as `useUntypedTranslate`, with the key narrowed to `TUseTranslateKeys`.
+ */
 export const useTranslate: () => TUseTranslateFn = useUntypedTranslate;

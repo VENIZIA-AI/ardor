@@ -32,14 +32,15 @@ A 401 doesn't necessarily mean "broken" - ARDOR's auth layer may be running a re
 
 ## useApplicationLogger
 
-On the React side, `useApplicationLogger` (see [Hooks and context](/architecture/hooks-and-context.md)) gives components and hooks the application's `ILogger`: the `logger` prop of `ArdorApplication`, else a console logger named after the application. Use it inside hooks/components instead of `console.log` so output stays consistent with the rest of the app and can be filtered by scope the same way service-side logs are.
+On the React side, `useApplicationLogger` (see [Hooks and context](/architecture/hooks-and-context.md)) gives components and hooks the application's `ILogger`: the `logger` prop of `ArdorApplication`, else a console logger named `ArdorApplication`. Use it inside hooks/components instead of `console.log` so output stays consistent with the rest of the app and can be filtered by scope the same way service-side logs are.
 
 ## Running one test
 
 Don't run the whole suite while iterating on a fix. Use Bun's test filter:
 
 ```
-bun test -t "name of the test or describe block"
+# in the package directory
+make test BUN_TEST_FLAGS='-t "name of the test or describe block"'
 ```
 
 This matches against test/describe names, so scope your `-t` string to the specific case you're chasing. See [Testing](/process/testing.md) and [Testing conventions](/conventions/testing-conventions.md) for how tests are organized, and [Build, run, test](/overview/build-run-test.md) for the full command set.

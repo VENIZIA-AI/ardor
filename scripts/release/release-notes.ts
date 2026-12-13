@@ -3,7 +3,7 @@
  * It imports nothing, so the release scripts load it as it is: the publish job installs nothing.
  *
  * This is the logic of `VersionNotes` of VULCAN's atlas (`packages/atlas/src/changelogs/notes.ts`), which the command
- * `vulcan changelog notes` runs. ARDOR cannot import it from the publish job, so `release-notes.test.ts` checks this
+ * `vulcan migrate notes` runs. ARDOR cannot import it from the publish job, so `release-notes.test.ts` checks this
  * copy against that command on every folder. A change to the rule is made in VULCAN first.
  */
 export class ReleaseNotes {
@@ -28,8 +28,12 @@ export class ReleaseNotes {
       const parsed: unknown = Bun.YAML.parse(opts.migration);
 
       return typeof parsed === 'object' && parsed !== null && Object.keys(parsed).length > 0;
-      // eslint-disable-next-line venizia/no-silent-catch -- a file that does not parse is not "no block": it ships, and the changelog gate reports it
-    } catch {
+    } catch (error) {
+      // A file that does not parse is not "no block": it ships, and the changelog gate reports it.
+      console.error(
+        `release notes: migration.yaml does not parse, so it ships: ${error instanceof Error ? error.message : String(error)}`,
+      );
+
       return true;
     }
   }

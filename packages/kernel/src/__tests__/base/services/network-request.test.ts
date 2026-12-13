@@ -1,25 +1,28 @@
+import { HTTP, type THttpMethod } from '@venizia/ignis-helpers/common';
+import { FetchSchemaError } from '@venizia/ignis-helpers/core';
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bun:test';
-import { getError, isApplicationError } from '@venizia/ignis-inversion';
+import { getError, ApplicationError } from '@venizia/ignis-inversion';
 
 import { HttpDataSource, HttpExtraRequest, HttpRepository } from '@/base/repositories';
 import { DefaultNetworkRequestService } from '@/base/services/network-request';
 import {
   App,
-  HeaderConstants,
   type IApplicationInfo,
   type IAuthRecoveryOptions,
   type IAuthTokenRecord,
+  type INoAuthOptions,
   type IRestDataProviderOptions,
+  type IResponseSchema,
   LocalStorageKeys,
   RequestBodyTypes,
   RequestChannel,
   RequestCountData,
-  RequestMethods,
   RequestTypes,
-  type TNoAuthPathRegex,
-  type TRequestMethod,
 } from '@/common';
-import { RejectionHelper } from '@venizia/dev-configs/testing';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { LogWatch } from '@/__tests__/support/log-watch';
+
+afterEach(() => LogWatch.restore());
 
 interface IRecordedRequest {
   method: string;
@@ -38,10 +41,9 @@ type TServerHandler = (opts: IServerHandlerOptions) => Promise<Response> | Respo
 interface ICreateServiceOptions {
   name?: string;
   baseUrl?: string;
-  /** Every path goes without a token: `noAuthPathRegex: /./`. */
+  /** Every path goes without a token: `noAuth: { regex: /./ }`. */
   isOpen?: boolean;
-  noAuthPaths?: string[];
-  noAuthPathRegex?: TNoAuthPathRegex;
+  noAuth?: INoAuthOptions;
   headers?: HeadersInit;
   authRecovery?: IAuthRecoveryOptions;
 }
@@ -107,8 +109,7 @@ const createService = (opts: ICreateServiceOptions = {}): TestNetworkService => 
     name = 'test-network-service',
     baseUrl = '',
     isOpen = false,
-    noAuthPaths,
-    noAuthPathRegex,
+    noAuth = {},
     headers,
     authRecovery,
   } = opts;
@@ -116,8 +117,7 @@ const createService = (opts: ICreateServiceOptions = {}): TestNetworkService => 
   return new TestNetworkService({
     name,
     baseUrl,
-    noAuthPaths,
-    noAuthPathRegex: isOpen ? /./ : noAuthPathRegex,
+    noAuth: isOpen ? { ...noAuth, regex: /./ } : noAuth,
     headers,
     authRecovery,
   });
@@ -181,13 +181,8 @@ describe('DefaultNetworkRequestService', () => {
         const contentType = req.headers.get('content-type') ?? '';
 
         if (contentType.includes('application/json')) {
-          try {
-            const result = await req.json();
-            jsonBody = result;
-          } catch (err: unknown) {
-            console.error('[server.fetch] Failed to parse JSON body', err);
-            jsonBody = undefined;
-          }
+          const text = await req.text();
+          jsonBody = text ? JSON.parse(text) : undefined;
         }
 
         recordedRequests.push({
@@ -225,16 +220,16 @@ describe('DefaultNetworkRequestService', () => {
     test('returns Timezone and Timezone-Offset headers for a no-auth resource', () => {
       const service = createService({
         headers: { 'x-custom-app': 'ignis' },
-        noAuthPaths: ['public-health'],
+        noAuth: { paths: ['public-health'] },
       });
 
       const headers = service.getRequestHeader({ resource: 'public-health' });
 
-      expect(headers).toHaveProperty(HeaderConstants.TIMEZONE, App.TIMEZONE);
-      expect(headers).toHaveProperty(HeaderConstants.TIMEZONE_OFFSET, `${App.TIMEZONE_OFFSET}`);
+      expect(headers).toHaveProperty(HTTP.Headers.TIMEZONE, App.TIMEZONE);
+      expect(headers).toHaveProperty(HTTP.Headers.TIMEZONE_OFFSET, `${App.TIMEZONE_OFFSET}`);
       expect(headers).toHaveProperty('x-custom-app', 'ignis');
-      expect(HeaderConstants.AUTHORIZATION in headers).toBe(false);
-      expect(HeaderConstants.X_AUTH_PROVIDER in headers).toBe(false);
+      expect(HTTP.Headers.AUTHORIZATION in headers).toBe(false);
+      expect(HTTP.Headers.AUTH_PROVIDER in headers).toBe(false);
     });
 
     test('adds authorization with default Bearer type and x-auth-provider when resource needs auth', () => {
@@ -246,10 +241,10 @@ describe('DefaultNetworkRequestService', () => {
 
       const headers = service.getRequestHeader({ resource: 'protected-resource' });
 
-      expect(headers).toHaveProperty(HeaderConstants.TIMEZONE, App.TIMEZONE);
-      expect(headers).toHaveProperty(HeaderConstants.TIMEZONE_OFFSET, `${App.TIMEZONE_OFFSET}`);
-      expect(headers).toHaveProperty(HeaderConstants.AUTHORIZATION, 'Bearer token-abc');
-      expect(headers).toHaveProperty(HeaderConstants.X_AUTH_PROVIDER, 'oidc');
+      expect(headers).toHaveProperty(HTTP.Headers.TIMEZONE, App.TIMEZONE);
+      expect(headers).toHaveProperty(HTTP.Headers.TIMEZONE_OFFSET, `${App.TIMEZONE_OFFSET}`);
+      expect(headers).toHaveProperty(HTTP.Headers.AUTHORIZATION, 'Bearer token-abc');
+      expect(headers).toHaveProperty(HTTP.Headers.AUTH_PROVIDER, 'oidc');
     });
 
     test('adds authorization with custom token type when specified', () => {
@@ -258,7 +253,7 @@ describe('DefaultNetworkRequestService', () => {
 
       const headers = service.getRequestHeader({ resource: 'protected-resource' });
 
-      expect(headers).toHaveProperty(HeaderConstants.AUTHORIZATION, 'Basic token-custom');
+      expect(headers).toHaveProperty(HTTP.Headers.AUTHORIZATION, 'Basic token-custom');
     });
   });
 
@@ -270,8 +265,6 @@ describe('DefaultNetworkRequestService', () => {
         service.getRequestAuthorizationHeader();
         expect(true).toBe(false);
       } catch (err: unknown) {
-        console.info('[auth header expected error]', err);
-
         if (typeof err === 'object' && err !== null && 'statusCode' in err) {
           expect(err.statusCode).toBe(401);
         }
@@ -318,8 +311,6 @@ describe('DefaultNetworkRequestService', () => {
         service.getRequestAuthorizationHeader();
         expect(true).toBe(false);
       } catch (err: unknown) {
-        console.info('[empty string token expected error]', err);
-
         if (typeof err === 'object' && err !== null && 'statusCode' in err) {
           expect(err.statusCode).toBe(401);
         }
@@ -334,7 +325,7 @@ describe('DefaultNetworkRequestService', () => {
   });
 
   describe('isNoAuthPath', () => {
-    test('makes every path no-auth for noAuthPathRegex /./', () => {
+    test('makes every path no-auth for noAuth.regex /./', () => {
       const service = createService({ isOpen: true });
 
       expect(service.isNoAuthPath({ resource: 'users' })).toBe(true);
@@ -343,9 +334,9 @@ describe('DefaultNetworkRequestService', () => {
       );
     });
 
-    test('matches the resource exactly against noAuthPaths', () => {
+    test('matches the resource exactly against noAuth.paths', () => {
       const service = createService({
-        noAuthPaths: ['public', 'health'],
+        noAuth: { paths: ['public', 'health'] },
       });
 
       expect(service.isNoAuthPath({ resource: 'public' })).toBe(true);
@@ -354,23 +345,23 @@ describe('DefaultNetworkRequestService', () => {
       expect(service.isNoAuthPath({ resource: 'public/nested' })).toBe(false);
     });
 
-    test('accepts string, RegExp, and array patterns matching resource or joined paths in noAuthPathRegex', () => {
+    test('accepts string, RegExp, and array patterns matching resource or joined paths in noAuth.regex', () => {
       const stringService = createService({
-        noAuthPathRegex: '^auth/.*',
+        noAuth: { regex: '^auth/.*' },
       });
       expect(stringService.isNoAuthPath({ resource: 'auth/login' })).toBe(true);
       expect(stringService.isNoAuthPath({ paths: ['auth', 'register'] })).toBe(true);
       expect(stringService.isNoAuthPath({ resource: 'users' })).toBe(false);
 
       const regexService = createService({
-        noAuthPathRegex: /^guest\/[0-9]+/,
+        noAuth: { regex: /^guest\/[0-9]+/ },
       });
       expect(regexService.isNoAuthPath({ resource: 'guest/42' })).toBe(true);
       expect(regexService.isNoAuthPath({ paths: ['guest', '42'] })).toBe(true);
       expect(regexService.isNoAuthPath({ resource: 'guest/abc' })).toBe(false);
 
       const arrayService = createService({
-        noAuthPathRegex: ['^open/.*', /^public-api\/.*/],
+        noAuth: { regex: ['^open/.*', /^public-api\/.*/] },
       });
       expect(arrayService.isNoAuthPath({ resource: 'open/catalog' })).toBe(true);
       expect(arrayService.isNoAuthPath({ paths: ['public-api', 'status'] })).toBe(true);
@@ -378,7 +369,7 @@ describe('DefaultNetworkRequestService', () => {
     });
 
     test('keeps no-auth configuration fixed once constructed: data in, no setters', () => {
-      const service = createService({ noAuthPaths: ['open'], noAuthPathRegex: '^v1/open/.*' });
+      const service = createService({ noAuth: { paths: ['open'], regex: '^v1/open/.*' } });
 
       expect(service.isNoAuthPath({ resource: 'open' })).toBe(true);
       expect(service.isNoAuthPath({ resource: 'v1/open/data' })).toBe(true);
@@ -397,7 +388,7 @@ describe('DefaultNetworkRequestService', () => {
       const service = new ReadOnlyOpenService({ name: 'open-service' });
 
       expect(service.getRequestHeader({ resource: 'public-news' })).not.toHaveProperty(
-        HeaderConstants.AUTHORIZATION,
+        HTTP.Headers.AUTHORIZATION,
       );
       expect(() => service.getRequestHeader({ resource: 'private-news' })).toThrow();
     });
@@ -419,7 +410,7 @@ describe('DefaultNetworkRequestService', () => {
         },
       });
 
-      expect(service['headers']).toEqual({
+      expect(Object.fromEntries(service['headers'])).toEqual({
         'x-base': 'initial',
         'x-shared': 'v2',
         'x-new': 'added',
@@ -437,30 +428,35 @@ describe('DefaultNetworkRequestService', () => {
 
       service.removeHeaders({ keys: ['x-drop-1', 'x-drop-2'] });
 
-      expect(service['headers']).toEqual({
+      expect(Object.fromEntries(service['headers'])).toEqual({
         'x-keep': 'remain',
       });
 
       service.removeHeaders({ keys: [] });
-      expect(service['headers']).toEqual({
+      expect(Object.fromEntries(service['headers'])).toEqual({
         'x-keep': 'remain',
       });
     });
 
-    /**
-     * Header names are case-insensitive, and the record is keyed by lowercase name so an override
-     * replaces instead of joining. Removal has to follow the same rule, or a header set as
-     * `X-Tenant` is stored as `x-tenant` and `removeHeaders({ keys: ['X-Tenant'] })` quietly removes nothing.
-     */
+    // Header names are case-insensitive: an override replaces instead of joining, and removal follows the same rule.
     test('removes a header whatever case it was set or named in', () => {
       const service = createService();
 
       service.setHeaders({ headers: { 'X-Tenant': 'acme', 'x-locale': 'vi' } });
       service.removeHeaders({ keys: ['X-Tenant'] });
-      expect(service['headers']).toEqual({ 'x-locale': 'vi' });
+      expect(Object.fromEntries(service['headers'])).toEqual({ 'x-locale': 'vi' });
 
       service.removeHeaders({ keys: ['X-LOCALE'] });
-      expect(service['headers']).toEqual({});
+      expect(Object.fromEntries(service['headers'])).toEqual({});
+    });
+
+    test('two spellings of one name in one call keep the last, as a record did, and are not joined', () => {
+      const fromConstructor = createService({ headers: { 'X-A': '1', 'x-a': '2' } });
+      expect(Object.fromEntries(fromConstructor['headers'])).toEqual({ 'x-a': '2' });
+
+      const fromSet = createService();
+      fromSet.setHeaders({ headers: { 'X-B': '1', 'x-b': '2' } });
+      expect(Object.fromEntries(fromSet['headers'])).toEqual({ 'x-b': '2' });
     });
 
     test('a setHeaders override in another case replaces the stored value', () => {
@@ -468,7 +464,7 @@ describe('DefaultNetworkRequestService', () => {
 
       service.setHeaders({ headers: { 'X-Tenant': 'south' } });
 
-      expect(service['headers']).toEqual({ 'x-tenant': 'south' });
+      expect(Object.fromEntries(service['headers'])).toEqual({ 'x-tenant': 'south' });
     });
   });
 
@@ -485,9 +481,9 @@ describe('DefaultNetworkRequestService', () => {
         requestCountData: RequestCountData.DATA_ONLY,
       });
 
-      expect(props.headers).toHaveProperty(HeaderConstants.REQUEST_CHANNEL, RequestChannel.WEB);
+      expect(props.headers).toHaveProperty(HTTP.Headers.REQUEST_CHANNEL, RequestChannel.WEB);
       expect(props.headers).toHaveProperty(
-        HeaderConstants.REQUEST_COUNT_DATA,
+        HTTP.Headers.REQUEST_COUNT_DATA,
         RequestCountData.DATA_ONLY,
       );
 
@@ -500,7 +496,7 @@ describe('DefaultNetworkRequestService', () => {
         !(headersObj instanceof Headers)
       ) {
         const tracingHeader = Object.entries(headersObj).find(
-          ([key]) => key === HeaderConstants.REQUEST_TRACING_ID,
+          ([key]) => key === HTTP.Headers.REQUEST_TRACING_ID,
         );
         expect(tracingHeader).toBeDefined();
 
@@ -533,7 +529,7 @@ describe('DefaultNetworkRequestService', () => {
         });
 
         const tracingId = (props.headers as Record<string, string>)[
-          HeaderConstants.REQUEST_TRACING_ID
+          HTTP.Headers.REQUEST_TRACING_ID
         ];
 
         expect(tracingId).toMatch(
@@ -560,9 +556,9 @@ describe('DefaultNetworkRequestService', () => {
         restDataProviderOptions,
       });
 
-      expect(props.headers).toHaveProperty(HeaderConstants.REQUEST_CHANNEL, '200_MOBILE');
+      expect(props.headers).toHaveProperty(HTTP.Headers.REQUEST_CHANNEL, '200_MOBILE');
       expect(props.headers).toHaveProperty(
-        HeaderConstants.REQUEST_TRACING_ID,
+        HTTP.Headers.REQUEST_TRACING_ID,
         'custom-trace-custom-app',
       );
     });
@@ -573,12 +569,12 @@ describe('DefaultNetworkRequestService', () => {
 
       const props = service.getRequestProps({
         resource: 'items',
-        body: testBody,
+        payload: { data: testBody },
         applicationInfo: createApplicationInfo(),
         restDataProviderOptions: createRestDataProviderOptions(),
       });
 
-      expect(props.headers).toHaveProperty(HeaderConstants.CONTENT_TYPE, 'application/json');
+      expect(props.headers).toHaveProperty(HTTP.Headers.CONTENT_TYPE, 'application/json');
       expect(props.body).toBe(testBody);
     });
 
@@ -592,12 +588,14 @@ describe('DefaultNetworkRequestService', () => {
 
       const props = service.getRequestProps({
         resource: 'upload',
-        bodyType: RequestBodyTypes.FORM_DATA,
-        body: {
-          single: singleFile,
-          multiple: fileList,
-          emptyVal: null,
-          undefVal: undefined,
+        payload: {
+          data: {
+            single: singleFile,
+            multiple: fileList,
+            emptyVal: null,
+            undefVal: undefined,
+          },
+          type: RequestBodyTypes.FORM_DATA,
         },
         applicationInfo: createApplicationInfo(),
         restDataProviderOptions: createRestDataProviderOptions(),
@@ -621,8 +619,10 @@ describe('DefaultNetworkRequestService', () => {
       expect(() =>
         service.getRequestProps({
           resource: 'upload',
-          bodyType: RequestBodyTypes.FORM_URL_ENCODED,
-          body: { attachment: new File(['x'], 'note.txt', { type: 'text/plain' }) },
+          payload: {
+            data: { attachment: new File(['x'], 'note.txt', { type: 'text/plain' }) },
+            type: RequestBodyTypes.FORM_URL_ENCODED,
+          },
           applicationInfo: createApplicationInfo(),
           restDataProviderOptions: createRestDataProviderOptions(),
         }),
@@ -634,14 +634,16 @@ describe('DefaultNetworkRequestService', () => {
 
       const props = service.getRequestProps({
         resource: 'oauth',
-        bodyType: RequestBodyTypes.FORM_URL_ENCODED,
-        body: {
-          scope: 'read',
-          remember: false,
-          page: 0,
-          note: '',
-          nullVal: null,
-          undefVal: undefined,
+        payload: {
+          data: {
+            scope: 'read',
+            remember: false,
+            page: 0,
+            note: '',
+            nullVal: null,
+            undefVal: undefined,
+          },
+          type: RequestBodyTypes.FORM_URL_ENCODED,
         },
         applicationInfo: createApplicationInfo(),
         restDataProviderOptions: createRestDataProviderOptions(),
@@ -664,14 +666,16 @@ describe('DefaultNetworkRequestService', () => {
 
       const props = service.getRequestProps({
         resource: 'upload',
-        bodyType: RequestBodyTypes.FORM_DATA,
-        body: {
-          name: 'alpha',
-          count: 0,
-          flag: false,
-          empty: '',
-          nullVal: null,
-          undefVal: undefined,
+        payload: {
+          data: {
+            name: 'alpha',
+            count: 0,
+            flag: false,
+            empty: '',
+            nullVal: null,
+            undefVal: undefined,
+          },
+          type: RequestBodyTypes.FORM_DATA,
         },
         applicationInfo: createApplicationInfo(),
         restDataProviderOptions: createRestDataProviderOptions(),
@@ -698,10 +702,12 @@ describe('DefaultNetworkRequestService', () => {
 
       const props = service.getRequestProps({
         resource: 'upload',
-        bodyType: RequestBodyTypes.FORM_DATA,
-        body: {
-          meta: { locale: 'vi', tags: ['a', 'b'] },
-          when: new Date('2026-09-16T07:30:00.000Z'),
+        payload: {
+          data: {
+            meta: { locale: 'vi', tags: ['a', 'b'] },
+            when: new Date('2026-09-16T07:30:00.000Z'),
+          },
+          type: RequestBodyTypes.FORM_DATA,
         },
         applicationInfo: createApplicationInfo(),
         restDataProviderOptions: createRestDataProviderOptions(),
@@ -725,8 +731,7 @@ describe('DefaultNetworkRequestService', () => {
 
       const props = service.getRequestProps({
         resource: 'upload',
-        bodyType: RequestBodyTypes.FORM_DATA,
-        body: { items: [file, 'plain', 0] },
+        payload: { data: { items: [file, 'plain', 0] }, type: RequestBodyTypes.FORM_DATA },
         applicationInfo: createApplicationInfo(),
         restDataProviderOptions: createRestDataProviderOptions(),
       });
@@ -751,19 +756,21 @@ describe('DefaultNetworkRequestService', () => {
 
       const props = service.getRequestProps({
         resource: 'oauth',
-        bodyType: RequestBodyTypes.FORM_URL_ENCODED,
-        body: {
-          ['client_id']: 'client-123',
-          ['grant_type']: 'authorization_code',
-          emptyField: '',
-          omittedField: undefined,
+        payload: {
+          data: {
+            ['client_id']: 'client-123',
+            ['grant_type']: 'authorization_code',
+            emptyField: '',
+            omittedField: undefined,
+          },
+          type: RequestBodyTypes.FORM_URL_ENCODED,
         },
         applicationInfo: createApplicationInfo(),
         restDataProviderOptions: createRestDataProviderOptions(),
       });
 
       expect(props.headers).toHaveProperty(
-        HeaderConstants.CONTENT_TYPE,
+        HTTP.Headers.CONTENT_TYPE,
         'application/x-www-form-urlencoded',
       );
       expect(props.body instanceof URLSearchParams).toBe(true);
@@ -781,12 +788,12 @@ describe('DefaultNetworkRequestService', () => {
     test('yields total from content-range header and wraps non-array data into an array for GET_LIST', () => {
       const service = createService();
 
-      const res = service.convertResponse<{ id: number } | { id: number }[]>({
+      const res = service.convertResponse({
         type: RequestTypes.GET_LIST,
         response: {
           data: { id: 1 },
           headers: new Headers({
-            [HeaderConstants.CONTENT_RANGE]: 'items 0-9/57',
+            [HTTP.Headers.CONTENT_RANGE]: 'items 0-9/57',
           }),
         },
       });
@@ -799,7 +806,7 @@ describe('DefaultNetworkRequestService', () => {
     test('sets total equal to row count when content-range header is absent for GET_LIST', () => {
       const service = createService();
 
-      const res = service.convertResponse<{ id: number }[]>({
+      const res = service.convertResponse({
         type: RequestTypes.GET_LIST,
         response: {
           data: [{ id: 1 }, { id: 2 }, { id: 3 }],
@@ -814,11 +821,11 @@ describe('DefaultNetworkRequestService', () => {
     test('reads the total of an unsatisfied range and falls back to the row count on a malformed header', () => {
       const service = createService();
       const totalFor = (header: string) =>
-        service.convertResponse<{ id: number }[]>({
+        service.convertResponse({
           type: RequestTypes.GET_LIST,
           response: {
             data: [{ id: 1 }, { id: 2 }, { id: 3 }],
-            headers: new Headers({ [HeaderConstants.CONTENT_RANGE]: header }),
+            headers: new Headers({ [HTTP.Headers.CONTENT_RANGE]: header }),
           },
         }).total;
 
@@ -843,13 +850,13 @@ describe('DefaultNetworkRequestService', () => {
         });
       }).toThrow('Invalid response format');
 
-      const validRes = service.convertResponse<{ id: number }[]>({
+      const validRes = service.convertResponse({
         type: RequestTypes.GET_LIST,
         requestCountData: RequestCountData.DATA_WITH_COUNT,
         response: {
           data: { data: [{ id: 10 }], count: 25 },
           headers: new Headers({
-            [HeaderConstants.CONTENT_RANGE]: 'items 0-0/25',
+            [HTTP.Headers.CONTENT_RANGE]: 'items 0-0/25',
           }),
         },
       });
@@ -862,12 +869,12 @@ describe('DefaultNetworkRequestService', () => {
     test('returns data and count parsed from x-response-count for non-list request types', () => {
       const service = createService();
 
-      const res = service.convertResponse<{ id: number; name: string }>({
+      const res = service.convertResponse({
         type: RequestTypes.GET_ONE,
         response: {
           data: { id: 7, name: 'ARDOR Entity' },
           headers: new Headers({
-            [HeaderConstants.RESPONSE_COUNT_DATA]: '84',
+            [HTTP.Headers.RESPONSE_COUNT_DATA]: '84',
           }),
         },
       });
@@ -881,9 +888,9 @@ describe('DefaultNetworkRequestService', () => {
 
       for (const headers of [
         new Headers(),
-        new Headers({ [HeaderConstants.RESPONSE_COUNT_DATA]: 'many' }),
+        new Headers({ [HTTP.Headers.RESPONSE_COUNT_DATA]: 'many' }),
       ]) {
-        const res = service.convertResponse<{ id: number }>({
+        const res = service.convertResponse({
           type: RequestTypes.GET_ONE,
           response: { data: { id: 7 }, headers },
         });
@@ -898,10 +905,10 @@ describe('DefaultNetworkRequestService', () => {
     test('throws an error when baseUrl is empty', async () => {
       const emptyBaseService = createService({ baseUrl: '' });
 
-      const result = await RejectionHelper.rejectionOf({
+      const result = await RejectionUtility.rejectionOf({
         task: emptyBaseService.doRequest({
           paths: ['items'],
-          method: RequestMethods.GET,
+          method: HTTP.Methods.GET,
           type: RequestTypes.GET_ONE,
         }),
       });
@@ -923,16 +930,16 @@ describe('DefaultNetworkRequestService', () => {
       const before = recordedRequests.length;
       const service = createService({ baseUrl: serverBaseUrl, isOpen: true });
 
-      const result = await RejectionHelper.rejectionOf({
+      const result = await RejectionUtility.rejectionOf({
         task: service.doRequest({
           paths,
-          method: RequestMethods.GET,
+          method: HTTP.Methods.GET,
           type: RequestTypes.GET_ONE,
         }),
       });
 
       expect(result).toMatchObject({
-        message: expect.stringContaining('[doRequest] Invalid path to send request!'),
+        message: expect.stringContaining('A request path must stay under the base path'),
       });
       expect(recordedRequests.length).toBe(before);
     });
@@ -942,19 +949,32 @@ describe('DefaultNetworkRequestService', () => {
       async (paths) => {
         const before = recordedRequests.length;
         const service = createService({ baseUrl: '/', isOpen: true });
-
-        const result = await RejectionHelper.rejectionOf({
-          task: service.doRequest({
-            paths,
-            method: RequestMethods.GET,
-            type: RequestTypes.GET_ONE,
-          }),
+        const originalLocation = Object.getOwnPropertyDescriptor(globalThis, 'location');
+        Object.defineProperty(globalThis, 'location', {
+          value: new URL('http://page.test/'),
+          configurable: true,
         });
 
-        expect(result).toMatchObject({
-          message: expect.stringContaining('[doRequest] Invalid path to send request!'),
-        });
-        expect(recordedRequests.length).toBe(before);
+        try {
+          const result = await RejectionUtility.rejectionOf({
+            task: service.doRequest({
+              paths,
+              method: HTTP.Methods.GET,
+              type: RequestTypes.GET_ONE,
+            }),
+          });
+
+          expect(result).toMatchObject({
+            message: expect.stringContaining('A request path must stay under the base path'),
+          });
+          expect(recordedRequests.length).toBe(before);
+        } finally {
+          if (originalLocation) {
+            Object.defineProperty(globalThis, 'location', originalLocation);
+          } else {
+            Reflect.deleteProperty(globalThis, 'location');
+          }
+        }
       },
     );
 
@@ -969,12 +989,12 @@ describe('DefaultNetworkRequestService', () => {
       const before = recordedRequests.length;
       const service = createService({ baseUrl: base, isOpen: true });
 
-      const result = await RejectionHelper.rejectionOf({
-        task: service.doRequest({ paths, method: RequestMethods.GET, type: RequestTypes.GET_ONE }),
+      const result = await RejectionUtility.rejectionOf({
+        task: service.doRequest({ paths, method: HTTP.Methods.GET, type: RequestTypes.GET_ONE }),
       });
 
       expect(result).toMatchObject({
-        message: expect.stringContaining('[doRequest] Invalid path to send request!'),
+        message: expect.stringContaining('A request path must stay under the base path'),
       });
       expect(recordedRequests.length).toBe(before);
     });
@@ -986,7 +1006,7 @@ describe('DefaultNetworkRequestService', () => {
 
       await service.doRequest({
         paths: ['/auth/refresh?grant=refresh'],
-        method: RequestMethods.GET,
+        method: HTTP.Methods.GET,
         type: RequestTypes.GET_ONE,
       });
 
@@ -1001,7 +1021,7 @@ describe('DefaultNetworkRequestService', () => {
 
       await service.doRequest({
         paths: ['/v1.2/items', 'a..b', '...'],
-        method: RequestMethods.GET,
+        method: HTTP.Methods.GET,
         type: RequestTypes.GET_ONE,
       });
 
@@ -1017,7 +1037,7 @@ describe('DefaultNetworkRequestService', () => {
 
       const res = await service.doRequest({
         paths: ['records', '1'],
-        method: RequestMethods.DELETE,
+        method: HTTP.Methods.DELETE,
         type: RequestTypes.DELETE,
       });
 
@@ -1034,9 +1054,9 @@ describe('DefaultNetworkRequestService', () => {
 
       const service = createService({ baseUrl: serverBaseUrl });
 
-      const res = await service.doRequest<{ id: number; title: string }>({
+      const res = await service.doRequest({
         paths: ['records', '101'],
-        method: RequestMethods.GET,
+        method: HTTP.Methods.GET,
         type: RequestTypes.GET_ONE,
       });
 
@@ -1058,7 +1078,7 @@ describe('DefaultNetworkRequestService', () => {
 
       const res = await service.doRequest({
         paths: ['export'],
-        method: RequestMethods.GET,
+        method: HTTP.Methods.GET,
         type: RequestTypes.SEND,
       });
 
@@ -1066,17 +1086,17 @@ describe('DefaultNetworkRequestService', () => {
       expect(res.data instanceof Blob).toBe(true);
     });
 
-    const captureRequestError = async (opts: { paths: string[]; method?: TRequestMethod }) => {
+    const captureRequestError = async (opts: { paths: string[]; method?: THttpMethod }) => {
       const service = createService({ baseUrl: serverBaseUrl });
 
       try {
         await service.doRequest({
           paths: opts.paths,
-          method: opts.method ?? RequestMethods.GET,
+          method: opts.method ?? HTTP.Methods.GET,
           type: RequestTypes.GET_ONE,
         });
       } catch (err: unknown) {
-        if (isApplicationError(err)) {
+        if (ApplicationError.isApplicationError(err)) {
           return err;
         }
 
@@ -1130,7 +1150,7 @@ describe('DefaultNetworkRequestService', () => {
         });
       };
 
-      const err = await captureRequestError({ paths: ['validate'], method: RequestMethods.POST });
+      const err = await captureRequestError({ paths: ['validate'], method: HTTP.Methods.POST });
 
       expect(err.statusCode).toBe(422);
       expect(err.message).toBe('Validation failed');
@@ -1183,7 +1203,7 @@ describe('DefaultNetworkRequestService', () => {
 
       await service.doRequest({
         paths: ['get-no-body-test'],
-        method: RequestMethods.GET,
+        method: HTTP.Methods.GET,
         type: RequestTypes.GET_ONE,
         body: { notSent: 'drop me' },
       });
@@ -1206,7 +1226,7 @@ describe('DefaultNetworkRequestService', () => {
 
       await service.doRequest({
         paths: ['search-test'],
-        method: RequestMethods.GET,
+        method: HTTP.Methods.GET,
         type: RequestTypes.GET_LIST,
         query: { filter: 'active', limit: '10' },
       });
@@ -1258,15 +1278,15 @@ describe('DefaultNetworkRequestService', () => {
       };
 
       const [resA, resB] = await Promise.all([
-        service.doRequest<{ recovered: boolean }>({
+        service.doRequest({
           paths: ['concurrent-a'],
-          method: RequestMethods.GET,
+          method: HTTP.Methods.GET,
           type: RequestTypes.GET_ONE,
           headers: service.getRequestHeader({ resource: 'concurrent-a' }),
         }),
-        service.doRequest<{ recovered: boolean }>({
+        service.doRequest({
           paths: ['concurrent-b'],
-          method: RequestMethods.GET,
+          method: HTTP.Methods.GET,
           type: RequestTypes.GET_ONE,
           headers: service.getRequestHeader({ resource: 'concurrent-b' }),
         }),
@@ -1303,14 +1323,16 @@ describe('DefaultNetworkRequestService', () => {
       try {
         await service.doRequest({
           paths: ['api', 'auth', 'refresh-token'],
-          method: RequestMethods.POST,
+          method: HTTP.Methods.POST,
           type: RequestTypes.SEND,
         });
         expect(true).toBe(false);
       } catch (err: unknown) {
-        console.info('[expected refreshTokenPath 401]', err);
         expect(
-          isApplicationError(err) && { statusCode: err.statusCode, message: err.message },
+          ApplicationError.isApplicationError(err) && {
+            statusCode: err.statusCode,
+            message: err.message,
+          },
         ).toEqual({
           statusCode: 401,
           message: 'HTTP 401',
@@ -1324,7 +1346,7 @@ describe('DefaultNetworkRequestService', () => {
       let refreshCalled = false;
       const service = createService({
         baseUrl: serverBaseUrl,
-        noAuthPaths: ['public-data'],
+        noAuth: { paths: ['public-data'] },
       });
 
       const refreshToken = mock(async () => {
@@ -1345,14 +1367,16 @@ describe('DefaultNetworkRequestService', () => {
       try {
         await service.doRequest({
           paths: ['public-data'],
-          method: RequestMethods.GET,
+          method: HTTP.Methods.GET,
           type: RequestTypes.GET_ONE,
         });
         expect(true).toBe(false);
       } catch (err: unknown) {
-        console.info('[expected no-auth 401 error]', err);
         expect(
-          isApplicationError(err) && { statusCode: err.statusCode, message: err.message },
+          ApplicationError.isApplicationError(err) && {
+            statusCode: err.statusCode,
+            message: err.message,
+          },
         ).toEqual({
           statusCode: 401,
           message: 'HTTP 401',
@@ -1363,6 +1387,8 @@ describe('DefaultNetworkRequestService', () => {
     });
 
     test('calls onAuthFailure once and throws original 401 response error when refreshToken rejects', async () => {
+      const logged = LogWatch.on({ scope: 'AuthRecoveryHelper', method: 'error' });
+
       let authFailureCallCount = 0;
       const service = createService({ baseUrl: serverBaseUrl });
       service.setToken({ value: 'unrecoverable-token' });
@@ -1390,14 +1416,16 @@ describe('DefaultNetworkRequestService', () => {
       try {
         await service.doRequest({
           paths: ['protected-account'],
-          method: RequestMethods.GET,
+          method: HTTP.Methods.GET,
           type: RequestTypes.GET_ONE,
         });
         expect(true).toBe(false);
       } catch (err: unknown) {
-        console.info('[expected rejected refresh error]', err);
         expect(
-          isApplicationError(err) && { statusCode: err.statusCode, message: err.message },
+          ApplicationError.isApplicationError(err) && {
+            statusCode: err.statusCode,
+            message: err.message,
+          },
         ).toEqual({
           statusCode: 401,
           message: 'HTTP 401',
@@ -1405,9 +1433,17 @@ describe('DefaultNetworkRequestService', () => {
       }
 
       expect(authFailureCallCount).toBe(1);
+
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged).toHaveBeenCalledWith(
+        expect.stringContaining('[refresh] refreshToken failed'),
+        expect.objectContaining({ message: 'Refresh token service offline' }),
+      );
     });
 
     test('calls onAuthFailure once and throws original 401 response error when refreshToken throws synchronously', async () => {
+      const logged = LogWatch.on({ scope: 'AuthRecoveryHelper', method: 'error' });
+
       let authFailureCallCount = 0;
       const service = createService({ baseUrl: serverBaseUrl });
       service.setToken({ value: 'unrecoverable-token' });
@@ -1435,14 +1471,16 @@ describe('DefaultNetworkRequestService', () => {
       try {
         await service.doRequest({
           paths: ['protected-account'],
-          method: RequestMethods.GET,
+          method: HTTP.Methods.GET,
           type: RequestTypes.GET_ONE,
         });
         expect(true).toBe(false);
       } catch (err: unknown) {
-        console.info('[expected rejected refresh error]', err);
         expect(
-          isApplicationError(err) && { statusCode: err.statusCode, message: err.message },
+          ApplicationError.isApplicationError(err) && {
+            statusCode: err.statusCode,
+            message: err.message,
+          },
         ).toEqual({
           statusCode: 401,
           message: 'HTTP 401',
@@ -1450,6 +1488,12 @@ describe('DefaultNetworkRequestService', () => {
       }
 
       expect(authFailureCallCount).toBe(1);
+
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged).toHaveBeenCalledWith(
+        expect.stringContaining('[refresh] refreshToken failed'),
+        expect.objectContaining({ message: 'Refresh token service offline' }),
+      );
     });
 
     // A repository with its own refresh would race the data provider's: two refresh calls, and the
@@ -1480,9 +1524,9 @@ describe('DefaultNetworkRequestService', () => {
       });
 
       const [viaProvider, viaRepository] = await Promise.all([
-        service.doRequest<Array<{ id: string }>>({
+        service.doRequest({
           paths: ['orders'],
-          method: RequestMethods.GET,
+          method: HTTP.Methods.GET,
           type: RequestTypes.GET_ONE,
           headers: service.getRequestHeader({ resource: 'orders' }),
         }),
@@ -1505,7 +1549,7 @@ describe('DefaultNetworkRequestService', () => {
         resource: 'tickets',
       });
 
-      const result = await RejectionHelper.rejectionOf({ task: tickets.find({ filter: {} }) });
+      const result = await RejectionUtility.rejectionOf({ task: tickets.find({ filter: {} }) });
       expect(result).toMatchObject({ statusCode: 401 });
       expect(recordedRequests).toHaveLength(1);
       expect(recordedRequests[0].headers.authorization).toBe('Bearer stale-token');
@@ -1545,8 +1589,8 @@ describe('DefaultNetworkRequestService', () => {
       expect(recordedRequests).toHaveLength(2);
       expect(recordedRequests[0].headers['x-merchant-id']).toBe('merchant-1');
       expect(recordedRequests[0].headers['x-locale']).toBe('vi');
-      expect(recordedRequests[0].headers[HeaderConstants.TIMEZONE]).toBe(App.TIMEZONE);
-      expect(recordedRequests[0].headers[HeaderConstants.TIMEZONE_OFFSET]).toBe(
+      expect(recordedRequests[0].headers[HTTP.Headers.TIMEZONE]).toBe(App.TIMEZONE);
+      expect(recordedRequests[0].headers[HTTP.Headers.TIMEZONE_OFFSET]).toBe(
         `${App.TIMEZONE_OFFSET}`,
       );
       expect(recordedRequests[1].headers['x-merchant-id']).toBe('merchant-2');
@@ -1572,12 +1616,12 @@ describe('DefaultNetworkRequestService', () => {
 
       await orders.find({ filter: {} });
 
-      expect(recordedRequests[0].headers[HeaderConstants.REQUEST_CHANNEL]).toBe('pos');
-      expect(recordedRequests[0].headers[HeaderConstants.REQUEST_TRACING_ID]).toBe('kiosk-trace');
+      expect(recordedRequests[0].headers[HTTP.Headers.REQUEST_CHANNEL]).toBe('pos');
+      expect(recordedRequests[0].headers[HTTP.Headers.REQUEST_TRACING_ID]).toBe('kiosk-trace');
     });
 
     test('sends no token to a no-auth route, and the token elsewhere', async () => {
-      const service = createService({ baseUrl: serverBaseUrl, noAuthPaths: ['sign-in'] });
+      const service = createService({ baseUrl: serverBaseUrl, noAuth: { paths: ['sign-in'] } });
       service.setToken({ value: 'session-token' });
       serverHandler = () => Response.json([]);
 
@@ -1600,7 +1644,7 @@ describe('DefaultNetworkRequestService', () => {
     });
 
     test('does not refresh on a 401 from a no-auth route', async () => {
-      const service = createService({ baseUrl: serverBaseUrl, noAuthPaths: ['sign-in'] });
+      const service = createService({ baseUrl: serverBaseUrl, noAuth: { paths: ['sign-in'] } });
       service.setToken({ value: 'session-token' });
       const refreshToken = mock(async () => {});
       service.setAuthRecovery({ refreshToken });
@@ -1608,7 +1652,7 @@ describe('DefaultNetworkRequestService', () => {
 
       const signIn = createRepository({ service, resource: 'sign-in' });
 
-      const result = await RejectionHelper.rejectionOf({ task: signIn.find({ filter: {} }) });
+      const result = await RejectionUtility.rejectionOf({ task: signIn.find({ filter: {} }) });
       expect(result).toMatchObject({ statusCode: 401 });
       expect(refreshToken).not.toHaveBeenCalled();
       expect(recordedRequests).toHaveLength(1);
@@ -1629,7 +1673,7 @@ describe('DefaultNetworkRequestService', () => {
           { status: 409 },
         );
 
-      const result = await RejectionHelper.rejectionOf({
+      const result = await RejectionUtility.rejectionOf({
         task: createRepository({ service, resource: 'users' }).find({ filter: {} }),
       });
       expect(result).toMatchObject({
@@ -1648,9 +1692,9 @@ describe('DefaultNetworkRequestService', () => {
     }) => {
       const { service, requestCountData } = opts;
 
-      return service.doRequest<Array<Record<string, string>>>({
+      return service.doRequest({
         paths: ['tickets'],
-        method: RequestMethods.GET,
+        method: HTTP.Methods.GET,
         type: RequestTypes.GET_LIST,
         headers: service.getRequestHeader({ resource: 'tickets' }),
         requestCountData: requestCountData as never,
@@ -1749,6 +1793,8 @@ describe('DefaultNetworkRequestService', () => {
     });
 
     test('a refreshToken that throws resolves false and runs onAuthFailure once', async () => {
+      const logged = LogWatch.on({ scope: 'AuthRecoveryHelper', method: 'error' });
+
       const failures = mock(async () => {});
       const service = createService();
       service.setAuthRecovery({
@@ -1759,9 +1805,17 @@ describe('DefaultNetworkRequestService', () => {
       const result = await service.refresh();
       expect(result).toBe(false);
       expect(failures).toHaveBeenCalledTimes(1);
+
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged).toHaveBeenCalledWith(
+        expect.stringContaining('[refresh] refreshToken failed'),
+        expect.objectContaining({ message: 'refresh rejected' }),
+      );
     });
 
     test('a refreshToken that throws synchronously is still a failed refresh', async () => {
+      const logged = LogWatch.on({ scope: 'AuthRecoveryHelper', method: 'error' });
+
       const failures = mock(async () => {});
       const service = createService();
       service.setAuthRecovery({
@@ -1774,6 +1828,12 @@ describe('DefaultNetworkRequestService', () => {
       const result = await service.refresh();
       expect(result).toBe(false);
       expect(failures).toHaveBeenCalledTimes(1);
+
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged).toHaveBeenCalledWith(
+        expect.stringContaining('[refresh] refreshToken failed'),
+        expect.objectContaining({ message: 'sync failure' }),
+      );
     });
 
     test('callers in flight share one refreshToken call', async () => {
@@ -1793,6 +1853,8 @@ describe('DefaultNetworkRequestService', () => {
     });
 
     test('a failing onAuthFailure does not escape refresh', async () => {
+      const logged = LogWatch.on({ scope: 'AuthRecoveryHelper', method: 'error' });
+
       const service = createService();
       service.setAuthRecovery({
         refreshToken: () => Promise.reject(new Error('no')),
@@ -1803,11 +1865,25 @@ describe('DefaultNetworkRequestService', () => {
 
       const result = await service.refresh();
       expect(result).toBe(false);
+
+      expect(logged).toHaveBeenCalledTimes(2);
+      expect(logged).toHaveBeenNthCalledWith(
+        1,
+        expect.stringContaining('[refresh] refreshToken failed'),
+        expect.objectContaining({ message: 'no' }),
+      );
+      expect(logged).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining('[refresh] onAuthFailure failed'),
+        expect.objectContaining({ message: 'hook failed' }),
+      );
     });
   });
 
   describe('readAuthTokenFromStorage', () => {
     test('reads the stored token, and is undefined for nothing or for text that is not JSON', () => {
+      const logged = LogWatch.on({ scope: 'AuthTokenStore', method: 'warn' });
+
       localStorage.removeItem(LocalStorageKeys.KEY_AUTH_TOKEN);
       expect(DefaultNetworkRequestService.readAuthTokenFromStorage()).toBeUndefined();
 
@@ -1822,6 +1898,200 @@ describe('DefaultNetworkRequestService', () => {
         value: 'stored',
         type: 'Bearer',
       });
+
+      expect(logged).toHaveBeenCalledTimes(1);
+      expect(logged).toHaveBeenCalledWith(
+        expect.stringContaining('The stored auth token is not valid JSON'),
+        'SyntaxError',
+      );
     });
+  });
+});
+
+describe('doRequest with a schema', () => {
+  let server: ReturnType<typeof Bun.serve>;
+
+  beforeAll(() => {
+    server = Bun.serve({ port: 0, fetch: () => Response.json({ total: 4 }) });
+  });
+
+  afterAll(async () => {
+    await server.stop(true);
+  });
+
+  const request = (schema: IResponseSchema<number>) => {
+    const service = createService({ baseUrl: `http://127.0.0.1:${server.port}`, isOpen: true });
+
+    return service.doRequest({
+      schema,
+      type: RequestTypes.SEND,
+      method: HTTP.Methods.GET,
+      paths: ['totals'],
+    });
+  };
+
+  test('answers the value the schema returns', async () => {
+    const result = await request({
+      parse: (data) => {
+        expect(data).toEqual({ total: 4 });
+
+        return 40;
+      },
+    });
+
+    expect(result.data).toBe(40);
+  });
+
+  test('rejects with a 502 FetchSchemaError when the schema refuses', async () => {
+    const error = await RejectionUtility.rejectionOf({
+      task: request({
+        parse: () => {
+          throw getError({ message: 'refused' });
+        },
+      }),
+    });
+
+    expect(FetchSchemaError.is(error)).toBe(true);
+    expect(error).toMatchObject({ statusCode: 502, status: 200 });
+  });
+});
+
+describe('noAuth options', () => {
+  const OLD_KEYS = [{ noAuthPaths: ['/auth/sign-in'] }, { noAuthPathRegex: /./ }];
+
+  test.each(OLD_KEYS)('the constructor refuses the removed key of %p', (legacy) => {
+    const options = { name: 'legacy', baseUrl: 'http://localhost', ...legacy };
+
+    expect(() => new DefaultNetworkRequestService(options)).toThrow(
+      'replaced by noAuth: { paths, regex }',
+    );
+  });
+
+  test.each([{ noAuthPaths: ['auth'] }, { path: ['auth'] }, ['auth'], '/auth'])(
+    'refuses a noAuth of the wrong shape: %p',
+    (noAuth) => {
+      const options: object = { noAuth };
+
+      expect(() =>
+        DefaultNetworkRequestService.assertNoAuthOptions({ options, owner: 'Owner' }),
+      ).toThrow('noAuth takes { paths, regex }');
+    },
+  );
+
+  test.each([
+    [{ paths: '/auth' }, 'paths'],
+    [{ paths: [1] }, 'paths'],
+    [{ paths: null }, 'paths'],
+    [{ regex: 1 }, 'regex'],
+    [{ regex: [/a/, 2] }, 'regex'],
+    [{ regex: null }, 'regex'],
+  ])('refuses a noAuth value of the wrong type: %p', (noAuth, field) => {
+    const options: object = { noAuth };
+
+    expect(() =>
+      DefaultNetworkRequestService.assertNoAuthOptions({ options, owner: 'Owner' }),
+    ).toThrow(`[Owner] noAuth takes { paths, regex }: invalid ${field}`);
+  });
+
+  test.each([{ regex: 'a' }, { regex: ['a', /b/] }, { paths: ['a'], regex: undefined }])(
+    'accepts the values %p',
+    (noAuth) => {
+      const options: object = { noAuth };
+
+      expect(() =>
+        DefaultNetworkRequestService.assertNoAuthOptions({ options, owner: 'Owner' }),
+      ).not.toThrow();
+    },
+  );
+
+  test.each([
+    [{ path: [], regexp: 1 }, 'unknown key path, regexp'],
+    [['/auth'], 'got an array'],
+    ['/auth', 'got a string'],
+    [null, 'got null'],
+    [/auth/, 'got a RegExp'],
+  ])('says what is wrong with the shape of %p', (noAuth, problem) => {
+    const options: object = { noAuth };
+
+    expect(() =>
+      DefaultNetworkRequestService.assertNoAuthOptions({ options, owner: 'Owner' }),
+    ).toThrow(`[Owner] noAuth takes { paths, regex }: invalid shape (${problem})`);
+  });
+
+  test('the message names the class that was built', () => {
+    class ShopNetworkService extends DefaultNetworkRequestService {}
+
+    expect(() => new ShopNetworkService({ name: 'n', ...{ noAuthPaths: [] } })).toThrow(
+      '[ShopNetworkService] noAuthPaths was replaced',
+    );
+  });
+
+  test('the message names both keys in the plural, and one in the singular', () => {
+    const both: object = { noAuthPaths: [], noAuthPathRegex: /./ };
+
+    expect(() =>
+      DefaultNetworkRequestService.assertNoAuthOptions({ options: both, owner: 'Owner' }),
+    ).toThrow('[Owner] noAuthPaths and noAuthPathRegex were replaced');
+    expect(() => new DefaultNetworkRequestService({ name: 'n', ...{ noAuthPaths: [] } })).toThrow(
+      '[DefaultNetworkRequestService] noAuthPaths was replaced',
+    );
+  });
+
+  test.each([{}, { noAuth: undefined }, { noAuth: {} }, { noAuth: { paths: [], regex: /./ } }])(
+    'accepts %p',
+    (options) => {
+      expect(() =>
+        DefaultNetworkRequestService.assertNoAuthOptions({ options, owner: 'Owner' }),
+      ).not.toThrow();
+    },
+  );
+
+  test('a removed key is refused even when its value is undefined', () => {
+    const options = { name: 'legacy', noAuthPaths: undefined };
+
+    expect(() => new DefaultNetworkRequestService(options)).toThrow('noAuthPaths');
+  });
+});
+
+describe('getRequestProps and the removed body options', () => {
+  test.each([{ body: { a: 1 } }, { bodyType: RequestBodyTypes.JSON }])(
+    'refuses %p, naming the class that was built',
+    (legacy) => {
+      const params = {
+        resource: 'orders',
+        applicationInfo: createApplicationInfo(),
+        restDataProviderOptions: createRestDataProviderOptions(),
+        ...legacy,
+      };
+
+      expect(() => createService({ isOpen: true }).getRequestProps(params)).toThrow(
+        /^\[TestNetworkService\] body(Type)? was replaced by payload: \{ data, type \}$/,
+      );
+    },
+  );
+
+  test('an override of encodeBody still receives body and bodyType', () => {
+    const received: object[] = [];
+
+    class RecordingService extends DefaultNetworkRequestService {
+      protected override encodeBody(opts: { bodyType?: string; body: unknown }) {
+        received.push(opts);
+
+        return { body: 'encoded' };
+      }
+    }
+
+    const props = new RecordingService({
+      name: 'recording',
+      noAuth: { regex: /./ },
+    }).getRequestProps({
+      resource: 'orders',
+      payload: { data: { a: 1 }, type: RequestBodyTypes.FORM_DATA },
+      applicationInfo: createApplicationInfo(),
+      restDataProviderOptions: createRestDataProviderOptions(),
+    });
+
+    expect(received).toEqual([{ body: { a: 1 }, bodyType: RequestBodyTypes.FORM_DATA }]);
+    expect(props.body).toBe('encoded');
   });
 });

@@ -1,6 +1,16 @@
+import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
-import { RequestMethods, RequestTypes, type IApplicationInfo } from '@venizia/ardor-kernel';
+import {
+  type IApplicationInfo,
+  type INetworkResponse,
+  type IResponseSchema,
+  RequestTypes,
+} from '@venizia/ardor-kernel';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { FetchSchemaError } from '@venizia/ignis-helpers/core';
+import { Container, getError, ApplicationError } from '@venizia/ignis-inversion';
 import type { RaRecord } from 'ra-core';
+import type { IRestRequestOptions } from '@/common';
 import { CountRestDataProvider } from '@/providers/count-rest-data';
 import { DefaultRestDataProvider } from '@/providers/rest-data';
 
@@ -13,10 +23,17 @@ interface IRecorded {
 }
 
 class ExposedProvider extends DefaultRestDataProvider {
-  public override request<TResult = unknown>(
-    opts: Parameters<DefaultRestDataProvider['request']>[0],
-  ) {
-    return super.request<TResult>(opts);
+  public override request<TResult>(
+    opts: IRestRequestOptions & { schema: IResponseSchema<TResult> },
+  ): Promise<INetworkResponse<TResult>>;
+  /** As above with no schema: the data is unknown. */
+  public override request(
+    opts: IRestRequestOptions & { schema?: IResponseSchema },
+  ): Promise<INetworkResponse>;
+  public override request(
+    opts: IRestRequestOptions & { schema?: IResponseSchema },
+  ): Promise<INetworkResponse> {
+    return super.request(opts);
   }
 
   public override requestList<TRecord extends RaRecord = RaRecord>(
@@ -52,6 +69,24 @@ beforeAll(() => {
         body: text ? JSON.parse(text) : undefined,
       });
 
+      const isBroken = url.pathname.startsWith('/broken');
+
+      if (isBroken || url.pathname === '/invalid') {
+        const statusCode = isBroken ? 500 : 422;
+
+        return Response.json(
+          {
+            error: {
+              statusCode,
+              message: 'The server text',
+              normalized: { code: 'app.failed', text: 'The server text', args: { name: 'x' } },
+              requestId: 'req-1',
+            },
+          },
+          { status: statusCode },
+        );
+      }
+
       if (url.pathname === '/posts/count') {
         return Response.json({ count: 7 });
       }
@@ -77,15 +112,15 @@ afterEach(() => {
   recorded.length = 0;
 });
 
-const create = () => new ExposedProvider({ url: baseUrl, noAuthPathRegex: /./ }, info);
+const create = () => new ExposedProvider({ url: baseUrl, noAuth: { regex: /./ } }, info);
 
 describe('request', () => {
   test('sends the method, the path, the query and the JSON body, and answers the data', async () => {
-    const result = await create().request<{ ok: boolean }>({
+    const result = await create().request({
       resource: 'posts',
       type: RequestTypes.CREATE,
-      method: RequestMethods.POST,
-      body: { title: 'a' },
+      method: HTTP.Methods.POST,
+      payload: { data: { title: 'a' } },
       query: { locale: 'vi' },
     });
 
@@ -103,13 +138,13 @@ describe('request', () => {
     await provider.request({
       resource: 'posts',
       type: RequestTypes.GET_ONE,
-      method: RequestMethods.GET,
+      method: HTTP.Methods.GET,
       paths: ['posts', '7'],
     });
     await provider.request({
       resource: 'posts',
       type: RequestTypes.GET_MANY,
-      method: RequestMethods.GET,
+      method: HTTP.Methods.GET,
     });
 
     expect(recorded.map((r) => r.pathname)).toEqual(['/posts/7', '/posts']);
@@ -119,7 +154,7 @@ describe('request', () => {
     await create().request({
       resource: 'posts',
       type: RequestTypes.GET_LIST,
-      method: RequestMethods.GET,
+      method: HTTP.Methods.GET,
       extra: { facets: ['status'] } as never,
     });
 
@@ -132,12 +167,53 @@ describe('request', () => {
     await create().request({
       resource: 'posts',
       type: RequestTypes.SEND,
-      method: RequestMethods.GET,
+      method: HTTP.Methods.GET,
       headers: { 'x-request-channel': 'custom', 'x-tenant': 't1' },
     });
 
     expect(recorded[0].headers.get('x-request-channel')).toBe('custom');
     expect(recorded[0].headers.get('x-tenant')).toBe('t1');
+  });
+});
+
+describe('send with a schema', () => {
+  const send = (schema: IResponseSchema<string>) => {
+    return create().send({ resource: 'posts', params: { method: HTTP.Methods.POST }, schema });
+  };
+
+  test('answers the value the schema returns', async () => {
+    const result = await send({
+      parse: (data) => {
+        expect(data).toEqual({ ok: true });
+
+        return 'checked';
+      },
+    });
+
+    expect(result.data).toBe('checked');
+  });
+
+  test('is checked through the send react-admin holds too', async () => {
+    const provider = create().value(new Container());
+    const result = await provider.send({
+      resource: 'posts',
+      params: { method: HTTP.Methods.POST },
+      schema: { parse: () => 'checked' },
+    });
+
+    expect(result.data).toBe('checked');
+  });
+
+  test('rejects with a FetchSchemaError when the schema refuses', async () => {
+    const error = await RejectionUtility.rejectionOf({
+      task: send({
+        parse: () => {
+          throw getError({ message: 'refused' });
+        },
+      }),
+    });
+
+    expect(FetchSchemaError.is(error)).toBe(true);
   });
 });
 
@@ -177,7 +253,7 @@ describe('requestList', () => {
 
 describe('CountRestDataProvider.requestList', () => {
   test('reads the total from /count, which gets no list extras and its own tracing id', async () => {
-    const provider = new CountRestDataProvider({ url: baseUrl, noAuthPathRegex: /./ }, info);
+    const provider = new CountRestDataProvider({ url: baseUrl, noAuth: { regex: /./ } }, info);
 
     const result = await provider.getList({
       resource: 'posts',
@@ -198,5 +274,44 @@ describe('CountRestDataProvider.requestList', () => {
     expect(count?.headers.has('x-request-extra')).toBe(false);
     expect(JSON.parse(count?.query.where ?? 'null')).toEqual({ status: 'open' });
     expect(count?.headers.get('x-request-id')).not.toBe(list?.headers.get('x-request-id'));
+  });
+});
+
+describe('a failed request', () => {
+  const fail = (resource: string) => {
+    return RejectionUtility.rejectionOf({
+      task: create().request({ resource, type: RequestTypes.SEND, method: HTTP.Methods.GET }),
+    });
+  };
+
+  test('a 5xx rejects with the generic message key, the rest kept and the error as cause', async () => {
+    const error = await fail('broken');
+
+    if (!ApplicationError.isApplicationError(error)) {
+      throw getError({ message: 'not an ApplicationError' });
+    }
+
+    expect(error.message).toBe('ra.notification.http_error');
+    expect(error.statusCode).toBe(500);
+    expect(error.normalized.code).toBe('app.failed');
+    expect(error.normalized.args).toEqual({ name: 'x' });
+    expect(error.extra?.requestId).toBe('req-1');
+    expect(error.cause instanceof Error ? error.cause.message : undefined).toBe('The server text');
+  });
+
+  test('a react-admin method rejects the same way', async () => {
+    const error = await RejectionUtility.rejectionOf({
+      task: create().value(new Container()).getOne('broken', { id: 1 }),
+    });
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error).toMatchObject({ message: 'ra.notification.http_error', statusCode: 500 });
+  });
+
+  test('a 4xx keeps the server text and has no new cause', async () => {
+    const error = await fail('invalid');
+
+    expect(error).toMatchObject({ message: 'The server text', statusCode: 422 });
+    expect(error instanceof Error ? error.cause : null).toBeUndefined();
   });
 });

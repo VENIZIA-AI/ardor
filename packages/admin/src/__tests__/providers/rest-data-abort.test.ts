@@ -1,11 +1,11 @@
+import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
-import { RejectionHelper } from '@venizia/dev-configs/testing';
-import { Container, isApplicationError } from '@venizia/ignis-inversion';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Container, ApplicationError } from '@venizia/ignis-inversion';
 import {
   type IApplicationInfo,
   type IRestDataProviderOptions,
   NETWORK_TIMEOUT_CODE,
-  RequestMethods,
 } from '@venizia/ardor-kernel';
 import type { GetListParams } from 'ra-core';
 
@@ -25,7 +25,7 @@ const nameOf = (error: unknown): string | undefined => {
 };
 
 const codeOf = (error: unknown): string | undefined => {
-  return isApplicationError(error) ? error.normalized.code : undefined;
+  return ApplicationError.isApplicationError(error) ? error.normalized.code : undefined;
 };
 
 let server: ReturnType<typeof Bun.serve>;
@@ -64,7 +64,7 @@ afterEach(() => {
 
 const createDataProvider = (opts: { timeout?: IRestDataProviderOptions['timeout'] } = {}) => {
   const provider = new DefaultRestDataProvider(
-    { url: baseUrl, noAuthPathRegex: /./, timeout: opts.timeout },
+    { url: baseUrl, noAuth: { regex: /./ }, timeout: opts.timeout },
     applicationInfo,
   );
 
@@ -93,7 +93,7 @@ describe('DefaultRestDataProvider, abort', () => {
     const startedAt = performance.now();
     const signal = abortSoon();
 
-    const error = await RejectionHelper.rejectionOf({
+    const error = await RejectionUtility.rejectionOf({
       task: createDataProvider().getList('slow', { ...listParams, signal }),
     });
 
@@ -126,12 +126,12 @@ describe('DefaultRestDataProvider, abort', () => {
       run: (signal: AbortSignal) =>
         createDataProvider().send({
           resource: 'slow',
-          params: { method: RequestMethods.GET, signal },
+          params: { method: HTTP.Methods.GET, signal },
         }),
     },
   ])('$name rejects with the abort too', async ({ run }) => {
     const startedAt = performance.now();
-    const error = await RejectionHelper.rejectionOf({ task: run(abortSoon()) });
+    const error = await RejectionUtility.rejectionOf({ task: run(abortSoon()) });
 
     expect(nameOf(error)).toBe('AbortError');
     expect(performance.now() - startedAt).toBeLessThan(SLOW_MS / 2);
@@ -159,7 +159,7 @@ describe('DefaultRestDataProvider, abort', () => {
 
   test('CountRestDataProvider aborts the count request with the list request', async () => {
     const provider = new CountRestDataProvider(
-      { url: baseUrl, noAuthPathRegex: /./ },
+      { url: baseUrl, noAuth: { regex: /./ } },
       applicationInfo,
     );
     const dataProvider = provider.value(new Container());
@@ -179,7 +179,7 @@ describe('DefaultRestDataProvider, abort', () => {
 describe('DefaultRestDataProvider, timeout', () => {
   test('a request that outlives the timeout rejects with the timeout code, naming the path', async () => {
     const startedAt = performance.now();
-    const error = await RejectionHelper.rejectionOf({
+    const error = await RejectionUtility.rejectionOf({
       task: createDataProvider({ timeout: { use: true, milliseconds: 50 } }).getList(
         'slow',
         listParams,
@@ -187,13 +187,14 @@ describe('DefaultRestDataProvider, timeout', () => {
     });
 
     expect(codeOf(error)).toBe(NETWORK_TIMEOUT_CODE);
-    expect(isApplicationError(error) ? error.statusCode : undefined).toBe(504);
-    expect(error instanceof Error ? error.message : '').toContain('slow');
+    expect(ApplicationError.isApplicationError(error) ? error.statusCode : undefined).toBe(504);
+    const cause = error instanceof Error ? error.cause : undefined;
+    expect(cause instanceof Error ? cause.message : '').toContain('slow');
     expect(performance.now() - startedAt).toBeLessThan(SLOW_MS / 2);
   });
 
   test('a user abort with a timeout on rejects with the abort, not the timeout code', async () => {
-    const error = await RejectionHelper.rejectionOf({
+    const error = await RejectionUtility.rejectionOf({
       task: createDataProvider({ timeout: { use: true, milliseconds: 200 } }).getList('slow', {
         ...listParams,
         signal: abortSoon(),

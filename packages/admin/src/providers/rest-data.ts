@@ -1,3 +1,4 @@
+import { HttpHeaders, LoggerFactory } from '@venizia/ignis-helpers/core';
 import { type Container, getError, inject } from '@venizia/ignis-inversion';
 import type {
   CreateParams,
@@ -32,18 +33,21 @@ import {
   type INetworkResponse,
   type ICustomParams,
   type IRestDataProviderOptions,
-  ValueUtility,
-  NetworkHeaders,
   type ISendParams,
+  type IResponseSchema,
+  RequestBodyEncoder,
   RequestCountData,
-  RequestMethods,
   RequestTypes,
   type TRequestType,
 } from '@venizia/ardor-kernel';
 import type { TExtraRequest } from '@venizia/ignis-kernel/repository';
 
-import type { IDataProvider, IRestRequestOptions } from '@/common';
+import { ErrorText, type IDataProvider, type IRestRequestOptions } from '@/common';
 import { type IListFilter, ListFilterBuilder } from './list-filter';
+import { WireMethods } from '@/utilities/wire-methods';
+import { ReactAdminDataFactory } from '@/utilities/react-admin-data';
+
+const recordLogger = LoggerFactory.getLogger(['DefaultRestDataProvider']);
 
 /**
  * The path of one record: the id is a single path segment, whatever characters it holds. An empty
@@ -55,8 +59,12 @@ const recordPaths = (opts: { resource: string; id: Identifier }): Array<string> 
 
   try {
     segment = encodeURIComponent(`${opts.id}`);
-    // eslint-disable-next-line venizia/no-silent-catch -- a lone surrogate cannot be encoded: the empty segment below refuses it
-  } catch {
+  } catch (error) {
+    // A lone surrogate cannot be encoded: the empty segment below refuses it. The id is not logged.
+    recordLogger.debug(
+      '[recordPaths] The id cannot be encoded | error: %s',
+      error instanceof Error ? error.name : typeof error,
+    );
     segment = '';
   }
 
@@ -83,7 +91,7 @@ const recordPaths = (opts: { resource: string; id: Identifier }): Array<string> 
  * export class DataConfiguration {
  *   @provide({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })
  *   options() {
- *     return { url: '/api', noAuthPaths: ['/auth/sign-in'] };
+ *     return { url: '/api', noAuth: { paths: ['/auth/sign-in'] } };
  *   }
  * }
  * ```
@@ -102,6 +110,10 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
     protected applicationInfo: IApplicationInfo,
   ) {
     super({ scope: DefaultRestDataProvider.name });
+    DefaultNetworkRequestService.assertNoAuthOptions({
+      options: restDataProviderOptions,
+      owner: new.target.name,
+    });
     DefaultNetworkRequestService.assertTimeout({ timeout: restDataProviderOptions.timeout });
   }
 
@@ -115,8 +127,7 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
     return new DefaultNetworkRequestService({
       name: 'default-application-network-service',
       baseUrl: this.restDataProviderOptions.url,
-      noAuthPaths: this.restDataProviderOptions.noAuthPaths,
-      noAuthPathRegex: this.restDataProviderOptions.noAuthPathRegex,
+      noAuth: this.restDataProviderOptions.noAuth,
       headers: this.restDataProviderOptions.headers,
       authRecovery: this.restDataProviderOptions.authRecovery,
       authService: this.authService,
@@ -168,47 +179,79 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
   /**
    * The one request every method makes: the headers and body from `getRequestProps`, then
    * `doRequest`. `paths` default to `[resource]`; headers in `headers` win over the computed
-   * ones, because a caller that names a header means it.
+   * ones, because a caller that names a header means it. A 5xx rejects with
+   * `ra.notification.http_error` as its message and the failed request's error as its `cause`; a
+   * response schema mismatch rejects as it is. A failed answer below 500 rejects with its arguments
+   * filled into `message`; `normalized` keeps the template. A `TypeError`, as for a server that cannot
+   * be reached, rejects as a 500 with `ra.notification.http_error` unless the signal aborted.
    */
-  protected request<TResult = unknown>(
-    opts: IRestRequestOptions<TResource>,
-  ): Promise<INetworkResponse<TResult>> {
+  protected request<TResult>(
+    opts: IRestRequestOptions<TResource> & { schema: IResponseSchema<TResult> },
+  ): Promise<INetworkResponse<TResult>>;
+  /** As above with no schema: the `data` of the response is `unknown`. */
+  protected request(
+    opts: IRestRequestOptions<TResource> & { schema?: IResponseSchema },
+  ): Promise<INetworkResponse>;
+  protected request(
+    opts: IRestRequestOptions<TResource> & { schema?: IResponseSchema },
+  ): Promise<INetworkResponse> {
     const {
       resource,
       type,
       method,
       paths = [resource],
-      body,
-      bodyType,
+      payload,
       query,
       extra,
       headers,
       requestCountData = RequestCountData.DATA_ONLY,
       signal,
+      schema,
     } = opts;
+
+    RequestBodyEncoder.assertPayload({ options: opts, owner: this.constructor.name });
 
     const props = this.networkService.getRequestProps({
       requestCountData,
       resource,
-      body,
-      bodyType,
+      payload,
       restDataProviderOptions: this.restDataProviderOptions,
       applicationInfo: this.applicationInfo,
       extra,
     });
 
-    return this.networkService.doRequest<TResult>({
+    const response = this.networkService.doRequest({
+      schema,
       requestCountData,
       type,
-      method,
+      method: DefaultNetworkRequestService.toWireMethod({ method }),
       paths,
       query,
       signal,
       ...props,
       headers: headers
-        ? NetworkHeaders.merge({ sources: [props.headers, headers] })
+        ? Object.fromEntries(
+            HttpHeaders.merge({
+              layers: [props.headers, headers],
+            }),
+          )
         : props.headers,
     });
+
+    return response.catch((error: unknown) => {
+      return Promise.reject(ErrorText.toDisplayed({ error, signal }));
+    });
+  }
+
+  /**
+   * The answer as the record type react-admin's caller names. Nothing checks it: a data provider
+   * method has no schema for a type its caller picks. Use `send` with a schema for a checked answer.
+   */
+  private adoptRecords<TResult>(opts: {
+    response: Promise<INetworkResponse>;
+  }): Promise<INetworkResponse<TResult>> {
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- ra-core's caller picks RecordType, which nothing here can check
+    return opts.response as Promise<INetworkResponse<TResult>>;
   }
 
   /**
@@ -225,14 +268,16 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
   }) {
     const { resource, type, queryKey, filter, extra, signal } = opts;
 
-    return this.request<RecordType[]>({
+    const response = this.request({
       resource,
       type,
-      method: RequestMethods.GET,
+      method: WireMethods.GET,
       query: { ...queryKey, filter },
       extra,
       signal,
-    }).then(({ extra: answered, ...rest }) => {
+    });
+
+    return this.adoptRecords<RecordType[]>({ response }).then(({ extra: answered, ...rest }) => {
       return answered ? { ...rest, meta: { extra: answered } } : rest;
     });
   }
@@ -247,7 +292,7 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
     params: GetListParams & QueryFunctionContext & ICustomParams;
   }): Promise<GetListResult<RecordType>> {
     const { resource, params } = opts;
-    // A `buildListFilter` override copies unknown keys into the filter: it never sees the signal.
+    // A `buildListFilter` override could send an unknown key on, so it never sees the signal.
     const { signal, ...listParams } = params;
     const { filter, queryKey, extra } = this.buildListFilter({ params: listParams });
 
@@ -271,15 +316,17 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
     const { resource, params } = opts;
 
     const { params: filterParams, ...filter } = params?.meta?.filter ?? {};
-    const queryKey = ListFilterBuilder.extractQueryParams({ params: filterParams });
+    const queryKey = { ...filterParams };
 
-    return this.request<RecordType>({
-      resource,
-      type: RequestTypes.GET_ONE,
-      method: RequestMethods.GET,
-      paths: recordPaths({ resource, id: params.id }),
-      query: { ...queryKey, filter },
-      signal: params.signal,
+    return this.adoptRecords<RecordType>({
+      response: this.request({
+        resource,
+        type: RequestTypes.GET_ONE,
+        method: WireMethods.GET,
+        paths: recordPaths({ resource, id: params.id }),
+        query: { ...queryKey, filter },
+        signal: params.signal,
+      }),
     });
   }
 
@@ -294,22 +341,24 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
     const { resource, params } = opts;
 
     const { params: filterParams, ...filter } = params?.meta?.filter ?? {};
-    const queryKey = ListFilterBuilder.extractQueryParams({ params: filterParams });
+    const queryKey = { ...filterParams };
 
     // Always the GET, under the controller's own `find()`, so its scoping applies. A very long id
     // list answers 414/431.
-    return this.request<RecordType[]>({
-      resource,
-      type: RequestTypes.GET_MANY,
-      method: RequestMethods.GET,
-      query: {
-        ...queryKey,
-        filter: {
-          ...filter,
-          where: { ...filter?.where, id: { inq: params.ids } },
+    return this.adoptRecords<RecordType[]>({
+      response: this.request({
+        resource,
+        type: RequestTypes.GET_MANY,
+        method: WireMethods.GET,
+        query: {
+          ...queryKey,
+          filter: {
+            ...filter,
+            where: { ...filter?.where, id: { inq: params.ids } },
+          },
         },
-      },
-      signal: params.signal,
+        signal: params.signal,
+      }),
     });
   }
 
@@ -344,12 +393,14 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
   }): Promise<UpdateResult<RecordType>> {
     const { resource, params } = opts;
 
-    return this.request<RecordType>({
-      resource,
-      type: RequestTypes.UPDATE,
-      method: RequestMethods.PATCH,
-      paths: recordPaths({ resource, id: params.id }),
-      body: params.data,
+    return this.adoptRecords<RecordType>({
+      response: this.request({
+        resource,
+        type: RequestTypes.UPDATE,
+        method: WireMethods.PATCH,
+        paths: recordPaths({ resource, id: params.id }),
+        payload: { data: params.data },
+      }),
     });
   }
 
@@ -370,7 +421,7 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
     }
 
     // The body's `where` is the row selector, so a `where` field in the data is refused.
-    if (ValueUtility.isDefined(data) && Object.prototype.hasOwnProperty.call(data, 'where')) {
+    if (data != null && Object.prototype.hasOwnProperty.call(data, 'where')) {
       throw getError({
         message:
           '[updateMany] data carries a "where" field, which the bulk route reads as the row selector and never writes. Update those records with update() instead.',
@@ -378,11 +429,11 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
     }
 
     // The selector goes in the body: an id list in the URL hits 431 at ~400 UUIDs.
-    return this.request<Array<RecordType>>({
+    return this.request({
       resource,
       type: RequestTypes.UPDATE_MANY,
-      method: RequestMethods.PATCH,
-      body: { ...data, where: { id: { inq: ids } } },
+      method: WireMethods.PATCH,
+      payload: { data: { ...data, where: { id: { inq: ids } } } },
     }).then((result) => {
       return { data: this.toAffectedIds({ rows: result.data }) };
     });
@@ -395,11 +446,13 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
   >(opts: { resource: TResource; params: CreateParams }): Promise<CreateResult<ResultRecordType>> {
     const { resource, params } = opts;
 
-    return this.request<ResultRecordType>({
-      resource,
-      type: RequestTypes.CREATE,
-      method: RequestMethods.POST,
-      body: params.data,
+    return this.adoptRecords<ResultRecordType>({
+      response: this.request({
+        resource,
+        type: RequestTypes.CREATE,
+        method: WireMethods.POST,
+        payload: { data: params.data },
+      }),
     });
   }
 
@@ -410,11 +463,13 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
   }): Promise<DeleteResult<RecordType>> {
     const { resource, params } = opts;
 
-    return this.request<RecordType>({
-      resource,
-      type: RequestTypes.DELETE,
-      method: RequestMethods.DELETE,
-      paths: recordPaths({ resource, id: params.id }),
+    return this.adoptRecords<RecordType>({
+      response: this.request({
+        resource,
+        type: RequestTypes.DELETE,
+        method: WireMethods.DELETE,
+        paths: recordPaths({ resource, id: params.id }),
+      }),
     });
   }
 
@@ -436,11 +491,11 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
     }
 
     // One atomic request with the selector in the body, as in `updateMany`.
-    return this.request<Array<RecordType>>({
+    return this.request({
       resource,
       type: RequestTypes.DELETE_MANY,
-      method: RequestMethods.DELETE,
-      body: { where: { id: { inq: ids } } },
+      method: WireMethods.DELETE,
+      payload: { data: { where: { id: { inq: ids } } } },
     }).then((result) => {
       return { data: this.toAffectedIds({ rows: result.data }) };
     });
@@ -449,13 +504,26 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
   /**
    * Sends `params.method` to `/{resource}` with the provider's headers and auth; `requestType`
    * defaults to `RequestTypes.SEND`. Resolves the response read by that type. Rejects when
-   * `params.method` is missing, before any request.
+   * `params.method` is missing, before any request. With a `schema`, `data` is what it checked and
+   * typed; what it refuses, an empty answer included, throws a `FetchSchemaError` (502).
    */
-  async send<TResult = unknown>(opts: {
+  send<TResult>(opts: {
     resource: TResource;
     params: ISendParams;
-  }): Promise<INetworkResponse<TResult>> {
-    const { resource, params } = opts;
+    schema: IResponseSchema<TResult>;
+  }): Promise<INetworkResponse<TResult>>;
+  /** As above with no schema: the `data` of the response is `unknown`. */
+  send(opts: {
+    resource: TResource;
+    params: ISendParams;
+    schema?: IResponseSchema;
+  }): Promise<INetworkResponse>;
+  async send(opts: {
+    resource: TResource;
+    params: ISendParams;
+    schema?: IResponseSchema;
+  }): Promise<INetworkResponse> {
+    const { resource, params, schema } = opts;
 
     if (!params?.method) {
       throw getError({
@@ -463,18 +531,31 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
       });
     }
 
-    const { method, query, requestCountData, requestType, headers, body, bodyType, extra, signal } =
+    // Here as well: only the names below reach `request`, so a removed one would be dropped.
+    RequestBodyEncoder.assertPayload({ options: params, owner: this.constructor.name });
+
+    const { method, query, requestCountData, requestType, headers, payload, extra, signal } =
       params;
 
-    return this.request<TResult>({
+    // A number is sent as its text. Anything else passes as it is, so an untyped `null` still removes the header.
+    const texts =
+      headers &&
+      Object.fromEntries(
+        Object.entries(headers).map(([name, value]) => [
+          name,
+          typeof value === 'number' ? String(value) : value,
+        ]),
+      );
+
+    return this.request({
+      schema,
       resource,
       type: requestType ?? RequestTypes.SEND,
-      method,
-      body,
-      bodyType,
+      method: DefaultNetworkRequestService.toWireMethod({ method }),
+      payload,
       query,
       extra,
-      headers: headers as HeadersInit | undefined,
+      headers: texts,
       requestCountData,
       signal,
     });
@@ -491,44 +572,6 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
       isOptional: true,
     });
 
-    return {
-      supportAbortSignal: true,
-      getList: (resource, params) => {
-        return this.getList({ resource, params: { ...params } });
-      },
-      getOne: (resource, params) => {
-        return this.getOne({ resource, params });
-      },
-      getMany: (resource, params) => {
-        return this.getMany({ resource, params });
-      },
-      getManyReference: (resource, params) => {
-        return this.getManyReference({ resource, params: { ...params } });
-      },
-      create: (resource, params) => {
-        return this.create({ resource, params });
-      },
-      update: (resource, params) => {
-        return this.update({ resource, params });
-      },
-      updateMany: (resource, params) => {
-        return this.updateMany({ resource, params });
-      },
-      delete: (resource, params) => {
-        return this.delete({ resource, params });
-      },
-      deleteMany: (resource, params) => {
-        return this.deleteMany({ resource, params });
-      },
-      send: (opts: { resource: TResource; params: ISendParams }) => {
-        return this.send(opts);
-      },
-      getNetworkService: () => {
-        return this.getNetworkService();
-      },
-      getDataSourceAuth: () => {
-        return this.getDataSourceAuth();
-      },
-    };
+    return ReactAdminDataFactory.build({ provider: this });
   }
 }

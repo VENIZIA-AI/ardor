@@ -1,41 +1,31 @@
 import { getError } from '@venizia/ignis-inversion';
-import { HTTP } from '@venizia/ignis-helpers/common';
-import { NodeFetchNetworkRequest } from '@venizia/ignis-helpers/core';
-import { UuidV4Generator } from '@venizia/ignis-helpers/uuid';
-import { HttpExtraRequest } from '@venizia/ignis-kernel/repository';
+import { HTTP, type THttpMethod } from '@venizia/ignis-helpers/common';
+import {
+  AbortSignals,
+  HttpHeaders,
+  HttpResponseReader,
+  NativeFetcher,
+  NativeFetchNetworkRequest,
+} from '@venizia/ignis-helpers/core';
 
 import {
-  App,
-  HeaderConstants,
-  type IApplicationInfo,
-  type IAuthTokenRecord,
   type IAuthRecoveryOptions,
   type IDataSourceAuth,
   type IGetRequestPropsParams,
   type IGetRequestPropsResult,
   type INetworkResponse,
+  type IResponseSchema,
   type INoAuthOptions,
-  LocalStorageKeys,
-  RequestChannel,
-  RequestCountData,
-  RequestMethods,
   RequestTypes,
-  type TConstValue,
-  type TNoAuthPathRegex,
-  type TRequestMethod,
   type TRequestTimeoutOptions,
+  type TRequestCountData,
   type TRequestType,
 } from '@/common';
-import {
-  AuthRecovery,
-  AuthTokenStore,
-  type IEncodedBody,
-  NetworkHeaders,
-  RequestBodyEncoder,
-  ResponseReader,
-} from '@/helpers';
+import { AuthRecoveryHelper } from '@/helpers';
+import { NetworkResponseReader } from '@/utilities';
+import { UrlOrigin } from '@/utilities/url-origin';
 import type { DefaultAuthService } from './auth';
-import { BaseService } from './base';
+import { AbstractNetworkRequestService } from './network-request-base';
 
 /** Who sent a request, and with which token: what a 401 is judged against. */
 interface ISentSession {
@@ -44,11 +34,28 @@ interface ISentSession {
   token?: string;
 }
 
-/** The `normalized.code` of the 401 that answers a request whose session is gone: the user who sent it signed out or another user signed in while it was in flight. */
+/**
+ * The `normalized.code` of the 401 that answers a request whose session is gone: the user who sent it signed out or another user signed in while it was in flight.
+ */
 export const SESSION_CHANGED_CODE = 'ardor.network.session_changed';
 
-/** The `normalized.code` of the 504 a request rejects with when it outlives the configured `timeout`. */
+/**
+ * The `normalized.code` of the 504 a request rejects with when it outlives the configured `timeout`.
+ */
 export const NETWORK_TIMEOUT_CODE = 'ardor.network.timeout';
+
+/** What `doRequest` takes besides a schema. */
+type TDoRequestOptions = IGetRequestPropsResult & {
+  /** @default this.baseUrl */
+  baseUrl?: string;
+  query?: Record<string, unknown>;
+  type: TRequestType;
+  method: THttpMethod;
+  paths: string[];
+  requestCountData?: TRequestCountData;
+  /** Aborts this request only: a refresh its 401 started runs on for the other requests. */
+  signal?: AbortSignal;
+};
 
 /**
  * Sends the requests of the data provider with its own sender. The repositories of
@@ -60,170 +67,112 @@ export const NETWORK_TIMEOUT_CODE = 'ardor.network.timeout';
  * The options hold data (the base URL, headers, the no-auth lists, the refresh path); behaviour is
  * in the protected hooks, each taking one `opts` object, which a subclass overrides.
  */
-export class DefaultNetworkRequestService extends BaseService {
-  /** Resources sent without a token, matched exactly. */
-  protected noAuthPaths?: string[];
-  /** `noAuthPathRegex` compiled; a resource matching any is sent without a token. */
-  protected noAuthPathRegexes: RegExp[];
-  /** Headers added to every request, keyed by lowercase name. */
-  protected headers: Record<string, string>;
-  protected networkRequest: NodeFetchNetworkRequest;
+export class DefaultNetworkRequestService extends AbstractNetworkRequestService {
+  protected networkRequest: NativeFetchNetworkRequest;
   /** The origin and base path requests are sent to; an empty one makes `doRequest` throw. */
   protected baseUrl: string;
   protected authRecovery?: IAuthRecoveryOptions;
-  protected authService?: DefaultAuthService;
   /** How long a request may take; see `IRestDataProviderOptions.timeout`. */
   protected timeout: TRequestTimeoutOptions;
 
-  private readonly recovery: AuthRecovery;
+  private readonly recovery: AuthRecoveryHelper;
 
   /** The session each data source request was sent under, keyed by the context object IGNIS hands to both hooks. */
   private readonly sentSessions = new WeakMap<object, ISentSession>();
 
-  constructor(
-    opts: INoAuthOptions & {
-      /** The name of the underlying network request helper. */
-      name: string;
-      /**
-       * An empty one makes `doRequest` refuse, unless it is given its own `baseUrl`.
-       * @default ''
-       */
-      baseUrl?: string;
-      /**
-       * Sent with every request; a name set later with `setHeaders` replaces it.
-       * @default {}
-       */
-      headers?: HeadersInit;
-      /** Enables the refresh-and-retry after a 401. */
-      authRecovery?: IAuthRecoveryOptions;
-      /** What the default `refreshToken` saves the new token through. */
-      authService?: DefaultAuthService;
-      /**
-       * Aborts each request that has not answered in time. Throws here for an invalid `milliseconds`.
-       * @default { use: false }
-       */
-      timeout?: TRequestTimeoutOptions;
-    },
-  ) {
+  constructor(opts: {
+    /** Which requests go without a token. */
+    noAuth?: INoAuthOptions;
+    /** The name of the underlying network request helper. */
+    name: string;
+    /**
+     * An empty one makes `doRequest` refuse, unless it is given its own `baseUrl`.
+     * @default ''
+     */
+    baseUrl?: string;
+    /**
+     * Sent with every request; a name set later with `setHeaders` replaces it.
+     * @default {}
+     */
+    headers?: HeadersInit;
+    /** Enables the refresh-and-retry after a 401. */
+    authRecovery?: IAuthRecoveryOptions;
+    /** What the default `refreshToken` saves the new token through. */
+    authService?: DefaultAuthService;
+    /**
+     * Aborts each request that has not answered in time. Throws here for an invalid `milliseconds`.
+     * @default { use: false }
+     */
+    timeout?: TRequestTimeoutOptions;
+  }) {
     super({ scope: DefaultNetworkRequestService.name });
     const {
       name,
       baseUrl = '',
       headers = {},
-      noAuthPaths,
-      noAuthPathRegex,
+      noAuth = {},
       authRecovery,
       authService,
       timeout = { use: false },
     } = opts;
 
+    DefaultNetworkRequestService.assertNoAuthOptions({
+      options: opts,
+      owner: new.target.name,
+    });
     DefaultNetworkRequestService.assertTimeout({ timeout });
     this.timeout = timeout;
-    this.headers = NetworkHeaders.toRecord({ headers });
-    this.noAuthPaths = noAuthPaths;
-    this.noAuthPathRegexes = this.compileNoAuthPathRegex({ input: noAuthPathRegex });
+    this.headers = HttpHeaders.merge({ layers: [headers] });
+    this.noAuthPaths = noAuth.paths;
+    this.noAuthPathRegexes = this.compileNoAuthPathRegex({ input: noAuth.regex });
     this.baseUrl = baseUrl;
     this.authRecovery = authRecovery;
     this.authService = authService;
-    this.recovery = new AuthRecovery({
-      logger: this.logger,
+    this.recovery = new AuthRecoveryHelper({
       getRefreshTokenPath: () => this.authRecovery?.refreshTokenPath,
       refresh: () => this.refreshToken(),
       onFailure: () => this.onAuthFailure(),
       isNoAuthPath: (paths) => this.isNoAuthPath({ resource: paths?.[0], paths }),
     });
-    this.networkRequest = new NodeFetchNetworkRequest({
+    this.networkRequest = new NativeFetchNetworkRequest({
       name,
       // A filter travels as one JSON parameter, and a null is left out: what an IGNIS server reads.
-      networkOptions: { baseUrl, headers, queryString: { nullish: 'skip', nested: 'json' } },
+      networkOptions: { baseUrl, queryString: { nullish: 'skip', nested: 'json' } },
     });
   }
 
   /**
-   * The token under the unscoped session key (`AuthTokenStore.read`), `undefined` outside a browser, for an
-   * application with no `id`. With an application `id` the session is under other keys: use
-   * `createAuthTokenReader({ id })`, the `HttpDataSource` `getDataSourceAuth()` of the data provider, or `authService.getAuth`.
+   * The headers of one call: its own alone, or the ones `setHeaders` holds now. The transport keeps no
+   * default of ours, so a removed header is gone. A call with headers but no `content-type` sends none (`null`),
+   * and so does a raw body (`FormData`, `Blob`, `URLSearchParams`, bytes, a stream) with none, so `fetch` writes it.
    */
-  static readAuthTokenFromStorage(): IAuthTokenRecord | undefined {
-    return AuthTokenStore.read();
-  }
+  private toSendHeaders(opts: {
+    headers?: HeadersInit;
+    /** What the retry of a 401 adds or replaces: the fresh token. It does not change which `content-type` rule applies. */
+    extra?: Record<string, string | null>;
+    body?: unknown;
+  }): Record<string, string | null> | undefined {
+    const sent: Record<string, string | null> = {
+      ...Object.fromEntries(new Headers(opts.headers ?? this.headers)),
+      ...opts.extra,
+    };
 
-  /**
-   * A reader of the stored token of the application with this `id` (`IApplicationInfo.id`): the same
-   * key `DefaultAuthService.getAuth` reads (`LocalStorageKeys.scoped({ id }).token`). Without an `id` it
-   * is `readAuthTokenFromStorage`. Throws for an invalid `id`, when it is created.
-   *
-   * @example
-   * ```ts
-   * super({ baseUrl: '/api', authTokenResolver: DefaultNetworkRequestService.createAuthTokenReader({ id: 'shop' }) });
-   * ```
-   */
-  static createAuthTokenReader(opts: { id?: string } = {}): () => IAuthTokenRecord | undefined {
-    const { token: key } = LocalStorageKeys.scoped({ id: opts.id });
-
-    return () => AuthTokenStore.read({ key });
-  }
-
-  /** Throws unless a timeout that is on has a positive integer `milliseconds`. */
-  static assertTimeout(opts: { timeout?: TRequestTimeoutOptions }): void {
-    const { timeout } = opts;
-
-    if (!timeout?.use) {
-      return;
+    if (opts.headers && !(HTTP.Headers.CONTENT_TYPE in sent)) {
+      sent[HTTP.Headers.CONTENT_TYPE] = null;
     }
 
-    const { milliseconds } = timeout;
-
-    if (!Number.isSafeInteger(milliseconds) || milliseconds <= 0) {
-      throw getError({
-        message: `[DefaultNetworkRequestService] timeout.milliseconds must be a positive integer, got ${milliseconds}`,
-      });
+    if (
+      typeof opts.body !== 'string' &&
+      NativeFetcher.isRawBody(opts.body) &&
+      !sent[HTTP.Headers.CONTENT_TYPE]
+    ) {
+      sent[HTTP.Headers.CONTENT_TYPE] = null;
     }
+
+    return sent;
   }
 
   // --- Hooks -----------------------------------------------------------------------------------
-
-  /**
-   * The token this service sends. The one way to supply a token: override it to read another
-   * store, or to hold the token in memory.
-   */
-  protected resolveAuthToken(): IAuthTokenRecord | undefined {
-    // The auth service knows where this application's session is kept (its `id` scopes the keys).
-    return this.authService
-      ? (this.authService.getAuth() ?? undefined)
-      : DefaultNetworkRequestService.readAuthTokenFromStorage();
-  }
-
-  /**
-   * Whether a request goes without a token: its `resource` is in `noAuthPaths`, or the resource, or
-   * the joined `paths`, matches `noAuthPathRegex`. To send no token at all (an API with no sign-in),
-   * set `noAuthPathRegex: /./`.
-   */
-  protected isNoAuthPath(opts: { resource?: string; paths?: string[] }): boolean {
-    const { resource, paths } = opts;
-
-    if (resource && this.noAuthPaths?.includes(resource)) {
-      return true;
-    }
-
-    if (!this.noAuthPathRegexes.length) {
-      return false;
-    }
-
-    const candidates = [resource, paths?.join('/')].filter((item): item is string => !!item);
-
-    if (!candidates.length) {
-      return false;
-    }
-
-    return this.noAuthPathRegexes.some((regex) => {
-      return candidates.some((candidate) => {
-        regex.lastIndex = 0;
-
-        return regex.test(candidate);
-      });
-    });
-  }
 
   /**
    * Refreshes the session after a 401. `true`: refreshed, the request is retried; `false`: this
@@ -266,7 +215,7 @@ export class DefaultNetworkRequestService extends BaseService {
     try {
       const result = await this.doRequest({
         paths: [path],
-        method: RequestMethods.POST,
+        method: DefaultNetworkRequestService.toWireMethod({ method: HTTP.Methods.POST }),
         type: RequestTypes.SEND,
         headers: this.getRequestHeader({ resource: path }),
       });
@@ -309,82 +258,10 @@ export class DefaultNetworkRequestService extends BaseService {
     return true;
   }
 
-  /**
-   * The new token of a refresh response: `{ token: { value, type } }` or `{ token: '<jwt>' }`. A
-   * refresh keeps the same user, so nothing else is read. Override it for another shape. No token is
-   * a throw.
-   */
-  protected readRefreshedToken(opts: { data: unknown }): { value: string; type: string } {
-    const body: { token?: unknown } =
-      typeof opts.data === 'object' && opts.data !== null ? opts.data : {};
-    const { token } = body;
-    let record: object = {};
-
-    if (typeof token === 'string') {
-      record = { value: token };
-    } else if (typeof token === 'object' && token !== null) {
-      record = token;
-    }
-
-    const value = 'value' in record ? record.value : undefined;
-    const type = 'type' in record ? record.type : undefined;
-
-    if (typeof value !== 'string' || !value) {
-      throw getError({ message: '[refreshToken] The refresh response carries no token' });
-    }
-
-    return { value, type: typeof type === 'string' ? type : 'Bearer' };
-  }
-
-  /** Runs once when `refreshToken` threw. The place to send the user back to sign-in. */
-  protected onAuthFailure(): Promise<void> {
-    return Promise.resolve();
-  }
-
-  /** The tracing id of a request, sent in `x-request-id`. Default `<application name>_<uuid>`. */
-  protected buildRequestTracingId(opts: { applicationInfo: IApplicationInfo }): string {
-    return `${opts.applicationInfo.name}_${UuidV4Generator.generate()}`;
-  }
-
   // --- No-auth and recovery --------------------------------------------------------------------
 
-  /** `noAuthPathRegex` as `RegExp`s; a string is compiled, and an invalid one is logged and dropped. */
-  protected compileNoAuthPathRegex(opts: { input?: TNoAuthPathRegex }): RegExp[] {
-    const { input } = opts;
-
-    if (!input) {
-      return [];
-    }
-
-    const patterns = Array.isArray(input) ? input : [input];
-    const compiled: RegExp[] = [];
-
-    for (const pattern of patterns) {
-      if (!pattern) {
-        continue;
-      }
-
-      if (pattern instanceof RegExp) {
-        compiled.push(pattern);
-        continue;
-      }
-
-      try {
-        compiled.push(new RegExp(pattern));
-      } catch (error) {
-        this.logger.error(
-          '[compileNoAuthPathRegex] Invalid noAuthPathRegex pattern: %s | error: %o',
-          pattern,
-          error,
-        );
-      }
-    }
-
-    return compiled;
-  }
-
   /**
-   * Refreshes the session, once for every 401 in flight on either transport (see `AuthRecovery`).
+   * Refreshes the session, once for every 401 in flight on either transport (see `AuthRecoveryHelper`).
    * Also what `DefaultAuthProvider.refreshToken` calls, so a refresh is made in one place.
    */
   refresh(): Promise<boolean> {
@@ -484,41 +361,46 @@ export class DefaultNetworkRequestService extends BaseService {
     );
   }
 
-  // --- Requests --------------------------------------------------------------------------------
-
   /**
    * Spread into an `HttpDataSource`'s settings, so its requests carry the session headers and the
    * timezone as read at send time (and the channel and tracing id, given the data provider's
-   * options), and a 401 joins this service's shared `refresh`. A no-auth path gets no token.
+   * options), and a 401 to a request whose URL is on the origin of this service's `baseUrl` joins
+   * its shared `refresh`. A no-auth path gets no token.
    */
   getDataSourceAuth(
     opts?: Pick<IGetRequestPropsParams, 'restDataProviderOptions' | 'applicationInfo'>,
   ): IDataSourceAuth {
     return {
-      authTokenResolver: (context) => {
-        const { paths } = context;
-        const sent = this.sentSessions.get(context);
+      resolvers: {
+        authToken: (context) => {
+          const { paths } = context;
+          const sent = this.sentSessions.get(context);
 
-        // The retry of a request whose user has gone must not carry the token of whoever signed in since.
-        if (sent && this.readSessionChange({ sent }) === false) {
-          return undefined;
-        }
+          // The retry of a request whose user has gone must not carry the token of whoever signed in since.
+          if (sent && this.readSessionChange({ sent }) === false) {
+            return undefined;
+          }
 
-        const token = this.isNoAuthPath({ resource: paths[0], paths })
-          ? undefined
-          : this.resolveAuthToken();
+          const token = this.isNoAuthPath({ resource: paths[0], paths })
+            ? undefined
+            : this.resolveAuthToken();
 
-        // Both hooks receive this very object, and a retry sends again under the session of that moment.
-        this.sentSessions.set(context, { userId: this.readSession().userId, token: token?.value });
+          // Both hooks receive this very object, and a retry sends again under the session of that moment.
+          this.sentSessions.set(context, {
+            userId: this.readSession().userId,
+            token: token?.value,
+          });
 
-        return token;
+          return token;
+        },
+        headers: () =>
+          Object.fromEntries(
+            HttpHeaders.merge({
+              layers: [this.getSessionHeaders(), opts ? this.getTracingHeaders(opts) : {}],
+            }),
+          ),
       },
-      headersResolver: () => {
-        return NetworkHeaders.merge({
-          sources: [this.getSessionHeaders(), opts ? this.getTracingHeaders(opts) : {}],
-        });
-      },
-      onUnauthorized: (context) => {
+      onUnauthorized: (context, info) => {
         if (!this.recovery.canRecover({ paths: context.paths })) {
           return Promise.resolve(false);
         }
@@ -528,6 +410,11 @@ export class DefaultNetworkRequestService extends BaseService {
 
         if (change === false) {
           return Promise.reject(this.sessionChangedError());
+        }
+
+        // The retry's own 401 stands, as for `doRequest`, and so does one to a URL on another origin.
+        if (info.attempt >= 2 || !UrlOrigin.isSame({ url: context.url, baseUrl: this.baseUrl })) {
+          return Promise.resolve(false);
         }
 
         if (change === true) {
@@ -545,195 +432,28 @@ export class DefaultNetworkRequestService extends BaseService {
             : isRefreshed;
         });
       },
-      errorRootKey: ResponseReader.ERROR_ROOT_KEY,
+      errorRootKey: NetworkResponseReader.ERROR_ROOT_KEY,
     };
-  }
-
-  /**
-   * The `token` (`<type> <value>`, `Bearer` when the type is empty) and `provider` of the stored
-   * token. Throws an error with status 401 when there is no token.
-   */
-  getRequestAuthorizationHeader() {
-    const authToken = this.resolveAuthToken();
-
-    if (!authToken?.value) {
-      throw getError({
-        message: '[dataProvider][getAuthHeader] Invalid auth token to fetch!',
-        statusCode: 401,
-      });
-    }
-
-    return {
-      provider: authToken?.provider,
-      token: `${authToken?.type?.length ? authToken.type : 'Bearer'} ${authToken.value}`,
-    };
-  }
-
-  /** Adds headers to every request this service sends; a name already set is replaced, in any case. */
-  setHeaders(opts: { headers: HeadersInit }) {
-    this.headers = NetworkHeaders.merge({ sources: [this.headers, opts.headers] });
-  }
-
-  /** Removes the headers set by name, in any case. */
-  removeHeaders(opts: { keys: string[] }) {
-    if (!opts.keys?.length) {
-      return;
-    }
-
-    // The record is keyed by lowercase name.
-    for (const key of opts.keys) {
-      delete this.headers[key.toLowerCase()];
-    }
-  }
-
-  /** The timezone, then whatever `setHeaders` holds now. Both transports send these. */
-  protected getSessionHeaders(): Record<string, string> {
-    return NetworkHeaders.merge({
-      sources: [
-        {
-          [HeaderConstants.TIMEZONE]: App.TIMEZONE,
-          [HeaderConstants.TIMEZONE_OFFSET]: `${App.TIMEZONE_OFFSET}`,
-        },
-        this.headers,
-      ],
-    });
-  }
-
-  /** The request channel (`RequestChannel.WEB` unless configured) and a fresh tracing id. */
-  protected getTracingHeaders(
-    opts: Pick<IGetRequestPropsParams, 'restDataProviderOptions' | 'applicationInfo'>,
-  ): Record<string, string> {
-    const { restDataProviderOptions, applicationInfo } = opts;
-    const channel = restDataProviderOptions.requestTracingChannel?.length
-      ? restDataProviderOptions.requestTracingChannel
-      : RequestChannel.WEB;
-
-    return {
-      [HeaderConstants.REQUEST_CHANNEL]: channel,
-      [HeaderConstants.REQUEST_TRACING_ID]: this.buildRequestTracingId({ applicationInfo }),
-    };
-  }
-
-  /**
-   * The session headers, plus `authorization` and `x-auth-provider` unless `resource` is a no-auth
-   * path. Throws a 401 error for any other resource when there is no token.
-   */
-  getRequestHeader(opts: { resource: string }): Record<string, string> {
-    const { resource } = opts;
-
-    const defaultHeaders = this.getSessionHeaders();
-
-    if (this.isNoAuthPath({ resource })) {
-      return defaultHeaders;
-    }
-
-    const authHeader = this.getRequestAuthorizationHeader();
-
-    return {
-      ...defaultHeaders,
-      // A token need not name a provider; never send the string `undefined`.
-      ...(authHeader.provider ? { [HeaderConstants.X_AUTH_PROVIDER]: authHeader.provider } : {}),
-      [HeaderConstants.AUTHORIZATION]: authHeader.token,
-    };
-  }
-
-  /**
-   * Whether the request stays where `baseUrl` points: no entry of `paths` carries a tab, a line break,
-   * a backslash or a dot segment (also written `%2E`), and the URL built from
-   * them, resolved the way a browser does, has the origin of the base and a path under it.
-   */
-  private static isUnderBase(opts: { baseUrl: string; paths: string[]; url: string }): boolean {
-    const { baseUrl, paths, url } = opts;
-
-    // The joined path, so a dot segment is found whichever entry holds it.
-    if (/[\\\t\n\r]|(^|\/)(\.|%2e){1,2}(\/|$)/i.test(paths.join('/'))) {
-      return false;
-    }
-
-    try {
-      const origin = 'http://base.invalid';
-      const base = new URL(baseUrl, origin);
-      const target = new URL(url, origin);
-      const prefix = base.pathname.replace(/\/+$/, '');
-
-      return (
-        target.origin === base.origin &&
-        (target.pathname === prefix || target.pathname.startsWith(`${prefix}/`))
-      );
-      // eslint-disable-next-line venizia/no-silent-catch -- a URL that does not parse is the answer: the request is refused
-    } catch {
-      return false;
-    }
-  }
-
-  /** The body as it is sent and the content type to send it under. Override to encode another way. */
-  protected encodeBody(opts: { bodyType?: string; body: unknown }): IEncodedBody {
-    return RequestBodyEncoder.encode(opts);
-  }
-
-  /**
-   * The headers (session, auth, tracing, `x-request-count`, the `extra` header, and the content type
-   * of the encoded body) and the encoded body of a request. Throws as `getRequestHeader` does.
-   */
-  getRequestProps(params: IGetRequestPropsParams) {
-    const {
-      bodyType,
-      body,
-      resource,
-      restDataProviderOptions,
-      applicationInfo,
-      requestCountData = RequestCountData.DATA_ONLY,
-      extra,
-    } = params;
-    const extraHeader = HttpExtraRequest.toHeader({ extra });
-
-    // Merged, not spread, so a per-request value replaces a static header in any case.
-    const headers = NetworkHeaders.merge({
-      sources: [
-        this.getRequestHeader({ resource }),
-        this.getTracingHeaders({ restDataProviderOptions, applicationInfo }),
-        { [HeaderConstants.REQUEST_COUNT_DATA]: requestCountData },
-        extraHeader ? { [HttpExtraRequest.HEADER]: extraHeader } : undefined,
-      ],
-    });
-
-    const encoded = this.encodeBody({ bodyType, body });
-
-    const props: IGetRequestPropsResult = {
-      headers: encoded.contentType
-        ? { ...headers, [HeaderConstants.CONTENT_TYPE]: encoded.contentType }
-        : headers,
-      body: encoded.body,
-    };
-
-    return props;
-  }
-
-  /** Reads a response by the request type. See `ResponseReader.convert`. */
-  convertResponse<TData = unknown>(opts: Parameters<typeof ResponseReader.convert<TData>>[0]) {
-    return ResponseReader.convert<TData>(opts);
   }
 
   /**
    * Sends the request and reads the response by `type`. Throws when `baseUrl` (the option, else the
-   * service's) is empty. A 401 on a path that can recover triggers `refresh` and, if it refreshed,
+   * service's) is empty. A 401 on a path that can recover, to a request whose URL is on the origin
+   * (scheme, host, port) of the service's own `baseUrl`, triggers `refresh` and, if it refreshed,
    * one retry with the new token. Any other non-2xx response, or a retry that still fails, throws
    * the error read from the response. An aborted `signal` rejects with its reason, and a request
-   * that outlives the service's `timeout` rejects with a 504 coded `NETWORK_TIMEOUT_CODE`.
+   * that outlives the service's `timeout` rejects with a 504 coded `NETWORK_TIMEOUT_CODE`. With a
+   * `schema`, `data` is what it checked and typed; what it refuses, an empty answer included, throws a
+   * `FetchSchemaError` (502).
    */
-  async doRequest<TResult = unknown>(
-    opts: IGetRequestPropsResult & {
-      /** @default this.baseUrl */
-      baseUrl?: string;
-      query?: Record<string, unknown>;
-      type: TRequestType;
-      method: TRequestMethod;
-      paths: string[];
-      requestCountData?: TConstValue<typeof RequestCountData>;
-      /** Aborts this request only: a refresh its 401 started runs on for the other requests. */
-      signal?: AbortSignal;
-    },
-  ): Promise<INetworkResponse<TResult>> {
+  doRequest<TResult>(
+    opts: TDoRequestOptions & { schema: IResponseSchema<TResult> },
+  ): Promise<INetworkResponse<TResult>>;
+  /** As above with no schema: the `data` of the response is `unknown`. */
+  doRequest(opts: TDoRequestOptions & { schema?: IResponseSchema }): Promise<INetworkResponse>;
+  async doRequest(
+    opts: TDoRequestOptions & { schema?: IResponseSchema },
+  ): Promise<INetworkResponse> {
     const { baseUrl = this.baseUrl, paths, signal } = opts;
 
     if (!baseUrl) {
@@ -744,20 +464,17 @@ export class DefaultNetworkRequestService extends BaseService {
 
     const url = this.networkRequest.getRequestUrl({ baseUrl, paths });
 
-    if (!DefaultNetworkRequestService.isUnderBase({ baseUrl, paths, url })) {
-      throw getError({ message: '[doRequest] Invalid path to send request!' });
-    }
-
     const timeoutSignal = this.timeout.use
       ? AbortSignal.timeout(this.timeout.milliseconds)
       : undefined;
     const sendSignal =
       timeoutSignal && signal
-        ? AbortSignal.any([signal, timeoutSignal])
+        ? AbortSignals.any({ signals: [signal, timeoutSignal] })
         : (timeoutSignal ?? signal);
 
     try {
-      const response = await this.sendAndRead<TResult>({ ...opts, url, signal: sendSignal });
+      const method = DefaultNetworkRequestService.toWireMethod(opts);
+      const response = await this.sendAndRead({ ...opts, method, url, signal: sendSignal });
 
       return response;
     } catch (error) {
@@ -779,28 +496,24 @@ export class DefaultNetworkRequestService extends BaseService {
   }
 
   /** `doRequest` once the URL is checked: the send, the refresh and retry after a 401, then the read. */
-  private async sendAndRead<TResult>(
-    opts: IGetRequestPropsResult & {
-      url: string;
-      query?: Record<string, unknown>;
-      type: TRequestType;
-      method: TRequestMethod;
-      paths: string[];
-      requestCountData?: TConstValue<typeof RequestCountData>;
-      signal?: AbortSignal;
-    },
-  ): Promise<INetworkResponse<TResult>> {
-    const { url, type, method, paths, body, headers, query, requestCountData, signal } = opts;
+  private async sendAndRead(
+    opts: TDoRequestOptions & { url: string; schema?: IResponseSchema },
+  ): Promise<INetworkResponse> {
+    const { url, type, method, paths, body, headers, query, requestCountData, signal, schema } =
+      opts;
 
-    const sendOnce = (sendHeaders?: HeadersInit) => {
+    const sentBody = method.toLowerCase() === HTTP.Methods.GET ? undefined : body;
+
+    const sendOnce = (retryHeaders?: Record<string, string | null>) => {
       return this.networkRequest.getNetworkService().send(
         {
           url,
           method,
           params: query,
-          body: method === RequestMethods.GET ? undefined : body,
-          headers: sendHeaders,
+          body: sentBody,
+          headers: this.toSendHeaders({ headers, extra: retryHeaders, body: sentBody }),
           signal,
+          acceptStatus: () => true,
         },
         this.logger,
       );
@@ -808,16 +521,17 @@ export class DefaultNetworkRequestService extends BaseService {
 
     const sent = this.readSession();
     let isRetried = false;
-    let fetched = await sendOnce(headers);
+    let fetched = await sendOnce();
 
-    if (fetched.status === 401 && this.recovery.canRecover({ paths })) {
-      // A 401 that arrives after the session changed is not the new session's to refresh or to end.
-      const change = this.readSessionChange({ sent });
+    const isOnPath = fetched.status === 401 && this.recovery.canRecover({ paths });
+    // A 401 that arrives after the session changed is not the new session's to refresh or to end.
+    const change = isOnPath ? this.readSessionChange({ sent }) : undefined;
 
-      if (change === false) {
-        throw this.sessionChangedError();
-      }
+    if (change === false) {
+      throw this.sessionChangedError();
+    }
 
+    if (isOnPath && UrlOrigin.isSame({ url, baseUrl: this.baseUrl })) {
       let isRefreshed = change === true;
 
       if (change === undefined) {
@@ -838,16 +552,19 @@ export class DefaultNetworkRequestService extends BaseService {
       signal?.throwIfAborted();
 
       if (isRefreshed) {
+        if (sentBody instanceof ReadableStream) {
+          throw getError({
+            message:
+              '[doRequest] The session was refreshed, but a ReadableStream body cannot be sent a second time | Send the request again from your code, or send a body that can be read again (FormData, Blob, a string)',
+          });
+        }
+
         const authHeader = this.getRequestAuthorizationHeader();
-        const retryHeaders = NetworkHeaders.merge({
-          sources: [
-            headers,
-            { [HeaderConstants.AUTHORIZATION]: authHeader.token },
-            authHeader.provider
-              ? { [HeaderConstants.X_AUTH_PROVIDER]: authHeader.provider }
-              : undefined,
-          ],
-        });
+        // The token's provider wins, and a token with none removes the one the call carried.
+        const retryHeaders = {
+          [HTTP.Headers.AUTHORIZATION]: authHeader.token,
+          [HTTP.Headers.AUTH_PROVIDER]: authHeader.provider ?? null,
+        };
 
         const result = await sendOnce(retryHeaders);
         fetched = result;
@@ -858,23 +575,23 @@ export class DefaultNetworkRequestService extends BaseService {
     const status = fetched.status;
 
     // The retry may have been answered 401 after the user who sent it had gone too.
-    if (
-      status === 401 &&
-      this.recovery.canRecover({ paths }) &&
-      this.isSessionTaken({ sent, isRetried })
-    ) {
+    if (isOnPath && status === 401 && this.isSessionTaken({ sent, isRetried })) {
       throw this.sessionChangedError();
     }
 
     if (status < 200 || status >= 300) {
-      const result2 = await ResponseReader.toError({ response: fetched });
+      const result2 = await HttpResponseReader.toApplicationError({
+        response: fetched,
+        rootKey: NetworkResponseReader.ERROR_ROOT_KEY,
+      });
       throw result2;
     }
 
-    const response = await ResponseReader.read<TResult>({
+    const response = await NetworkResponseReader.read({
       response: fetched,
       type,
       requestCountData,
+      schema,
     });
 
     return response;

@@ -9,6 +9,9 @@ import {
   TypeExportRenames,
   TypeRenames,
 } from './renames';
+import type { ICodemodInput, ICodemodResult } from './command';
+import { RemovedMembers } from './removed-members';
+import { CodemodSource, type ISourceEdit } from './source';
 
 export type TTypeScript = typeof TS;
 
@@ -18,14 +21,7 @@ export interface IFinding {
   name: string;
   reason: string;
   /** `note`: something changed on purpose that the owner should know; it does not count as left. */
-  kind?: 'note';
-}
-
-export interface INamespaceResult {
-  text: string;
-  /** Identifiers rewritten to `Owner.member`. */
-  renamed: number;
-  findings: IFinding[];
+  level?: 'note';
 }
 
 interface IRename {
@@ -38,13 +34,7 @@ interface IRename {
   typeText?: string;
   /** The export `typeText` names, imported in place of the old one. */
   importName?: string;
-  references: Array<{ start: number; end: number; text: string }>;
-}
-
-interface ITextEdit {
-  start: number;
-  end: number;
-  text: string;
+  references: ISourceEdit[];
 }
 
 /** What a file binds: names it declares itself, and names it imports (with the module and `type`). */
@@ -64,29 +54,18 @@ interface IBindings {
  * `findings` and left alone.
  */
 export class NamespaceTransform {
-  static run(opts: {
-    ts: TTypeScript;
-    fileName: string;
-    text: string;
-    hooks: boolean;
-  }): INamespaceResult {
+  static run(opts: ICodemodInput): ICodemodResult {
     const { ts, fileName, text, hooks } = opts;
 
     if (!text.includes('@venizia/ardor')) {
       return { text, renamed: 0, findings: [] };
     }
 
-    const sourceFile = ts.createSourceFile(
-      fileName,
-      text,
-      ts.ScriptTarget.Latest,
-      true,
-      fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-    );
+    const sourceFile = CodemodSource.parse({ ts, fileName, text });
     const findings: IFinding[] = [];
     const renames = NamespaceTransform.collectRenames({ ts, sourceFile, hooks, findings });
 
-    NamespaceTransform.findRemovedMembers({ ts, sourceFile, findings });
+    RemovedMembers.find({ ts, sourceFile, findings });
 
     if (renames.length === 0) {
       return { text, renamed: 0, findings };
@@ -99,7 +78,7 @@ export class NamespaceTransform {
     NamespaceTransform.collectReferences({ ts, sourceFile, byLocal, findings });
 
     const used = accepted.filter((rename) => rename.references.length > 0);
-    const edits: ITextEdit[] = used.flatMap((rename) =>
+    const edits: ISourceEdit[] = used.flatMap((rename) =>
       rename.references.map((reference) => ({
         start: reference.start,
         end: reference.end,
@@ -110,7 +89,7 @@ export class NamespaceTransform {
     edits.push(...NamespaceTransform.importEdits({ ts, sourceFile, used, bindings }));
 
     return {
-      text: NamespaceTransform.apply({ text, edits }),
+      text: CodemodSource.apply({ text, edits }),
       renamed: used.reduce((sum, rename) => sum + rename.references.length, 0),
       findings,
     };
@@ -126,77 +105,60 @@ export class NamespaceTransform {
     const { ts, sourceFile, hooks, findings } = opts;
     const renames: IRename[] = [];
 
-    for (const statement of sourceFile.statements) {
-      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
+    for (const entry of CodemodSource.ardorImports({ ts, sourceFile })) {
+      const { declaration, specifier, module, imported } = entry;
+      const removed = RemovedNames.findExport({ name: imported });
+
+      if (removed) {
+        findings.push({
+          line: CodemodSource.lineOf({ sourceFile, node: specifier }),
+          name: specifier.name.text,
+          reason: `removed: ${removed}`,
+        });
         continue;
       }
 
-      const module = statement.moduleSpecifier.text;
-      const clause = statement.importClause;
+      const exportName = TypeExportRenames.find({ name: imported });
+      const typeText = exportName ?? TypeRenames.find({ name: imported });
 
-      if (!NamespaceModules.isValid(module) || !clause) {
+      if (typeText) {
+        renames.push({
+          specifier,
+          declaration,
+          local: specifier.name.text,
+          typeText,
+          importName: exportName,
+          references: [],
+        });
         continue;
       }
 
-      if (!clause.namedBindings || !ts.isNamedImports(clause.namedBindings)) {
+      // A function or a hook is a value: an import that is type-only cannot carry it.
+      if (entry.typeOnly) {
         continue;
       }
 
-      for (const specifier of clause.namedBindings.elements) {
-        const imported = (specifier.propertyName ?? specifier.name).text;
-        const removed = RemovedNames.findExport({ name: imported });
+      let target = FunctionRenames.find({ name: imported });
 
-        if (removed) {
-          findings.push({
-            line: sourceFile.getLineAndCharacterOfPosition(specifier.getStart(sourceFile)).line + 1,
-            name: specifier.name.text,
-            reason: `removed: ${removed}`,
-          });
-          continue;
-        }
+      if (!target && hooks && module === NamespaceModules.UMBRELLA) {
+        target = HookRenames.find({ name: imported });
+      }
 
-        const exportName = TypeExportRenames.find({ name: imported });
-        const typeText = exportName ?? TypeRenames.find({ name: imported });
-
-        if (typeText) {
-          renames.push({
-            specifier,
-            declaration: statement,
-            local: specifier.name.text,
-            typeText,
-            importName: exportName,
-            references: [],
-          });
-          continue;
-        }
-
-        // A function or a hook is a value: an import that is type-only cannot carry it.
-        if (clause.isTypeOnly || specifier.isTypeOnly) {
-          continue;
-        }
-
-        let target = FunctionRenames.find({ name: imported });
-
-        if (!target && hooks && module === NamespaceModules.UMBRELLA) {
-          target = HookRenames.find({ name: imported });
-        }
-
-        if (target) {
-          renames.push({
-            specifier,
-            declaration: statement,
-            local: specifier.name.text,
-            target,
-            references: [],
-          });
-        }
+      if (target) {
+        renames.push({
+          specifier,
+          declaration,
+          local: specifier.name.text,
+          target,
+          references: [],
+        });
       }
     }
 
     return renames;
   }
 
-  private static collectBindings(opts: { ts: TTypeScript; sourceFile: TS.SourceFile }): IBindings {
+  static collectBindings(opts: { ts: TTypeScript; sourceFile: TS.SourceFile }): IBindings {
     const { ts, sourceFile } = opts;
     const declared = new Set<string>();
     const imported = new Map<string, { module: string; typeOnly: boolean }>();
@@ -273,8 +235,7 @@ export class NamespaceTransform {
     const { renames, bindings, sourceFile, findings } = opts;
 
     return renames.filter((rename) => {
-      const line =
-        sourceFile.getLineAndCharacterOfPosition(rename.specifier.getStart(sourceFile)).line + 1;
+      const line = CodemodSource.lineOf({ sourceFile, node: rename.specifier });
       const owner = rename.target?.owner;
 
       if (bindings.declared.has(rename.local)) {
@@ -442,103 +403,15 @@ export class NamespaceTransform {
     rename.references.push({ start, end, text: replacement });
   }
 
-  /** `App.DEFAULT_LOCALE` and the two removed `HeaderConstants`: listed, there is nothing to write instead. */
-  private static findRemovedMembers(opts: {
-    ts: TTypeScript;
-    sourceFile: TS.SourceFile;
-    findings: IFinding[];
-  }): void {
-    const { ts, sourceFile, findings } = opts;
-    const owners = new Map<string, string>();
-
-    for (const statement of sourceFile.statements) {
-      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) {
-        continue;
-      }
-
-      const named = statement.importClause?.namedBindings;
-
-      if (
-        !NamespaceModules.isValid(statement.moduleSpecifier.text) ||
-        !named ||
-        !ts.isNamedImports(named)
-      ) {
-        continue;
-      }
-
-      for (const specifier of named.elements) {
-        owners.set(specifier.name.text, (specifier.propertyName ?? specifier.name).text);
-      }
-    }
-
-    if (owners.size === 0) {
-      return;
-    }
-
-    const imported = new Set(owners.values());
-
-    const visit = (node: TS.Node): void => {
-      let name: TS.Node | undefined;
-
-      if (
-        ts.isPropertyAccessExpression(node) ||
-        ts.isPropertyAssignment(node) ||
-        ts.isShorthandPropertyAssignment(node)
-      ) {
-        name = node.name;
-      } else if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
-        name = node.propertyName ?? node.name;
-      } else if (
-        ts.isElementAccessExpression(node) &&
-        ts.isStringLiteral(node.argumentExpression)
-      ) {
-        name = node.argumentExpression;
-      }
-
-      const key = name && (ts.isIdentifier(name) || ts.isStringLiteral(name)) ? name : undefined;
-      const property =
-        key && Object.hasOwn(RemovedNames.PROPERTIES, key.text)
-          ? RemovedNames.PROPERTIES[key.text]
-          : undefined;
-
-      if (key && property && [...property.owners].some((owner) => imported.has(owner))) {
-        findings.push({
-          line: sourceFile.getLineAndCharacterOfPosition(key.getStart(sourceFile)).line + 1,
-          name: `.${key.text}`,
-          reason: `removed: ${property.reason}`,
-        });
-      }
-
-      if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression)) {
-        const owner = owners.get(node.expression.text);
-        const reason = owner
-          ? RemovedNames.findMember({ owner, member: node.name.text })
-          : undefined;
-
-        if (reason) {
-          findings.push({
-            line: sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1,
-            name: `${node.expression.text}.${node.name.text}`,
-            reason: `removed: ${reason}`,
-          });
-        }
-      }
-
-      ts.forEachChild(node, visit);
-    };
-
-    visit(sourceFile);
-  }
-
   /** The import lines, with the old names out and the class names in (once per class). */
   private static importEdits(opts: {
     ts: TTypeScript;
     sourceFile: TS.SourceFile;
     used: IRename[];
     bindings: IBindings;
-  }): ITextEdit[] {
+  }): ISourceEdit[] {
     const { ts, sourceFile, used, bindings } = opts;
-    const edits: ITextEdit[] = [];
+    const edits: ISourceEdit[] = [];
     const added = new Set<string>();
     const declarations = new Set(used.map((rename) => rename.declaration));
 
@@ -603,7 +476,7 @@ export class NamespaceTransform {
   }
 
   /** `{ a, b }` on one line when the import was on one line, one name per line when it was not. */
-  private static formatNames(opts: {
+  static formatNames(opts: {
     sourceFile: TS.SourceFile;
     declaration: TS.ImportDeclaration;
     named: TS.NamedImports;
@@ -631,13 +504,13 @@ export class NamespaceTransform {
     return `{\n${names.map((name) => `${indent}${name},`).join('\n')}\n${closing}}`;
   }
 
-  private static removeImport(opts: {
+  static removeImport(opts: {
     ts: TTypeScript;
     sourceFile: TS.SourceFile;
     declaration: TS.ImportDeclaration;
     clause: TS.ImportClause;
     named: TS.NamedImports;
-  }): ITextEdit {
+  }): ISourceEdit {
     const { sourceFile, declaration, clause, named } = opts;
 
     // `import Default, { a } from 'x'`: drop the braces and the comma, keep the default.
@@ -660,16 +533,5 @@ export class NamespaceTransform {
     }
 
     return { start, end, text: '' };
-  }
-
-  private static apply(opts: { text: string; edits: ITextEdit[] }): string {
-    const ordered = [...opts.edits].sort((a, b) => b.start - a.start);
-    let result = opts.text;
-
-    for (const edit of ordered) {
-      result = result.slice(0, edit.start) + edit.text + result.slice(edit.end);
-    }
-
-    return result;
   }
 }

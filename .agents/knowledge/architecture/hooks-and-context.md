@@ -33,19 +33,19 @@ Both are thin, single-purpose accessors: they exist so components do not need to
 
 ```ts
 type TUseInjectableOptions =
-  | { container?: Container; key: TUseInjectableKeys; target?: never }
+  | { container?: Container; key: TBindingKey<unknown>; target?: never }
   | { container?: Container; key?: never; target: TClass<unknown> };
 ```
 
 Resolution rules:
 
 - `{ target }` is the main form. It reads the binding key recorded on the class from the container's metadata registry, then resolves it. A stereotype (`@service()`, `@component()`, ...) records that key, and so does registration by hand (`service(X)`, `repository(X)`, `dataSource(X)`, `component(X)`, `bindingList()`). A class that went through neither throws; resolve it by `{ key }` or register it. The return type is the instance type of the class.
-- `{ key }` is for a binding with no class: it calls `container.get({ key })` directly - `key` is typically a value from the const-class binding keys registry (see [Binding key namespaces](/conventions/binding-key-namespaces.md)). The return type comes from `IUseInjectableKeyTypes` when the key is listed there (the three provider keys of `CoreBindings`: `IDataProvider`, `IAuthProvider`, `I18nProvider`), else from the caller's generic, which is an unchecked claim.
+- `{ key }` is for a binding with no class: it calls `container.get({ key })` directly - `key` is typically a value from the const-class binding keys registry (see [Binding key namespaces](/conventions/binding-key-namespaces.md)), made as a `TBindingKey<TValue>`, and the hook returns `TValue` with no generic; a plain string does not compile.
 - For a `target`, the binding is read with `container.getBinding({ key })`: when it is a `toClass` binding and the class differs from `target` (and is not a subclass of it), the hook throws and names the key and the class. Two classes of one name share `<namespace>.<ClassName>`, so without this check the hook would return the other class. A value or provider binding has no class and passes.
 - One resolve path (`resolve-injectable.ts`, shared by `useInjectable` and the per-stereotype hooks), run on every render: a `TRANSIENT` binding gives a new instance each time, so state belongs in a `SINGLETON` binding or in `useState`.
 - If you pass an explicit `container`, that takes priority over the one in context. The choice lives in `useApplicationContainer({ container? })`, which returns the explicit container, else `ApplicationContext.container`, and throws `[useApplicationContainer] Failed to determine the application container!` when there is neither.
 
-The type `TUseInjectableKeys` is the union of core binding key strings plus the keys of `IUseInjectableKeysOverrides` and of `IUseInjectableKeyTypes`, two empty interfaces you augment for your own bindings: the first makes a key valid, the second also gives it a type. `@venizia/ardor-admin` merges the provider keys of `CoreBindings` into the second with `declare module '@venizia/ardor-react'` in its own declaration files (`packages/admin/src/common/types.ts`), so the umbrella needs no application augmentation for them. This is the same [module augmentation](/architecture/module-augmentation.md) pattern used elsewhere in ARDOR, and it keeps custom binding keys type-safe without ARDOR needing to know about them ahead of time. See also [Binding keys](/reference/binding-keys.md).
+A key carries the type of its value (`BindingKeys.build<T>`), so ARDOR needs no augmentation point for binding keys. `@venizia/ardor-admin` merges the types of the provider keys of `CoreBindings` into the kernel's `ICoreBindingTypes` (`packages/admin/src/common/types.ts`), so an application needs no augmentation for them. See [module augmentation](/architecture/module-augmentation.md) and [Binding keys](/reference/binding-keys.md).
 
 ## Per-stereotype hooks
 
@@ -56,7 +56,7 @@ The type `TUseInjectableKeys` is the union of core binding key strings plus the 
 ARDOR wraps several ra-core hooks to add typing and safe fallbacks. These need react-admin providers in the tree, not just `ApplicationContext`:
 
 - `useTranslate` - typed wrapper over the ra-core i18n provider. The key type is every dotted path of the English message catalog plus `IUseTranslateKeysOverrides`. When no i18n provider is present in the tree, ra-core's default provider answers, so components using it remain safe to render outside a full react-admin mount. `useUntypedTranslate` is the same function with a `string` key, for a key built at run time. See [i18n](/architecture/i18n.md).
-- `useNotifyError` - turns an `ApplicationError` into a react-admin notification, reading `error.normalized.code` as the message key and `error.normalized.args` as `messageArgs`. Needs the ra-core notification context. See [Error flow](/architecture/error-flow.md).
+- `useNotifyError` - turns an `ApplicationError` into a react-admin notification, reading `error.normalized.code` as the message key and `error.normalized.args` as `messageArgs` (a server 5xx shows a generic message unless the catalogue has a complete sentence for its code). Needs the ra-core notification context; reads the i18n provider, so the function changes with the provider object: build it once, outside the render. See [Error flow](/architecture/error-flow.md).
 - `useRefreshToken` - needs the ra-core auth provider context and a TanStack `QueryClientProvider`. See [Auth recovery](/architecture/auth-recovery.md).
 - `useRequestHeaderLocale` - needs ra-core locale state plus `DEFAULT_REST_DATA_PROVIDER` bound in the container, so it can push the current locale onto outgoing request headers. See [Header protocol](/architecture/header-protocol.md) and [Data provider pipeline](/architecture/data-provider-pipeline.md).
 - `useFeatures` - inside `ArdorApplication`, the features it mounts (its `features` prop, else every bound one); outside, the features bound in the container (`CoreBindings.FEATURES`), `[]` when none is bound. See [Feature modules](/architecture/feature-modules.md).

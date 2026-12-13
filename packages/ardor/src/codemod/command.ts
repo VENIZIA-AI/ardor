@@ -16,10 +16,20 @@ import type { IFinding, TTypeScript } from './transform';
 /** A usage error: nothing was read or written. */
 export const USAGE_ERROR_CODE = 2;
 
+/** One file as a codemod is handed it. */
+export interface ICodemodInput {
+  ts: TTypeScript;
+  fileName: string;
+  text: string;
+  hooks: boolean;
+}
+
 /** What one codemod rewrote in one file: the new text, how many places changed, and what it left. */
 export interface ICodemodResult {
   text: string;
+  /** Places rewritten. */
   renamed: number;
+  /** What was left, and the notes about what was changed on purpose. */
   findings: IFinding[];
 }
 
@@ -34,12 +44,7 @@ export interface ICodemodSpec {
   extraFlags: string[];
   /** The codemod only lists places: it never writes, and `--write` is a usage error. */
   isDetectOnly: boolean;
-  transform(opts: {
-    ts: TTypeScript;
-    fileName: string;
-    text: string;
-    hooks: boolean;
-  }): ICodemodResult;
+  transform(opts: ICodemodInput): ICodemodResult;
 }
 
 export class CodemodFlags {
@@ -156,8 +161,12 @@ export class CodemodCommand {
 
       // TypeScript is CommonJS: Node puts the module on `default`, a bundler may not.
       return loaded.default ?? loaded;
-      // eslint-disable-next-line venizia/no-silent-catch -- no `typescript` installed is an answer, not a failure: the caller prints how to install it
-    } catch {
+    } catch (error) {
+      // Why it did not load; the caller prints how to install it.
+      console.error(
+        `ardor codemod: "typescript" did not load: ${CodemodCommand.clean(error instanceof Error ? error.message : String(error))}`,
+      );
+
       return undefined;
     }
   }
@@ -200,7 +209,7 @@ export class CodemodCommand {
         const result = spec.transform({ ts, fileName: path, text, hooks });
 
         for (const finding of result.findings) {
-          (finding.kind === 'note' ? notes : left).push({ path, finding });
+          (finding.level === 'note' ? notes : left).push({ path, finding });
         }
 
         if (result.text === text) {

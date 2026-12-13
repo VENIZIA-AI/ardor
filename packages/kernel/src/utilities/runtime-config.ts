@@ -1,4 +1,6 @@
 import { getError } from '@venizia/ignis-inversion';
+import type { TNullable } from '@venizia/ignis-helpers/common';
+import { Parser } from '@venizia/ignis-helpers/core';
 
 /**
  * The name `config.js` writes the runtime config under: `window.__APP_CONFIG__`, a record of strings.
@@ -6,25 +8,23 @@ import { getError } from '@venizia/ignis-inversion';
  */
 export const RUNTIME_CONFIG_GLOBAL = '__APP_CONFIG__';
 
-/** The `normalized.code` of the error `RuntimeConfig.getRequired` throws for a value that is not set; the key is in its `extra.key`. */
+/**
+ * The `normalized.code` of the error `RuntimeConfig.getRequired` throws for a value that is not set; the key is in its `extra.key`.
+ */
 export const RUNTIME_CONFIG_REQUIRED_CODE = 'ardor.runtime_config.required';
 
-/** The `normalized.code` of the error a `transform` of `RuntimeConfig` causes by throwing, or by answering `undefined` or `null` to `getRequired`; the key is in its `extra.key`, the value is never in the error. */
+/**
+ * The `normalized.code` of the error a `transform` of `RuntimeConfig` causes by throwing, or by answering `undefined` or `null` to `getRequired`; the key is in its `extra.key`, the value is never in the error.
+ */
 export const RUNTIME_CONFIG_INVALID_CODE = 'ardor.runtime_config.invalid';
 
 const readString = (opts: { source: unknown; key: string }): string | undefined => {
   const { source, key } = opts;
 
-  if (typeof source !== 'object' || source === null || Array.isArray(source)) {
-    return undefined;
-  }
-
-  // Own keys only: `toString` and `constructor` are not config values.
-  if (!Object.prototype.hasOwnProperty.call(source, key)) {
-    return undefined;
-  }
-
-  const value: unknown = Reflect.get(source, key);
+  // `read` takes own keys only: `toString` and `constructor` are not config values.
+  const value = Parser.isPlainRecord(source)
+    ? Parser.read({ value: source, path: [key] })
+    : undefined;
 
   return typeof value === 'string' && value.trim() !== '' ? value : undefined;
 };
@@ -63,17 +63,21 @@ const applyTransform = <TInput, TValue>(opts: {
   }
 };
 
-/** Reads configuration a deployment can change without a rebuild. */
+/**
+ * Reads configuration a deployment can change without a rebuild.
+ */
 export class RuntimeConfig {
   /**
    * One config value: the runtime one (`window.__APP_CONFIG__`), else the build-time one
    * (`buildTimeEnv`, passed by the app as `import.meta.env`), else `defaultValue`. A value that is
    * empty or only spaces counts as unset, in both sources, and a missing global is not an error.
    *
-   * With `transform` the result is what it makes of the value (a number, a boolean). It is handed
-   * `undefined` when the value is unset, and `defaultValue` applies when it answers `undefined` or
-   * `null`. A `transform` that throws raises an `ApplicationError` with `normalized.code` equal to
-   * `RUNTIME_CONFIG_INVALID_CODE` and the key in `extra.key`, never the value.
+   * With `transform` the result is what it makes of the value (a number, a boolean). With a
+   * `defaultValue`, an unset value answers it and `transform` is not called; without one,
+   * `transform` is handed `undefined`. For a set value, `defaultValue` applies when `transform`
+   * answers `undefined` or `null`. A `transform` that throws raises an `ApplicationError` with
+   * `normalized.code` equal to `RUNTIME_CONFIG_INVALID_CODE` and the key in `extra.key`, never the
+   * value.
    */
   static get(
     opts: IRuntimeConfigReadOptions & { defaultValue: string; transform?: undefined },
@@ -81,14 +85,21 @@ export class RuntimeConfig {
   static get(
     opts: IRuntimeConfigReadOptions & { defaultValue?: undefined; transform?: undefined },
   ): string | undefined;
+  /**
+   * A `transform` that may answer `undefined` or `null` needs the `defaultValue` that then applies. One
+   * that throws raises an `ApplicationError` of `RUNTIME_CONFIG_INVALID_CODE`.
+   */
   static get<TValue>(
     opts: IRuntimeConfigReadOptions & {
-      transform: (raw: string | undefined) => TValue | null | undefined;
+      transform: (raw: string | undefined) => TNullable<TValue>;
       defaultValue: TValue;
     },
   ): TValue;
+  /**
+   * A `transform` that always answers a value needs no `defaultValue`. One that throws raises an
+   * `ApplicationError` of `RUNTIME_CONFIG_INVALID_CODE`.
+   */
   static get<TValue>(
-    // oxlint-disable-next-line typescript/unified-signatures -- a union would let a transform that may answer undefined pass without a defaultValue
     opts: IRuntimeConfigReadOptions & {
       transform: (raw: string | undefined) => TValue;
       defaultValue?: TValue;
@@ -103,7 +114,7 @@ export class RuntimeConfig {
     const { key, defaultValue, transform } = opts;
     const raw = readValue(opts);
 
-    if (transform === undefined) {
+    if (transform === undefined || (raw === undefined && defaultValue !== undefined)) {
       return raw ?? defaultValue;
     }
 
@@ -123,7 +134,7 @@ export class RuntimeConfig {
   static getRequired(opts: IRuntimeConfigReadOptions & { transform?: undefined }): string;
   static getRequired<TValue>(
     opts: IRuntimeConfigReadOptions & {
-      transform: (raw: string) => TValue | null | undefined;
+      transform: (raw: string) => TNullable<TValue>;
     },
   ): TValue;
   static getRequired(

@@ -1,17 +1,16 @@
+import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 
-import { RejectionHelper } from '@venizia/dev-configs/testing';
-import { getError, isApplicationError } from '@venizia/ignis-inversion';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { getError, ApplicationError } from '@venizia/ignis-inversion';
 
 import { DefaultNetworkRequestService } from '@/base/services/network-request';
 import {
   App,
-  HeaderConstants,
   type IAuthTokenRecord,
   RequestBodyTypes,
   RequestChannel,
   RequestCountData,
-  RequestMethods,
   RequestTypes,
   type TRequestType,
 } from '@/common';
@@ -92,7 +91,7 @@ const createService = (opts: { headers?: HeadersInit; isOpen?: boolean } = {}) =
     name: 'parity-test',
     baseUrl,
     headers: opts.headers,
-    noAuthPathRegex: opts.isOpen ? /./ : undefined,
+    noAuth: { regex: opts.isOpen ? /./ : undefined },
   });
 };
 
@@ -112,15 +111,15 @@ describe('the headers a request carries', () => {
 
     await service.doRequest({
       paths: ['items'],
-      method: RequestMethods.GET,
+      method: HTTP.Methods.GET,
       type: RequestTypes.GET_ONE,
     });
 
     const { headers } = lastRequest();
     expect(headers['x-static']).toBe('static-1');
     expect(headers['content-type']).toBe('application/json; charset=utf-8');
-    expect(headers).not.toHaveProperty(HeaderConstants.REQUEST_COUNT_DATA);
-    expect(headers).not.toHaveProperty(HeaderConstants.AUTHORIZATION);
+    expect(headers).not.toHaveProperty(HTTP.Headers.REQUEST_COUNT_DATA);
+    expect(headers).not.toHaveProperty(HTTP.Headers.AUTHORIZATION);
   });
 
   test('a call with headers sends those alone: the constructor headers and the default content type are not added', async () => {
@@ -128,7 +127,7 @@ describe('the headers a request carries', () => {
 
     await service.doRequest({
       paths: ['items'],
-      method: RequestMethods.GET,
+      method: HTTP.Methods.GET,
       type: RequestTypes.GET_ONE,
       headers: { 'x-own': 'own-1' },
     });
@@ -137,7 +136,34 @@ describe('the headers a request carries', () => {
     expect(headers['x-own']).toBe('own-1');
     expect(headers).not.toHaveProperty('x-static');
     expect(headers).not.toHaveProperty('content-type');
-    expect(headers).not.toHaveProperty(HeaderConstants.REQUEST_COUNT_DATA);
+    expect(headers).not.toHaveProperty(HTTP.Headers.REQUEST_COUNT_DATA);
+  });
+
+  test('a header removed with removeHeaders is not sent, with or without call headers', async () => {
+    const service = createService({
+      headers: { 'X-Tenant-Id': 't1', Authorization: 'Bearer static' },
+      isOpen: true,
+    });
+    service.removeHeaders({ keys: ['x-tenant-id', 'authorization'] });
+
+    await service.doRequest({
+      paths: ['items'],
+      method: HTTP.Methods.GET,
+      type: RequestTypes.GET_ONE,
+    });
+    await service.doRequest({
+      paths: ['items'],
+      method: HTTP.Methods.GET,
+      type: RequestTypes.GET_ONE,
+      headers: { 'x-own': 'own-1' },
+    });
+
+    expect(recorded).toHaveLength(2);
+
+    for (const { headers } of recorded) {
+      expect(headers).not.toHaveProperty('x-tenant-id');
+      expect(headers).not.toHaveProperty('authorization');
+    }
   });
 
   test('getRequestProps headers reach the server: session, tracing, count, token and provider', async () => {
@@ -152,21 +178,21 @@ describe('the headers a request carries', () => {
     });
     await service.doRequest({
       paths: ['items'],
-      method: RequestMethods.GET,
+      method: HTTP.Methods.GET,
       type: RequestTypes.GET_LIST,
       ...props,
     });
 
     const { headers } = lastRequest();
-    expect(headers[HeaderConstants.TIMEZONE]).toBe(App.TIMEZONE);
-    expect(headers[HeaderConstants.TIMEZONE_OFFSET]).toBe(`${App.TIMEZONE_OFFSET}`);
+    expect(headers[HTTP.Headers.TIMEZONE]).toBe(App.TIMEZONE);
+    expect(headers[HTTP.Headers.TIMEZONE_OFFSET]).toBe(`${App.TIMEZONE_OFFSET}`);
     expect(headers['x-static']).toBe('static-1');
     expect(headers['accept-language']).toBe('vi');
-    expect(headers[HeaderConstants.REQUEST_CHANNEL]).toBe(RequestChannel.WEB);
-    expect(headers[HeaderConstants.REQUEST_TRACING_ID]).toStartWith('parity-app_');
-    expect(headers[HeaderConstants.REQUEST_COUNT_DATA]).toBe(RequestCountData.DATA_ONLY);
-    expect(headers[HeaderConstants.AUTHORIZATION]).toBe('Bearer tok-1');
-    expect(headers[HeaderConstants.X_AUTH_PROVIDER]).toBe('ldap');
+    expect(headers[HTTP.Headers.REQUEST_CHANNEL]).toBe(RequestChannel.WEB);
+    expect(headers[HTTP.Headers.REQUEST_TRACING_ID]).toStartWith('parity-app_');
+    expect(headers[HTTP.Headers.REQUEST_COUNT_DATA]).toBe(RequestCountData.DATA_ONLY);
+    expect(headers[HTTP.Headers.AUTHORIZATION]).toBe('Bearer tok-1');
+    expect(headers[HTTP.Headers.AUTH_PROVIDER]).toBe('ldap');
     expect(headers['content-type']).toBe('application/json');
   });
 
@@ -182,13 +208,13 @@ describe('the headers a request carries', () => {
     });
     await service.doRequest({
       paths: ['items'],
-      method: RequestMethods.GET,
+      method: HTTP.Methods.GET,
       type: RequestTypes.GET_LIST,
       requestCountData: RequestCountData.DATA_WITH_COUNT,
       ...props,
     });
 
-    expect(lastRequest().headers[HeaderConstants.REQUEST_COUNT_DATA]).toBe(
+    expect(lastRequest().headers[HTTP.Headers.REQUEST_COUNT_DATA]).toBe(
       RequestCountData.DATA_WITH_COUNT,
     );
   });
@@ -212,7 +238,7 @@ describe('the headers a request carries', () => {
     });
     const response = await service.doRequest({
       paths: ['items'],
-      method: RequestMethods.GET,
+      method: HTTP.Methods.GET,
       type: RequestTypes.GET_ONE,
       ...props,
     });
@@ -223,7 +249,7 @@ describe('the headers a request carries', () => {
     const { authorization: _first, ...firstRest } = first?.headers ?? {};
     const {
       authorization: retryAuthorization,
-      [HeaderConstants.X_AUTH_PROVIDER]: retryProvider,
+      [HTTP.Headers.AUTH_PROVIDER]: retryProvider,
       ...retryRest
     } = retry?.headers ?? {};
     expect(retryAuthorization).toBe('Bearer fresh');
@@ -237,15 +263,17 @@ describe('the bodies a request carries', () => {
     const service = createService({ isOpen: true });
     const props = service.getRequestProps({
       resource: 'items',
-      bodyType: RequestBodyTypes.JSON,
-      body: { title: 'a', tags: ['x'], at: new Date('2026-01-02T03:04:05.000Z') },
+      payload: {
+        data: { title: 'a', tags: ['x'], at: new Date('2026-01-02T03:04:05.000Z') },
+        type: RequestBodyTypes.JSON,
+      },
       restDataProviderOptions: { url: baseUrl },
       applicationInfo: APPLICATION_INFO,
     });
 
     await service.doRequest({
       paths: ['items'],
-      method: RequestMethods.POST,
+      method: HTTP.Methods.POST,
       type: RequestTypes.CREATE,
       ...props,
     });
@@ -263,13 +291,15 @@ describe('the bodies a request carries', () => {
     const service = createService({ isOpen: true });
     const props = service.getRequestProps({
       resource: 'sign-in',
-      bodyType: RequestBodyTypes.FORM_URL_ENCODED,
-      body: {
-        username: 'a b',
-        remember: true,
-        at: new Date('2026-01-02T03:04:05.000Z'),
-        meta: { k: 1 },
-        skipped: null,
+      payload: {
+        data: {
+          username: 'a b',
+          remember: true,
+          at: new Date('2026-01-02T03:04:05.000Z'),
+          meta: { k: 1 },
+          skipped: null,
+        },
+        type: RequestBodyTypes.FORM_URL_ENCODED,
       },
       restDataProviderOptions: { url: baseUrl },
       applicationInfo: APPLICATION_INFO,
@@ -277,7 +307,7 @@ describe('the bodies a request carries', () => {
 
     await service.doRequest({
       paths: ['sign-in'],
-      method: RequestMethods.POST,
+      method: HTTP.Methods.POST,
       type: RequestTypes.SEND,
       ...props,
     });
@@ -294,7 +324,7 @@ describe('the bodies a request carries', () => {
 
     await service.doRequest({
       paths: ['items'],
-      method: RequestMethods.POST,
+      method: HTTP.Methods.POST,
       type: RequestTypes.CREATE,
       headers: { 'x-own': 'own-1' },
       body: { title: 'a' },
@@ -310,7 +340,7 @@ describe('the bodies a request carries', () => {
 
     await service.doRequest({
       paths: ['items'],
-      method: RequestMethods.POST,
+      method: HTTP.Methods.POST,
       type: RequestTypes.SEND,
       headers: { 'content-type': 'application/json' },
       body: null,
@@ -326,7 +356,7 @@ describe('the query a request carries', () => {
 
     await service.doRequest({
       paths: ['items'],
-      method: RequestMethods.GET,
+      method: HTTP.Methods.GET,
       type: RequestTypes.GET_LIST,
       query: {
         filter: { where: { name: { like: '%a b%' } }, order: ['id DESC'], skip: 0 },
@@ -354,7 +384,7 @@ describe('the query a request carries', () => {
 
     await service.doRequest({
       paths: ['items?scope=mine'],
-      method: RequestMethods.GET,
+      method: HTTP.Methods.GET,
       type: RequestTypes.GET_LIST,
       query: { page: 2 },
     });
@@ -370,9 +400,9 @@ describe('the query a request carries', () => {
 
 describe('the totals and counts of a response', () => {
   const getList = (opts: { requestCountData?: string } = {}) => {
-    return createService({ isOpen: true }).doRequest<Array<{ id: number }>>({
+    return createService({ isOpen: true }).doRequest({
       paths: ['items'],
-      method: RequestMethods.GET,
+      method: HTTP.Methods.GET,
       type: RequestTypes.GET_LIST,
       requestCountData:
         opts.requestCountData === RequestCountData.DATA_WITH_COUNT
@@ -384,7 +414,7 @@ describe('the totals and counts of a response', () => {
   test('a list takes its total from Content-Range', async () => {
     handler = () => {
       return Response.json([{ id: 1 }, { id: 2 }], {
-        headers: { [HeaderConstants.CONTENT_RANGE]: 'items 0-1/42' },
+        headers: { [HTTP.Headers.CONTENT_RANGE]: 'items 0-1/42' },
       });
     };
 
@@ -400,7 +430,7 @@ describe('the totals and counts of a response', () => {
     handler = () => {
       return Response.json(
         [{ id: 1 }, { id: 2 }, { id: 3 }],
-        contentRange ? { headers: { [HeaderConstants.CONTENT_RANGE]: contentRange } } : {},
+        contentRange ? { headers: { [HTTP.Headers.CONTENT_RANGE]: contentRange } } : {},
       );
     };
 
@@ -421,7 +451,7 @@ describe('the totals and counts of a response', () => {
     handler = () => {
       return Response.json(
         { data: [{ id: 1 }, { id: 2 }], count: 2 },
-        { headers: { [HeaderConstants.CONTENT_RANGE]: 'items 0-1/30' } },
+        { headers: { [HTTP.Headers.CONTENT_RANGE]: 'items 0-1/30' } },
       );
     };
 
@@ -433,7 +463,7 @@ describe('the totals and counts of a response', () => {
   test('a counted list answered by a bare array throws the documented error', async () => {
     handler = () => Response.json([{ id: 1 }]);
 
-    const error = await RejectionHelper.rejectionOf({
+    const error = await RejectionUtility.rejectionOf({
       task: getList({ requestCountData: RequestCountData.DATA_WITH_COUNT }),
     });
 
@@ -444,19 +474,19 @@ describe('the totals and counts of a response', () => {
     const service = createService({ isOpen: true });
 
     handler = () => {
-      return Response.json({ id: 1 }, { headers: { [HeaderConstants.RESPONSE_COUNT_DATA]: '5' } });
+      return Response.json({ id: 1 }, { headers: { [HTTP.Headers.RESPONSE_COUNT_DATA]: '5' } });
     };
 
     const counted = await service.doRequest({
       paths: ['items', '1'],
-      method: RequestMethods.PATCH,
+      method: HTTP.Methods.PATCH,
       type: RequestTypes.UPDATE,
     });
 
     handler = () => Response.json({ id: 1 });
     const uncounted = await service.doRequest({
       paths: ['items', '1'],
-      method: RequestMethods.GET,
+      method: HTTP.Methods.GET,
       type: RequestTypes.GET_ONE,
     });
 
@@ -469,7 +499,7 @@ describe('the totals and counts of a response', () => {
 
     const response = await createService({ isOpen: true }).doRequest({
       paths: ['items', '1'],
-      method: RequestMethods.GET,
+      method: HTTP.Methods.GET,
       type: RequestTypes.GET_ONE,
       requestCountData: RequestCountData.DATA_WITH_COUNT,
     });
@@ -495,21 +525,23 @@ describe('the errors of a response', () => {
       );
     };
 
-    const error = await RejectionHelper.rejectionOf({
+    const error = await RejectionUtility.rejectionOf({
       task: createService({ isOpen: true }).doRequest({
         paths: ['relay'],
-        method: RequestMethods.GET,
+        method: HTTP.Methods.GET,
         type: RequestTypes.GET_ONE,
       }),
     });
 
-    expect(isApplicationError(error)).toBe(true);
+    expect(ApplicationError.isApplicationError(error)).toBe(true);
     expect(error).toMatchObject({
       statusCode: 502,
       message: 'Upstream failed',
       extra: { requestId: 'req-near', upstreamRequestIds: ['req-far', 'req-farther'] },
     });
-    expect(isApplicationError(error) ? error.normalized.code : undefined).toBe('server.upstream');
+    expect(ApplicationError.isApplicationError(error) ? error.normalized.code : undefined).toBe(
+      'server.upstream',
+    );
   });
 });
 
@@ -519,7 +551,7 @@ describe('the 2xx bodies as they are read today', () => {
 
     return createService({ isOpen: true }).doRequest({
       paths: ['body'],
-      method: RequestMethods.GET,
+      method: HTTP.Methods.GET,
       type: RequestTypes.SEND,
     });
   };
@@ -543,14 +575,14 @@ describe('the 2xx bodies as they are read today', () => {
   });
 
   test('a 2xx body that claims JSON and is not rejects with a 502 ApplicationError, without its content', async () => {
-    const error = await RejectionHelper.rejectionOf({
+    const error = await RejectionUtility.rejectionOf({
       task: readWith({
         body: 'secret <html>',
         headers: { 'content-type': 'application/json' },
       }),
     });
 
-    expect(isApplicationError(error)).toBe(true);
+    expect(ApplicationError.isApplicationError(error)).toBe(true);
     expect(error).toMatchObject({ statusCode: 502 });
     expect(error instanceof Error ? error.message : '').not.toContain('secret');
   });
@@ -571,7 +603,7 @@ describe('the 2xx bodies as they are read today', () => {
 
       const response = await createService({ isOpen: true }).doRequest({
         paths: ['items'],
-        method: RequestMethods.GET,
+        method: HTTP.Methods.GET,
         type,
       });
 
@@ -584,7 +616,7 @@ describe('the 2xx bodies as they are read today', () => {
 
     const response = await createService({ isOpen: true }).doRequest({
       paths: ['items'],
-      method: RequestMethods.GET,
+      method: HTTP.Methods.GET,
       type: RequestTypes.GET_LIST,
     });
 

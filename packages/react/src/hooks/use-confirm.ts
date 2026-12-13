@@ -14,7 +14,9 @@ export interface IUseConfirmReturn {
   handleAbort: () => void;
 }
 
-/** State for a confirmation prompt: `confirm` returns a promise that the prompt's buttons settle. */
+/**
+ * State for a confirmation prompt: `confirm` returns a promise that the prompt's buttons settle.
+ */
 export const useConfirm = (): IUseConfirmReturn => {
   const settle = React.useRef<((isConfirmed: boolean) => void) | undefined>(undefined);
 

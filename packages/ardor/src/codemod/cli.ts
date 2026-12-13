@@ -1,8 +1,11 @@
 import { CodemodCommand, CodemodFlags, type ICodemodSpec, USAGE_ERROR_CODE } from './command';
 import { AuthOptionsTransform } from './auth-options';
 import { BaseApplicationTransform } from './base-application';
+import { BuildInfoOptionsTransform } from './build-info-options';
 import { DefaultProvidersTransform } from './default-providers';
 import { Migration } from './migrate';
+import { NoAuthTransform } from './no-auth';
+import { HttpMethodsTransform } from './http-methods';
 
 export { CodemodFlags, USAGE_ERROR_CODE };
 
@@ -10,9 +13,10 @@ const NAMESPACE_USAGE = `Usage: ardor codemod namespace [paths...] [--hooks] [--
 
 Moves the names removed from @venizia/ardor to what replaces them:
 
-  isDefined, isString, isNumber, isObject, isValidDate   ValueUtility.<name>
-  isBrowser                                             BrowserUtility.isBrowser
-  toDataUrl                                             FileUtility.toDataUrl
+  isDefined, ValueUtility.isDefined                     value != null
+  isString, ValueUtility.isString                       typeof value === 'string'
+  isBrowser, BrowserUtility.isBrowser                   typeof window !== 'undefined'
+  toDataUrl, FileUtility (save, toDataUrl)              BrowserFile (save, toDataUrl)
   getRuntimeConfig                                      RuntimeConfig.get
   createAppDispatch, createAppSelectors                 DispatchHooks.create, SelectorHooks.create
   resolveApplicationProviders                           ApplicationProviders.resolve
@@ -22,9 +26,13 @@ Moves the names removed from @venizia/ardor to what replaces them:
   Logger.getInstance({ scope }), new Logger({ scope })  LoggerFactory.getLogger([scope]) (enableDebug is dropped, with a note)
   Logger (a type)                                       ILogger
   ISendResponse                                         INetworkResponse
+  IAuthUser, IArtifactIndex                             IStoredAuthUser, IArdorArtifactIndex
+  IApplication                                          IArdorApplicationProps
+  IReactAdminDataProvider, IReactAdminAuthProvider      TReactAdminDataProvider, TReactAdminAuthProvider
+  ValueOf, ValueOrPromise                               TValueOf, TValueOrPromise
 
-Removed with nothing to write in their place, so only listed with their line: isEditableTarget,
-TDataCount, ISyncFC, IListFilter.offset (use skip; listed wherever a file that imports IListFilter or ListFilterBuilder reads or sets .offset), useSizer (use useElementSize), useInjectableContainer (renamed useApplicationContainer), App.DEFAULT_LOCALE, HeaderConstants.REQUEST_DEVICE_INFO, HeaderConstants.RESPONSE_FORMAT,
+Removed with nothing to write in their place, so only listed with their line: isNumber (also ValueUtility.isNumber; write !Number.isNaN(Number.parseFloat(String(value))) && Number.isFinite(Number(value)) after a typeof check for number or string), FileUtility.REVOKE_DELAY_MS, isObject and isValidDate (also ValueUtility.isObject and .isValidDate), isEditableTarget,
+TDataCount, ISyncFC, IListFilter.offset (use skip; listed wherever a file that imports IListFilter or ListFilterBuilder reads or sets .offset), useSizer (use useElementSize), useInjectableContainer (renamed useApplicationContainer), App.DEFAULT_LOCALE, NetworkResponseReader.toError (use HttpResponseReader.toApplicationError), HeaderConstants (use HTTP.Headers), NetworkHeaders (use HttpHeaders), Authentication (use App.TOKEN_TYPE), AuthRecovery (renamed AuthRecoveryHelper),
 the enableDebug prop of ArdorApplication (pass logger instead), and a Logger use with no one-line form.
 
 It rewrites a name imported from @venizia/ardor, @venizia/ardor-kernel, @venizia/ardor-react or
@@ -53,6 +61,17 @@ with its path, the summary counts it and the run exits 1. Commit or stash it and
 again with --allow-dirty to write it anyway (it keeps the other codemod's edits). To run two codemods
 one after the other in a dirty tree, give this one --write --allow-dirty.
 Run your formatter afterwards: the new names are appended to the import they join.`;
+
+const BUILD_INFO_OPTIONS_USAGE = `Usage: ardor codemod build-info-options [paths...] [--write [--allow-dirty] | --check]
+
+Deletes onUnresolved and frameworkScope from the options of buildInfoFile({ ... }) imported from
+@venizia/ardor/vite, which no longer reads them: a build always goes on without a commit (it is
+recorded as unspecified), and frameworks lists the @venizia/ packages. Options that are not a plain
+object literal are listed with their line and left for you.
+
+With no flag it lists what would change and writes nothing. Inside a git repository it reads the
+files git knows, and --write refuses a file with local changes unless you give --allow-dirty.
+Run your formatter afterwards.`;
 
 const AUTH_OPTIONS_USAGE = `Usage: ardor codemod auth-options [paths...] [--write [--allow-dirty] | --check]
 
@@ -116,6 +135,70 @@ Delete the method for a default provider: 0.4.8 binds it. Replace it by a bindCo
   --check    exits 1 when it finds a place (for CI); without it the exit code is 0
   --help     print this text and exit`;
 
+const NO_AUTH_USAGE = `Usage: ardor codemod no-auth [paths...] [--write [--allow-dirty] | --check]
+
+Moves the options noAuthPaths and noAuthPathRegex into noAuth: { paths, regex }. In a file that
+imports from ARDOR it rewrites an object literal that holds them as plain values:
+
+  { url, noAuthPaths: ['/auth/sign-in'] }  ->  { url, noAuth: { paths: ['/auth/sign-in'] } }
+
+Listed with their line and left for you: a literal that has a spread or noAuth, that is spread or
+Object.assigned into another object, that is typed INoAuthOptions, or that has a comment, a getter,
+a method or a computed name in what would move; every literal when the file makes a noAuth elsewhere
+(a literal, an assignment, a class field or a constructor parameter property); a literal with one
+option when another literal of the file holds the other one; reads (options.noAuthPaths),
+destructurings, type and class members; and a file that imports nothing from ARDOR.
+
+A rewritten literal is printed as a note unless it goes straight to its consumer. Check every place
+that merges two options objects, in any file: a spread keeps only the last noAuth, the request then
+carries the token and nothing throws. The protected members of a DefaultNetworkRequestService
+subclass (this.noAuthPaths) keep their names. A provider or network service given a removed option
+throws.
+
+  --write    write the changed files (without it, nothing is written)
+  --allow-dirty  with --write, also write a file that has local changes, such as one another codemod
+             just changed
+  --check    dry run that exits 1 when anything would change or is left (for CI)
+  --help     print this text and exit
+
+Like every codemod it reads the files git knows (tracked, or untracked and not ignored) and --write
+refuses a file with local changes, so git can undo it. --write is all or nothing. Run your formatter
+afterwards.`;
+
+const HTTP_METHODS_USAGE = `Usage: ardor codemod http-methods [paths...] [--write [--allow-dirty] | --check]
+
+Moves RequestMethods and TRequestMethod of the ARDOR packages to HTTP.Methods and THttpMethod of
+@venizia/ignis-helpers/common. Add @venizia/ignis-helpers to the dependencies of a package that
+does not list it.
+
+The old values are uppercase and HTTP.Methods is lowercase, so it rewrites a value only where ARDOR
+itself sends it: the method of the params of a data provider's send, of a network service's
+doRequest argument, and of a literal declared as ISendParams (a type annotation or satisfies). It
+reads syntax, so a receiver is ARDOR's only when its declared type is IDataProvider,
+DefaultRestDataProvider, CountRestDataProvider or DefaultNetworkRequestService imported from ARDOR,
+when it is this inside a class that extends one, or provider.getNetworkService(). In a file that
+declares its own doRequest, no doRequest call is rewritten.
+
+  provider.send({ resource, params: { method: RequestMethods.PATCH } })
+    ->  provider.send({ resource, params: { method: HTTP.Methods.PATCH } })
+
+Listed with their line and left for you, with the old import: every other use of a value (a
+comparison, a case clause, a list, a computed key, another literal, a call of fetch, of
+this.request or on any other receiver); isValid and values (HTTP.Methods is a plain object); a re-export; and a file that
+already uses the name HTTP or THttpMethod for something else. ARDOR hands an override of request or
+doRequest the uppercase method: compare method.toLowerCase() === HTTP.Methods.GET. An override of
+send, and of doRequest when your own code calls it, receives what the caller wrote.
+
+  --write    write the changed files (without it, nothing is written)
+  --allow-dirty  with --write, also write a file that has local changes, such as one another codemod
+             just changed
+  --check    dry run that exits 1 when anything would change or is left (for CI)
+  --help     print this text and exit
+
+Like every codemod it reads the files git knows (tracked, or untracked and not ignored) and --write
+refuses a file with local changes, so git can undo it. --write is all or nothing. Run your formatter
+afterwards.`;
+
 /** `ardor codemod namespace`: the removed bare names move to the class members that replace them. */
 export class NamespaceCommand {
   static readonly NAME = 'namespace';
@@ -153,6 +236,24 @@ export class AuthOptionsCommand {
   }
 }
 
+/** `ardor codemod build-info-options`: `onUnresolved` and `frameworkScope` leave the `buildInfoFile` options. */
+export class BuildInfoOptionsCommand {
+  static readonly NAME = 'build-info-options';
+  static readonly USAGE = BUILD_INFO_OPTIONS_USAGE;
+  static readonly SPEC: ICodemodSpec = {
+    name: BuildInfoOptionsCommand.NAME,
+    usage: BUILD_INFO_OPTIONS_USAGE,
+    unit: 'option',
+    extraFlags: [],
+    isDetectOnly: false,
+    transform: (opts) => BuildInfoOptionsTransform.run(opts),
+  };
+
+  static run(opts: { root: string; args: string[] }): Promise<number> {
+    return CodemodCommand.run({ ...opts, spec: BuildInfoOptionsCommand.SPEC });
+  }
+}
+
 /** `ardor codemod base-application-import`: `BaseArdorApplication` is imported from the admin package. */
 export class BaseApplicationImportCommand {
   static readonly NAME = 'base-application-import';
@@ -168,6 +269,42 @@ export class BaseApplicationImportCommand {
 
   static run(opts: { root: string; args: string[] }): Promise<number> {
     return CodemodCommand.run({ ...opts, spec: BaseApplicationImportCommand.SPEC });
+  }
+}
+
+/** `ardor codemod no-auth`: the two no-auth options move into `noAuth`. */
+export class NoAuthCommand {
+  static readonly NAME = 'no-auth';
+  static readonly USAGE = NO_AUTH_USAGE;
+  static readonly SPEC: ICodemodSpec = {
+    name: NoAuthCommand.NAME,
+    usage: NO_AUTH_USAGE,
+    unit: 'literal',
+    extraFlags: [],
+    isDetectOnly: false,
+    transform: (opts) => NoAuthTransform.run(opts),
+  };
+
+  static run(opts: { root: string; args: string[] }): Promise<number> {
+    return CodemodCommand.run({ ...opts, spec: NoAuthCommand.SPEC });
+  }
+}
+
+/** `ardor codemod http-methods`: `RequestMethods` becomes IGNIS's `HTTP.Methods`. */
+export class HttpMethodsCommand {
+  static readonly NAME = 'http-methods';
+  static readonly USAGE = HTTP_METHODS_USAGE;
+  static readonly SPEC: ICodemodSpec = {
+    name: HttpMethodsCommand.NAME,
+    usage: HTTP_METHODS_USAGE,
+    unit: 'use',
+    extraFlags: [],
+    isDetectOnly: false,
+    transform: (opts) => HttpMethodsTransform.run(opts),
+  };
+
+  static run(opts: { root: string; args: string[] }): Promise<number> {
+    return CodemodCommand.run({ ...opts, spec: HttpMethodsCommand.SPEC });
   }
 }
 

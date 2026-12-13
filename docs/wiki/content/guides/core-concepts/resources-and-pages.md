@@ -124,7 +124,7 @@ In `packages/admin/src/providers/rest-data.ts`, `DefaultRestDataProvider` conver
 
 In `DefaultRestDataProvider`:
 
-- `getList` builds an IGNIS filter object containing `where`, `order`, `limit`, and `skip`. Total count comes from `Content-Range`, falling back to the returned row count when absent or malformed (`packages/kernel/src/helpers/networks/response-reader.ts`).
+- `getList` builds an IGNIS filter object containing `where`, `order`, `limit`, and `skip`. Total count comes from `Content-Range`, falling back to the returned row count when absent or malformed (`packages/kernel/src/utilities/network-response-reader.ts`).
 - `update` sends a `PATCH` request with `params.data` directly (`packages/admin/src/providers/rest-data.ts`).
 - `deleteMany` and `updateMany` send bulk operations in one HTTP request with the selector in the body. `updateMany` throws if `data` carries a `where` field, and both bulk calls throw when `ids` is empty.
 
@@ -201,7 +201,7 @@ When a page requires data or actions outside the data provider's CRUD contract, 
 - **`Ardor.useRepository({ target })`**: Resolves a repository instance from the container by its class, to run specialized domain queries.
 - **`Ardor.useTranslate()`**: Translates message keys against the internationalization bundles provided to `CoreBindings.I18N_PROVIDER_OPTIONS`.
 - **`Ardor.useRefreshToken()`**: Manually calls `authProvider.refreshToken()` and invalidates the cached `canAccess` answers (the queries under `['auth', 'canAccess']`) in TanStack Query, so every permission check runs again with the new token.
-- **`Ardor.useNotifyError()`**: Accepts an `ApplicationError` (from `@venizia/ignis-inversion`) and optional `NotificationOptions`, and shows `error.normalized.code` as the message of react-admin's notification, with `normalized.args` as its arguments. A message with no code gets the code `core.system_error`, so give the error a code of your own (`namespace.reason`, in lower snake case) and add a message for it to your catalogue.
+- **`Ardor.useNotifyError()`**: Accepts an `ApplicationError` (from `@venizia/ignis-inversion`) and optional `NotificationOptions`, and shows it as react-admin's notification. Which text a 5xx and an error with no code show, and why react-admin's own notifications need it in a mutation's `onError`, is in [useNotifyError](../../references/hooks#usenotifyerror).
 - **`Ardor.useApplicationLogger()`**: The application logger. Log through it, never through `console`.
 
 Decorated repository and datasource classes must be bound into the container before `useRepository` resolves them: the stereotype and the build do that (see [Dependency Injection](./dependency-injection)). The datasource below spreads `dataProvider.getDataSourceAuth()`, so its repository sends the same token and session headers as the data provider and joins its 401 refresh:
@@ -281,7 +281,7 @@ export const ProductList = () => {
 
 ## CoreAdmin props
 
-`IApplication` in `packages/admin/src/common/types.ts` extends `Omit<CoreAdminProps, 'children'>`. All remaining props pass directly to react-admin's `CoreAdmin`:
+`IArdorApplicationProps` in `packages/admin/src/common/types.ts` extends `Omit<CoreAdminProps, 'children'>`. All remaining props pass directly to react-admin's `CoreAdmin`:
 
 - **`loginPage`**: Component mounted at `/login`, or `false` to disable the route.
 - **`dashboard`**: Component mounted on the root `/` route.

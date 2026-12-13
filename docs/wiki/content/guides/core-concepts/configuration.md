@@ -20,7 +20,7 @@ import {
 export class ExampleConfiguration {
   @provide({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })
   restDataProviderOptions(): IRestDataProviderOptions {
-    return { url: '/api', noAuthPaths: ['/auth/sign-in'] };
+    return { url: '/api', noAuth: { paths: ['/auth/sign-in'] } };
   }
 
   @provide({ key: CoreBindings.AUTH_PROVIDER_OPTIONS })
@@ -70,7 +70,7 @@ Build one image and run it in every environment: a value such as the API address
 
 - `RuntimeConfig.get({ key, buildTimeEnv, defaultValue, transform })` returns the value in `window.__APP_CONFIG__` (the `config.js` the container writes at start), else the build-time one you pass as `buildTimeEnv` (`import.meta.env`, which is what `vite dev` reads from `.env`), else `defaultValue`. A value that is empty or only spaces counts as unset, and a missing `window.__APP_CONFIG__` is not an error.
 - `RuntimeConfig.getRequired({ key, buildTimeEnv, transform })` is for a value the app cannot run without. It has no default and throws an `ApplicationError` that names the key, never the value, with `normalized.code` equal to `RUNTIME_CONFIG_REQUIRED_CODE`.
-- `transform` turns the string into a number or a boolean. `get` hands it `undefined` when the value is unset, and `defaultValue` applies when it answers `undefined` or `null`. A `transform` that throws, or that answers nothing to `getRequired`, raises an error with `normalized.code` equal to `RUNTIME_CONFIG_INVALID_CODE`.
+- `transform` turns the string into a number or a boolean. With a `defaultValue`, an unset value answers it and `transform` is not called; without one, `get` hands `transform` `undefined`. For a set value, `defaultValue` applies when `transform` answers `undefined` or `null`. A `transform` that throws, or that answers nothing to `getRequired`, raises an error with `normalized.code` equal to `RUNTIME_CONFIG_INVALID_CODE`.
 
 ```ts
 import { RuntimeConfig } from '@venizia/ardor';
@@ -82,7 +82,7 @@ export class PageSizeConfig {
 
 export const pageSize: number = RuntimeConfig.get({
   key: PageSizeConfig.KEY,
-  transform: (raw) => (raw === undefined ? undefined : Number(raw)),
+  transform: (raw) => Number(raw),
   defaultValue: PageSizeConfig.DEFAULT,
 });
 
@@ -188,7 +188,7 @@ export class CustomManualApplication extends BaseArdorApplication {
     // Replaces the REST options of a @configuration() class; the address comes from config.js.
     this.bind({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }).toValue({
       url: RuntimeConfig.getRequired({ key: 'VITE_API_URL' }),
-      noAuthPaths: ['/auth/sign-in'],
+      noAuth: { paths: ['/auth/sign-in'] },
     });
   }
 }
@@ -220,7 +220,7 @@ import {
 export class ApiConfiguration {
   @provide({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })
   restDataProviderOptions(): IRestDataProviderOptions {
-    return { url: 'https://api.example.com', noAuthPaths: ['/auth/sign-in'] };
+    return { url: 'https://api.example.com', noAuth: { paths: ['/auth/sign-in'] } };
   }
 }
 

@@ -15,20 +15,20 @@ describe('NamespaceTransform: functions', () => {
   test('moves a function to its class, in the import and at every use', () => {
     const result = run(
       [
-        "import { isDefined, other } from '@venizia/ardor-kernel';",
+        "import { getRuntimeConfig, other } from '@venizia/ardor-kernel';",
         '',
-        'export const keep = (items: Array<number | undefined>) => items.filter(isDefined);',
-        'export const one = isDefined(1);',
+        'export const keep = (items: Array<number | undefined>) => items.filter(getRuntimeConfig);',
+        'export const one = getRuntimeConfig(1);',
         '',
       ].join('\n'),
     );
 
     expect(result.text).toBe(
       [
-        "import { other, ValueUtility } from '@venizia/ardor-kernel';",
+        "import { other, RuntimeConfig } from '@venizia/ardor-kernel';",
         '',
-        'export const keep = (items: Array<number | undefined>) => items.filter(ValueUtility.isDefined);',
-        'export const one = ValueUtility.isDefined(1);',
+        'export const keep = (items: Array<number | undefined>) => items.filter(RuntimeConfig.get);',
+        'export const one = RuntimeConfig.get(1);',
         '',
       ].join('\n'),
     );
@@ -44,13 +44,11 @@ describe('NamespaceTransform: functions', () => {
         '  createAppSelectors,',
         '  getRuntimeConfig,',
         '  hasPendingFeatureMessages,',
-        '  isBrowser,',
         '  loadFeatureMessages,',
         '  resolveApplicationProviders,',
-        '  toDataUrl,',
         "} from '@venizia/ardor';",
         '',
-        'const a = [createAppDispatch, createAppSelectors, getRuntimeConfig, isBrowser, toDataUrl];',
+        'const a = [createAppDispatch, createAppSelectors, getRuntimeConfig];',
         'const b = [hasPendingFeatureMessages, loadFeatureMessages, resolveApplicationProviders];',
         '',
       ].join('\n'),
@@ -64,12 +62,10 @@ describe('NamespaceTransform: functions', () => {
         '  SelectorHooks,',
         '  RuntimeConfig,',
         '  Features,',
-        '  BrowserUtility,',
         '  ApplicationProviders,',
-        '  FileUtility,',
         "} from '@venizia/ardor';",
         '',
-        'const a = [DispatchHooks.create, SelectorHooks.create, RuntimeConfig.get, BrowserUtility.isBrowser, FileUtility.toDataUrl];',
+        'const a = [DispatchHooks.create, SelectorHooks.create, RuntimeConfig.get];',
         'const b = [Features.hasPendingMessages, Features.loadMessages, ApplicationProviders.resolve];',
         '',
       ].join('\n'),
@@ -99,48 +95,49 @@ describe('NamespaceTransform: functions', () => {
   test('follows an aliased import and a shorthand property', () => {
     const result = run(
       [
-        "import { getRuntimeConfig as config, isDefined } from '@venizia/ardor-kernel';",
+        "import { getRuntimeConfig as config, loadFeatureMessages } from '@venizia/ardor-kernel';",
         '',
         'export const a = config({ key: "X" });',
-        'export const b = { isDefined };',
+        'export const b = { loadFeatureMessages };',
         '',
       ].join('\n'),
     );
 
     expect(result.text).toContain('RuntimeConfig.get({ key: "X" })');
-    expect(result.text).toContain('{ isDefined: ValueUtility.isDefined }');
+    expect(result.text).toContain('{ loadFeatureMessages: Features.loadMessages }');
     expect(result.text).toContain(
-      "import { RuntimeConfig, ValueUtility } from '@venizia/ardor-kernel';",
+      "import { RuntimeConfig, Features } from '@venizia/ardor-kernel';",
     );
   });
 
   test('does not touch a property, a member or a key with the same name', () => {
     const result = run(
       [
-        "import { isDefined } from '@venizia/ardor-kernel';",
+        "import { getRuntimeConfig } from '@venizia/ardor-kernel';",
         '',
-        'export const a = { isDefined: 1 };',
-        'export const b = a.isDefined;',
-        'export const c = isDefined(b);',
+        'export const a = { getRuntimeConfig: 1 };',
+        'export const b = a.getRuntimeConfig;',
+        'export const c = getRuntimeConfig(b);',
         '',
       ].join('\n'),
     );
 
-    expect(result.text).toContain('{ isDefined: 1 }');
-    expect(result.text).toContain('a.isDefined;');
-    expect(result.text).toContain('ValueUtility.isDefined(b)');
+    expect(result.text).toContain('{ getRuntimeConfig: 1 }');
+    expect(result.text).toContain('a.getRuntimeConfig;');
+    expect(result.text).toContain('RuntimeConfig.get(b)');
     expect(result.renamed).toBe(1);
   });
 
   test('leaves the same name from another package alone', () => {
-    const text = "import { isDefined } from 'lodash-like';\nexport const a = isDefined(1);\n";
+    const text =
+      "import { getRuntimeConfig } from 'lodash-like';\nexport const a = getRuntimeConfig(1);\n";
 
     expect(run(text).text).toBe(text);
   });
 
   test('is idempotent', () => {
     const once = run(
-      "import { isDefined } from '@venizia/ardor';\nexport const a = isDefined(1);\n",
+      "import { getRuntimeConfig } from '@venizia/ardor';\nexport const a = getRuntimeConfig(1);\n",
     );
 
     expect(run(once.text).text).toBe(once.text);
@@ -148,7 +145,7 @@ describe('NamespaceTransform: functions', () => {
   });
 
   test('leaves an unused import as it is', () => {
-    const text = "import { isDefined } from '@venizia/ardor';\nexport const a = 1;\n";
+    const text = "import { getRuntimeConfig } from '@venizia/ardor';\nexport const a = 1;\n";
 
     expect(run(text).text).toBe(text);
   });
@@ -157,25 +154,25 @@ describe('NamespaceTransform: functions', () => {
 describe('NamespaceTransform: what it leaves for the owner', () => {
   test('a name the file also declares', () => {
     const text = [
-      "import { isDefined } from '@venizia/ardor-kernel';",
+      "import { getRuntimeConfig } from '@venizia/ardor-kernel';",
       '',
-      'export const run = (isDefined: boolean) => isDefined;',
+      'export const run = (getRuntimeConfig: boolean) => getRuntimeConfig;',
       '',
     ].join('\n');
     const result = run(text);
 
     expect(result.text).toBe(text);
     expect(result.findings).toHaveLength(1);
-    expect(result.findings[0]?.name).toBe('isDefined');
+    expect(result.findings[0]?.name).toBe('getRuntimeConfig');
     expect(result.findings[0]?.line).toBe(1);
   });
 
   test('a class name already taken by something else', () => {
     const text = [
-      "import { isDefined } from '@venizia/ardor-kernel';",
-      "import { ValueUtility } from './mine';",
+      "import { getRuntimeConfig } from '@venizia/ardor-kernel';",
+      "import { RuntimeConfig } from './mine';",
       '',
-      'export const a = [isDefined, ValueUtility];',
+      'export const a = [getRuntimeConfig, RuntimeConfig];',
       '',
     ].join('\n');
     const result = run(text);
@@ -186,10 +183,10 @@ describe('NamespaceTransform: what it leaves for the owner', () => {
 
   test('a class imported as a type only', () => {
     const text = [
-      "import { isDefined } from '@venizia/ardor-kernel';",
-      "import type { ValueUtility } from '@venizia/ardor-kernel';",
+      "import { getRuntimeConfig } from '@venizia/ardor-kernel';",
+      "import type { RuntimeConfig } from '@venizia/ardor-kernel';",
       '',
-      'export const a = isDefined(1);',
+      'export const a = getRuntimeConfig(1);',
       '',
     ].join('\n');
 
@@ -200,10 +197,10 @@ describe('NamespaceTransform: what it leaves for the owner', () => {
   test('a re-export by name', () => {
     const result = run(
       [
-        "import { isDefined } from '@venizia/ardor-kernel';",
+        "import { getRuntimeConfig } from '@venizia/ardor-kernel';",
         '',
-        'export { isDefined };',
-        'export const a = isDefined(1);',
+        'export { getRuntimeConfig };',
+        'export const a = getRuntimeConfig(1);',
         '',
       ].join('\n'),
     );
@@ -212,7 +209,7 @@ describe('NamespaceTransform: what it leaves for the owner', () => {
       expect.stringContaining('re-exported by name'),
     ]);
     // The call is still rewritten; only the re-export is left.
-    expect(result.text).toContain('ValueUtility.isDefined(1)');
+    expect(result.text).toContain('RuntimeConfig.get(1)');
   });
 });
 
@@ -416,6 +413,82 @@ describe('NamespaceTransform: ISendResponse', () => {
   });
 });
 
+const SHADOWED_TYPE_RENAMES: Array<[string, string]> = [
+  ['IAuthUser', 'IStoredAuthUser'],
+  ['IArtifactIndex', 'IArdorArtifactIndex'],
+  ['IApplication', 'IArdorApplicationProps'],
+  ['IReactAdminDataProvider', 'TReactAdminDataProvider'],
+  ['IReactAdminAuthProvider', 'TReactAdminAuthProvider'],
+  ['ValueOf', 'TValueOf'],
+  ['ValueOrPromise', 'TValueOrPromise'],
+];
+
+describe('NamespaceTransform: the renamed types', () => {
+  test.each(SHADOWED_TYPE_RENAMES)('renames %s from an ARDOR package to %s', (before, after) => {
+    const result = run(
+      [
+        `import type { ${before} } from '@venizia/ardor';`,
+        `export type A = Array<${before}>;`,
+        '',
+      ].join('\n'),
+    );
+
+    expect(result.text).toBe(
+      [
+        `import type { ${after} } from '@venizia/ardor';`,
+        `export type A = Array<${after}>;`,
+        '',
+      ].join('\n'),
+    );
+    expect(result.findings).toEqual([]);
+  });
+
+  test.each(SHADOWED_TYPE_RENAMES)('leaves %s of IGNIS as it is', (before) => {
+    const text = [
+      `import type { ${before} } from '@venizia/ignis-kernel';`,
+      "import { ArdorApplication } from '@venizia/ardor';",
+      `export type A = ${before};`,
+      'export const shell = ArdorApplication;',
+      '',
+    ].join('\n');
+    const result = run(text);
+
+    expect(result.text).toBe(text);
+    expect(result.renamed).toBe(0);
+    expect(result.findings).toEqual([]);
+  });
+
+  test('renames the ARDOR import and keeps the IGNIS one of the same name in one file', () => {
+    const result = run(
+      [
+        "import type { IApplication as ShellProps } from '@venizia/ardor';",
+        "import type { IApplication } from '@venizia/ignis-kernel';",
+        'export type A = [ShellProps, IApplication];',
+        '',
+      ].join('\n'),
+    );
+
+    expect(result.text).toBe(
+      [
+        "import type { IArdorApplicationProps } from '@venizia/ardor';",
+        "import type { IApplication } from '@venizia/ignis-kernel';",
+        'export type A = [IArdorApplicationProps, IApplication];',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  test('leaves IdType and IApplicationInfo, which keep their names', () => {
+    const text = [
+      "import type { IApplicationInfo, IdType } from '@venizia/ardor';",
+      'export type A = [IApplicationInfo, IdType];',
+      '',
+    ].join('\n');
+
+    expect(run(text).text).toBe(text);
+  });
+});
+
 describe('NamespaceTransform: removed with no replacement', () => {
   test('lists a destructured offset and filter["offset"] in a file that imports the list filter', () => {
     const result = run(
@@ -453,15 +526,17 @@ describe('NamespaceTransform: removed with no replacement', () => {
 
   test('lists a removed export at its import and changes nothing', () => {
     const text = [
-      "import { isEditableTarget, type ISyncFC, type TDataCount } from '@venizia/ardor';",
+      "import { AuthRecovery, HeaderConstants, isEditableTarget, type ISyncFC, type TDataCount } from '@venizia/ardor';",
       '',
-      'export const a = isEditableTarget;',
+      'export const a = [AuthRecovery, HeaderConstants, isEditableTarget];',
       '',
     ].join('\n');
     const result = run(text);
 
     expect(result.text).toBe(text);
     expect(result.findings.map((finding) => finding.name)).toEqual([
+      'AuthRecovery',
+      'HeaderConstants',
       'isEditableTarget',
       'ISyncFC',
       'TDataCount',
@@ -485,22 +560,65 @@ describe('NamespaceTransform: removed with no replacement', () => {
     ]);
   });
 
+  test('lists toError of the 0.4.8 ResponseReader and of NetworkResponseReader', () => {
+    const result = run(
+      [
+        "import { ResponseReader, NetworkResponseReader } from '@venizia/ardor-kernel';",
+        '',
+        'export const a = ResponseReader.toError({ response });',
+        'export const b = NetworkResponseReader.toError({ response });',
+        '',
+      ].join('\n'),
+    );
+
+    expect(result.findings.map((finding) => [finding.name, finding.line])).toEqual([
+      ['ResponseReader.toError', 3],
+      ['NetworkResponseReader.toError', 4],
+    ]);
+    expect(result.findings[0]?.reason).toContain('NetworkResponseReader.ERROR_ROOT_KEY');
+  });
+
   test('lists the removed static members with their line', () => {
     const result = run(
       [
-        "import { App, HeaderConstants } from '@venizia/ardor-kernel';",
+        "import { App } from '@venizia/ardor-kernel';",
         '',
         'export const locale = App.DEFAULT_LOCALE;',
-        'export const header = HeaderConstants.RESPONSE_FORMAT;',
-        'export const kept = HeaderConstants.REQUEST_TRACING_ID;',
         '',
       ].join('\n'),
     );
 
     expect(result.findings.map((finding) => [finding.name, finding.line])).toEqual([
       ['App.DEFAULT_LOCALE', 3],
-      ['HeaderConstants.RESPONSE_FORMAT', 4],
     ]);
+  });
+
+  test('lists ValueUtility.isObject, ValueUtility.isValidDate and the bare isObject at their line', () => {
+    const result = run(
+      [
+        "import { isObject, ValueUtility } from '@venizia/ardor-kernel';",
+        '',
+        'export const a = ValueUtility.isObject({ value: 1 });',
+        'export const b = ValueUtility.isValidDate({ value: 1 });',
+        'export const c = isObject;',
+        '',
+      ].join('\n'),
+    );
+
+    expect(result.findings.map((finding) => [finding.name, finding.line])).toEqual([
+      ['isObject', 1],
+      ['ValueUtility.isObject', 3],
+      ['ValueUtility.isValidDate', 4],
+    ]);
+    expect(result.findings[0]?.reason).toBe(
+      'removed: write typeof value === "object" && value !== null && !Array.isArray(value)',
+    );
+    expect(result.findings[2]?.reason).toBe(
+      'removed: write !Number.isNaN(new Date(value).valueOf())',
+    );
+    expect(result.findings.every((finding) => !finding.reason.includes('nothing in ARDOR'))).toBe(
+      true,
+    );
   });
 
   test('does not list a member of a class imported from elsewhere', () => {

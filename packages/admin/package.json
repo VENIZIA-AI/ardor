@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ardor-admin",
-  "version": "0.4.8",
+  "version": "0.5.0-32",
   "description": "ARDOR react-admin adapter - the REST data provider, auth provider and i18n provider wired through IGNIS inversion, the ArdorApplication root component, the translate and notify hooks, and the English and Vietnamese message bundles.",
   "keywords": [
     "admin",
@@ -93,12 +93,12 @@
   "peerDependencies": {
     "@reduxjs/toolkit": ">=2.13.0",
     "@tanstack/react-query": ">=5.104.5",
-    "@venizia/ignis-filter": "^0.4.7",
-    "@venizia/ignis-helpers": "^0.4.8",
-    "@venizia/ignis-inversion": "^0.4.7",
-    "@venizia/ignis-kernel": "^0.4.8",
-    "ra-core": ">=5.15.5",
-    "ra-i18n-polyglot": ">=5.15.5",
+    "@venizia/ignis-filter": "^0.5.0",
+    "@venizia/ignis-helpers": "^0.5.0",
+    "@venizia/ignis-inversion": "^0.5.0",
+    "@venizia/ignis-kernel": "^0.5.0",
+    "ra-core": ">=5.15.7",
+    "ra-i18n-polyglot": ">=5.15.7",
     "react": ">=19.3.1",
     "react-dom": ">=19.3.1",
     "react-redux": ">=9.3.0",
@@ -123,7 +123,7 @@
         "react-redux",
         "react-router-dom"
       ],
-      "limit": "14180 B"
+      "limit": "15590 B"
     }
   ],
   "engines": {

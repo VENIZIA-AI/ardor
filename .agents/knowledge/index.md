@@ -23,7 +23,7 @@ re-deriving the project from the source each session.
 **The code is ground truth.** These concepts are curated prose over the code. When the two disagree,
 the code wins and the concept is a bug - fix it.
 
-Served over MCP by `atlas`, registered per machine by `vulcan sync`: `search` with
+Served over MCP by `atlas`, registered per machine by `vulcan project sync`: `search` with
 `corpus: "knowledge"` finds a concept, `get` reads one by the id a search hit returned.
 
 ## Start here
@@ -36,6 +36,9 @@ Served over MCP by `atlas`, registered per machine by `vulcan sync`: `search` wi
 | [Build, run, test](/overview/build-run-test.md) | How to actually run things |
 | [Design decisions](/overview/design-decisions.md) | The non-obvious choices, and why |
 | [Gotchas](/conventions/gotchas.md) | The traps that cost real time |
+
+For how to do a task in an app (own API, list filters, form validation, custom endpoint, theming), read the wiki's
+Scenarios pages first: `docs/wiki/content/guides/scenarios/index.md`, or `search` with `source: "ardor"`.
 
 ## Packages
 
@@ -58,7 +61,7 @@ How the pieces fit.
 - [DI in the browser](/architecture/di-in-the-browser.md) - the IGNIS container as the application, bindings, injection by key and by class
 - [Data provider pipeline](/architecture/data-provider-pipeline.md) - react-admin call to HTTP request and back, the IGNIS filter vocabulary
 - [Auth recovery](/architecture/auth-recovery.md) - one refresh per 401 burst, one retry, what is never recovered
-- [No-auth paths](/architecture/no-auth-paths.md) - `noAuthPaths`, `noAuthPathRegex`, the `isNoAuthPath` hook
+- [No-auth paths](/architecture/no-auth-paths.md) - `noAuth.paths`, `noAuth.regex`, the `isNoAuthPath` hook
 - [Request header protocol](/architecture/header-protocol.md) - every header the data layer sends and reads
 - [Internationalization](/architecture/i18n.md) - the i18n provider, the bundles, typed translate keys
 - [Hooks and context](/architecture/hooks-and-context.md) - what each hook needs in the tree
@@ -100,7 +103,7 @@ How the work gets done.
 
 ## Examples
 
-Runnable apps. [5-mins-qs](/examples/5-mins-qs.md) is the smallest thing that runs; [vert-admin](/examples/vert-admin.md) is the family reference over IGNIS's `vert` API; [ipc-data-provider](/examples/ipc-data-provider.md) is the custom-transport tutorial; [shell](/examples/shell.md) is a thin shell over two feature packages, with role-based permissions.
+Runnable apps. [5-mins-qs](/examples/5-mins-qs.md) is the smallest thing that runs; [ipc-data-provider](/examples/ipc-data-provider.md) is the custom-transport tutorial; [shell](/examples/shell.md) is a thin shell over two feature packages, with role-based permissions.
 
 ## Reference
 

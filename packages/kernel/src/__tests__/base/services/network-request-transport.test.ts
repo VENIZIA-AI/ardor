@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 
-import { RejectionHelper } from '@venizia/dev-configs/testing';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { DefaultNetworkRequestService } from '@/base/services/network-request';
 import { RequestBodyTypes, RequestTypes } from '@/common';
 
@@ -58,7 +58,7 @@ class TransportService extends DefaultNetworkRequestService {
 }
 
 const createService = () =>
-  new TransportService({ name: 'transport-test', baseUrl, noAuthPathRegex: /./ });
+  new TransportService({ name: 'transport-test', baseUrl, noAuth: { regex: /./ } });
 
 const createFetcher = (_opts: { name: string }) => createService().transport();
 
@@ -121,7 +121,7 @@ describe('abort signals', () => {
     setTimeout(() => controller.abort(), 50);
     const startedAt = Date.now();
 
-    const result = await RejectionHelper.rejectionOf({
+    const result = await RejectionUtility.rejectionOf({
       task: fetcher.send({
         url: `${baseUrl}/delay`,
         method: 'get',
@@ -139,7 +139,7 @@ describe('abort signals', () => {
     const controller = new AbortController();
     controller.abort();
 
-    const result = await RejectionHelper.rejectionOf({
+    const result = await RejectionUtility.rejectionOf({
       task: fetcher.send({
         url: `${baseUrl}/echo`,
         method: 'get',
@@ -155,7 +155,7 @@ describe('abort signals', () => {
     const controller = new AbortController();
     const startedAt = Date.now();
 
-    const result = await RejectionHelper.rejectionOf({
+    const result = await RejectionUtility.rejectionOf({
       task: fetcher.send({
         url: `${baseUrl}/delay`,
         method: 'get',
@@ -171,7 +171,7 @@ describe('abort signals', () => {
   test('the timeout alone still aborts', async () => {
     const fetcher = createFetcher({ name: 'node-fetch-timeout-only-test' });
 
-    const result = await RejectionHelper.rejectionOf({
+    const result = await RejectionUtility.rejectionOf({
       task: fetcher.send({ url: `${baseUrl}/delay`, method: 'get', timeout: 50 }),
     });
     expect(result).toBeDefined();
@@ -314,9 +314,11 @@ describe('what a request carries, through doRequest', () => {
     const service = createService();
     const props = service.getRequestProps({
       resource: 'upload',
-      bodyType: RequestBodyTypes.FORM_DATA,
-      body: { name: 'a', file: new File(['content'], 'a.txt') },
-      restDataProviderOptions: { url: baseUrl, noAuthPathRegex: /./ },
+      payload: {
+        data: { name: 'a', file: new File(['content'], 'a.txt') },
+        type: RequestBodyTypes.FORM_DATA,
+      },
+      restDataProviderOptions: { url: baseUrl, noAuth: { regex: /./ } },
       applicationInfo: info,
     });
 
@@ -325,6 +327,23 @@ describe('what a request carries, through doRequest', () => {
       method: 'POST',
       paths: ['upload'],
       ...props,
+    });
+
+    expect(recorded[0]!.headers.get('content-type')).toMatch(/^multipart\/form-data; boundary=/);
+    expect(decode(recorded[0]!.bytes)).toContain('name="file"; filename="a.txt"');
+  });
+
+  test('a FormData body sent with no headers at all still gets the multipart boundary', async () => {
+    const service = createService();
+    const body = new FormData();
+    body.append('name', 'a');
+    body.append('file', new File(['content'], 'a.txt'));
+
+    await service.doRequest({
+      type: RequestTypes.CREATE,
+      method: 'POST',
+      paths: ['upload'],
+      body,
     });
 
     expect(recorded[0]!.headers.get('content-type')).toMatch(/^multipart\/form-data; boundary=/);

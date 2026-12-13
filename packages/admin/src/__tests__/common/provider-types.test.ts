@@ -3,7 +3,7 @@ import React from 'react';
 import { renderHook } from '@testing-library/react';
 import type { AuthProvider, DataProvider, I18nProvider } from 'ra-core';
 
-import { Container } from '@venizia/ignis-inversion';
+import { BindingKeys, Container } from '@venizia/ignis-inversion';
 import { CoreBindings } from '@venizia/ardor-kernel';
 import { ApplicationContext, useInjectable, useProvider } from '@venizia/ardor-react';
 
@@ -11,8 +11,8 @@ import type { TUseTranslateFn } from '@/hooks/use-translate';
 import type {
   IAuthProvider,
   IDataProvider,
-  IReactAdminAuthProvider,
-  IReactAdminDataProvider,
+  TReactAdminAuthProvider,
+  TReactAdminDataProvider,
 } from '@/common';
 
 type TDataMethods =
@@ -32,7 +32,7 @@ type TMutuallyAssignable<A, B> = [A] extends [B] ? ([B] extends [A] ? true : fal
 describe('provider types', () => {
   test('the react-admin data provider is derived from ra-core DataProvider', () => {
     const same: TMutuallyAssignable<
-      IReactAdminDataProvider,
+      TReactAdminDataProvider,
       Pick<DataProvider, TDataMethods>
     > = true;
 
@@ -41,11 +41,11 @@ describe('provider types', () => {
 
   test('the react-admin auth provider is derived from ra-core AuthProvider', () => {
     const required: TMutuallyAssignable<
-      Pick<IReactAdminAuthProvider, 'login' | 'logout' | 'checkAuth' | 'checkError'>,
+      Pick<TReactAdminAuthProvider, 'login' | 'logout' | 'checkAuth' | 'checkError'>,
       Pick<AuthProvider, 'login' | 'logout' | 'checkAuth' | 'checkError'>
     > = true;
     const canAccess: TMutuallyAssignable<
-      IReactAdminAuthProvider['canAccess'],
+      TReactAdminAuthProvider['canAccess'],
       AuthProvider['canAccess']
     > = true;
 
@@ -62,18 +62,24 @@ describe('provider types', () => {
     expect(typeof good).toBe('function');
   });
 
-  test('send answers unknown data until the caller names a type', () => {
-    type TData = Awaited<ReturnType<IDataProvider['send']>>['data'];
+  test('send answers unknown data unless a schema checks it', () => {
+    const read = async (provider: IDataProvider) => {
+      const plain = await provider.send({ resource: 'a', params: { method: 'GET' } });
+      const checked = await provider.send({
+        resource: 'a',
+        params: { method: 'GET' },
+        schema: { parse: () => ({ name: 'x' }) },
+      });
+      const name: string = checked.data.name;
+      // @ts-expect-error - `data` is unknown: narrow it, or pass a schema
+      const unchecked: string = plain.data.name;
+      // @ts-expect-error - a type argument needs the schema that checks it
+      await provider.send<{ name: string }>({ resource: 'a', params: { method: 'GET' } });
 
-    const read = (data: TData) => {
-      // @ts-expect-error - `data` is unknown: narrow it, or name the type with send<T>()
-      return data.name;
+      return { name, unchecked, total: plain.total };
     };
 
-    const named = (data: Awaited<ReturnType<IDataProvider['send']>>) => data.total;
-
     expect(typeof read).toBe('function');
-    expect(typeof named).toBe('function');
   });
 
   test('translate takes the typed keys only, and returns a string', () => {
@@ -96,9 +102,15 @@ describe('the provider keys type their hooks', () => {
 
   const createContainer = () => {
     const container = new Container();
-    container.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toValue(dataProvider);
-    container.bind({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }).toValue(authProvider);
-    container.bind({ key: CoreBindings.DEFAULT_I18N_PROVIDER }).toValue(i18nProvider);
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+      .toValue(dataProvider);
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
+      .toValue(authProvider);
+    container
+      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_I18N_PROVIDER }) })
+      .toValue(i18nProvider);
 
     return container;
   };

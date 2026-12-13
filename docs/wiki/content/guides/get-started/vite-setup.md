@@ -5,7 +5,7 @@ description: What an ARDOR app needs in its Vite 8 config - the chunk order flag
 
 # Vite setup
 
-An ARDOR app builds with Vite 8.3.5 or newer. The preset's `vite.config.mts` already has what is below; this page is for an app that wrote its own config, and for the `buildInfoFile` plugin (`@venizia/ardor/vite`), which the preset does not use.
+An ARDOR app builds with Vite 8.3.7 or newer. The preset's `vite.config.mts` already has what is below; this page is for an app that wrote its own config, and for the `buildInfoFile` plugin (`@venizia/ardor/vite`), which the preset does not use.
 
 ## Run modules in the order they import each other
 
@@ -34,7 +34,7 @@ export default defineConfig({
 | JavaScript, raw | 593,726 B | 609,757 B (+2.7%) |
 | JavaScript, gzip | 185,386 B | 191,757 B (+3.4%) |
 
-The extra weight is in the `vendor` chunk, which the browser caches across deploys. This was measured on Vite 8.3.5 with Rolldown 1.2.14, and the built app loads in a real browser with no console error. An app on Vite 8.1.0 reported `React$12 is not defined` with the flag on. Keep Vite at 8.3.5 or newer, and check the built app in a browser after you turn the flag on.
+The extra weight is in the `vendor` chunk, which the browser caches across deploys. This was measured on Vite 8.3.5 with Rolldown 1.2.14, and the built app loads in a real browser with no console error. An app on Vite 8.1.0 reported `React$12 is not defined` with the flag on. Keep Vite at 8.3.7 or newer, and check the built app in a browser after you turn the flag on.
 
 **The flag costs size, and the cost grows with the number of chunks.** Rolldown wraps modules with runtime helpers and can duplicate shared code. Rolldown's own documentation warns that the option increases bundle size. An app with hundreds of lazy chunks and locale files pays more than the four-chunk example above. One team built six apps twice, with the flag off (their own committed config) and on (that one line added), then loaded each built app once in headless Chromium and summed the JavaScript it fetched (Vite 8.3.5, Rolldown 1.2.15, `vite build --mode development`, one build and one load per cell, each file gzipped by itself):
 
@@ -145,16 +145,10 @@ The text is the same for the same input: the keys keep one order and the file en
 |---|---|---|---|
 | `root` | `string` | the folder Vite runs in | The app folder, where `package.json` is. |
 | `fileName` | `string` | `'build-info.json'` | The path under the output folder and under the dev server's base. |
-| `frameworkScope` | `string` | `'@venizia/'` | Dependencies whose name starts with this are listed under `frameworks`. |
-| `onUnresolved` | `'error' \| 'unspecified'` | `'error'` | What a build does when no commit is found in the pipeline or in git. |
 
-The `fileName` path allows letters, digits, `.`, `_`, `-` and `/`, ends in `.json`, and never contains `..`.
+The `fileName` path is relative and never contains `..`; the plugin refuses anything else when it is created.
 
-A build with no commit fails with a message that says to build inside a git checkout or to set `APP_BUILD_COMMIT`. The dev server never refuses: it serves what it has, with `unspecified` fields, and warns. A missing branch, or a dependency that is not installed, is a warning in both.
-
-The dev server answers `GET` and `HEAD` on the file's path under its `base`, with `Content-Type: application/json; charset=utf-8` and `Cache-Control: no-store`. Any other method gets `405`.
-
-If the file cannot be resolved, the cause goes to the terminal and the response is a `500` with no path and no stack; the next request tries again. The server resolves the file once, so restart it after an install. A build resolves it once per run, so under `vite build --watch` each rebuild writes its own commit and `builtAt`.
+A build and the dev server both go on when no commit is found: the field is `unspecified`. The dev server answers on the file's path under its `base`, with `Content-Type: application/json; charset=utf-8` and `Cache-Control: no-store`, and resolves the file once, so restart it after an install. A build resolves it once per run, so under `vite build --watch` each rebuild writes its own commit and `builtAt`.
 
 ### Read it in the app
 

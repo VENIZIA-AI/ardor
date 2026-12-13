@@ -31,6 +31,7 @@ const roots: string[] = [];
 const temp = (): string => {
   const root = makeScratch({ prefix: 'release-gates-' });
   roots.push(root);
+
   return root;
 };
 
@@ -114,6 +115,7 @@ describe('parseChainReleased', () => {
 describe('missingFromRegistry', () => {
   const fetchFrom = (packuments: Record<string, string[]>) => async (opts: { name: string }) => {
     const versions = packuments[opts.name];
+
     return versions === undefined
       ? { ok: false as const, status: 404 }
       : { ok: true as const, versions };
@@ -326,6 +328,7 @@ describe('package-release.yml and release-chain.ts follow IGNIS: gates first, pu
         .map((part) => part.match(/^make --no-print-directory ([\w-]+)$/)?.[1])
         .filter((target): target is string => target !== undefined);
     };
+
     const gatesOf = (names: string[]): string[] => [
       'links-check',
       'copies-check',
@@ -519,10 +522,10 @@ describe('package-release.yml and release-chain.ts follow IGNIS: gates first, pu
     expect(chainText).toContain("'--chain-released'");
   });
 
-  test('the actions are pinned by commit with the tag IGNIS uses, and bun and Node are exact', () => {
-    expect(workflow).toMatch(/actions\/checkout@[0-9a-f]{40} # v6\.0\.3/);
-    expect(workflow).toMatch(/actions\/setup-node@[0-9a-f]{40} # v6\.4\.0/);
-    expect(workflow).toContain('bun-version: 1.4.4');
+  test('the actions are pinned by commit with their tag noted, and bun and Node are exact', () => {
+    expect(workflow).toMatch(/actions\/checkout@[0-9a-f]{40} # v7\.0\.1/);
+    expect(workflow).toMatch(/actions\/setup-node@[0-9a-f]{40} # v7\.1\.0/);
+    expect(workflow).toContain('bun-version: 1.4.5');
     expect(workflow).toContain('node-version: 24.22.1');
     expect(workflow).not.toContain('bun-version: latest');
     expect(workflow).toContain('FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true');
@@ -750,8 +753,6 @@ describe('package-release.yml and release-chain.ts guards, one mutation per guar
     chain: chainText,
     presetSmoke: readFileSync(join(ROOT, 'scripts/preset/preset-smoke.ts'), 'utf8'),
   };
-  const vulcanPin: string = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
-    .devDependencies['@venizia/vulcan'];
 
   const headOf = (text: string): string => text.split(/\njobs:\n/)[0] ?? '';
 
@@ -943,11 +944,15 @@ describe('package-release.yml and release-chain.ts guards, one mutation per guar
         names.filter((name) => name === HISTORY_STEP).length === 1 &&
         names.indexOf(HISTORY_STEP) > names.indexOf('Install') &&
         names.indexOf('Install') > -1 &&
+        // The check runs `ardor codemod --list`, a built file: a run without ardor has not built it.
+        names.indexOf('Build the codemod bin') > -1 &&
+        names.indexOf('Build the codemod bin') < names.indexOf(HISTORY_STEP) &&
+        steps.some((step) => /\n {8}run: make codemod-bin\n/.test(step.text)) &&
         /\n {8}if: \$\{\{ needs\.plan\.outputs\.kind == 'stable' && needs\.plan\.outputs\.changelog_base != '' \}\}\n/.test(
           history,
         ) &&
         /\n {10}CHANGELOG_BASE: \$\{\{ needs\.plan\.outputs\.changelog_base \}\}\n/.test(history) &&
-        /\n {8}run: bun node_modules\/\.bin\/vulcan changelog check --history --base "\$CHANGELOG_BASE"\n/.test(
+        /\n {8}run: bun node_modules\/\.bin\/vulcan check changelog --history --base "\$CHANGELOG_BASE"\n/.test(
           history,
         ) &&
         !/continue-on-error/.test(history)
@@ -1153,9 +1158,10 @@ describe('package-release.yml and release-chain.ts guards, one mutation per guar
         uses.every((value) => /^[\w.-]+\/[\w.\/-]+@[0-9a-f]{40} # v\d+(\.\d+)*(-\d+)?$/.test(value))
       );
     },
-    // C4: preset-smoke runs the VULCAN the repository pins, and `latest` appears nowhere.
+    // C4: the workflow names no VULCAN version (package.json pins it, preset-smoke reads it), and `latest` appears
+    // nowhere.
     pinnedVulcan: ({ workflow, presetSmoke }: IFiles): boolean =>
-      workflow.match(/VULCAN_CMD: bun x @venizia\/vulcan@(\S+)/)?.[1] === vulcanPin &&
+      !/VULCAN_CMD|@venizia\/vulcan@|actions\/atlas-index@/.test(workflow) &&
       !/@latest|bun-version: latest/.test(workflow) &&
       !presetSmoke.includes('@venizia/vulcan@latest'),
     // C1.5b: one run for the packages it names: a `packages` input, no per-package input, no chain input.
@@ -1171,7 +1177,6 @@ describe('package-release.yml and release-chain.ts guards, one mutation per guar
       return (
         !testJob.includes('clean-install') &&
         gates.includes('\n        run: make gates GATE_PACKAGES="${PACKAGES//,/ }"\n') &&
-        gates.includes('VULCAN_CMD:') &&
         !/\n {8}(?:if|shell|continue-on-error):/.test(gates)
       );
     },
@@ -1478,6 +1483,11 @@ describe('package-release.yml and release-chain.ts guards, one mutation per guar
           "if: ${{ needs.plan.outputs.kind == 'stable' && needs.plan.outputs.changelog_base != '' }}",
           "if: ${{ needs.plan.outputs.changelog_base != '' }}",
         ),
+    },
+    {
+      guard: 'changelogHistoryForAStable',
+      name: 'the codemod bin is not built before the history check',
+      mutate: (text) => text.replace('        run: make codemod-bin\n', '        run: true\n'),
     },
     {
       guard: 'changelogHistoryForAStable',
@@ -1856,7 +1866,7 @@ describe('package-release.yml and release-chain.ts guards, one mutation per guar
       guard: 'actionsByCommit',
       name: 'an action goes back to a tag',
       mutate: (text) =>
-        text.replace(/actions\/checkout@[0-9a-f]{40} # v6\.0\.3/, 'actions/checkout@v6.0.3'),
+        text.replace(/actions\/checkout@[0-9a-f]{40} # v7\.0\.1/, 'actions/checkout@v7.0.1'),
     },
     {
       guard: 'oneRun',
@@ -1935,11 +1945,6 @@ describe('package-release.yml and release-chain.ts guards, one mutation per guar
         ),
     },
     {
-      guard: 'testJobGates',
-      name: 'the Gates step loses its VULCAN pin',
-      mutate: (text) => text.replace('VULCAN_CMD:', 'OTHER_CMD:'),
-    },
-    {
       guard: 'reportAlways',
       name: 'the report step loses its always()',
       mutate: (text) => text.replace('        if: ${{ always() }}\n', ''),
@@ -1983,8 +1988,8 @@ describe('package-release.yml and release-chain.ts guards, one mutation per guar
       guards.pinnedVulcan({
         ...files,
         workflow: files.workflow.replace(
-          /VULCAN_CMD: bun x @venizia\/vulcan@\S+/,
-          'VULCAN_CMD: bun x @venizia/vulcan@latest',
+          'run: make gates',
+          'env:\n          VULCAN_CMD: bun x @venizia/vulcan@0.0.1\n        run: make gates',
         ),
       }),
     ).toBe(false);
@@ -2161,6 +2166,7 @@ describe('release-gates.ts stable-deps on a preset folder (found by the stable r
 
     return root;
   };
+
   const gate = (path: string) =>
     Bun.spawnSync(['bun', join(ROOT, 'scripts/release/release-gates.ts'), 'stable-deps', path], {
       cwd: ROOT,
@@ -2258,6 +2264,7 @@ describe('duplicateCopies: one @venizia package resolves to one version (#434)',
         '@venizia',
         name,
       );
+
     const link = (folder: string, name: string, version: string) => {
       write(root, `${folder}/package.json`, '{}');
       write(
@@ -2473,9 +2480,8 @@ describe('duplicateCopies: one @venizia package resolves to one version (#434)',
 });
 
 // The release pushes with the Actions token, which starts no workflow, so deploy-docs.yml never publishes the signed
-// atlas pair of a release commit or tag. package-release.yml does it in a job of its own, as VULCAN's own release does:
-// the same action, pinned by the same commit, the same secret, one step for each package tag, and the key never
-// shares a job with the npm identity.
+// atlas pair of a release commit or tag. package-release.yml does it in a job of its own: the installed VULCAN's
+// publish command, the same secret, one step for each package tag, and the key never shares a job with the npm identity.
 // The same push starts no deploy-docs.yml run either, so the version box of the changelog would keep the prerelease it
 // had. A job of its own starts the deploy once the tags are pushed, with actions: write and nothing else.
 describe('package-release.yml starts the docs deploy after the tags are pushed, in a job of its own', () => {
@@ -2533,11 +2539,9 @@ describe('package-release.yml publishes the atlas pair of each release tag, in a
       .slice(1)
       .map((step) => step.trimEnd());
   const steps = stepsOf(job);
-  const atlasSteps = steps.filter((step) => step.includes('actions/atlas-index@'));
+  const atlasSteps = steps.filter((step) => step.includes('vulcan atlas index publish'));
   const docs = readFileSync(join(ROOT, '.github/workflows/deploy-docs.yml'), 'utf8');
-  const ACTION = /VENIZIA-AI\/vulcan\/\.github\/actions\/atlas-index@([0-9a-f]{40}) # (v\S+)/;
-  const vulcanVersion: string = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
-    .devDependencies['@venizia/vulcan'];
+  const PUBLISH = /\n {8}run: (bun node_modules\/\.bin\/vulcan atlas index publish [^\n]+)\n/;
   // The packages one run releases; a tag is `<package>-v<version>` (the manifest's tagPattern).
   const PACKAGES = ['kernel', 'react', 'admin', 'ardor'];
 
@@ -2597,7 +2601,7 @@ describe('package-release.yml publishes the atlas pair of each release tag, in a
     expect(checkout).toContain('ref: ${{ github.sha }}');
     expect(checkout).toContain('fetch-depth: 0');
     expect(checkout).toContain('persist-credentials: false');
-    expect(steps.some((step) => step.includes('bun-version: 1.4.4'))).toBe(true);
+    expect(steps.some((step) => step.includes('bun-version: 1.4.5'))).toBe(true);
     expect(
       steps.some((step) => step.startsWith('name: Install') && step.includes('run: bun install')),
     ).toBe(true);
@@ -2625,28 +2629,26 @@ describe('package-release.yml publishes the atlas pair of each release tag, in a
     expect(job).toContain('PLAN_VERSION: ${{ needs.plan.outputs.version }}');
   });
 
-  test('the action is the one deploy-docs.yml pins, at the commit of the installed VULCAN release', () => {
-    const pinned = ACTION.exec(docs);
+  test('the command is the one deploy-docs.yml runs', () => {
+    const command = PUBLISH.exec(docs)?.[1];
 
-    expect(pinned).not.toBeNull();
-    expect(pinned?.[2]).toBe(`v${vulcanVersion}`);
+    expect(command).toContain('--key-env ATLAS_INDEX_KEY --ref "$ATLAS_REF"');
 
     for (const step of atlasSteps) {
-      expect(ACTION.exec(step)?.[0]).toBe(pinned?.[0]);
+      expect(PUBLISH.exec(`${step}\n`)?.[1]).toBe(command);
     }
   });
 
-  test('each step takes only the ref of its own package tag, and the key by the action default', () => {
+  test('each step takes only the ref of its own package tag, the key and the job token', () => {
     for (const name of PACKAGES) {
       const step = atlasSteps.find((candidate) => candidate.includes(`of the ${name} tag`)) ?? '';
 
-      // The action's inputs are `ref` and `key-env`; `key-env` defaults to ATLAS_INDEX_KEY, as VULCAN's release uses it.
+      // The ref reaches the script as an env value, never as text of it.
       expect(step).toMatch(
         new RegExp(
-          `\\n {8}with:\\n {10}ref: \\$\\{\\{ steps\\.tags\\.outputs\\.${name} \\}\\}\\n {8}env:\\n {10}ATLAS_INDEX_KEY: \\$\\{\\{ secrets\\.ATLAS_INDEX_KEY \\}\\}$`,
+          `\\n {8}env:\\n {10}ATLAS_REF: \\$\\{\\{ steps\\.tags\\.outputs\\.${name} \\}\\}\\n {10}ATLAS_INDEX_KEY: \\$\\{\\{ secrets\\.ATLAS_INDEX_KEY \\}\\}\\n {10}GITHUB_TOKEN: \\$\\{\\{ github\\.token \\}\\}$`,
         ),
       );
-      expect(step).not.toContain('key-env');
       expect(step).toContain(`if: \${{ steps.tags.outputs.${name} != '' }}`);
       // One failed pair must not skip the next.
       expect(step).toContain('continue-on-error: true');
@@ -2666,6 +2668,6 @@ describe('package-release.yml publishes the atlas pair of each release tag, in a
 
   test('deploy-docs.yml no longer calls it a known limit', () => {
     expect(docs).not.toContain('Known limit');
-    expect(docs).toContain('package-release.yml runs the same action');
+    expect(docs).toContain('package-release.yml runs the same command');
   });
 });

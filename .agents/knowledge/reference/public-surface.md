@@ -12,7 +12,7 @@ generated:
 
 ## kernel
 
-### `@venizia/ardor-kernel` (102)
+### `@venizia/ardor-kernel` (101)
 
 - `AbstractArdorApplication` class
 - `api` const
@@ -20,16 +20,15 @@ generated:
 - `ArtifactBindingKeys` class
 - `ArtifactNamespaces` class
 - `ArtifactTypes` class
-- `Authentication` class
-- `AuthRecovery` class
+- `AuthRecoveryHelper` class
 - `AuthTokenStore` class
 - `BaseProvider` class
 - `BaseService` class
 - `BindingKeys` class
 - `BindingNamespaces` class
 - `BrowserClipboard` class
+- `BrowserFile` class
 - `BrowserStorage` class
-- `BrowserUtility` class
 - `component` const
 - `configuration` const
 - `CoreBindings` class
@@ -37,11 +36,9 @@ generated:
 - `DefaultAuthService` class
 - `DefaultNetworkRequestService` class
 - `Environments` class
-- `FileUtility` class
-- `HeaderConstants` class
 - `IApplicationInfo` interface
 - `IArdorApplication` interface
-- `IArtifactIndex` interface
+- `IArdorArtifactIndex` interface
 - `IArtifactMetadata` interface
 - `IArtifactRegistration` interface
 - `IArtifactRegistrationOptions` interface
@@ -49,11 +46,12 @@ generated:
 - `IAuthProviderOptions` interface
 - `IAuthRecoveryOptions` interface
 - `IAuthTokenRecord` interface
-- `IAuthUser` interface
 - `IBuildInfoFile` interface
+- `ICoreBindingTypes` interface
 - `ICustomParams` interface
 - `IDataSourceAuth` interface
 - `IDataSourceRequestContext` interface
+- `IDataSourceUnauthorizedInfo` interface
 - `IdType` type
 - `IEncodedBody` interface
 - `IFeatureBase` interface
@@ -64,6 +62,8 @@ generated:
 - `injectable` const
 - `INoAuthOptions` interface
 - `IPermissionProvider` interface
+- `IRequestPayload` interface
+- `IResponseSchema` interface
 - `IRestDataProviderOptions` interface
 - `IRolePermissionProviderOptions` interface
 - `IScopedKeys` interface
@@ -71,10 +71,11 @@ generated:
 - `ISignInSession` interface
 - `IStorageChange` interface
 - `IStorageCodec` interface
+- `IStoredAuthUser` interface
 - `LocalStorageKeys` class
 - `model` const
 - `NETWORK_TIMEOUT_CODE` const
-- `NetworkHeaders` class
+- `NetworkResponseReader` class
 - `provide` const
 - `repository` const
 - `RepositoryTypes` class
@@ -82,9 +83,7 @@ generated:
 - `RequestBodyTypes` class
 - `RequestChannel` class
 - `RequestCountData` class
-- `RequestMethods` class
 - `RequestTypes` class
-- `ResponseReader` class
 - `RolePermissionProvider` class
 - `RUNTIME_CONFIG_GLOBAL` const
 - `RUNTIME_CONFIG_INVALID_CODE` const
@@ -98,6 +97,7 @@ generated:
 - `TBindingNamespace` type
 - `TBindingScope` type
 - `TConstValue` type
+- `TCoreBindingType` type
 - `TEnvironment` type
 - `TFullPaths` type
 - `TNoAuthPathRegex` type
@@ -106,43 +106,37 @@ generated:
 - `TPrettify` type
 - `TRepositoryType` type
 - `TRequestBodyType` type
-- `TRequestMethod` type
+- `TRequestCountData` type
 - `TRequestTimeoutOptions` type
 - `TRequestType` type
 - `TStorageArea` type
 - `TStringConstValue` type
-- `ValueOf` type
+- `TValueOf` type
+- `TValueOrPromise` type
 - `ValueOptional` type
 - `ValueOptionalExcept` type
-- `ValueOrPromise` type
-- `ValueUtility` class
 
-### `@venizia/ardor-kernel/repository` (24)
+### `@venizia/ardor-kernel/repository` (19)
 
 - `HttpDataSource` class
 - `HttpExtraRequest` class
 - `HttpReadShapes` class
 - `HttpRepository` class
-- `HttpResourceEntity` class
-- `HttpResponseReader` class
 - `IAuthToken` interface
 - `IHttpCallOptions` interface
 - `IHttpDataSourceSettings` interface
 - `IHttpReadResult` interface
 - `IHttpRequestContext` interface
 - `IHttpSearchResult` interface
+- `IHttpUnauthorizedInfo` interface
 - `IHttpWriteResult` interface
-- `TAuthTokenResolver` type
 - `TExtraRequest` type
 - `TExtraResult` type
 - `THttpBody` type
 - `THttpExtraQuery` type
 - `THttpFetch` type
-- `THttpHeaders` type
-- `THttpHeadersResolver` type
-- `THttpQuery` type
 - `THttpReadShape` type
-- `THttpRepositoryOptions` type
+- `THttpRepositoryPaths` type
 
 ### `@venizia/ardor-kernel/testing` (5)
 
@@ -154,11 +148,13 @@ generated:
 
 ## react
 
-### `@venizia/ardor-react` (51)
+### `@venizia/ardor-react` (50)
 
 - `ApplicationContext` const
+- `DefaultBreakpoints` const
 - `DispatchHooks` class
 - `IApplicationContextValue` interface
+- `IBreakpoint` interface
 - `IUseArtifactByKey` interface
 - `IUseArtifactByTarget` interface
 - `IUseAutosaveOptions` interface
@@ -173,8 +169,6 @@ generated:
 - `IUseElementSizeReturn` interface
 - `IUseInjectableByKey` interface
 - `IUseInjectableByTarget` interface
-- `IUseInjectableKeysOverrides` interface
-- `IUseInjectableKeyTypes` interface
 - `IUseIntersectionOptions` interface
 - `IUseResizeEffectOptions` interface
 - `IUseStoredState` interface
@@ -182,14 +176,13 @@ generated:
 - `IUseStoredStateReturn` interface
 - `SelectorHooks` class
 - `TElementTarget` type
-- `TUseInjectableKeys` type
-- `TUseInjectableKeysDefault` type
 - `TUseInjectableOptions` type
 - `useApplicationContainer` const
 - `useApplicationContext` const
 - `useApplicationLogger` const
 - `useAutosave` const
 - `useBeforeUnload` const
+- `useBreakpoint` function
 - `useComponent` function
 - `useConfiguration` function
 - `useConfirm` const
@@ -210,7 +203,7 @@ generated:
 
 ## admin
 
-### `@venizia/ardor-admin` (50)
+### `@venizia/ardor-admin` (54)
 
 - `AccessDeniedPage` const
 - `ApplicationProviders` class
@@ -222,8 +215,9 @@ generated:
 - `DefaultI18nProvider` class
 - `DefaultRestDataProvider` class
 - `englishMessages` const
+- `ErrorText` class
 - `Features` class
-- `IApplication` interface
+- `IArdorApplicationProps` interface
 - `IAuthProvider` interface
 - `IAuthRejection` interface
 - `IDataProvider` interface
@@ -231,20 +225,23 @@ generated:
 - `IListFilter` interface
 - `ILoginParams` interface
 - `IMenuEntry` interface
-- `IReactAdminAuthProvider` type
-- `IReactAdminDataProvider` type
 - `IRestRequestOptions` interface
 - `IRouteAccess` interface
+- `ISendRequest` interface
 - `IUseDocumentTitleOptions` interface
 - `IUseRequestHeaderLocaleOptions` interface
 - `IUseTranslateKeysOverrides` interface
 - `ListFilterBuilder` class
 - `SessionClearReasons` class
 - `TArdorRoute` type
+- `TErrorText` type
+- `TErrorTextTranslate` type
 - `TFeature` type
 - `TFeatureMenuEntry` type
 - `TFeatureMessages` type
 - `TI18nSource` type
+- `TReactAdminAuthProvider` type
+- `TReactAdminDataProvider` type
 - `TSessionClearReason` type
 - `TUseTranslateFn` type
 - `TUseTranslateKeys` type
@@ -265,7 +262,7 @@ generated:
 
 ## ardor
 
-### `@venizia/ardor` (204)
+### `@venizia/ardor` (206)
 
 - `AbstractArdorApplication` class
 - `AccessDeniedPage` const
@@ -278,8 +275,7 @@ generated:
 - `ArtifactBindingKeys` class
 - `ArtifactNamespaces` class
 - `ArtifactTypes` class
-- `Authentication` class
-- `AuthRecovery` class
+- `AuthRecoveryHelper` class
 - `AuthTokenStore` class
 - `BaseArdorApplication` class
 - `BaseProvider` class
@@ -287,8 +283,8 @@ generated:
 - `BindingKeys` class
 - `BindingNamespaces` class
 - `BrowserClipboard` class
+- `BrowserFile` class
 - `BrowserStorage` class
-- `BrowserUtility` class
 - `component` const
 - `configuration` const
 - `CoreBindings` class
@@ -297,20 +293,20 @@ generated:
 - `DefaultAuthProvider` class
 - `DefaultAuthService` class
 - `DefaultBindingTags` class
+- `DefaultBreakpoints` const
 - `DefaultI18nProvider` class
 - `DefaultNetworkRequestService` class
 - `DefaultRestDataProvider` class
 - `DispatchHooks` class
 - `englishMessages` const
 - `Environments` class
+- `ErrorText` class
 - `Features` class
-- `FileUtility` class
-- `HeaderConstants` class
-- `IApplication` interface
 - `IApplicationContextValue` interface
 - `IApplicationInfo` interface
 - `IArdorApplication` interface
-- `IArtifactIndex` interface
+- `IArdorApplicationProps` interface
+- `IArdorArtifactIndex` interface
 - `IArtifactMetadata` interface
 - `IArtifactRegistration` interface
 - `IArtifactRegistrationOptions` interface
@@ -320,12 +316,14 @@ generated:
 - `IAuthRecoveryOptions` interface
 - `IAuthRejection` interface
 - `IAuthTokenRecord` interface
-- `IAuthUser` interface
+- `IBreakpoint` interface
 - `IBuildInfoFile` interface
+- `ICoreBindingTypes` interface
 - `ICustomParams` interface
 - `IDataProvider` interface
 - `IDataSourceAuth` interface
 - `IDataSourceRequestContext` interface
+- `IDataSourceUnauthorizedInfo` interface
 - `IdType` type
 - `IEncodedBody` interface
 - `IFeatureBase` interface
@@ -340,17 +338,19 @@ generated:
 - `injectable` const
 - `INoAuthOptions` interface
 - `IPermissionProvider` interface
-- `IReactAdminAuthProvider` type
-- `IReactAdminDataProvider` type
+- `IRequestPayload` interface
+- `IResponseSchema` interface
 - `IRestDataProviderOptions` interface
 - `IRestRequestOptions` interface
 - `IRolePermissionProviderOptions` interface
 - `IRouteAccess` interface
 - `IScopedKeys` interface
 - `ISendParams` interface
+- `ISendRequest` interface
 - `ISignInSession` interface
 - `IStorageChange` interface
 - `IStorageCodec` interface
+- `IStoredAuthUser` interface
 - `IUseArtifactByKey` interface
 - `IUseArtifactByTarget` interface
 - `IUseAutosaveOptions` interface
@@ -366,8 +366,6 @@ generated:
 - `IUseElementSizeReturn` interface
 - `IUseInjectableByKey` interface
 - `IUseInjectableByTarget` interface
-- `IUseInjectableKeysOverrides` interface
-- `IUseInjectableKeyTypes` interface
 - `IUseIntersectionOptions` interface
 - `IUseRequestHeaderLocaleOptions` interface
 - `IUseResizeEffectOptions` interface
@@ -379,7 +377,7 @@ generated:
 - `LocalStorageKeys` class
 - `model` const
 - `NETWORK_TIMEOUT_CODE` const
-- `NetworkHeaders` class
+- `NetworkResponseReader` class
 - `provide` const
 - `repository` const
 - `RepositoryTypes` class
@@ -387,9 +385,7 @@ generated:
 - `RequestBodyTypes` class
 - `RequestChannel` class
 - `RequestCountData` class
-- `RequestMethods` class
 - `RequestTypes` class
-- `ResponseReader` class
 - `RolePermissionProvider` class
 - `RUNTIME_CONFIG_GLOBAL` const
 - `RUNTIME_CONFIG_INVALID_CODE` const
@@ -406,8 +402,11 @@ generated:
 - `TBindingNamespace` type
 - `TBindingScope` type
 - `TConstValue` type
+- `TCoreBindingType` type
 - `TElementTarget` type
 - `TEnvironment` type
+- `TErrorText` type
+- `TErrorTextTranslate` type
 - `TFeature` type
 - `TFeatureMenuEntry` type
 - `TFeatureMessages` type
@@ -417,27 +416,30 @@ generated:
 - `TNumberConstValue` type
 - `TPaths` type
 - `TPrettify` type
+- `TReactAdminAuthProvider` type
+- `TReactAdminDataProvider` type
 - `TRepositoryType` type
 - `TRequestBodyType` type
-- `TRequestMethod` type
+- `TRequestCountData` type
 - `TRequestTimeoutOptions` type
 - `TRequestType` type
 - `TSessionClearReason` type
 - `TStorageArea` type
 - `TStringConstValue` type
-- `TUseInjectableKeys` type
-- `TUseInjectableKeysDefault` type
 - `TUseInjectableOptions` type
 - `TUseTranslateFn` type
 - `TUseTranslateKeys` type
 - `TUseTranslateKeysDefault` type
 - `TUseTranslateOptions` type
 - `TUseUntypedTranslateFn` type
+- `TValueOf` type
+- `TValueOrPromise` type
 - `useApplicationContainer` const
 - `useApplicationContext` const
 - `useApplicationLogger` const
 - `useAutosave` const
 - `useBeforeUnload` const
+- `useBreakpoint` function
 - `useComponent` function
 - `useConfiguration` function
 - `useConfirm` const
@@ -465,39 +467,31 @@ generated:
 - `useTranslate` const
 - `useUntypedTranslate` const
 - `useWindowDimensions` const
-- `ValueOf` type
 - `ValueOptional` type
 - `ValueOptionalExcept` type
-- `ValueOrPromise` type
-- `ValueUtility` class
 - `vietnameseMessages` const
 
-### `@venizia/ardor/repository` (24)
+### `@venizia/ardor/repository` (19)
 
 - `HttpDataSource` class
 - `HttpExtraRequest` class
 - `HttpReadShapes` class
 - `HttpRepository` class
-- `HttpResourceEntity` class
-- `HttpResponseReader` class
 - `IAuthToken` interface
 - `IHttpCallOptions` interface
 - `IHttpDataSourceSettings` interface
 - `IHttpReadResult` interface
 - `IHttpRequestContext` interface
 - `IHttpSearchResult` interface
+- `IHttpUnauthorizedInfo` interface
 - `IHttpWriteResult` interface
-- `TAuthTokenResolver` type
 - `TExtraRequest` type
 - `TExtraResult` type
 - `THttpBody` type
 - `THttpExtraQuery` type
 - `THttpFetch` type
-- `THttpHeaders` type
-- `THttpHeadersResolver` type
-- `THttpQuery` type
 - `THttpReadShape` type
-- `THttpRepositoryOptions` type
+- `THttpRepositoryPaths` type
 
 ### `@venizia/ardor/testing` (8)
 
@@ -510,12 +504,8 @@ generated:
 - `IAssertArdorApplicationBootsOptions` interface
 - `TBootSkip` type
 
-### `@venizia/ardor/vite` (6)
+### `@venizia/ardor/vite` (2)
 
 - `buildInfoFile` const
-- `DEFAULT_BUILD_INFO_FILE_NAME` const
-- `DEFAULT_FRAMEWORK_SCOPE` const
 - `IBuildInfoFileOptions` interface
-- `TUnresolvedPolicy` type
-- `UnresolvedPolicies` class
 

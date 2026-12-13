@@ -118,7 +118,7 @@ jobs:
       # Full history: the merge trial of a stable needs the branches and their common ancestor, and the plan
       # reads the tag of the prerelease it promotes.
       - name: Checkout
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -126,7 +126,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
 
       # A list that is not in dependency order, packages at different versions under a bump type, a stable that
       # is not the promotion of a prerelease, a stable without its version folder or with one already released, an
@@ -155,13 +155,13 @@ jobs:
       # -------------------------------------------------------------------------
       # Full history: the changelog history check of a stable reads every commit and tag since the previous stable.
       - name: Checkout
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Setup Node.js
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.22.1
           registry-url: 'https://registry.npmjs.org'
@@ -170,7 +170,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
 
       - name: Setup Git
         run: |
@@ -198,10 +198,11 @@ jobs:
       # catalog and, when the run holds ardor, the preset smoke: an app created from the PACKED preset
       # typechecks, lints, builds and starts without a warning, before the bump and the publish.
       - name: Gates
-        env:
-          # The VULCAN this repository pins (root package.json), never the newest release.
-          VULCAN_CMD: bun x @venizia/vulcan@0.4.10-21
         run: make gates GATE_PACKAGES="${PACKAGES//,/ }"
+
+      # The history check below asks `ardor codemod --list`; the gates build ardor only when the run releases it.
+      - name: Build the codemod bin
+        run: make codemod-bin
 
       # A stable also checks the changelog history since the previous stable tag of ardor (the plan's changelog_base):
       # no released version folder was edited and every entry since then has its migration block. A prerelease, or
@@ -210,7 +211,7 @@ jobs:
         if: ${{ needs.plan.outputs.kind == 'stable' && needs.plan.outputs.changelog_base != '' }}
         env:
           CHANGELOG_BASE: ${{ needs.plan.outputs.changelog_base }}
-        run: bun node_modules/.bin/vulcan changelog check --history --base "$CHANGELOG_BASE"
+        run: bun node_modules/.bin/vulcan check changelog --history --base "$CHANGELOG_BASE"
 
   # The one human stop, for a stable only: the plan says so, and the job is skipped for a prerelease. It runs after
   # the gates, so the owner never approves a release that fails them, and its name carries the target version. The
@@ -261,13 +262,13 @@ jobs:
       # SETUP
       # -------------------------------------------------------------------------
       - name: Checkout
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
 
       - name: Setup Node.js
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.22.1
           registry-url: 'https://registry.npmjs.org'
@@ -276,7 +277,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
 
       - name: Setup Git
         run: |
@@ -376,11 +377,11 @@ jobs:
 
   # The signed atlas pair of each release tag. The release pushes its commits and tags with the Actions token, and
   # GitHub starts no workflow from such a push, so the `atlas-index` job of deploy-docs.yml never runs for them; this
-  # job does, as VULCAN's own release does, with the same action pinned by the same commit and the same secret. It is
+  # job does, with the installed VULCAN's `vulcan atlas index publish` and the same secret. It is
   # a job of its own, after `publish`, so the key never shares a job with `id-token: write` or the npm-release
-  # environment, and it holds contents: write only, less than `publish`. The action takes one ref, so there is one
+  # environment, and it holds contents: write only, less than `publish`. The command takes one ref, so there is one
   # step for each package, and a package this run did not tag has none. It runs after a chain that stopped too, because
-  # the tags it made stand. The action does nothing while ATLAS_INDEX_KEY is empty and refuses a tag whose commit is
+  # the tags it made stand. The command does nothing while ATLAS_INDEX_KEY is empty and refuses a tag whose commit is
   # not on main or develop; a failure here never fails or undoes a release that has published.
   atlas-index:
     name: Publish the atlas pairs
@@ -398,7 +399,7 @@ jobs:
     steps:
       # The tags this run pushed are in the clone: the whole history, every branch and every tag.
       - name: Checkout
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -407,9 +408,8 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
 
-      # The action runs the project's installed atlas (`vulcan x atlas index publish`).
       - name: Install
         run: bun install
 
@@ -429,38 +429,38 @@ jobs:
       - name: Publish the atlas index of the kernel tag
         if: ${{ steps.tags.outputs.kernel != '' }}
         continue-on-error: true
-        uses: VENIZIA-AI/vulcan/.github/actions/atlas-index@b4a973dfb790f2c9b5eabc4282e887133b8fcba0 # v0.4.10-21
-        with:
-          ref: ${{ steps.tags.outputs.kernel }}
+        run: bun node_modules/.bin/vulcan atlas index publish --key-env ATLAS_INDEX_KEY --ref "$ATLAS_REF"
         env:
+          ATLAS_REF: ${{ steps.tags.outputs.kernel }}
           ATLAS_INDEX_KEY: ${{ secrets.ATLAS_INDEX_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Publish the atlas index of the react tag
         if: ${{ steps.tags.outputs.react != '' }}
         continue-on-error: true
-        uses: VENIZIA-AI/vulcan/.github/actions/atlas-index@b4a973dfb790f2c9b5eabc4282e887133b8fcba0 # v0.4.10-21
-        with:
-          ref: ${{ steps.tags.outputs.react }}
+        run: bun node_modules/.bin/vulcan atlas index publish --key-env ATLAS_INDEX_KEY --ref "$ATLAS_REF"
         env:
+          ATLAS_REF: ${{ steps.tags.outputs.react }}
           ATLAS_INDEX_KEY: ${{ secrets.ATLAS_INDEX_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Publish the atlas index of the admin tag
         if: ${{ steps.tags.outputs.admin != '' }}
         continue-on-error: true
-        uses: VENIZIA-AI/vulcan/.github/actions/atlas-index@b4a973dfb790f2c9b5eabc4282e887133b8fcba0 # v0.4.10-21
-        with:
-          ref: ${{ steps.tags.outputs.admin }}
+        run: bun node_modules/.bin/vulcan atlas index publish --key-env ATLAS_INDEX_KEY --ref "$ATLAS_REF"
         env:
+          ATLAS_REF: ${{ steps.tags.outputs.admin }}
           ATLAS_INDEX_KEY: ${{ secrets.ATLAS_INDEX_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
 
       - name: Publish the atlas index of the ardor tag
         if: ${{ steps.tags.outputs.ardor != '' }}
         continue-on-error: true
-        uses: VENIZIA-AI/vulcan/.github/actions/atlas-index@b4a973dfb790f2c9b5eabc4282e887133b8fcba0 # v0.4.10-21
-        with:
-          ref: ${{ steps.tags.outputs.ardor }}
+        run: bun node_modules/.bin/vulcan atlas index publish --key-env ATLAS_INDEX_KEY --ref "$ATLAS_REF"
         env:
+          ATLAS_REF: ${{ steps.tags.outputs.ardor }}
           ATLAS_INDEX_KEY: ${{ secrets.ATLAS_INDEX_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
 
   # The docs deploy again after a release. The release pushes with the Actions token, and GitHub starts no workflow
   # from such a push, so the push of a release commit never starts deploy-docs.yml; the version box of the
@@ -498,12 +498,12 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.22.1
           registry-url: 'https://registry.npmjs.org'
@@ -512,7 +512,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.4.5
 
       - name: Install the npm that publishes
         run: |
