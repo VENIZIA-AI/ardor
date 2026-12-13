@@ -62,7 +62,7 @@ An app with sign-in must say so: the auth options need `use: true`. The codemod 
 ```
 
 - A literal that already has `use`, `true` or `false`, is left as it is.
-- Options that are not a plain object literal (a variable, a call, only a spread) are listed as `left` with their line and not changed. Add `use: true` first where the options are built: `{ use: true, paths }` for a variable, `{ use: true, ...base }` for a spread, `{ use: true, ...makeOptions() }` for a call (or put it inside `makeOptions`). A test that binds options from a shared fixture changes the fixture.
+- Options that are not a plain object literal (a variable, a call, only a spread) are listed as `left` with their line and not changed, except a `const` of the same file whose object literal already has `use`. Add `use: true` first where the options are built: `{ use: true, paths }` for a variable, `{ use: true, ...base }` for a spread, `{ use: true, ...makeOptions() }` for a call (or put it inside `makeOptions`). A test that binds options from a shared fixture changes the fixture.
 - A type that no longer fits is listed as `left` too, and the `use: true` is still added: a return type, `as` or `satisfies` of `IAuthProviderOptions`, which has no `use` (type it as `TAuthProviderOptions`).
 - Each change prints a `note` that sign-in is now on. An app with no sign-in binds `{ use: false }` or no options and needs nothing.
 
