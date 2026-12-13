@@ -37,6 +37,9 @@ Served over MCP by `atlas`, registered per machine by `vulcan project sync`: `se
 | [Design decisions](/overview/design-decisions.md) | The non-obvious choices, and why |
 | [Gotchas](/conventions/gotchas.md) | The traps that cost real time |
 
+For how to do a task in an app (own API, list filters, form validation, custom endpoint, theming), read the wiki's
+Scenarios pages first: `docs/wiki/content/guides/scenarios/index.md`, or `search` with `source: "ardor"`.
+
 ## Packages
 
 The framework ships four packages, built in dependency order.

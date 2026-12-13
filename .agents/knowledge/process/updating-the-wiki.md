@@ -15,7 +15,7 @@ tags: [process, docs, wiki]
    `.agents/knowledge/` bundle (what this file is part of) is a separate, agent-facing artifact -
    editing one does not update the other.
 2. All prose lives under `docs/wiki/content/`: `guides/` (get started and migration walkthroughs,
-   in subfolders), `references/` (one page per API area - application, providers, binding keys,
+   and one page per app task in `scenarios/`, in subfolders), `references/` (one page per API area - application, providers, binding keys,
    hooks, network, types), `extensions/` (one flat page per optional add-on such as the
    socket client), `best-practices/` (architectural conventions), `changelogs/` (what changed for
    users of the published packages, never internal work - indexed by `atlas` as their own `changelog` corpus). A change a user sees is
