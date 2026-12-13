@@ -36,6 +36,11 @@ const guidesSidebar: DefaultTheme.SidebarItem[] = [
     ],
   },
   {
+    text: 'Scenarios',
+    collapsed: false,
+    items: [{ text: 'Call a custom endpoint', link: '/guides/scenarios/call-a-custom-endpoint' }],
+  },
+  {
     text: 'Core concepts',
     collapsed: false,
     items: [
