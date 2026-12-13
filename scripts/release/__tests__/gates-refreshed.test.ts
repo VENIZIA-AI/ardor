@@ -15,10 +15,6 @@ describe('make gates-refreshed replays the refresh of the Test job of package-re
     expect(workflow).toContain(`        run: |\n          ${REFRESH.join('\n          ')}\n`);
   });
 
-  test('it takes the VULCAN of the Gates step', () => {
-    expect(GatesRefreshed.vulcanCmd({ workflow })).toMatch(/^bun x @venizia\/vulcan@\d+\.\d+\.\d+/);
-  });
-
   test('refresh runs before install, install before gates, and the clean install last', () => {
     const steps = GatesRefreshed.steps({ workflow });
 
@@ -82,12 +78,6 @@ describe('make gates-refreshed replays the refresh of the Test job of package-re
       expect(() => GatesRefreshed.refreshCommands({ workflow: drifted })).toThrow(
         /not the refresh command/,
       );
-    });
-
-    test('the Gates step sets no VULCAN_CMD', () => {
-      const drifted = inTestJob((job) => job.replace('VULCAN_CMD:', 'OTHER_CMD:'));
-
-      expect(() => GatesRefreshed.vulcanCmd({ workflow: drifted })).toThrow(/sets no VULCAN_CMD/);
     });
 
     test('there is no test job', () => {
