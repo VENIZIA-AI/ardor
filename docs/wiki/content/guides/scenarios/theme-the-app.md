@@ -69,8 +69,7 @@ export const ThemeToggle = () => {
 
 | What you see | Cause and fix |
 | --- | --- |
-| The page flashes light before dark on load | The theme is applied after React mounts |
-| The button works but the colours do not change | The dark tokens are still inside the `@media` block |
+| The button works but the colours do not change | The dark tokens are still inside the `@media` block. Move them to `:root[data-theme='dark']` |
 
 ## Related
 

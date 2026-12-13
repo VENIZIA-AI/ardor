@@ -71,7 +71,7 @@ export const ProductCreatePage = () => {
 
 ### 2. Register it
 
-Add the resource to `ArdorApplication` in `src/main.tsx`, and import the page:
+Add the resource to `ArdorApplication` in `src/main.tsx`, and import the page (keep the screens it already has, such as `list`):
 
 ```tsx no-check
 // src/main.tsx: give the application the resource.
@@ -95,7 +95,7 @@ Add the resource to `ArdorApplication` in `src/main.tsx`, and import the page:
 | What you see | Cause and fix |
 |---|---|
 | A general HTTP error message | Status 500 or higher. The server's text is in `error.cause`. |
-| No notification appears | ra-core renders no notification UI, so this page shows the error inline. |
+| `useNotify` shows nothing | ra-core renders no notification UI. Show the error in your component, as here, or render notifications in your layout. |
 | A number arrives as text | Give `useInput` a parse that returns `Number`. |
 
 ## Related

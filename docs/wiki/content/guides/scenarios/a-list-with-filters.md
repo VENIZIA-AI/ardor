@@ -95,7 +95,7 @@ export const ProductListPage = () => (
 
 ### 2. Register the page
 
-Add the resource to `ArdorApplication` in `src/main.tsx`, and import the page:
+Add the resource to `ArdorApplication` in `src/main.tsx`, and import the page (keep the screens it already has, such as `create`):
 
 ```tsx no-check
 // src/main.tsx: give the application the resource.
@@ -119,7 +119,7 @@ Add the resource to `ArdorApplication` in `src/main.tsx`, and import the page:
 
 | What you see | Cause and fix |
 |---|---|
-| The total equals the page size | The backend sends no readable `Content-Range` header. |
+| The total equals the page size | The backend sends no readable `Content-Range` header. Send one, such as `records 0-9/27`, and list it in `Access-Control-Expose-Headers` across origins. |
 | 422 or an error on search | Your backend has no `ilike` operator or no `name` column. Send the filter your backend expects. |
 
 ## Related
