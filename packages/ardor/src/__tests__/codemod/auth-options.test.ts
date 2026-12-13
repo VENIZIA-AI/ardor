@@ -379,6 +379,34 @@ describe('AuthOptionsTransform: bind().toValue()', () => {
     }
   });
 
+  test('lists nothing for a const that already has use, and keeps listing any other variable', () => {
+    const app = (declaration: string, parameter = '') =>
+      [
+        "import { CoreBindings, type TAuthProviderOptions } from '@venizia/ardor';",
+        '',
+        `const makeProvider = (${parameter}) => {`,
+        `  ${declaration}`,
+        '  container.bind({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }).toValue(options);',
+        '};',
+        '',
+      ].join('\n');
+    const done = app(
+      "const options: TAuthProviderOptions = { use: true, paths: { signIn: '/in' } };",
+    );
+
+    expect(run(done)).toEqual({ text: done, renamed: 0, findings: [] });
+
+    for (const listed of [
+      app("const options = { paths: { signIn: '/in' } };"),
+      app('let options = { use: true };'),
+      app('', 'options: unknown'),
+      `${done}const other = (options: unknown) => options;\n`,
+    ]) {
+      expect(run(listed).text).toBe(listed);
+      expect(run(listed).findings).toHaveLength(1);
+    }
+  });
+
   test('does not touch toValue of another key or toProvider of this one', () => {
     const before = [
       'app.bind({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }).toValue({ url: "x" });',

@@ -73,6 +73,13 @@ export class AuthOptionsTransform {
       const literal = CodemodSource.unwrap({ ts, node: value });
 
       if (!ts.isObjectLiteralExpression(literal)) {
+        if (
+          ts.isIdentifier(literal) &&
+          AuthOptionsTransform.isDoneConst({ ts, sourceFile, name: literal.text })
+        ) {
+          continue;
+        }
+
         findings.push({ line, name: `CoreBindings.${AUTH_OPTIONS_MEMBER}`, reason: NOT_LITERAL });
         continue;
       }
@@ -112,6 +119,52 @@ export class AuthOptionsTransform {
       renamed: edits.length,
       findings: AuthOptionsTransform.unique({ findings }).sort((a, b) => a.line - b.line),
     };
+  }
+
+  /**
+   * True when every binding of `name` in the file is a `const` with an object literal that has `use`, so
+   * whichever one is read needs no edit. A parameter, an import or a `let` of that name keeps it listed.
+   */
+  private static isDoneConst(opts: {
+    ts: TTypeScript;
+    sourceFile: TS.SourceFile;
+    name: string;
+  }): boolean {
+    const { ts, sourceFile, name } = opts;
+    const done: boolean[] = [];
+
+    const visit = (node: TS.Node): void => {
+      if (
+        (ts.isVariableDeclaration(node) ||
+          ts.isParameter(node) ||
+          ts.isBindingElement(node) ||
+          ts.isImportClause(node) ||
+          ts.isImportSpecifier(node) ||
+          ts.isNamespaceImport(node)) &&
+        node.name !== undefined &&
+        ts.isIdentifier(node.name) &&
+        node.name.text === name
+      ) {
+        const literal =
+          ts.isVariableDeclaration(node) &&
+          (ts.getCombinedNodeFlags(node) & ts.NodeFlags.Const) !== 0 &&
+          node.initializer !== undefined
+            ? CodemodSource.unwrap({ ts, node: node.initializer })
+            : undefined;
+
+        done.push(
+          literal !== undefined &&
+            ts.isObjectLiteralExpression(literal) &&
+            AuthOptionsTransform.edit({ ts, sourceFile, literal }) === undefined,
+        );
+      }
+
+      ts.forEachChild(node, visit);
+    };
+
+    visit(sourceFile);
+
+    return done.length > 0 && done.every(Boolean);
   }
 
   /** A method with two returns reports its type once. */
