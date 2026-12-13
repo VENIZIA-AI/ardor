@@ -215,7 +215,7 @@
         "@reduxjs/toolkit": ">=2.13.0",
         "@tanstack/react-query": ">=5.104.5",
         "@venizia/ignis-boot": "^0.5.0-22",
-        "@venizia/ignis-connectors": "^0.5.0-30",
+        "@venizia/ignis-connectors": "^0.5.0-31",
         "@venizia/ignis-filter": "^0.5.0-9",
         "@venizia/ignis-helpers": "^0.5.0-22",
         "@venizia/ignis-inversion": "^0.5.0-8",
@@ -258,7 +258,7 @@
         "typescript": "catalog:",
       },
       "peerDependencies": {
-        "@venizia/ignis-connectors": "^0.5.0-30",
+        "@venizia/ignis-connectors": "^0.5.0-31",
         "@venizia/ignis-filter": "^0.5.0-9",
         "@venizia/ignis-helpers": "^0.5.0-22",
         "@venizia/ignis-inversion": "^0.5.0-8",
@@ -330,9 +330,9 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@venizia/dev-configs": "^0.5.0-18",
+    "@venizia/dev-configs": "^0.5.0-19",
     "@venizia/ignis-boot": "^0.5.0-22",
-    "@venizia/ignis-connectors": "^0.5.0-30",
+    "@venizia/ignis-connectors": "^0.5.0-31",
     "@venizia/ignis-filter": "^0.5.0-9",
     "@venizia/ignis-helpers": "^0.5.0-22",
     "@venizia/ignis-inversion": "^0.5.0-8",
@@ -792,11 +792,11 @@
 
     "@venizia/ardor-react": ["@venizia/ardor-react@workspace:packages/react"],
 
-    "@venizia/dev-configs": ["@venizia/dev-configs@0.5.0-18", "", { "dependencies": { "@eslint/js": "^10.0.1", "@stylistic/eslint-plugin": "^6.1.0", "typescript-eslint": "^8.75.0" }, "peerDependencies": { "eslint": "^9.0.0 || ^10.0.0", "oxlint": ">=1.89.0", "oxlint-tsgolint": ">=7.0.2004", "typescript": "^5.0.0 || ^6.0.0" }, "optionalPeers": ["eslint", "oxlint", "oxlint-tsgolint", "typescript"], "bin": { "devz": "dist/cli/index.js" } }, "sha512-1RbBZ9/6oil1HQEMYjCS6qHzyirXSkM71ZLDvvhlaXcWwA2UhHCKGg2lJyyN5HbxtgYeZzuzwGfbISK0UFd4fQ=="],
+    "@venizia/dev-configs": ["@venizia/dev-configs@0.5.0-19", "", { "dependencies": { "@eslint/js": "^10.0.1", "@stylistic/eslint-plugin": "^6.1.0", "typescript-eslint": "^8.75.0" }, "peerDependencies": { "eslint": "^9.0.0 || ^10.0.0", "oxlint": ">=1.89.0", "oxlint-tsgolint": ">=7.0.2004", "typescript": "^5.0.0 || ^6.0.0" }, "optionalPeers": ["eslint", "oxlint", "oxlint-tsgolint", "typescript"], "bin": { "devz": "dist/cli/index.js" } }, "sha512-vWM0LydcVvrSZS4ygqvEUfSBW9s62vpfIUNd/uGWfUlvxrcCZi/30mA+T9TbsGuOM8UFvTuRA9y1f/Z2bcOQVQ=="],
 
     "@venizia/ignis-boot": ["@venizia/ignis-boot@0.5.0-22", "", { "dependencies": { "@venizia/ignis-helpers": "0.5.0-22", "@venizia/ignis-inversion": "0.5.0-8" }, "peerDependencies": { "typescript": "^5.0.0 || ^6.0.0" }, "bin": { "ignis-artifacts": "dist/esm/clis/artifacts.js" } }, "sha512-e/EXMUkKuCiFPHjlm5hvbXXxq4ZaisL11JmQFIZ5YA/JOc48zqueiGOfwLWUNFY/EPocP7jLTRA7FC2eLSf7DA=="],
 
-    "@venizia/ignis-connectors": ["@venizia/ignis-connectors@0.5.0-30", "", { "dependencies": { "@venizia/ignis-filter": "0.5.0-9", "@venizia/ignis-helpers": "0.5.0-22", "@venizia/ignis-inversion": "0.5.0-8", "@venizia/ignis-kernel": "0.5.0-28", "zod": "^4.6.7" }, "peerDependencies": { "@electric-sql/pglite": "^0.5.10 || ^0.6.1", "@hono/zod-openapi": "^1.6.3", "@libsql/client": "^0.17.4", "drizzle-orm": "^0.45.4", "drizzle-zod": "^0.8.3", "hono": "^5.0.1", "meilisearch": "^0.62.0 || ^0.63.0 || ^0.64.0", "pg": "^8.23.1", "postgres": "^4.3.0", "typesense": "^3.2.0" }, "optionalPeers": ["@electric-sql/pglite", "@hono/zod-openapi", "@libsql/client", "drizzle-orm", "drizzle-zod", "hono", "meilisearch", "pg", "postgres", "typesense"] }, "sha512-5aRcSO1nENPw3Uavzm3ZqOtCWrUTwO64KdaneuoPDJSuGrBFX9CAyLvTtgJ+69yhhFMNSbD67fQIb+1oDN+TjA=="],
+    "@venizia/ignis-connectors": ["@venizia/ignis-connectors@0.5.0-31", "", { "dependencies": { "@venizia/ignis-filter": "0.5.0-9", "@venizia/ignis-helpers": "0.5.0-22", "@venizia/ignis-inversion": "0.5.0-8", "@venizia/ignis-kernel": "0.5.0-28", "zod": "^4.6.7" }, "peerDependencies": { "@electric-sql/pglite": "^0.5.10 || ^0.6.1", "@hono/zod-openapi": "^1.6.3", "@libsql/client": "^0.17.4", "drizzle-orm": "^0.45.4", "drizzle-zod": "^0.8.3", "hono": "^5.0.1", "meilisearch": "^0.62.0 || ^0.63.0 || ^0.64.0", "pg": "^8.23.1", "postgres": "^4.3.0", "typesense": "^3.2.0" }, "optionalPeers": ["@electric-sql/pglite", "@hono/zod-openapi", "@libsql/client", "drizzle-orm", "drizzle-zod", "hono", "meilisearch", "pg", "postgres", "typesense"] }, "sha512-THI1LfQzwHY52aQH1wjZa7R+MOryrHYaVfO5s+Eyht3IRe4ZER4jEeStpHfqSfLSL5neLSndKEi4T2fqyJWsjA=="],
 
     "@venizia/ignis-filter": ["@venizia/ignis-filter@0.5.0-9", "", { "dependencies": { "@venizia/ignis-inversion": "0.5.0-8", "zod": "^4.6.7" } }, "sha512-lGBJ9RQD3lktIbkQ8ERvj6IMFclC2q5+1LhTWK6d1yHDD0e3WzeiyLeqmu+HzUlQTsGUxqJVzTx8bhDLbG834g=="],
 
