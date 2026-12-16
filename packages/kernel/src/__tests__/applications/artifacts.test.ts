@@ -364,7 +364,7 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
     const result = await RejectionUtility.rejectionOf({ task: new TestApplication().start() });
 
     expect(result).toMatchObject({
-      message: expect.stringMatching(/FlaggedService.*flag store is down/),
+      message: expect.stringMatching(/\[ArtifactIndexHelper\] the `when` of FlaggedService threw \| flag store is down/),
     });
     expect(registry.artifacts.list()).toContain(FlaggedService);
   });
