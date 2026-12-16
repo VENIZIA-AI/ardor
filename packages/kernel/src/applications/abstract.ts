@@ -1,10 +1,4 @@
-import {
-  ArtifactBindingKeys,
-  ArtifactGroup,
-  ArtifactNamespaces,
-  ArtifactTypes,
-  MetadataRegistry,
-} from '@venizia/ignis-kernel/metadata';
+import { ArtifactGroup, MetadataRegistry } from '@venizia/ignis-kernel/metadata';
 import { ArtifactApplication } from '@venizia/ignis-kernel/application';
 import {
   type Binding,
@@ -42,7 +36,10 @@ const ArtifactIndexKinds = [
  */
 export abstract class AbstractArdorApplication extends ArtifactApplication {
   constructor(opts?: { scope?: string }) {
-    super({ scope: opts?.scope ?? new.target.name });
+    super({
+      scope: opts?.scope ?? new.target.name,
+      config: { discoverArtifacts: true, bootChecks: { allowHotReload: true } },
+    });
   }
 
   /** The application's own bindings; `preConfigure` runs it last, so they win over discovered and feature bindings. */
@@ -56,7 +53,6 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
   /** The keys bound with `allowOverride: false`, each with the class that holds it; only `bindContext()` may replace them. */
   private readonly lockedKeys = new Map<TBindingKey, Function>();
 
-  /** Stays synchronous unless `getAppInfo()` returns a promise: a subclass may still return either. */
   preConfigure(): TValueOrPromise<void> {
     this.bind({ key: CoreBindings.APPLICATION_INSTANCE }).toValue(this);
 
@@ -69,14 +65,18 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
     return this.bindInfoAndArtifacts({ info });
   }
 
-  private bindInfoAndArtifacts(opts: { info: IApplicationInfo }): TValueOrPromise<void> {
+  private async bindInfoAndArtifacts(opts: { info: IApplicationInfo }): Promise<void> {
     ApplicationInfoGuard.assert({ info: opts.info });
     this.bind({ key: CoreBindings.APPLICATION_INFO }).toValue(opts.info);
 
     // Least explicit first, so the most explicit wins: defaults, stereotypes and @provide, features,
     // bindingList(), bindContext().
     this.bindDefaults();
-    this.registerArtifacts();
+    this.assertIndexed({
+      indexes: this.resolvedIndexes ?? this.artifacts(),
+      discovered: new Set(MetadataRegistry.getInstance().artifacts.list()),
+    });
+    await this.registerDiscoveredArtifacts();
     this.registerFeatures({ features: this.features() });
 
     for (const [name, target] of Object.entries(this.bindingList())) {
@@ -94,170 +94,6 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
     }
 
     return this.bindContext();
-  }
-
-  /**
-   * Binds every stereotyped class whose `when` allows it, under its key and scope, then each
-   * `@provide` method under its own key, as IGNIS's `bindProvidedKeys` does: a lazy provider,
-   * SINGLETON unless `scope` says otherwise. `order` and `after` are not read: every binding is
-   * lazy, so registration order changes nothing.
-   */
-  registerArtifacts(): void {
-    const registry = MetadataRegistry.getInstance();
-    const discovered = registry.artifacts.list();
-    this.assertIndexed({
-      indexes: this.resolvedIndexes ?? this.artifacts(),
-      discovered: new Set(discovered),
-    });
-
-    const targets = discovered
-      .filter(
-        (target): target is TClass<unknown> =>
-          typeof target === 'function' && typeof target.prototype === 'object',
-      )
-      .filter((target) => this.isSelected({ target }));
-
-    // Two classes a minifier named alike derive one key, and the second would silently replace the
-    // first. Checked here, never at decoration, so a hot reload that re-decorates a class is no error.
-    const entries = targets.flatMap((target) => {
-      const metadata = registry.artifacts.get({ target });
-
-      if (!metadata) {
-        return [];
-      }
-
-      const namespace = ArtifactNamespaces.resolve({ type: metadata.type });
-
-      return [{ target, namespace, binding: metadata.binding }];
-    });
-
-    ArtifactBindingKeys.assertNoDerivedCollision({ caller: 'registerArtifacts', entries });
-    this.assertNoPinnedCollision({ entries });
-
-    for (const target of targets) {
-      const key = this.getMetadataRegistry().getBindingKey({ target });
-
-      if (!key) {
-        continue;
-      }
-
-      const metadata = registry.artifacts.get({ target });
-      const holder = this.lockedKeys.get(key);
-
-      if (
-        holder !== undefined &&
-        !AbstractArdorApplication.isSameDeclaration({ left: holder, right: target })
-      ) {
-        throw getError({
-          message: `[registerArtifacts] '${String(key)}' is held by ${holder.name} with allowOverride false, and ${target.name} would replace it | Give one of them another key, or bind the intended one in bindContext()`,
-        });
-      }
-
-      if (metadata?.allowOverride === false) {
-        this.lockedKeys.set(key, target);
-      }
-
-      const definition = metadata ? ArtifactTypes.definitionOf({ type: metadata.type }) : undefined;
-
-      this.bind({ key })
-        .toClass(target)
-        .setScope(metadata?.scope ?? definition?.scope ?? BindingScopes.SINGLETON);
-
-      for (const entry of registry.artifacts.provides({ target })) {
-        this.bind({ key: entry.key })
-          .toProvider((container) => {
-            const instance = container.get<Record<string | symbol, () => unknown>>({ key });
-
-            return instance[entry.methodName]();
-          })
-          .setScope(entry.scope ?? BindingScopes.SINGLETON);
-      }
-    }
-  }
-
-  /**
-   * Two different classes that end up on one key where at least one pinned it: the later import would
-   * silently win. Two derived keys are `ArtifactBindingKeys`'s to judge. Two pinned classes with one
-   * name are a hot reload that declared the class again, which leaves nothing to tell apart.
-   */
-  private assertNoPinnedCollision(opts: {
-    entries: Array<{
-      target: Function;
-      namespace: string;
-      binding?: { namespace: string; key: string };
-    }>;
-  }): void {
-    const owners = new Map<string, { target: Function; isDerived: boolean }>();
-
-    for (const entry of opts.entries) {
-      const { key, isDerived } = ArtifactBindingKeys.resolve(entry);
-      const owner = owners.get(key);
-      owners.set(key, { target: entry.target, isDerived });
-
-      if (!owner || owner.target === entry.target) {
-        continue;
-      }
-
-      const isSameDeclaration =
-        !owner.isDerived &&
-        !isDerived &&
-        AbstractArdorApplication.isSameDeclaration({ left: owner.target, right: entry.target });
-
-      if ((owner.isDerived && isDerived) || isSameDeclaration) {
-        continue;
-      }
-
-      throw getError({
-        message: `[registerArtifacts] The key '${key}' is claimed by both ${owner.target.name} and ${entry.target.name}, and the one imported last would silently replace the other | Give one of them another key, select one with 'when', or bind the intended one in bindContext()`,
-      });
-    }
-  }
-
-  /**
-   * Whether two classes are one declaration evaluated twice, as a hot reload does: the same name and the same
-   * source text. Two different classes that share a name (a minifier does it) are not, and the later one would
-   * silently replace the earlier; two different classes with the same name and identical source text are taken as
-   * one, the price of allowing a hot reload.
-   */
-  private static isSameDeclaration(opts: { left: Function; right: Function }): boolean {
-    const { left, right } = opts;
-
-    return (
-      left === right ||
-      (left.name === right.name &&
-        Function.prototype.toString.call(left) === Function.prototype.toString.call(right))
-    );
-  }
-
-  /**
-   * Evaluates the `when` a stereotype declares, once, with the application. It must answer
-   * synchronously: a promise is refused rather than read as true.
-   */
-  private isSelected(opts: { target: Function }): boolean {
-    const { target } = opts;
-    const when = MetadataRegistry.getInstance().artifacts.get({ target })?.when;
-
-    if (when === undefined) {
-      return true;
-    }
-
-    let selected: unknown;
-
-    try {
-      selected = when({ application: this });
-    } catch (error) {
-      throw getError({
-        message: `[registerArtifacts] The 'when' of ${target.name} threw: ${error instanceof Error ? error.message : String(error)} | A 'when' must not throw: return false to leave the class out`,
-      });
-    }
-
-    if (typeof selected !== 'boolean') {
-      throw getError({
-        message: `[registerArtifacts] The 'when' of ${target.name} must return a boolean synchronously, it returned ${selected instanceof Promise ? 'a Promise' : typeof selected} | Resolve the answer before decoration, or bind the class by hand in bindContext()`,
-      });
-    }
-
-    return selected;
   }
 
   /**
@@ -384,35 +220,40 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
       }
 
       names.add(feature.name);
-
-      for (const target of feature.configurations ?? []) {
-        if (!discovered.has(target)) {
-          throw getError({
-            message: `[features] '${feature.name}' lists ${target.name}, which was never discovered | Decorate it with @configuration() and import its module before start()`,
-          });
-        }
-      }
-
-      for (const { field, targets } of AbstractArdorApplication.listsOf({
-        index: feature.artifacts ?? {},
-      })) {
-        for (const [position, target] of targets.entries()) {
-          if (typeof target !== 'function') {
-            throw getError({
-              message: `[features] '${feature.name}' lists an entry in artifacts.${field} that is not a class (position ${position}) | Usually an import cycle: the feature module must not be imported by the classes it lists`,
-            });
-          }
-
-          if (!discovered.has(target)) {
-            throw getError({
-              message: `[features] '${feature.name}' lists ${target.name} in artifacts.${field}, which was never discovered | Decorate it with its stereotype and import its module before start()`,
-            });
-          }
-        }
-      }
+      this.assertFeatureListed({ feature, discovered });
     }
 
     this.bind({ key: CoreBindings.FEATURES }).toValue(features);
+  }
+
+  private assertFeatureListed(opts: { feature: IFeatureBase; discovered: Set<unknown> }): void {
+    const { feature, discovered } = opts;
+    const configurations = feature.configurations ?? [];
+    const entries = AbstractArdorApplication.listsOf({ index: feature.artifacts ?? {} }).flatMap(
+      ({ field, targets }) => targets.map((target, position) => ({ field, target, position })),
+    );
+
+    for (const target of configurations) {
+      if (!discovered.has(target)) {
+        throw getError({
+          message: `[features] '${feature.name}' lists ${target.name}, which was never discovered | Decorate it with @configuration() and import its module before start()`,
+        });
+      }
+    }
+
+    for (const { field, target, position } of entries) {
+      if (typeof target !== 'function') {
+        throw getError({
+          message: `[features] '${feature.name}' lists an entry in artifacts.${field} that is not a class (position ${position}) | Usually an import cycle: the feature module must not be imported by the classes it lists`,
+        });
+      }
+
+      if (!discovered.has(target)) {
+        throw getError({
+          message: `[features] '${feature.name}' lists ${target.name} in artifacts.${field}, which was never discovered | Decorate it with its stereotype and import its module before start()`,
+        });
+      }
+    }
   }
 
   /** Runs after `preConfigure` in `start()`; empty by default, for a subclass to override. */
