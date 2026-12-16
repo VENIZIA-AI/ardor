@@ -229,9 +229,12 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
   private assertFeatureListed(opts: { feature: IFeatureBase; discovered: Set<unknown> }): void {
     const { feature, discovered } = opts;
     const configurations = feature.configurations ?? [];
-    const entries = AbstractArdorApplication.listsOf({ index: feature.artifacts ?? {} }).flatMap(
-      ({ field, targets }) => targets.map((target, position) => ({ field, target, position })),
-    );
+    const lists = AbstractArdorApplication.listsOf({ index: feature.artifacts ?? {} });
+    const entries = lists.flatMap(({ field, targets }) => {
+      return targets.map((target, position) => {
+        return { field, target, position };
+      });
+    });
 
     for (const target of configurations) {
       if (!discovered.has(target)) {
@@ -275,12 +278,22 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
   async start() {
     const result = await this.resolveArtifactIndexes();
     this.resolvedIndexes = result;
-    await this.runApplicationHook({ name: 'preConfigure', hook: () => this.preConfigure() });
+    await this.runApplicationHook({
+      name: 'preConfigure',
+      hook: () => {
+        return this.preConfigure();
+      },
+    });
     await this.registerConfigurations();
     await this.registerDataSources();
     await this.registerComponents();
     await this.registerContributedDataSources();
-    await this.runApplicationHook({ name: 'postConfigure', hook: () => this.postConfigure() });
+    await this.runApplicationHook({
+      name: 'postConfigure',
+      hook: () => {
+        return this.postConfigure();
+      },
+    });
   }
 
   /** SINGLETON for every kind: a hook resolves on every render, and a TRANSIENT service would be a new instance each time. */
