@@ -412,7 +412,7 @@ describe('AbstractArdorApplication.registerArtifacts, duplicate explicit keys', 
     const result = await RejectionUtility.rejectionOf({ task: new TestApplication().start() });
 
     expect(result).toMatchObject({
-      message: expect.stringMatching(/'services\.auth'.*RealAuth.*MockAuth/),
+      message: expect.stringMatching(/'MockAuth' and 'RealAuth' both end on 'services\.auth'/),
     });
     expect(registry.artifacts.list()).toEqual(expect.arrayContaining([RealAuth, MockAuth]));
   });
@@ -427,7 +427,7 @@ describe('AbstractArdorApplication.registerArtifacts, duplicate explicit keys', 
     const result = await RejectionUtility.rejectionOf({ task: new TestApplication().start() });
 
     expect(result).toMatchObject({
-      message: expect.stringMatching(/'services\.Billing'.*Billing.*PinnedBilling/),
+      message: expect.stringMatching(/'PinnedBilling' and 'Billing' both end on 'services\.Billing'/),
     });
     expect(registry.artifacts.list()).toEqual(expect.arrayContaining([Billing, PinnedBilling]));
   });
@@ -473,7 +473,7 @@ describe('AbstractArdorApplication.registerArtifacts, duplicate explicit keys', 
     const result = await RejectionUtility.rejectionOf({ task: new TestApplication().start() });
 
     expect(result).toMatchObject({
-      message: expect.stringMatching(/'services\.auth'.*SameName.*SameName/),
+      message: expect.stringMatching(/'SameName' and 'SameName' both end on 'services\.auth'/),
     });
   });
 
@@ -566,7 +566,7 @@ describe('AbstractArdorApplication.bindingList, allowOverride false', () => {
     const result = await RejectionUtility.rejectionOf({ task: application.start() });
 
     expect(result).toMatchObject({
-      message: expect.stringMatching(/'services\.auth' is held by Same/),
+      message: expect.stringMatching(/'Same' and 'Same' both end on 'services\.auth'/),
     });
   });
 
@@ -585,7 +585,7 @@ describe('AbstractArdorApplication.bindingList, allowOverride false', () => {
     const result = await RejectionUtility.rejectionOf({ task: application.start() });
 
     expect(result).toMatchObject({
-      message: expect.stringMatching(/'services\.auth'.*ByHand.*Discovered/),
+      message: expect.stringMatching(/'Discovered' and 'ByHand' both end on 'services\.auth'/),
     });
     expect(registry.artifacts.list()).toContain(Discovered);
   });
