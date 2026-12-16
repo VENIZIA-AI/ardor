@@ -250,13 +250,11 @@ describe('AbstractArdorApplication - service registration', () => {
     // @ts-expect-error - injectable() was removed
     const removed: TMembers = 'injectable';
     const app: IArdorApplication = new ContainerBindingApplication();
-    const binding: Binding<LoggingService> = app.service(LoggingService, {
-      scope: BindingScopes.TRANSIENT,
-    });
+    const binding: Binding<LoggingService> = app.service(LoggingService);
 
     expect(members).toHaveLength(11);
     expect(String(removed)).toBe('injectable');
-    expect(binding.getScope()).toBe(BindingScopes.TRANSIENT);
+    expect(binding.getScope()).toBe(BindingScopes.SINGLETON);
   });
 
   test('service() binds target class under services scope and is resolvable via container.get', () => {

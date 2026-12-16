@@ -3,17 +3,16 @@ import {
   ArtifactGroup,
   ArtifactNamespaces,
   ArtifactTypes,
-  BindingNamespaces,
-  type IArtifactRegistrationOptions,
   MetadataRegistry,
 } from '@venizia/ignis-kernel/metadata';
+import { ArtifactApplication } from '@venizia/ignis-kernel/application';
 import {
   type Binding,
   BindingKeys,
   BindingScopes,
-  Container,
   getError,
   type TBindingKey,
+  type TBindingScope,
   type TClass,
 } from '@venizia/ignis-inversion';
 
@@ -37,23 +36,15 @@ const ArtifactIndexKinds = [
 ] as const satisfies ReadonlyArray<keyof IArdorArtifactIndex>;
 
 /**
- * Per-registration choices for `service()`, `repository()`, `dataSource()` and `component()`.
- * `binding` binds under that key instead of `<namespace>.<ClassName>`. `scope` defaults to the scope
- * declared on the class, else `BindingScopes.SINGLETON`. `allowOverride` defaults to `true`; `false`
- * refuses to replace a binding already under the key, and keeps `bindingList()` from replacing this one
- * (only `bindContext()` does).
+ * IGNIS's `ArtifactApplication` for a browser host: stereotype discovery, or `component()`, `service()`,
+ * `repository()` and `dataSource()` by hand, with options at registration. Every kind defaults to
+ * SINGLETON (`getDefaultScope`, IGNIS's server uses transient): a hook resolves on every render.
  */
-export interface IArtifactRegistration extends Pick<
-  IArtifactRegistrationOptions,
-  'binding' | 'scope' | 'allowOverride'
-> {}
+export abstract class AbstractArdorApplication extends ArtifactApplication {
+  constructor(opts?: { scope?: string }) {
+    super({ scope: opts?.scope ?? new.target.name });
+  }
 
-/**
- * Two ways to register, as in IGNIS: stereotype discovery, or `service()`/`repository()`/
- * `dataSource()`/`component()` by hand. Both record the key on the class. Every kind defaults to
- * SINGLETON (IGNIS's server uses transient): a hook resolves on every render.
- */
-export abstract class AbstractArdorApplication extends Container {
   /** The application's own bindings; `preConfigure` runs it last, so they win over discovered and feature bindings. */
   abstract bindContext(): TValueOrPromise<void>;
   /** The `IApplicationInfo` that `preConfigure` binds under `CoreBindings.APPLICATION_INFO`. */
@@ -427,46 +418,6 @@ export abstract class AbstractArdorApplication extends Container {
   /** Runs after `preConfigure` in `start()`; empty by default, for a subclass to override. */
   postConfigure(): TValueOrPromise<void> {}
 
-  /** Binds `target` in the service namespace; returns the binding. */
-  service<T>(target: TClass<T>, opts?: IArtifactRegistration): Binding<T> {
-    return this.registerArtifact({
-      target,
-      namespace: BindingNamespaces.SERVICE,
-      caller: 'service',
-      opts,
-    });
-  }
-
-  /** Binds `target` in the repository namespace; returns the binding. */
-  repository<T>(target: TClass<T>, opts?: IArtifactRegistration): Binding<T> {
-    return this.registerArtifact({
-      target,
-      namespace: BindingNamespaces.REPOSITORY,
-      caller: 'repository',
-      opts,
-    });
-  }
-
-  /** Binds `target` in the data source namespace; returns the binding. */
-  dataSource<T>(target: TClass<T>, opts?: IArtifactRegistration): Binding<T> {
-    return this.registerArtifact({
-      target,
-      namespace: BindingNamespaces.DATASOURCE,
-      caller: 'dataSource',
-      opts,
-    });
-  }
-
-  /** Binds `target` in the component namespace; returns the binding. */
-  component<T>(target: TClass<T>, opts?: IArtifactRegistration): Binding<T> {
-    return this.registerArtifact({
-      target,
-      namespace: BindingNamespaces.COMPONENT,
-      caller: 'component',
-      opts,
-    });
-  }
-
   /**
    * The bindings a framework layer supplies before anything of the application, so a stereotype, a
    * `@provide` method, a feature, `bindingList()` or `bindContext()` under the same key replaces
@@ -475,45 +426,38 @@ export abstract class AbstractArdorApplication extends Container {
    */
   protected bindDefaults(): void {}
 
-  /** Resolves the artifact indexes, then runs `preConfigure`, then `postConfigure`, in that order. */
+  /**
+   * Resolves the artifact indexes, runs `preConfigure` (which binds everything, `bindContext()` last),
+   * then the shared sweeps in IGNIS's order so each component's `configure(options)` and `binding()`
+   * run, then `postConfigure`. A class registered after the sweeps is never configured.
+   */
   async start() {
     const result = await this.resolveArtifactIndexes();
     this.resolvedIndexes = result;
-    await this.preConfigure();
-    await this.postConfigure();
+    await this.runApplicationHook({ name: 'preConfigure', hook: () => this.preConfigure() });
+    await this.registerConfigurations();
+    await this.registerDataSources();
+    await this.registerComponents();
+    await this.registerContributedDataSources();
+    await this.runApplicationHook({ name: 'postConfigure', hook: () => this.postConfigure() });
   }
 
-  /** Key: explicit `binding` > the class's stereotype > `<namespace>.<ClassName>`. Same for scope. */
-  private registerArtifact<T>(opts: {
-    target: TClass<T>;
-    namespace: string;
-    caller: string;
-    opts?: IArtifactRegistration;
-  }): Binding<T> {
-    const { target, namespace, caller } = opts;
-    const declared = MetadataRegistry.getInstance().artifacts.get({ target });
-    const { key } = ArtifactBindingKeys.resolve({
-      target,
-      namespace,
-      binding: opts.opts?.binding ?? declared?.binding,
-    });
+  /** SINGLETON for every kind: a hook resolves on every render, and a TRANSIENT service would be a new instance each time. */
+  protected override getDefaultScope(): TBindingScope {
+    return BindingScopes.SINGLETON;
+  }
 
-    const allowOverride = opts.opts?.allowOverride ?? declared?.allowOverride ?? true;
+  /** Adds the lock of `allowOverride: false` to IGNIS's registration: only `bindContext()` may replace the key. */
+  protected override registerArtifact<Base>(
+    opts: Parameters<ArtifactApplication['registerArtifact']>[0] & { target: TClass<Base> },
+  ): Binding<Base> {
+    const declared = MetadataRegistry.getInstance().artifacts.get({ target: opts.target });
+    const binding = super.registerArtifact(opts);
 
-    if (!allowOverride && this.isBound({ key })) {
-      throw getError({
-        message: `[${caller}] '${key}' is already bound and allowOverride is false | Pass a distinct binding key`,
-      });
+    if ((opts.opts?.allowOverride ?? declared?.allowOverride) === false) {
+      this.lockedKeys.set(binding.key, opts.target);
     }
 
-    if (!allowOverride) {
-      this.lockedKeys.set(key, target);
-    }
-
-    this.getMetadataRegistry().setBindingKey({ target, key });
-
-    return this.bind<T>({ key })
-      .toClass(target)
-      .setScope(opts.opts?.scope ?? declared?.scope ?? BindingScopes.SINGLETON);
+    return binding;
   }
 }

@@ -88,7 +88,7 @@ The exact execution order in `packages/kernel/src/applications/abstract.ts` is:
 1. Binds `CoreBindings.APPLICATION_INSTANCE`: `this.bind({ key: CoreBindings.APPLICATION_INSTANCE }).toValue(this);`.
 2. Checks the value of `this.getAppInfo()` (a non-blank string `name`, a string `version`, and an `id` that `LocalStorageKeys.scoped` accepts, when there is one; a failure throws, so `start()` rejects) and binds it under `CoreBindings.APPLICATION_INFO`. When `getAppInfo()` returns a promise, `preConfigure()` waits for it, checks and binds the resolved value, then runs steps 3 to 7.
 3. Invokes `this.bindDefaults()`: empty in `AbstractArdorApplication`; `BaseArdorApplication` binds the four default providers here.
-4. Invokes `this.registerArtifacts()`: discovers and binds stereotyped classes, and the `@provide` methods of every discovered class.
+4. Invokes `this.registerArtifacts()`: discovers and binds stereotyped classes, and the `@provide` methods of the `@configuration()` and `@component()` classes.
 5. Invokes `this.registerFeatures({ features: this.features() })`: validates features and binds `CoreBindings.FEATURES`.
 6. Iterates entries of `this.bindingList()`: binds each target under its literal key as `BindingScopes.SINGLETON`. A key held by a class declared `allowOverride: false` throws.
 7. Returns `this.bindContext()`: executes custom manual bindings and awaits if asynchronous.
@@ -185,7 +185,7 @@ export class ShopApplication extends BaseArdorApplication {
 
 Signature: `registerArtifacts(): void`
 
-Discovers and binds stereotyped classes and the `@provide` methods of every discovered class (a `@configuration()` class, or any other stereotyped one):
+Discovers and binds stereotyped classes, and binds the `@provide` methods of `@configuration()` and `@component()` classes only:
 
 1. Retrieves discovered classes from `MetadataRegistry.getInstance().artifacts.list()`.
 2. Asserts indexed classes via `this.assertIndexed()`: verifies every class in `this.resolvedIndexes ?? this.artifacts()` was discovered. A class whose `when` returns `false` is still discovered, so an index may list it.
@@ -269,11 +269,22 @@ Signatures:
 Each method binds the class into its stereotype namespace in the scope declared on the class, else as a `BindingScopes.SINGLETON`, and associates the key with the constructor in the metadata registry.
 
 ```ts
-import { BaseArdorApplication, BindingNamespaces, type IApplicationInfo } from '@venizia/ardor';
+import { BaseArdorApplication, BindingNamespaces, inject, type IApplicationInfo } from '@venizia/ardor';
+import { HttpDataSource, HttpRepository } from '@venizia/ardor/repository';
 
-// Registered by hand below: none of them carries a stereotype.
-class ApiClient {}
-class ProductRepository {}
+// Registered by hand below, so none of them carries a stereotype. The repository gets its data source injected.
+class ApiClient extends HttpDataSource {
+  constructor() {
+    super({ baseUrl: '/api' });
+  }
+}
+
+class ProductRepository extends HttpRepository<{ id: number }> {
+  constructor(@inject({ target: ApiClient }) dataSource: ApiClient) {
+    super({ dataSource, resource: 'products' });
+  }
+}
+
 class EmailService {}
 
 export class ShopApplication extends BaseArdorApplication {

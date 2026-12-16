@@ -4,17 +4,26 @@ import { describe, expect, test } from 'bun:test';
 import { BindingKeys, BindingScopes, inject } from '@venizia/ignis-inversion';
 
 import { TestArdorApplication } from './test-application';
+import { service } from '@/metadata';
+import { HttpDataSource, HttpRepository } from '@/repositories';
 import type { IApplicationInfo } from '@/common';
 
-class ApiClient {
-  readonly baseUrl = 'https://api.example.com';
+class ApiClient extends HttpDataSource {
+  constructor() {
+    super({ baseUrl: 'https://api.example.com' });
+  }
 }
 
-class OrderRepository {
-  constructor(@inject({ target: ApiClient }) readonly client: ApiClient) {}
+class OrderRepository extends HttpRepository<{ id: string }> {
+  constructor(@inject({ target: ApiClient }) dataSource: ApiClient) {
+    super({ dataSource, resource: 'orders' });
+  }
 }
 
 class AuditService {}
+
+@service({ scope: BindingScopes.TRANSIENT })
+class TransientAuditService {}
 
 class ManualApplication extends TestArdorApplication {
   getAppInfo(): IApplicationInfo {
@@ -54,7 +63,7 @@ describe('registration by hand', () => {
       key: BindingKeys.build<OrderRepository>({ key: 'repositories.OrderRepository' }),
     });
 
-    expect(repository.client).toBeInstanceOf(ApiClient);
+    expect(repository.dataSource).toBeInstanceOf(ApiClient);
   });
 
   test('the key recorded on the class is the one it was bound under', async () => {
@@ -78,15 +87,15 @@ describe('registration by hand', () => {
     );
   });
 
-  test('scope is the caller to choose', async () => {
+  test('scope declared on the class is kept by a registration by hand', async () => {
     const application = await started();
-    application.repository(OrderRepository, { scope: BindingScopes.TRANSIENT });
+    application.service(TransientAuditService, {
+      binding: { namespace: 'services', key: 'transient' },
+    });
 
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'repositories.OrderRepository' }) }),
-    ).not.toBe(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'repositories.OrderRepository' }) }),
-    );
+      application.get({ key: BindingKeys.build<unknown>({ key: 'services.transient' }) }),
+    ).not.toBe(application.get({ key: BindingKeys.build<unknown>({ key: 'services.transient' }) }));
   });
 
   test('allowOverride: false refuses to replace an existing binding', async () => {

@@ -1,5 +1,6 @@
 export * from './applications';
 export * from './common';
+export * from './components';
 export * from './decorators';
 export * from './helpers';
 export * from './metadata';
