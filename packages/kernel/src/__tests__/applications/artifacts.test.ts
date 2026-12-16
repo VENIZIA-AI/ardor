@@ -369,18 +369,6 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
     expect(registry.artifacts.list()).toContain(FlaggedService);
   });
 
-  test('a when that returns a promise fails start and names the class', async () => {
-    @service({ when: async () => false })
-    class AsyncFlaggedService {}
-
-    const result = await RejectionUtility.rejectionOf({ task: new TestApplication().start() });
-
-    expect(result).toMatchObject({
-      message: expect.stringMatching(/AsyncFlaggedService.*synchronous/),
-    });
-    expect(registry.artifacts.list()).toContain(AsyncFlaggedService);
-  });
-
   test('a by-hand registration binds the class whatever its when says', async () => {
     @service({ when: () => false })
     class HandBound {}
@@ -427,7 +415,9 @@ describe('AbstractArdorApplication.registerArtifacts, duplicate explicit keys', 
     const result = await RejectionUtility.rejectionOf({ task: new TestApplication().start() });
 
     expect(result).toMatchObject({
-      message: expect.stringMatching(/'PinnedBilling' and 'Billing' both end on 'services\.Billing'/),
+      message: expect.stringMatching(
+        /'PinnedBilling' and 'Billing' both end on 'services\.Billing'/,
+      ),
     });
     expect(registry.artifacts.list()).toEqual(expect.arrayContaining([Billing, PinnedBilling]));
   });

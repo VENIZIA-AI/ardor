@@ -101,8 +101,16 @@ describe('registration by hand', () => {
   test('allowOverride: false refuses to replace an existing binding', async () => {
     const application = await started();
 
-    expect(() => application.repository(OrderRepository, { allowOverride: false })).toThrow(
-      /repositories\.OrderRepository.*already bound/,
+    const declare = () => {
+      class OrderRepository extends HttpRepository<{ id: string }> {
+        readonly replacement = true;
+      }
+
+      return OrderRepository;
+    };
+
+    expect(() => application.repository(declare(), { allowOverride: false })).toThrow(
+      /Binding key already registered: 'repositories\.OrderRepository'/,
     );
   });
 });

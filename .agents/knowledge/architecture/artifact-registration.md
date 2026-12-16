@@ -118,10 +118,9 @@ scope of its type's `ArtifactTypes.define` definition (`ArtifactTypes.definition
 name) with the same cycle and never-discovered checks as the six built-in kinds. It is not IGNIS's boot sequence. From
 `IArtifactRegistrationOptions` it honours **the key, the scope, `when` and `allowOverride`**; `order` and `after` are
 ignored, because every binding is lazy and registration order changes nothing. `allowOverride: false`
-is honoured against `bindingList()` and by the by-hand methods. `when` is called once per class, with `{ application }`, and must return a
-boolean synchronously: `false` leaves the class and its `@provide` methods unbound (and out of the
-key collision check), a promise or any other value throws `[registerArtifacts] The 'when' of <Class>
-must return a boolean synchronously`, and a `when` that throws fails `start()` naming the class. A
+is honoured against `bindingList()` and by the by-hand methods. `when` is called once per class, with `{ application }`, by IGNIS's discovery, and may return a
+boolean or a promise of one (`start()` awaits it): `false` leaves the class and its `@provide` methods unbound (and out of the
+key collision check), and a `when` that throws fails `start()`. A
 class left out is still discovered, so an index may list it; the key it recorded at decoration stays
 on the class, so `{ target }` for it throws not bound, as for any key nobody bound. A by-hand
 `service(X)` binds the class whatever its `when` says. Each `@provide({ key })` method of a
