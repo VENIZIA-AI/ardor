@@ -3,7 +3,7 @@ import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { HTTP } from '@venizia/ignis-helpers/common';
 
 import { RequestTypes } from '@/common';
-import { DefaultNetworkRequestService } from '@/base/services/network-request';
+import { DefaultNetworkRequestService } from '@/services/network-request';
 
 const createService = () =>
   new DefaultNetworkRequestService({

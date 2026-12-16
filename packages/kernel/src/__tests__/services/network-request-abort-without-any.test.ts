@@ -7,7 +7,7 @@ import { ApplicationError } from '@venizia/ignis-inversion';
 import {
   DefaultNetworkRequestService,
   NETWORK_TIMEOUT_CODE,
-} from '@/base/services/network-request';
+} from '@/services/network-request';
 import { RequestTypes, type TRequestTimeoutOptions } from '@/common';
 
 const SLOW_MS = 400;

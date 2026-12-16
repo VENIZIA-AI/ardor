@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
 import { BindingKeys, Container } from '@venizia/ignis-inversion';
 
-import { DefaultAuthService } from '@/base/services/auth';
+import { DefaultAuthService } from '@/services/auth';
 import { CoreBindings, type IApplicationInfo } from '@/common';
 import { FakeStorage } from '@/testing';
 

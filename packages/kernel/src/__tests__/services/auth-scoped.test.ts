@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 import { BindingKeys, Container } from '@venizia/ignis-inversion';
 
-import { DefaultAuthService } from '@/base/services/auth';
-import { DefaultNetworkRequestService } from '@/base/services/network-request';
+import { DefaultAuthService } from '@/services/auth';
+import { DefaultNetworkRequestService } from '@/services/network-request';
 import { CoreBindings, type IApplicationInfo, LocalStorageKeys } from '@/common';
 import { FakeStorage } from '@/testing';
 

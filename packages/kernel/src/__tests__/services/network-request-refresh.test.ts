@@ -3,8 +3,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 
-import { DefaultAuthService } from '@/base/services/auth';
-import { DefaultNetworkRequestService } from '@/base/services/network-request';
+import { DefaultAuthService } from '@/services/auth';
+import { DefaultNetworkRequestService } from '@/services/network-request';
 import { RequestTypes } from '@/common';
 import { FakeStorage } from '@/testing';
 import { LogWatch } from '@/__tests__/support/log-watch';

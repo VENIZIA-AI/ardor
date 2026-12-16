@@ -2,7 +2,7 @@
 type: Playbook
 title: Debugging
 description: How to trace ARDOR issues using scoped loggers, the @api() decorator's error logs, request headers, auth recovery, and running a single test.
-resource: packages/kernel/src/base/decorators/api.ts
+resource: packages/kernel/src/decorators/api.ts
 tags: [debugging, logging, testing, playbook]
 ---
 
@@ -20,7 +20,7 @@ When debugging, grep for the scope name (the class) rather than the message text
 
 ## @api() decorator error logs
 
-Any method wrapped with `@api()` (`packages/kernel/src/base/decorators/api.ts`) automatically logs on failure: `this.logger.error('[%s] resource: %s | error: %o', propertyKey, this.resource, error)`, then rethrows. This means every data-provider call failure produces a consistent log line naming the method and the resource, with no extra logging code needed at call sites. If you're chasing a failed request, search logs for `resource:` to find which service and method threw - see [Data provider pipeline](/architecture/data-provider-pipeline.md).
+Any method wrapped with `@api()` (`packages/kernel/src/decorators/api.ts`) automatically logs on failure: `this.logger.error('[%s] resource: %s | error: %o', propertyKey, this.resource, error)`, then rethrows. This means every data-provider call failure produces a consistent log line naming the method and the resource, with no extra logging code needed at call sites. If you're chasing a failed request, search logs for `resource:` to find which service and method threw - see [Data provider pipeline](/architecture/data-provider-pipeline.md).
 
 ## Inspecting a request
 

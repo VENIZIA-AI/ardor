@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { getError } from '@venizia/ignis-inversion';
-import { api } from '@/base/decorators/api';
-import { BaseService } from '@/base/services/base';
+import { api } from '@/decorators/api';
+import { BaseService } from '@/services/base';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 
 interface ITestFetchPayload {

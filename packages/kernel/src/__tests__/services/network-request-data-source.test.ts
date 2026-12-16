@@ -5,7 +5,7 @@ import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { HttpDataSource } from '@venizia/ignis-connectors/http';
 import { ApplicationError } from '@venizia/ignis-inversion';
 
-import { DefaultNetworkRequestService } from '@/base/services/network-request';
+import { DefaultNetworkRequestService } from '@/services/network-request';
 import { type IAuthTokenRecord, RequestTypes } from '@/common';
 
 /**

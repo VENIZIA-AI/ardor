@@ -2,7 +2,7 @@
 type: Concept
 title: DI in the browser
 description: How ARDOR applications use the IGNIS inversion Container to bind and resolve values, classes, and providers, in a normal browser runtime with no server-side container.
-resource: packages/kernel/src/base/applications/abstract.ts
+resource: packages/kernel/src/applications/abstract.ts
 tags: [architecture, dependency-injection, ignis, container, kernel]
 ---
 
@@ -12,7 +12,7 @@ ARDOR has no server, no controllers, no request scope. Dependency injection stil
 
 ## The application is the container
 
-`AbstractArdorApplication` (`packages/kernel/src/base/applications/abstract.ts`) extends `Container` directly. There is no separate DI object you construct and pass around - the application instance you write for your project *is* the container. Calling `this.bind(...)` inside your application class registers a binding in the same container that later resolves it.
+`AbstractArdorApplication` (`packages/kernel/src/applications/abstract.ts`) extends `Container` directly. There is no separate DI object you construct and pass around - the application instance you write for your project *is* the container. Calling `this.bind(...)` inside your application class registers a binding in the same container that later resolves it.
 
 The lifecycle is `preConfigure()` then `postConfigure()`, both run from `start()`. `preConfigure()` binds `APPLICATION_INSTANCE` (the app itself) and `APPLICATION_INFO` (the result of `getAppInfo()`), runs `bindDefaults()` (empty in the kernel; `BaseArdorApplication` binds the four default providers there), then `registerArtifacts()` - stereotyped classes and each `@provide` method of every discovered class - then the features and the `bindingList()` entries, then calls your abstract `bindContext()`, where an override of a default or a by-hand binding goes. A later bind on the same key replaces an earlier one, so `bindContext()` wins. See [Application lifecycle](/architecture/application-lifecycle.md) for the full sequence.
 
@@ -22,7 +22,7 @@ The IGNIS `bind({ key })` call returns a builder with three terminal methods:
 
 - `.toValue(x)` - binds a plain value or already-constructed object. Used for options objects and for the application instance itself.
 - `.toClass(SomeClass)` - binds a class; the container constructs an instance when the key is resolved.
-- `.toProvider(SomeProvider)` - binds an IGNIS provider. A provider is a class extending `BaseProvider<T>` (`packages/kernel/src/base/providers/base.ts`) with a `value(container: Container): T` method that computes the bound value, typically by pulling other bindings out of the container it receives. A plain `(container) => value` function is accepted too.
+- `.toProvider(SomeProvider)` - binds an IGNIS provider. A provider is a class extending `BaseProvider<T>` (`packages/kernel/src/providers/base.ts`) with a `value(container: Container): T` method that computes the bound value, typically by pulling other bindings out of the container it receives. A plain `(container) => value` function is accepted too.
 
 A binding is TRANSIENT unless told otherwise. A bare `bind()` re-runs its resolver on every `get()`: `toClass` constructs a new instance, and `toProvider` instantiates the provider and calls `value()` again. Only `.setScope(BindingScopes.SINGLETON)` caches the first result.
 

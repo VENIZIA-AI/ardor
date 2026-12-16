@@ -2,7 +2,7 @@
 type: Glossary
 title: Glossary
 description: Definitions of the recurring terms used across the ARDOR knowledge bundle.
-resource: packages/kernel/src/base
+resource: packages/kernel/src
 tags: [reference, glossary, terminology]
 ---
 

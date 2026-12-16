@@ -52,9 +52,9 @@
       "default": "./dist/index.js"
     },
     "./repository": {
-      "types": "./dist/base/repositories/index.d.ts",
-      "import": "./dist/base/repositories/index.js",
-      "default": "./dist/base/repositories/index.js"
+      "types": "./dist/repositories/index.d.ts",
+      "import": "./dist/repositories/index.js",
+      "default": "./dist/repositories/index.js"
     },
     "./testing": {
       "types": "./dist/testing/index.d.ts",

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { DefaultAuthService } from '@/base/services/auth';
+import { DefaultAuthService } from '@/services/auth';
 import { LocalStorageKeys } from '@/common';
 import { AuthTokenStore } from '@/utilities';
 import { FakeStorage } from '@/testing';

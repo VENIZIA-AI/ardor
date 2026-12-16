@@ -4,11 +4,11 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { ApplicationError } from '@venizia/ignis-inversion';
 
-import { DefaultAuthService } from '@/base/services/auth';
+import { DefaultAuthService } from '@/services/auth';
 import {
   DefaultNetworkRequestService,
   NETWORK_TIMEOUT_CODE,
-} from '@/base/services/network-request';
+} from '@/services/network-request';
 import { RequestTypes, type TRequestTimeoutOptions } from '@/common';
 import { FakeStorage } from '@/testing';
 import { LogWatch } from '@/__tests__/support/log-watch';

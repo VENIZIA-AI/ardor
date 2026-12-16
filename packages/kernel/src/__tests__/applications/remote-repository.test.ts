@@ -4,8 +4,8 @@ import { describe, expect, test } from 'bun:test';
 import { BindingKeys, inject } from '@venizia/ignis-inversion';
 
 import { TestArdorApplication } from './test-application';
-import { datasource, repository, RepositoryTypes } from '@/base/metadata';
-import { HttpDataSource, HttpRepository } from '@/base/repositories';
+import { datasource, repository, RepositoryTypes } from '@/metadata';
+import { HttpDataSource, HttpRepository } from '@/repositories';
 import type { IApplicationInfo } from '@/common';
 
 @datasource()

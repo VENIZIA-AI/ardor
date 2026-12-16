@@ -3,8 +3,8 @@ import 'reflect-metadata';
 import { describe, expect, test } from 'bun:test';
 import { BindingKeys, type Binding, BindingScopes } from '@venizia/ignis-inversion';
 
-import { AbstractArdorApplication } from '@/base/applications/abstract';
-import { configuration, provide } from '@/base/metadata';
+import { AbstractArdorApplication } from '@/applications/abstract';
+import { configuration, provide } from '@/metadata';
 import {
   CoreBindings,
   type IApplicationInfo,

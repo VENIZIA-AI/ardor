@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { BindingScopes } from '@venizia/ignis-inversion';
 import { restoreArtifactsAfterEach } from '@/__tests__/support/artifact-registry';
 
-import { configuration, provide } from '@/base/metadata';
-import { RolePermissionProvider } from '@/base/providers';
-import { DefaultAuthService } from '@/base/services/auth';
+import { configuration, provide } from '@/metadata';
+import { RolePermissionProvider } from '@/providers';
+import { DefaultAuthService } from '@/services/auth';
 import {
   CoreBindings,
   type IApplicationInfo,

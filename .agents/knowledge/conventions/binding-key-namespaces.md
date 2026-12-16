@@ -54,7 +54,7 @@ The framework binds the first two itself in `preConfigure()`, and `BaseArdorAppl
 | Discovery | a stereotype (`@service()`, `@repository(...)`, `@datasource()`, `@component()`) and `registerArtifacts()` in `preConfigure()` | the stereotype's `binding`, else `<namespace>.<ClassName>` |
 | By hand | `this.service(X)`, `this.repository(X)`, `this.dataSource(X)`, `this.component(X)` in `bindContext()` | `opts.binding` > the class's stereotype `binding` > `<namespace>.<ClassName>` |
 
-Both live in `packages/kernel/src/base/applications/abstract.ts`. The by-hand methods take
+Both live in `packages/kernel/src/applications/abstract.ts`. The by-hand methods take
 `IArtifactRegistration { binding?, scope?, allowOverride? }` and return the `Binding`, so a caller
 can chain on it:
 
@@ -88,7 +88,7 @@ asks for, and the failure surfaces later as an unresolved binding inside `useInj
 ## Discovery: declare with a stereotype
 
 A stereotype from `@venizia/ignis-kernel/metadata`, re-exported by
-`packages/kernel/src/base/metadata/index.ts`, marks the class and `preConfigure()` binds it. How the
+`packages/kernel/src/metadata/index.ts`, marks the class and `preConfigure()` binds it. How the
 class gets discovered is in [DI in the browser](/architecture/di-in-the-browser.md).
 
 ```typescript
@@ -152,7 +152,7 @@ packages are needed: an older inversion reads the derived key first.
 
 **Two classes deriving one key throw at `start()`.** `registerArtifacts()` runs
 `ArtifactBindingKeys.assertNoDerivedCollision` over the discovered list before binding
-(`packages/kernel/src/base/applications/abstract.ts`), so a second class with the same derived key no
+(`packages/kernel/src/applications/abstract.ts`), so a second class with the same derived key no
 longer silently replaces the first. A pinned `binding` is never counted, and a subclass discovered
 after its same-named parent is an override. Only `start()` checks, never decoration, so a hot reload
 that re-evaluates a module is not an error. A pinned key is checked too, by ARDOR: two different classes of different names that pin one key (or one pins what the other derives) throw `The key '<key>' is claimed by both <A> and <B>`; before, the later import won in silence. `service()` and the other by-hand methods derive through
@@ -175,7 +175,7 @@ key at all.
 
 `LocalStorageKeys` in the same `keys.ts` names browser storage rather than container bindings:
 `@app/auth/token`, `@app/auth/identity`, `@app/auth/permission`. The prefix is load-bearing.
-`DefaultAuthService.cleanUp()` in `packages/kernel/src/base/services/auth.ts` clears only keys
+`DefaultAuthService.cleanUp()` in `packages/kernel/src/services/auth.ts` clears only keys
 starting with `@app/auth/` (an application without an `id` skips the keys of applications that have one), so anything an application stores outside that prefix
 survives a logout - intentional for a UI preference, a leak for anything user-scoped.
 

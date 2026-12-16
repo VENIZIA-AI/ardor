@@ -3,8 +3,8 @@ import { FetchSchemaError } from '@venizia/ignis-helpers/core';
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bun:test';
 import { getError, ApplicationError } from '@venizia/ignis-inversion';
 
-import { HttpDataSource, HttpExtraRequest, HttpRepository } from '@/base/repositories';
-import { DefaultNetworkRequestService } from '@/base/services/network-request';
+import { HttpDataSource, HttpExtraRequest, HttpRepository } from '@/repositories';
+import { DefaultNetworkRequestService } from '@/services/network-request';
 import {
   App,
   type IApplicationInfo,

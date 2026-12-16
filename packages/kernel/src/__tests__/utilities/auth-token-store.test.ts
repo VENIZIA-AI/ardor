@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { DefaultAuthService } from '@/base/services/auth';
-import { DefaultNetworkRequestService } from '@/base/services/network-request';
+import { DefaultAuthService } from '@/services/auth';
+import { DefaultNetworkRequestService } from '@/services/network-request';
 import { LocalStorageKeys } from '@/common';
 import { AuthTokenStore } from '@/utilities/auth-token-store';
 

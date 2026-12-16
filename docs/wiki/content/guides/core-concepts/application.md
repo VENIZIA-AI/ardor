@@ -20,7 +20,7 @@ Create `src/main.tsx`:
 
 ## BaseArdorApplication
 
-`BaseArdorApplication` (in `packages/admin/src/applications/base.ts`) extends `AbstractArdorApplication` (in `packages/kernel/src/base/applications/abstract.ts`), which extends the IGNIS `Container`. The application instance is the container; call `this.bind(...)` and `this.get(...)` directly on it. A package that needs only the kernel extends `AbstractArdorApplication`.
+`BaseArdorApplication` (in `packages/admin/src/applications/base.ts`) extends `AbstractArdorApplication` (in `packages/kernel/src/applications/abstract.ts`), which extends the IGNIS `Container`. The application instance is the container; call `this.bind(...)` and `this.get(...)` directly on it. A package that needs only the kernel extends `AbstractArdorApplication`.
 
 `BaseArdorApplication` binds the default providers itself (the REST data, auth and i18n providers and the auth service), each a singleton, before anything of the application. The application binds only their options (see [Providers](./providers)).
 
@@ -31,7 +31,7 @@ Subclasses implement two abstract methods:
 
 ## The start() Lifecycle
 
-The `start()` method in `packages/kernel/src/base/applications/abstract.ts` awaits three steps in order:
+The `start()` method in `packages/kernel/src/applications/abstract.ts` awaits three steps in order:
 
 1. **`resolveArtifactIndexes()`**: Evaluates `this.artifacts()`. Plain artifact indexes or pre-inlined groups (from `IgnisArtifactsPlugin`) are kept as-is. Dynamic groups with a `resolve()` function (such as `AutoArtifacts` from `@venizia/ignis-boot/auto`) have `resolve()` awaited to import modules and trigger decorators. Stored in `this.resolvedIndexes` for verification.
 2. **`preConfigure()`**: Directly binds `CoreBindings.APPLICATION_INSTANCE` and `CoreBindings.APPLICATION_INFO`. It then binds the default providers, runs stereotypes and `@provide` methods, binds the features under `CoreBindings.FEATURES`, and runs `bindingList()` and `bindContext()`. For details, see [The bind order](./configuration#the-bind-order).

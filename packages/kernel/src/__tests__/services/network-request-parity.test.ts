@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { getError, ApplicationError } from '@venizia/ignis-inversion';
 
-import { DefaultNetworkRequestService } from '@/base/services/network-request';
+import { DefaultNetworkRequestService } from '@/services/network-request';
 import {
   App,
   type IAuthTokenRecord,

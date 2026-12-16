@@ -65,7 +65,7 @@ export async function boot(): Promise<ShopApplication> {
 
 ## BaseArdorApplication
 
-`BaseArdorApplication` (in `packages/admin/src/applications/base.ts`) extends `AbstractArdorApplication` (in `packages/kernel/src/base/applications/abstract.ts`), which extends the IGNIS `Container`. The application instance is the container itself: call `this.bind(...)` and `this.get(...)` directly on the application instance.
+`BaseArdorApplication` (in `packages/admin/src/applications/base.ts`) extends `AbstractArdorApplication` (in `packages/kernel/src/applications/abstract.ts`), which extends the IGNIS `Container`. The application instance is the container itself: call `this.bind(...)` and `this.get(...)` directly on the application instance.
 
 `BaseArdorApplication` binds the four default providers itself, each a singleton, before anything of the application: `DefaultAuthService`, `DefaultRestDataProvider`, `DefaultI18nProvider` and `DefaultAuthProvider`. The application binds only their options (`REST_DATA_PROVIDER_OPTIONS`, `AUTH_PROVIDER_OPTIONS`, `I18N_PROVIDER_OPTIONS`) with `@provide`. A binding under the same key, in a stereotyped class, a feature, `bindingList()` or `bindContext()`, replaces a default.
 
@@ -83,7 +83,7 @@ Startup executes in three steps:
 
 Signature: `preConfigure(): TValueOrPromise<void>`
 
-The exact execution order in `packages/kernel/src/base/applications/abstract.ts` is:
+The exact execution order in `packages/kernel/src/applications/abstract.ts` is:
 
 1. Binds `CoreBindings.APPLICATION_INSTANCE`: `this.bind({ key: CoreBindings.APPLICATION_INSTANCE }).toValue(this);`.
 2. Checks the value of `this.getAppInfo()` (a non-blank string `name`, a string `version`, and an `id` that `LocalStorageKeys.scoped` accepts, when there is one; a failure throws, so `start()` rejects) and binds it under `CoreBindings.APPLICATION_INFO`. When `getAppInfo()` returns a promise, `preConfigure()` waits for it, checks and binds the resolved value, then runs steps 3 to 7.
@@ -258,7 +258,7 @@ Signatures:
 - `dataSource<T>(target: TClass<T>, opts?: IArtifactRegistration): Binding<T>`
 - `component<T>(target: TClass<T>, opts?: IArtifactRegistration): Binding<T>`
 
-`IArtifactRegistration` (defined in `packages/kernel/src/base/applications/abstract.ts`) configures individual registration behavior:
+`IArtifactRegistration` (defined in `packages/kernel/src/applications/abstract.ts`) configures individual registration behavior:
 
 | Option | Type | Default | Description |
 |---|---|---|---|
@@ -348,7 +348,7 @@ export function renderAdmin(application: BaseArdorApplication, reduxStore: Store
 
 ## Errors
 
-`packages/kernel/src/base/applications/abstract.ts` and `Features.mount()` throw errors during startup and render when configuration constraints or artifact expectations are violated:
+`packages/kernel/src/applications/abstract.ts` and `Features.mount()` throw errors during startup and render when configuration constraints or artifact expectations are violated:
 
 The messages of `registerArtifacts()`, `bindingList()` and the artifact indexes (`[registerArtifacts]`, `[bindingList]`, `[artifacts]`) are listed with their cause and fix in [Auto boot: When it does not work](../guides/core-concepts/auto-boot#when-it-does-not-work). The `[features]` messages are in [Features: Mount order and conflict checks](./features#mount-order-and-conflict-checks).
 

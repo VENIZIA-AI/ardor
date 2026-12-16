@@ -5,7 +5,7 @@ import 'reflect-metadata';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { TestArdorApplication } from './test-application';
-import { component, configuration, service } from '@/base/metadata';
+import { component, configuration, service } from '@/metadata';
 import type { IApplicationInfo, IArdorArtifactIndex } from '@/common';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 
