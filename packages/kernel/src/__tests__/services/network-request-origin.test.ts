@@ -5,10 +5,7 @@ import { HttpDataSource } from '@venizia/ignis-connectors/http';
 import { ApplicationError, getError } from '@venizia/ignis-inversion';
 
 import { DefaultAuthService } from '@/services/auth';
-import {
-  DefaultNetworkRequestService,
-  SESSION_CHANGED_CODE,
-} from '@/services/network-request';
+import { DefaultNetworkRequestService, SESSION_CHANGED_CODE } from '@/services/network-request';
 import { RequestTypes } from '@/common';
 import { FakeStorage } from '@/testing';
 import { LogWatch } from '@/__tests__/support/log-watch';
