@@ -4,6 +4,7 @@ import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { useForeignHost } from './foreign-host';
 import type { IForeignOutletProps } from './foreign-host-types';
 import { ForeignMount, type IForeignMounted } from './foreign-mount';
+import { ForeignScopes } from '../wire';
 
 class ForeignOutletPhases extends ConstClass {
   static readonly LOADING = 'LOADING';
@@ -17,8 +18,6 @@ interface IForeignOutletState {
   phase: TForeignOutletPhase;
   error?: unknown;
 }
-
-const LOG_SCOPE = 'ForeignOutlet';
 
 const preferDefined = <T,>(opts: { over: T | undefined; base: T | undefined }): T | undefined => {
   if (opts.over === undefined) {
@@ -95,7 +94,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
       try {
         await mounted?.destroy();
       } catch (error) {
-        LoggerFactory.getLogger([LOG_SCOPE]).error('Destroy failed | Error: %o', error);
+        LoggerFactory.getLogger([ForeignScopes.OUTLET]).error('Destroy failed | Error: %o', error);
       }
 
       mounted = undefined;

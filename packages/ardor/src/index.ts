@@ -52,3 +52,4 @@ export {
   type TIPCEventRouteHandler,
   type TIPCRouteHandler,
 } from './ipc-controllers';
+export type { IIPCErrorContext, IIPCServer, TIPCErrorHandler } from './ipc';

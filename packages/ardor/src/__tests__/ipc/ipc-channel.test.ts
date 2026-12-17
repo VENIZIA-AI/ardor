@@ -1,15 +1,18 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { DurationUnits, HTTP, type IDuration } from '@venizia/ignis-helpers/common';
+import { LoggerFactory, LogLevels } from '@venizia/ignis-helpers/core';
 
 import {
   DirectIPCCarrier,
+  type IIPCChannel,
   type IIPCErrorContext,
   IPCChannel,
   IPCChannelStatuses,
   IPCCloseReasons,
   IPCErrorCodes,
-  IPCErrors,
+  IPCErrorFactory,
+  IPCMessageTypes,
 } from '../../ipc';
 import {
   GuardedContract,
@@ -18,16 +21,16 @@ import {
   TestCommands,
   TestContract,
 } from './ipc.fixture';
-import { expectIPCError, flush, rejectionOf } from './ipc.helper';
+import { expectIPCError, flush, RecordingLogger, rejectionOf, TestIPCCarrier } from './ipc.helper';
 
-const opened: IPCChannel[] = [];
+const opened: IIPCChannel[] = [];
 
 const THEME_CHANGED = TestContract.events.THEME_CHANGED;
 
 /** The host validates, the remote validates nothing; `errors` collects what the host's `onError` hears. */
 const open = (
   opts: { errors?: IIPCErrorContext[] } = {},
-): { host: IPCChannel; remote: IPCChannel } => {
+): { host: IIPCChannel; remote: IIPCChannel } => {
   const { parent, child } = DirectIPCCarrier.pair();
   const host = new IPCChannel({
     remote: 'billing',
@@ -61,12 +64,28 @@ const later = <T>(opts: { ms: number; value: T }): Promise<T> => {
   });
 };
 
+/** Points the IGNIS logger at a recorder until the test ends. */
+const recordLogs = (): RecordingLogger => {
+  const logger = new RecordingLogger();
+
+  LoggerFactory.use({
+    provider: {
+      get: () => {
+        return logger;
+      },
+    },
+  });
+
+  return logger;
+};
+
 afterEach(() => {
   for (const channel of opened) {
     channel.close({ reason: IPCCloseReasons.HOST_CLOSED });
   }
 
   opened.length = 0;
+  LoggerFactory.reset();
 });
 
 describe('IPCChannel commands', () => {
@@ -177,6 +196,40 @@ describe('IPCChannel commands', () => {
     expect(errors[0]?.error instanceof Error ? errors[0].error.message : '').toContain('hunter2');
   });
 
+  test('an onError that throws on a command is called once and logged once; the caller still gets 500', async () => {
+    const logger = recordLogs();
+    const { parent, child } = DirectIPCCarrier.pair();
+    let calls = 0;
+    const host: IIPCChannel = new IPCChannel({
+      remote: 'billing',
+      carrier: parent,
+      onError: () => {
+        calls += 1;
+
+        throw new Error('onError broke');
+      },
+    });
+    const remote: IIPCChannel = new IPCChannel({ remote: 'host', carrier: child });
+
+    opened.push(host, remote);
+    host.handle({
+      command: TestCommands.PING,
+      handler: () => {
+        throw new Error('handler broke');
+      },
+    });
+
+    await expectIPCError({
+      task: remote.invoke({ command: TestCommands.PING }),
+      statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+      code: IPCErrorCodes.HANDLER_FAILED,
+    });
+    await flush();
+
+    expect(calls).toBe(1);
+    expect(logger.lines).toHaveLength(1);
+  });
+
   test('an IPC error a handler throws crosses as it is and is not reported', async () => {
     const errors: IIPCErrorContext[] = [];
     const { host, remote } = open({ errors });
@@ -184,7 +237,7 @@ describe('IPCChannel commands', () => {
     host.handle({
       command: TestCommands.PING,
       handler: () => {
-        throw IPCErrors.create({ code: IPCErrorCodes.COMMAND_FORBIDDEN });
+        throw IPCErrorFactory.create({ code: IPCErrorCodes.COMMAND_FORBIDDEN });
       },
     });
 
@@ -304,7 +357,7 @@ describe('IPCChannel timeout and cancel', () => {
 
     await expectIPCError({
       task,
-      statusCode: IPCErrors.CLIENT_CLOSED_REQUEST,
+      statusCode: IPCErrorFactory.CLIENT_CLOSED_REQUEST,
       code: IPCErrorCodes.CANCELLED,
     });
   });
@@ -324,7 +377,7 @@ describe('IPCChannel timeout and cancel', () => {
 
     await expectIPCError({
       task: remote.invoke({ command: TestCommands.PING, signal: AbortSignal.abort() }),
-      statusCode: IPCErrors.CLIENT_CLOSED_REQUEST,
+      statusCode: IPCErrorFactory.CLIENT_CLOSED_REQUEST,
       code: IPCErrorCodes.CANCELLED,
     });
     await flush();
@@ -413,6 +466,51 @@ describe('IPCChannel close', () => {
   });
 });
 
+describe('IPCChannel close of a busy or closed end', () => {
+  test('a handler that fails because close aborted it is not reported', async () => {
+    const errors: IIPCErrorContext[] = [];
+    const { host, remote } = open({ errors });
+
+    host.handle({
+      command: TestCommands.NEVER,
+      handler: ({ signal }) => {
+        return new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => {
+            reject(new Error('stopped by close'));
+          });
+        });
+      },
+    });
+
+    const task = rejectionOf({ task: remote.invoke({ command: TestCommands.NEVER }) });
+
+    await flush();
+    host.close({ reason: IPCCloseReasons.HOST_CLOSED });
+    await task;
+    await flush();
+
+    expect(errors).toEqual([]);
+  });
+
+  test('a channel over a closed carrier is CLOSED at once and invoke rejects with 503', async () => {
+    const { parent } = DirectIPCCarrier.pair();
+
+    parent.close();
+
+    const channel: IIPCChannel = new IPCChannel({ remote: 'billing', carrier: parent });
+
+    opened.push(channel);
+
+    expect(channel.status).toBe(IPCChannelStatuses.CLOSED);
+    expect(channel.reason).toBe(IPCCloseReasons.PEER_CLOSED);
+    await expectIPCError({
+      task: channel.invoke({ command: TestCommands.PING }),
+      statusCode: HTTP.ResultCodes.RS_5.ServiceUnavailable,
+      code: IPCErrorCodes.CHANNEL_CLOSED,
+    });
+  });
+});
+
 describe('IPCChannel events', () => {
   test('listen receives emitted data until it unsubscribes', async () => {
     const { host, remote } = open();
@@ -497,10 +595,11 @@ describe('IPCChannel events', () => {
     ).toEqual(['sync failure', 'async failure']);
   });
 
-  test('an event handler that throws with no onError is dropped', async () => {
+  test('an event handler that throws with no onError is logged, naming the remote and the event but not the data', async () => {
+    const logger = recordLogs();
     const { parent, child } = DirectIPCCarrier.pair();
-    const host = new IPCChannel({ remote: 'billing', carrier: parent });
-    const remote = new IPCChannel({ remote: 'host', carrier: child });
+    const host: IIPCChannel = new IPCChannel({ remote: 'billing', carrier: parent });
+    const remote: IIPCChannel = new IPCChannel({ remote: 'host', carrier: child });
     const received: unknown[] = [];
 
     opened.push(host, remote);
@@ -509,15 +608,85 @@ describe('IPCChannel events', () => {
       handler: ({ data }) => {
         received.push(data);
 
-        throw new Error('nobody hears this');
+        throw new Error('handler broke');
+      },
+    });
+
+    remote.emit({ configs: THEME_CHANGED, data: { mode: 'secret-dark' } });
+    remote.emit({ configs: THEME_CHANGED, data: { mode: 'secret-light' } });
+    await flush();
+
+    const text = JSON.stringify(
+      logger.lines.map((line) => {
+        return [line.message, ...line.args.slice(0, 3)];
+      }),
+    );
+
+    expect(received).toEqual([{ mode: 'secret-dark' }, { mode: 'secret-light' }]);
+    expect(logger.lines).toHaveLength(2);
+    expect(logger.lines[0]?.level).toBe(LogLevels.ERROR);
+    expect(text).toContain('billing');
+    expect(text).toContain(THEME_CHANGED.event);
+    expect(text).not.toContain('secret');
+  });
+
+  test('an onError that throws on an event is logged once and breaks nothing', async () => {
+    const logger = recordLogs();
+    const { parent, child } = DirectIPCCarrier.pair();
+    let calls = 0;
+    const host: IIPCChannel = new IPCChannel({
+      remote: 'billing',
+      carrier: parent,
+      onError: () => {
+        calls += 1;
+
+        throw new Error('onError broke');
+      },
+    });
+    const remote: IIPCChannel = new IPCChannel({ remote: 'host', carrier: child });
+    const received: unknown[] = [];
+
+    opened.push(host, remote);
+    host.listen({
+      event: THEME_CHANGED.event,
+      handler: ({ data }) => {
+        received.push(data);
+
+        throw new Error('handler broke');
       },
     });
 
     remote.emit({ configs: THEME_CHANGED, data: { mode: 'dark' } });
-    remote.emit({ configs: THEME_CHANGED, data: { mode: 'light' } });
     await flush();
 
-    expect(received).toEqual([{ mode: 'dark' }, { mode: 'light' }]);
+    expect(received).toEqual([{ mode: 'dark' }]);
+    expect(calls).toBe(1);
+    expect(logger.lines).toHaveLength(1);
+    expect(host.status).toBe(IPCChannelStatuses.CONNECTED);
+  });
+
+  test('no event queued before close is dispatched after it', async () => {
+    const carrier = new TestIPCCarrier();
+    const channel: IIPCChannel = new IPCChannel({ remote: 'billing', carrier });
+    const received: unknown[] = [];
+
+    channel.listen({
+      event: THEME_CHANGED.event,
+      handler: ({ data }) => {
+        received.push(data);
+      },
+    });
+
+    carrier.push({
+      message: { type: IPCMessageTypes.EMIT, event: THEME_CHANGED.event, data: { mode: 'dark' } },
+    });
+    carrier.push({
+      message: { type: IPCMessageTypes.EMIT, event: THEME_CHANGED.event, data: { mode: 'light' } },
+    });
+    channel.close({ reason: IPCCloseReasons.HOST_CLOSED });
+    await flush();
+
+    expect(received).toEqual([]);
   });
 
   test('an event emitted on a closed channel is dropped', async () => {

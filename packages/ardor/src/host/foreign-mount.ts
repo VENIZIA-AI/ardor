@@ -1,14 +1,20 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
-import { DirectIPCCarrier, IPCChannel, IPCCloseReasons, type IPCServer } from '../ipc';
-import { ForeignErrorCodes, type IForeignProvider } from '../wire';
+import {
+  DirectIPCCarrier,
+  type IIPCChannel,
+  type IIPCServer,
+  IPCChannel,
+  IPCCloseReasons,
+} from '../ipc';
+import { ForeignErrorCodes, ForeignScopes, type IForeignProvider } from '../wire';
 import type { IForeignRemotesLike } from './foreign-host-types';
 
-const LOG_SCOPE = 'ForeignMount';
-
-/** The name the remote calls the host by on its end of the channel. */
-const HOST_NAME = 'host';
+interface IForeignMountEnds {
+  parent: IIPCChannel;
+  child: IIPCChannel;
+}
 
 /** Options of `ForeignMount.mount`. */
 export interface IForeignHostMountOptions {
@@ -25,7 +31,7 @@ export interface IForeignHostMountOptions {
   /** Extra fields for the remote's `render`; the host's own fields beat them. */
   props?: Record<string, unknown>;
   /** The host's channel server; without it the remote gets no channel. */
-  ipc?: IPCServer;
+  ipc?: IIPCServer;
 }
 
 /** A remote shown in a container. */
@@ -100,8 +106,8 @@ export class ForeignMount {
 
   private static open(opts: {
     remote: string;
-    server: IPCServer | undefined;
-  }): { parent: IPCChannel; child: IPCChannel } | undefined {
+    server: IIPCServer | undefined;
+  }): IForeignMountEnds | undefined {
     const { remote, server } = opts;
 
     if (!server) {
@@ -111,7 +117,7 @@ export class ForeignMount {
     const { parent, child } = DirectIPCCarrier.pair();
     const parentEnd = server.connect({ remote, carrier: parent });
     const childEnd = new IPCChannel({
-      remote: HOST_NAME,
+      remote: ForeignScopes.HOST,
       carrier: child,
     });
 
@@ -120,8 +126,8 @@ export class ForeignMount {
 
   private static close(opts: {
     remote: string;
-    ends: { parent: IPCChannel; child: IPCChannel } | undefined;
-    server: IPCServer | undefined;
+    ends: IForeignMountEnds | undefined;
+    server: IIPCServer | undefined;
   }): void {
     const { remote, ends, server } = opts;
 
@@ -143,7 +149,7 @@ export class ForeignMount {
     try {
       await provider.destroy({ dom: container, moduleName: expose });
     } catch (error) {
-      LoggerFactory.getLogger([LOG_SCOPE]).warn(
+      LoggerFactory.getLogger([ForeignScopes.MOUNT]).warn(
         'Destroy after a failed render failed | Error: %o',
         error,
       );
@@ -155,8 +161,8 @@ export class ForeignMount {
     container: HTMLElement;
     expose: string | undefined;
     remote: string;
-    ends: { parent: IPCChannel; child: IPCChannel } | undefined;
-    server: IPCServer | undefined;
+    ends: IForeignMountEnds | undefined;
+    server: IIPCServer | undefined;
   }): Promise<void> {
     const { provider, container, expose, remote, ends, server } = opts;
 

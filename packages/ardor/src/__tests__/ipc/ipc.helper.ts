@@ -1,6 +1,8 @@
 import { expect } from 'bun:test';
 
-import type { IIPCSchema } from '../../ipc';
+import { type ILogger, LogLevels, type TLogLevel } from '@venizia/ignis-helpers/core';
+
+import { AbstractIPCCarrier, type IIPCSchema, type TIPCMessage } from '../../ipc';
 
 /** A Standard Schema made by hand: `check` decides, `path` is where a failure points. */
 export const schemaOf = <T>(opts: {
@@ -55,3 +57,56 @@ export const expectIPCError = async (opts: {
 
   expect(error).toMatchObject({ statusCode, normalized: { code } });
 };
+
+/** A carrier a test drives by hand: `push` delivers at once, `send` only records. */
+export class TestIPCCarrier extends AbstractIPCCarrier {
+  readonly sent: TIPCMessage[] = [];
+
+  send(opts: { message: TIPCMessage }): void {
+    this.sent.push(opts.message);
+  }
+
+  push(opts: { message: TIPCMessage }): void {
+    this.deliver(opts);
+  }
+}
+
+/** One line a `RecordingLogger` received. */
+export interface ILoggedLine {
+  level: TLogLevel;
+  message: string;
+  args: unknown[];
+}
+
+/** A logger that keeps every line, for `LoggerFactory.use({ provider: { get: () => logger } })`. */
+export class RecordingLogger implements ILogger {
+  readonly lines: ILoggedLine[] = [];
+
+  debug(message: string, ...args: unknown[]): void {
+    this.log(LogLevels.DEBUG, message, ...args);
+  }
+
+  info(message: string, ...args: unknown[]): void {
+    this.log(LogLevels.INFO, message, ...args);
+  }
+
+  warn(message: string, ...args: unknown[]): void {
+    this.log(LogLevels.WARN, message, ...args);
+  }
+
+  error(message: string, ...args: unknown[]): void {
+    this.log(LogLevels.ERROR, message, ...args);
+  }
+
+  emerg(message: string, ...args: unknown[]): void {
+    this.log(LogLevels.EMERG, message, ...args);
+  }
+
+  log(level: TLogLevel, message: string, ...args: unknown[]): void {
+    this.lines.push({ level, message, args });
+  }
+
+  for(): ILogger {
+    return this;
+  }
+}

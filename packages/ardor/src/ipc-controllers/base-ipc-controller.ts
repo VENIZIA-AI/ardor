@@ -6,7 +6,7 @@ import {
   type IIPCEventBinding,
   type IIPCHandlerSource,
   IPCErrorCodes,
-  IPCErrors,
+  IPCErrorFactory,
   type TIPCCommandArgs,
   type TIPCCommandHandler,
   type TIPCCommandResult,
@@ -38,7 +38,19 @@ export type TIPCEventRouteHandler<E extends IIPCEvent> = (
 ) => TValueOrPromise<void>;
 
 /** The second half of `bindRoute`: names the handler of a command. */
-export class IPCRouteBinder<C extends IIPCCommand> {
+export interface IIPCRouteBinder<C extends IIPCCommand> {
+  /** The handler is typed from the command's schemas; the channel has already validated the args it receives. */
+  to(opts: { handler: TIPCRouteHandler<C> }): void;
+}
+
+/** The second half of `bindEvent`: names the handler of an event. */
+export interface IIPCEventBinder<E extends IIPCEvent> {
+  /** The handler is typed from the event's schema; the channel has already validated the data it receives. */
+  to(opts: { handler: TIPCEventRouteHandler<E> }): void;
+}
+
+/** The binder `bindRoute` answers. */
+export class IPCRouteBinder<C extends IIPCCommand> implements IIPCRouteBinder<C> {
   private readonly configs: C;
   private readonly register: (opts: { binding: IIPCCommandBinding }) => void;
 
@@ -67,8 +79,8 @@ export class IPCRouteBinder<C extends IIPCCommand> {
   }
 }
 
-/** The second half of `bindEvent`: names the handler of an event. */
-export class IPCEventBinder<E extends IIPCEvent> {
+/** The binder `bindEvent` answers. */
+export class IPCEventBinder<E extends IIPCEvent> implements IIPCEventBinder<E> {
   private readonly configs: E;
   private readonly register: (opts: { binding: IIPCEventBinding }) => void;
 
@@ -120,12 +132,12 @@ export abstract class BaseIPCController implements IIPCHandlerSource {
   }
 
   /** Starts the binding of a command entry of a contract; its handler follows with `to`. A command has one handler. */
-  protected bindRoute<C extends IIPCCommand>(opts: { configs: C }): IPCRouteBinder<C> {
+  protected bindRoute<C extends IIPCCommand>(opts: { configs: C }): IIPCRouteBinder<C> {
     return new IPCRouteBinder({
       configs: opts.configs,
       register: ({ binding }) => {
         if (this.commandBindings.has(binding.command)) {
-          throw IPCErrors.create({
+          throw IPCErrorFactory.create({
             code: IPCErrorCodes.COMMAND_DUPLICATE,
             message: `[${this.constructor.name}] command '${binding.command}' is bound twice | bind one handler per command`,
           });
@@ -137,7 +149,7 @@ export abstract class BaseIPCController implements IIPCHandlerSource {
   }
 
   /** Starts the binding of an event entry of a contract; its handler follows with `to`. An event may have many handlers. */
-  protected bindEvent<E extends IIPCEvent>(opts: { configs: E }): IPCEventBinder<E> {
+  protected bindEvent<E extends IIPCEvent>(opts: { configs: E }): IIPCEventBinder<E> {
     return new IPCEventBinder({
       configs: opts.configs,
       register: ({ binding }) => {

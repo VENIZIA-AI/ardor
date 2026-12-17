@@ -1,5 +1,5 @@
 import { BaseComponent, CoreBindings } from '@venizia/ardor-kernel';
-import { useApplicationContainer, useComponent } from '@venizia/ardor-react';
+import { useApplicationContainer } from '@venizia/ardor-react';
 import { ConstClass, HTTP } from '@venizia/ignis-helpers/common';
 import { BindingKeys, type Container, getError, inject } from '@venizia/ignis-inversion';
 import { createElement, type ReactElement, type ReactNode } from 'react';
@@ -50,6 +50,11 @@ export class ForeignComponent extends BaseComponent<IForeignComponentOptions> {
       this.application.get({ key: ForeignComponentBindings.OPTIONS, isOptional: true });
   }
 
+  /** Whether the component got options, at registration or under its key. */
+  get hasOptions(): boolean {
+    return this.resolved !== undefined;
+  }
+
   /** The options in force; throws `500` when the component got none, at registration or under its key. */
   get host(): IForeignComponentOptions {
     if (!this.resolved) {
@@ -70,25 +75,66 @@ export interface IForeignShellProviderProps extends Partial<IForeignComponentOpt
   children?: ReactNode;
 }
 
+const findComponent = (opts: { container: Container }): ForeignComponent | undefined => {
+  const { container } = opts;
+  const key = container.getMetadataRegistry().getBindingKey({ target: ForeignComponent });
+
+  if (!key || !container.isBound({ key })) {
+    return undefined;
+  }
+
+  const instance = container.get({ key });
+
+  if (!(instance instanceof ForeignComponent)) {
+    return undefined;
+  }
+
+  return instance;
+};
+
+const resolveOptions = (opts: {
+  container: Container;
+  props: IForeignShellProviderProps;
+}): IForeignComponentOptions => {
+  const { container, props } = opts;
+  const { remotes, identity, fallback, onError } = props;
+  const isComplete = [remotes, identity, fallback, onError].every((value) => {
+    return value !== undefined;
+  });
+  const foreign = isComplete ? undefined : findComponent({ container });
+
+  if (foreign && (foreign.hasOptions || !remotes)) {
+    const { host } = foreign;
+
+    return {
+      remotes: remotes ?? host.remotes,
+      identity: identity ?? host.identity,
+      fallback: fallback ?? host.fallback,
+      onError: onError ?? host.onError,
+    };
+  }
+
+  if (!remotes) {
+    throw getError({
+      statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+      messageCode: ForeignErrorCodes.COMPONENT_UNCONFIGURED,
+      message:
+        '[ForeignShellProvider] no remotes prop and no ForeignComponent | pass remotes or register ForeignComponent with { options }',
+    });
+  }
+
+  return { remotes, identity, fallback, onError };
+};
+
 /**
- * `ForeignHostProvider` filled from the ARDOR application: the options of `ForeignComponent` and, when
- * `IPCComponent` is registered, its channel server. Render it inside the application's context.
+ * `ForeignHostProvider` filled from the ARDOR application: `ForeignComponent`'s options for each prop that is
+ * `undefined` and, when `IPCComponent` is registered, its channel server. With `remotes` given it works
+ * without `ForeignComponent`. Render it inside the application's context.
  */
 export const ForeignShellProvider = (props: IForeignShellProviderProps): ReactElement => {
   const container = useApplicationContainer();
-  const foreign = useComponent({ target: ForeignComponent });
   const ipc = container.get({ key: IPCBindingKeys.SERVER, isOptional: true });
-  const { host } = foreign;
+  const options = resolveOptions({ container, props });
 
-  return createElement(
-    ForeignHostProvider,
-    {
-      remotes: props.remotes ?? host.remotes,
-      ipc,
-      identity: props.identity ?? host.identity,
-      fallback: props.fallback ?? host.fallback,
-      onError: props.onError ?? host.onError,
-    },
-    props.children,
-  );
+  return createElement(ForeignHostProvider, { ...options, ipc }, props.children);
 };

@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, mock, test } from 'bun:test';
 
 import {
   AbstractArdorApplication,
@@ -8,12 +8,28 @@ import {
   type IApplicationInfo,
 } from '@venizia/ardor-kernel';
 import type { TClass } from '@venizia/ignis-helpers/common';
-import { type IArtifactMetadata, MetadataRegistry } from '@venizia/ignis-kernel/metadata';
+import {
+  ControllerTransports,
+  controller,
+  type IArtifactMetadata,
+  MetadataRegistry,
+} from '@venizia/ignis-kernel/metadata';
 
-import { DirectIPCCarrier, IPCChannel, IPCCloseReasons, type IPCServer } from '../../ipc';
-import { IPCBindingKeys, IPCComponent } from '../../ipc-controllers';
+import {
+  DirectIPCCarrier,
+  type IIPCChannel,
+  type IIPCServer,
+  IPCChannel,
+  IPCCloseReasons,
+} from '../../ipc';
+import {
+  type IIPCComponentOptions,
+  IPCBindingKeys,
+  IPCComponent,
+  IPCControllerErrorCodes,
+} from '../../ipc-controllers';
 import { GuardedContract, LooseThemeChanged, TestCommands, TestContract } from '../ipc/ipc.fixture';
-import { expectIPCError, flush } from '../ipc/ipc.helper';
+import { expectIPCError, flush, rejectionOf } from '../ipc/ipc.helper';
 import {
   GuardedController,
   PingController,
@@ -42,16 +58,24 @@ class StartedApplication extends AbstractArdorApplication {
   }
 }
 
-const channels: IPCChannel[] = [];
-const servers: IPCServer[] = [];
+const channels: IIPCChannel[] = [];
+const servers: IIPCServer[] = [];
 
-const boot = async (opts: { controllers: Array<TClass<unknown>> }): Promise<IPCServer> => {
+const boot = async (opts: {
+  controllers: Array<TClass<unknown>>;
+  /** Bound under `IPCBindingKeys.OPTIONS`; the component gets no options at registration. */
+  options?: IIPCComponentOptions;
+}): Promise<IIPCServer> => {
   const application = new TestApplication();
 
   application.bind({ key: CoreBindings.APPLICATION_INSTANCE }).toValue(application);
 
-  for (const controller of opts.controllers) {
-    application.controller(controller);
+  if (opts.options) {
+    application.bind({ key: IPCBindingKeys.OPTIONS }).toValue(opts.options);
+  }
+
+  for (const target of opts.controllers) {
+    application.controller(target);
   }
 
   application.component(IPCComponent);
@@ -64,7 +88,7 @@ const boot = async (opts: { controllers: Array<TClass<unknown>> }): Promise<IPCS
   return server;
 };
 
-const connect = (opts: { server: IPCServer; remote: string }): IPCChannel => {
+const connect = (opts: { server: IIPCServer; remote: string }): IIPCChannel => {
   const { parent, child } = DirectIPCCarrier.pair();
   const channel = new IPCChannel({ remote: 'host', carrier: child });
 
@@ -171,6 +195,56 @@ describe('IPCComponent', () => {
       statusCode: 422,
       code: 'ipc.invalid',
     });
+  });
+});
+
+describe('IPCComponent options and invalid controllers', () => {
+  test('the component reads its options from IPCBindingKeys.OPTIONS when none were passed', async () => {
+    const onError = mock(() => {});
+    const server = await boot({ controllers: [TokenController], options: { onError } });
+    const remote = connect({ server, remote: 'billing' });
+
+    remote.emit({ configs: LooseThemeChanged, data: { mode: 1 } });
+    await flush();
+
+    expect(received).toEqual([]);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError.mock.calls[0]).toMatchObject([
+      { remote: 'billing', event: LooseThemeChanged.event },
+    ]);
+  });
+
+  test('a controller that names the IPC transport but does not extend BaseIPCController throws 500', async () => {
+    const { artifacts } = MetadataRegistry.getInstance();
+    const saved = artifacts.list().flatMap((target) => {
+      const metadata = artifacts.get({ target });
+
+      return metadata ? [{ target, metadata }] : [];
+    });
+
+    try {
+      @controller({ transport: ControllerTransports.IPC, contract: TestContract })
+      class PlainController {}
+
+      const application = new TestApplication();
+
+      application.bind({ key: CoreBindings.APPLICATION_INSTANCE }).toValue(application);
+      application.controller(PlainController);
+      application.component(IPCComponent);
+
+      const error = await rejectionOf({ task: application.registerComponents() });
+
+      expect(error).toMatchObject({
+        statusCode: 500,
+        normalized: { code: IPCControllerErrorCodes.CONTROLLER_INVALID },
+      });
+    } finally {
+      artifacts.reset();
+
+      for (const entry of saved) {
+        artifacts.register(entry);
+      }
+    }
   });
 });
 

@@ -263,7 +263,7 @@ generated:
 
 ## ardor
 
-### `@venizia/ardor` (226)
+### `@venizia/ardor` (229)
 
 - `AbstractArdorApplication` class
 - `AccessDeniedPage` const
@@ -342,8 +342,10 @@ generated:
 - `II18nProviderOptions` interface
 - `IIPCComponentOptions` interface
 - `IIPCControllerMetadata` interface
+- `IIPCErrorContext` interface
 - `IIPCEventHandlerContext` interface
 - `IIPCRouteContext` interface
+- `IIPCServer` interface
 - `IListFilter` interface
 - `ILoginParams` interface
 - `IMenuEntry` interface
@@ -431,6 +433,7 @@ generated:
 - `TFeatureMessages` type
 - `TFullPaths` type
 - `TI18nSource` type
+- `TIPCErrorHandler` type
 - `TIPCEventRouteHandler` type
 - `TIPCRouteHandler` type
 - `TNoAuthPathRegex` type
@@ -492,7 +495,7 @@ generated:
 - `ValueOptionalExcept` type
 - `vietnameseMessages` const
 
-### `@venizia/ardor/host` (62)
+### `@venizia/ardor/host` (63)
 
 - `ArdorHost` class
 - `ForeignErrorCodes` class
@@ -517,12 +520,14 @@ generated:
 - `IForeignRemotesOptions` interface
 - `IIPCAuthorize` interface
 - `IIPCCarrier` interface
+- `IIPCChannel` interface
 - `IIPCChannelOptions` interface
 - `IIPCCommand` interface
 - `IIPCCommandBinding` interface
 - `IIPCCommandContext` interface
 - `IIPCContract` interface
 - `IIPCEmitOptions` interface
+- `IIPCErrorContext` interface
 - `IIPCEvent` interface
 - `IIPCEventBinding` interface
 - `IIPCEventContext` interface
@@ -531,21 +536,19 @@ generated:
 - `IIPCInvokeOptions` interface
 - `IIPCListenOptions` interface
 - `IIPCSchema` interface
+- `IIPCServer` interface
 - `IIPCServerConnectOptions` interface
 - `IIPCServerDisconnectOptions` interface
 - `IIPCServerOptions` interface
 - `IIPCWireError` interface
-- `IPCChannel` class
-- `IPCChannelSides` class
 - `IPCChannelStatuses` class
 - `IPCCloseReasons` class
-- `IPCContracts` class
+- `IPCContract` class
 - `IPCErrorCodes` class
-- `IPCErrors` class
+- `IPCErrorFactory` class
 - `IPCServer` class
 - `TForeignProvider` type
 - `TForeignRemote` type
-- `TIPCChannelSide` type
 - `TIPCChannelStatus` type
 - `TIPCCloseReason` type
 - `TIPCCommandArgs` type
@@ -553,15 +556,15 @@ generated:
 - `TIPCCommandResult` type
 - `TIPCContract` type
 - `TIPCErrorCode` type
+- `TIPCErrorHandler` type
 - `TIPCEventData` type
 - `TIPCEventHandler` type
 - `TIPCSchemaOutput` type
 
-### `@venizia/ardor/remote` (72)
+### `@venizia/ardor/remote` (57)
 
 - `AbstractForeignApplication` class
-- `DirectIPCCarrier` class
-- `ForeignApplications` class
+- `ForeignApplication` class
 - `ForeignBindings` class
 - `ForeignErrorCodes` class
 - `ForeignStatuses` class
@@ -580,44 +583,30 @@ generated:
 - `IForeignRenderOptions` interface
 - `IForeignStylesheetsAttachment` interface
 - `IForeignStylesheetsOptions` interface
-- `IIPCAuthorize` interface
-- `IIPCCarrier` interface
+- `IIPCChannel` interface
 - `IIPCChannelHandleOptions` interface
-- `IIPCChannelOptions` interface
 - `IIPCChannelProviderProps` interface
 - `IIPCCommand` interface
-- `IIPCCommandBinding` interface
 - `IIPCCommandContext` interface
 - `IIPCContract` interface
 - `IIPCEmitOptions` interface
 - `IIPCEvent` interface
-- `IIPCEventBinding` interface
 - `IIPCEventContext` interface
 - `IIPCHandleListenOptions` interface
 - `IIPCHandleOptions` interface
-- `IIPCHandlerSource` interface
 - `IIPCInvokeOptions` interface
 - `IIPCListenOptions` interface
 - `IIPCSchema` interface
-- `IIPCServerConnectOptions` interface
-- `IIPCServerDisconnectOptions` interface
-- `IIPCServerOptions` interface
 - `IIPCWireError` interface
-- `IPCChannel` class
 - `IPCChannelHandle` class
-- `IPCChannelHooks` class
+- `IPCChannelHook` class
 - `IPCChannelProvider` const
-- `IPCChannelSides` class
-- `IPCChannelStatuses` class
-- `IPCCloseReasons` class
-- `IPCContracts` class
+- `IPCContract` class
 - `IPCErrorCodes` class
-- `IPCErrors` class
+- `IPCErrorFactory` class
 - `IPCHookErrorCodes` class
-- `IPCServer` class
 - `TForeignProvider` type
 - `TForeignStatus` type
-- `TIPCChannelSide` type
 - `TIPCChannelStatus` type
 - `TIPCCloseReason` type
 - `TIPCCommandArgs` type

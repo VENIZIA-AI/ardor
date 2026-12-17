@@ -4,9 +4,10 @@ import {
   type IDuration,
   type TConstValue,
 } from '@venizia/ignis-helpers/common';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import type { IIPCCarrier } from './ipc-carriers';
 import type { IIPCCommand, IIPCContract, IIPCEvent, TIPCEventData } from './ipc-contracts';
-import { IPCErrorCodes, IPCErrors } from './ipc-error-codes';
+import { IPCErrorCodes, IPCErrorFactory } from './ipc-error-codes';
 import {
   type IIPCEmitMessage,
   type IIPCErrorMessage,
@@ -45,15 +46,6 @@ export class IPCCloseReasons extends ConstClass {
 /** One of the close reasons. */
 export type TIPCCloseReason = TConstValue<typeof IPCCloseReasons>;
 
-/** Which side of the channel this end is: the host is the parent, the remote the child. */
-export class IPCChannelSides extends ConstClass {
-  static readonly PARENT = 'PARENT';
-  static readonly CHILD = 'CHILD';
-}
-
-/** One of the channel sides. */
-export type TIPCChannelSide = TConstValue<typeof IPCChannelSides>;
-
 /** What `onError` receives: the other side, the error, and the event or command it came from. */
 export interface IIPCErrorContext {
   remote: string;
@@ -65,8 +57,8 @@ export interface IIPCErrorContext {
 /**
  * Hears the errors no caller sees: event data that fails its schema (the `422 ipc.invalid` naming the paths,
  * never the data), an event handler that throws or rejects, and a command handler that throws something
- * other than an IPC error (the caller still gets `500 ipc.handler_failed`). A throw from the handler itself is
- * not reported again.
+ * other than an IPC error (the caller still gets `500 ipc.handler_failed`), unless the channel closed and aborted
+ * that handler. A throw from `onError` itself goes to the log, never back to `onError`.
  */
 export type TIPCErrorHandler = (opts: IIPCErrorContext) => void;
 
@@ -86,7 +78,10 @@ export interface IIPCChannelOptions {
   isValidating?: boolean;
   /** Handlers served from the start. */
   commands?: IIPCHandlerSource;
-  /** Without it, those errors are dropped; a failed command is still answered. */
+  /**
+   * Replaces the log: without it, those errors are logged under the scope `IPCChannel`, naming the remote and
+   * the event or command, never the data. A failed command is answered either way.
+   */
   onError?: TIPCErrorHandler;
 }
 
@@ -128,14 +123,45 @@ interface IPendingCall {
 
 const DEFAULT_TIMEOUT_MS = 10 * DurationMultipliers.SECOND;
 
+const LOG_SCOPE = 'IPCChannel';
+
 /** One typed channel between two sides: commands with an answer, and events. */
-export class IPCChannel {
+export interface IIPCChannel {
+  /** The name of the other side. */
+  readonly remote: string;
+  /** `CONNECTED` until the channel closes, from either end. */
+  readonly status: TIPCChannelStatus;
+  /** Why the channel was closed; `undefined` while it is open. */
+  readonly reason: TIPCCloseReason | undefined;
+  /**
+   * Calls a command of the other side. Rejects with `503 ipc.channel_closed` at once when the channel is
+   * not connected or closes while waiting, `499 ipc.cancelled` when the signal aborts, `504 ipc.timeout`
+   * when no answer comes in time, and with the other side's error rebuilt from the wire otherwise.
+   */
+  invoke<R = unknown>(opts: IIPCInvokeOptions): Promise<R>;
+  /** Serves a command; a second handler of the same command replaces the first. */
+  handle(opts: IIPCHandleOptions): void;
+  /** Sends an event of the contract, its data typed by the entry; fire and forget, dropped when the channel is closed. */
+  emit<E extends IIPCEvent>(opts: IIPCEmitOptions<E>): void;
+  /** Answers the function that removes the handler. */
+  listen(opts: IIPCListenOptions): () => void;
+  /**
+   * Closes the channel and its carrier; every call still waiting rejects with `503 ipc.channel_closed` and no
+   * queued event is dispatched any more.
+   */
+  close(opts: { reason: TIPCCloseReason }): void;
+}
+
+/** The channel over one carrier: commands with an answer, and events. */
+export class IPCChannel implements IIPCChannel {
+  /** The name of the other side. */
   readonly remote: string;
 
   private readonly carrier: IIPCCarrier;
   private readonly timeoutMs: number;
   private readonly isValidating: boolean;
   private readonly onError: TIPCErrorHandler | undefined;
+  private readonly logger = LoggerFactory.getLogger([LOG_SCOPE]);
   private readonly commandEntries = new Map<string, IIPCCommand>();
   private readonly eventEntries = new Map<string, IIPCEvent>();
   private readonly commands = new Map<string, IIPCCommandBinding>();
@@ -182,19 +208,28 @@ export class IPCChannel {
       }
     });
 
-    const stopMessages = this.carrier.subscribe((message) => {
-      this.receive({ message });
+    const stopMessages = this.carrier.subscribe({
+      handler: ({ message }) => {
+        this.receive({ message });
+      },
     });
-    const stopClose = this.carrier.onClose(() => {
-      this.close({ reason: IPCCloseReasons.PEER_CLOSED });
+    const stopClose = this.carrier.onClose({
+      handler: () => {
+        this.close({ reason: IPCCloseReasons.PEER_CLOSED });
+      },
     });
 
     this.unsubscribe = () => {
       stopMessages();
       stopClose();
     };
+
+    if (this.carrier.isClosed) {
+      this.close({ reason: IPCCloseReasons.PEER_CLOSED });
+    }
   }
 
+  /** `CONNECTED` until the channel closes, from either end. */
   get status(): TIPCChannelStatus {
     return this.currentStatus;
   }
@@ -213,11 +248,11 @@ export class IPCChannel {
     const { command, args, signal } = opts;
 
     if (this.currentStatus !== IPCChannelStatuses.CONNECTED) {
-      return Promise.reject(IPCErrors.create({ code: IPCErrorCodes.CHANNEL_CLOSED }));
+      return Promise.reject(IPCErrorFactory.create({ code: IPCErrorCodes.CHANNEL_CLOSED }));
     }
 
     if (signal?.aborted) {
-      return Promise.reject(IPCErrors.create({ code: IPCErrorCodes.CANCELLED }));
+      return Promise.reject(IPCErrorFactory.create({ code: IPCErrorCodes.CANCELLED }));
     }
 
     this.sequence += 1;
@@ -230,11 +265,11 @@ export class IPCChannel {
 
     return new Promise<R>((resolve, reject) => {
       const onAbort = (): void => {
-        this.take({ id })?.reject(IPCErrors.create({ code: IPCErrorCodes.CANCELLED }));
+        this.take({ id })?.reject(IPCErrorFactory.create({ code: IPCErrorCodes.CANCELLED }));
       };
 
       const timer = setTimeout(() => {
-        this.take({ id })?.reject(IPCErrors.create({ code: IPCErrorCodes.TIMEOUT }));
+        this.take({ id })?.reject(IPCErrorFactory.create({ code: IPCErrorCodes.TIMEOUT }));
       }, timeoutMs);
 
       signal?.addEventListener('abort', onAbort, { once: true });
@@ -250,7 +285,7 @@ export class IPCChannel {
 
       const message: IIPCInvokeMessage = { type: IPCMessageTypes.INVOKE, id, command, args };
 
-      this.carrier.send(message);
+      this.carrier.send({ message });
     });
   }
 
@@ -271,7 +306,7 @@ export class IPCChannel {
       data: opts.data,
     };
 
-    this.carrier.send(message);
+    this.carrier.send({ message });
   }
 
   /** Answers the function that removes the handler. */
@@ -292,8 +327,9 @@ export class IPCChannel {
   }
 
   /**
-   * Closes the channel and its carrier; every call still waiting rejects with `503 ipc.channel_closed`. When
-   * the carrier closes from the other end, the channel closes with `PEER_CLOSED`.
+   * Closes the channel and its carrier; every call still waiting rejects with `503 ipc.channel_closed` and no
+   * queued event is dispatched any more. When the carrier closes from the other end, the channel closes with
+   * `PEER_CLOSED`.
    */
   close(opts: { reason: TIPCCloseReason }): void {
     if (this.currentStatus === IPCChannelStatuses.CLOSED) {
@@ -304,15 +340,16 @@ export class IPCChannel {
     this.closeReason = opts.reason;
     this.unsubscribe();
     this.carrier.close();
+    this.listeners.clear();
 
     const waiting = [...this.pending.keys()];
 
     for (const id of waiting) {
-      this.take({ id })?.reject(IPCErrors.create({ code: IPCErrorCodes.CHANNEL_CLOSED }));
+      this.take({ id })?.reject(IPCErrorFactory.create({ code: IPCErrorCodes.CHANNEL_CLOSED }));
     }
 
     for (const controller of this.serving) {
-      controller.abort(IPCErrors.create({ code: IPCErrorCodes.CHANNEL_CLOSED }));
+      controller.abort(IPCErrorFactory.create({ code: IPCErrorCodes.CHANNEL_CLOSED }));
     }
 
     this.serving.clear();
@@ -346,7 +383,7 @@ export class IPCChannel {
     switch (message.type) {
       case IPCMessageTypes.INVOKE: {
         this.serve({ message }).catch((error: unknown) => {
-          this.report({ error, command: message.command });
+          this.log({ error, command: message.command, message: 'Serve failed' });
         });
 
         return;
@@ -386,17 +423,17 @@ export class IPCChannel {
       const result = await this.run({ command, args, signal: controller.signal });
       const reply: IIPCResultMessage = { type: IPCMessageTypes.RESULT, id, result };
 
-      this.carrier.send(reply);
+      this.carrier.send({ message: reply });
     } catch (error) {
       const reply: IIPCErrorMessage = {
         type: IPCMessageTypes.ERROR,
         id,
-        error: IPCErrors.toWire({ error }),
+        error: IPCErrorFactory.toWire({ error }),
       };
 
-      this.carrier.send(reply);
+      this.carrier.send({ message: reply });
 
-      if (!IPCErrors.isIPCError({ error })) {
+      if (!controller.signal.aborted && !IPCErrorFactory.isIPCError({ error })) {
         this.report({ error, command });
       }
     } finally {
@@ -415,14 +452,14 @@ export class IPCChannel {
     const authorize = binding?.authorize ?? entry?.authorize;
 
     if (!binding) {
-      throw IPCErrors.create({
+      throw IPCErrorFactory.create({
         code: IPCErrorCodes.COMMAND_UNKNOWN,
         message: `[IPCChannel] no handler serves '${command}' | register a handler for it on the other side`,
       });
     }
 
     if (authorize && !authorize.remotes.includes(this.remote)) {
-      throw IPCErrors.create({
+      throw IPCErrorFactory.create({
         code: IPCErrorCodes.COMMAND_FORBIDDEN,
         message: `[IPCChannel] remote '${this.remote}' may not call '${command}' | add it to authorize.remotes`,
       });
@@ -480,8 +517,35 @@ export class IPCChannel {
     }
   }
 
+  /** Hands the error to `onError`, else to the log; a throw from `onError` goes to the log. */
   private report(opts: { error: unknown; event?: string; command?: string }): void {
-    this.onError?.({ remote: this.remote, ...opts });
+    const { onError } = this;
+
+    if (!onError) {
+      this.log({ ...opts, message: 'Failed' });
+
+      return;
+    }
+
+    try {
+      onError({ remote: this.remote, ...opts });
+    } catch (error) {
+      this.log({ ...opts, error, message: 'onError threw' });
+    }
+  }
+
+  /** Names the remote and the event or command, never the data. */
+  private log(opts: { message: string; error: unknown; event?: string; command?: string }): void {
+    const { message, error, event, command } = opts;
+    const subject = event === undefined ? `command '${command}'` : `event '${event}'`;
+
+    this.logger.error(
+      '%s | Remote: %s | Subject: %s | Error: %o',
+      message,
+      this.remote,
+      subject,
+      error,
+    );
   }
 
   private complete(opts: { message: IIPCResultMessage }): void {
@@ -519,7 +583,7 @@ export class IPCChannel {
   private fail(opts: { message: IIPCErrorMessage }): void {
     const { id, error } = opts.message;
 
-    this.take({ id })?.reject(IPCErrors.fromWire({ error }));
+    this.take({ id })?.reject(IPCErrorFactory.fromWire({ error }));
   }
 
   private async dispatch(opts: { message: IIPCEmitMessage }): Promise<void> {
@@ -532,7 +596,7 @@ export class IPCChannel {
 
     const checked = await this.checkEvent({ event, data });
 
-    if (!checked) {
+    if (!checked || this.currentStatus !== IPCChannelStatuses.CONNECTED) {
       return;
     }
 

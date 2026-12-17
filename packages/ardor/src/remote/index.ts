@@ -12,33 +12,18 @@ export * from './foreign-application';
 export * from './foreign-application-types';
 export * from './foreign-ipc-hooks';
 export type {
-  DirectIPCCarrier,
-  IIPCCarrier,
-  IIPCChannelOptions,
+  IIPCChannel,
   IIPCCommand,
-  IIPCCommandBinding,
   IIPCCommandContext,
   IIPCContract,
   IIPCEmitOptions,
   IIPCEvent,
-  IIPCEventBinding,
   IIPCEventContext,
   IIPCHandleOptions,
-  IIPCHandlerSource,
   IIPCInvokeOptions,
   IIPCListenOptions,
   IIPCSchema,
-  IIPCServerConnectOptions,
-  IIPCServerDisconnectOptions,
-  IIPCServerOptions,
-  IIPCAuthorize,
   IIPCWireError,
-  IPCChannel,
-  IPCChannelSides,
-  IPCChannelStatuses,
-  IPCCloseReasons,
-  IPCServer,
-  TIPCChannelSide,
   TIPCChannelStatus,
   TIPCCloseReason,
   TIPCCommandArgs,
@@ -50,4 +35,4 @@ export type {
   TIPCEventHandler,
   TIPCSchemaOutput,
 } from '../ipc';
-export { IPCContracts, IPCErrorCodes, IPCErrors } from '../ipc';
+export { IPCContract, IPCErrorCodes, IPCErrorFactory } from '../ipc';

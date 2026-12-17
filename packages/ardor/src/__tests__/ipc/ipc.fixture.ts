@@ -1,6 +1,6 @@
 import { ConstClass } from '@venizia/ignis-helpers/common';
 
-import { type IIPCEvent, IPCContracts } from '../../ipc';
+import { type IIPCEvent, IPCContract } from '../../ipc';
 import { schemaOf } from './ipc.helper';
 
 export class TestCommands extends ConstClass {
@@ -45,27 +45,29 @@ const isBoolean = (value: unknown): value is boolean => {
   return typeof value === 'boolean';
 };
 
-export const TestContract = IPCContracts.define({
-  version: '1',
-  commands: {
-    GET_TOKEN: {
-      command: TestCommands.GET_TOKEN,
-      request: { args: schemaOf({ check: isTokenArgs, path: ['scope'] }) },
-      response: { schema: schemaOf({ check: isToken, path: ['token'] }) },
+export const TestContract = IPCContract.define({
+  contract: {
+    version: '1',
+    commands: {
+      GET_TOKEN: {
+        command: TestCommands.GET_TOKEN,
+        request: { args: schemaOf({ check: isTokenArgs, path: ['scope'] }) },
+        response: { schema: schemaOf({ check: isToken, path: ['token'] }) },
+      },
+      PING: {
+        command: TestCommands.PING,
+        response: { schema: schemaOf({ check: isBoolean }) },
+      },
+      NEVER: {
+        command: TestCommands.NEVER,
+        response: { schema: schemaOf({ check: isBoolean }) },
+      },
     },
-    PING: {
-      command: TestCommands.PING,
-      response: { schema: schemaOf({ check: isBoolean }) },
-    },
-    NEVER: {
-      command: TestCommands.NEVER,
-      response: { schema: schemaOf({ check: isBoolean }) },
-    },
-  },
-  events: {
-    THEME_CHANGED: {
-      event: TestEvents.THEME_CHANGED,
-      schema: schemaOf({ check: isTheme, path: ['mode'] }),
+    events: {
+      THEME_CHANGED: {
+        event: TestEvents.THEME_CHANGED,
+        schema: schemaOf({ check: isTheme, path: ['mode'] }),
+      },
     },
   },
 });
@@ -74,14 +76,16 @@ export const TestContract = IPCContracts.define({
 export const LooseThemeChanged: IIPCEvent = TestContract.events.THEME_CHANGED;
 
 /** A contract whose only command may be called by `billing` alone. */
-export const GuardedContract = IPCContracts.define({
-  version: '1',
-  commands: {
-    SECRET: {
-      command: 'guarded.secret',
-      authorize: { remotes: ['billing'] },
-      response: { schema: schemaOf({ check: isBoolean }) },
+export const GuardedContract = IPCContract.define({
+  contract: {
+    version: '1',
+    commands: {
+      SECRET: {
+        command: 'guarded.secret',
+        authorize: { remotes: ['billing'] },
+        response: { schema: schemaOf({ check: isBoolean }) },
+      },
     },
+    events: {},
   },
-  events: {},
 });

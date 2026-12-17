@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 
 import type {
-  IPCChannel,
-  IPCServer,
+  IIPCChannel,
+  IIPCServer,
   IIPCContract,
   TIPCCommandArgs,
   TIPCCommandResult,
@@ -19,7 +19,7 @@ type TEqual<A, B> =
 type TTestContract = TIPCContract<typeof TestContract>;
 type TCommands = typeof TestContract.commands;
 
-describe('IPCContracts.define types', () => {
+describe('IPCContract.define types', () => {
   test('infers the args, result and name of a command', () => {
     const args: TEqual<TTestContract['commands']['GET_TOKEN']['args'], ITokenArgs> = true;
     const result: TEqual<TTestContract['commands']['GET_TOKEN']['result'], IToken> = true;
@@ -70,7 +70,7 @@ describe('IPCContracts.define types', () => {
 });
 
 /** Never called: `bun check` proves a host cannot send data its contract's event refuses. */
-export const refusesWrongEventData = (opts: { server: IPCServer; channel: IPCChannel }): void => {
+export const refusesWrongEventData = (opts: { server: IIPCServer; channel: IIPCChannel }): void => {
   // @ts-expect-error mode is a string in THEME_CHANGED
   opts.server.broadcast({ configs: TestContract.events.THEME_CHANGED, data: { mode: 1 } });
   // @ts-expect-error mode is a string in THEME_CHANGED

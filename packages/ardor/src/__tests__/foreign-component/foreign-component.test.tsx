@@ -10,12 +10,13 @@ import { renderToString } from 'react-dom/server';
 
 import {
   ForeignComponent,
+  ForeignComponentBindings,
   type IForeignComponentOptions,
   ForeignShellProvider,
 } from '../../foreign-component';
 import { IPCComponent } from '../../ipc-controllers';
-import { IPCChannel } from '../../ipc';
-import { ForeignErrorCodes } from '../../wire';
+import { IPCChannelStatuses } from '../../ipc';
+import { ForeignErrorCodes, ForeignScopes } from '../../wire';
 import { registerDom, unregisterDom } from '../foreign/dom.helper';
 import { makeProvider, makeRemotes } from '../foreign/foreign-mount.helper';
 import { ArdorHost } from '../../host/foreign-host';
@@ -23,9 +24,13 @@ import { ForeignOutlet } from '../../host/foreign-outlet';
 
 const boot = async (opts: {
   options?: IForeignComponentOptions;
+  /** Bound under `ForeignComponentBindings.OPTIONS` instead of handed to `component()`. */
+  boundOptions?: IForeignComponentOptions;
   hasIPC?: boolean;
+  /** `false` leaves `ForeignComponent` out of the application. */
+  hasForeign?: boolean;
 }): Promise<AbstractArdorApplication> => {
-  const { options, hasIPC } = opts;
+  const { options, boundOptions, hasIPC, hasForeign = true } = opts;
 
   class ShellApplication extends AbstractArdorApplication {
     getAppInfo(): IApplicationInfo {
@@ -33,9 +38,13 @@ const boot = async (opts: {
     }
 
     bindContext(): void {
+      if (boundOptions) {
+        this.bind({ key: ForeignComponentBindings.OPTIONS }).toValue(boundOptions);
+      }
+
       if (options) {
         this.component(ForeignComponent, { options });
-      } else {
+      } else if (hasForeign) {
         this.component(ForeignComponent);
       }
 
@@ -129,7 +138,8 @@ describe('ForeignComponent', () => {
 
     expect(render).toHaveBeenCalledTimes(1);
     expect(render.mock.calls[0]?.[0].basename).toBe('/shop');
-    expect(render.mock.calls[0]?.[0].ipc).toBeInstanceOf(IPCChannel);
+    expect(render.mock.calls[0]?.[0].ipc?.status).toBe(IPCChannelStatuses.CONNECTED);
+    expect(render.mock.calls[0]?.[0].ipc?.remote).toBe(ForeignScopes.HOST);
     expect(host.querySelector('span')).not.toBeNull();
   });
 
@@ -199,5 +209,102 @@ describe('ForeignComponent', () => {
       statusCode: 500,
       normalized: { code: ForeignErrorCodes.COMPONENT_UNCONFIGURED },
     });
+  });
+
+  test('the shell provider works from its props alone when ForeignComponent is not registered', async () => {
+    const { provider, render } = makeProvider({});
+    const remotes = makeRemotes({ providers: { shop: provider } });
+    const application = await boot({ hasForeign: false });
+    let seen: string | undefined;
+
+    const Probe = (): ReactElement => {
+      seen = ArdorHost.useForeignHost().identity.tenantId;
+
+      return <b>probe</b>;
+    };
+
+    await show({
+      element: inApplication({
+        application,
+        children: (
+          <ForeignShellProvider remotes={remotes} identity={{ tenantId: 'a' }}>
+            <Probe />
+            <ForeignOutlet remote="shop" basePath="/" />
+          </ForeignShellProvider>
+        ),
+      }),
+    });
+
+    await settle();
+
+    expect(seen).toBe('a');
+    expect(render).toHaveBeenCalledTimes(1);
+  });
+
+  test('without ForeignComponent and without a remotes prop the shell provider throws a clear error', async () => {
+    const application = await boot({ hasForeign: false });
+    let failure: unknown;
+
+    try {
+      renderToString(
+        inApplication({
+          application,
+          children: <ForeignShellProvider />,
+        }),
+      );
+    } catch (error) {
+      failure = error;
+    }
+
+    expect(failure).toMatchObject({
+      statusCode: 500,
+      normalized: { code: ForeignErrorCodes.COMPONENT_UNCONFIGURED },
+    });
+  });
+
+  test('the component reads its options from ForeignComponentBindings.OPTIONS when none were passed', async () => {
+    const remotes = makeRemotes({ providers: {} });
+    const application = await boot({ boundOptions: { remotes, identity: { tenantId: 'bound' } } });
+    let seen: string | undefined;
+
+    const Probe = (): ReactElement => {
+      seen = ArdorHost.useForeignHost().identity.tenantId;
+
+      return <b>probe</b>;
+    };
+
+    await show({
+      element: inApplication({
+        application,
+        children: (
+          <ForeignShellProvider>
+            <Probe />
+          </ForeignShellProvider>
+        ),
+      }),
+    });
+
+    expect(seen).toBe('bound');
+  });
+
+  test('a registered component with no options does not stop a shell provider given remotes', async () => {
+    const { provider, render } = makeProvider({});
+    const remotes = makeRemotes({ providers: { shop: provider } });
+    const application = await boot({});
+
+    await show({
+      element: inApplication({
+        application,
+        children: (
+          <ForeignShellProvider remotes={remotes}>
+            <ForeignOutlet remote="shop" basePath="/" />
+          </ForeignShellProvider>
+        ),
+      }),
+    });
+
+    await settle();
+
+    expect(render).toHaveBeenCalledTimes(1);
   });
 });

@@ -2,16 +2,16 @@ import { describe, expect, test } from 'bun:test';
 
 import { HTTP } from '@venizia/ignis-helpers/common';
 
-import { IPCErrorCodes, IPCErrors, IPCSchemas } from '../../ipc';
+import { IPCErrorCodes, IPCErrorFactory, IPCSchemas } from '../../ipc';
 import { rejectionOf, schemaOf } from './ipc.helper';
 
 const isText = (value: unknown): value is string => {
   return typeof value === 'string';
 };
 
-describe('IPCErrors', () => {
+describe('IPCErrorFactory', () => {
   test('create sets the status and the code', () => {
-    const error = IPCErrors.create({ code: IPCErrorCodes.TIMEOUT });
+    const error = IPCErrorFactory.create({ code: IPCErrorCodes.TIMEOUT });
 
     expect(error).toMatchObject({
       statusCode: HTTP.ResultCodes.RS_5.GatewayTimeout,
@@ -20,10 +20,10 @@ describe('IPCErrors', () => {
   });
 
   test('toWire keeps an IPC error and hides any other', () => {
-    const kept = IPCErrors.toWire({
-      error: IPCErrors.create({ code: IPCErrorCodes.COMMAND_FORBIDDEN, message: 'no' }),
+    const kept = IPCErrorFactory.toWire({
+      error: IPCErrorFactory.create({ code: IPCErrorCodes.COMMAND_FORBIDDEN, message: 'no' }),
     });
-    const hidden = IPCErrors.toWire({ error: new Error('secret') });
+    const hidden = IPCErrorFactory.toWire({ error: new Error('secret') });
 
     expect(kept).toEqual({
       statusCode: HTTP.ResultCodes.RS_4.Forbidden,
@@ -35,10 +35,10 @@ describe('IPCErrors', () => {
   });
 
   test('fromWire rebuilds a known code and reads anything else as handler_failed', () => {
-    const known = IPCErrors.fromWire({
+    const known = IPCErrorFactory.fromWire({
       error: { statusCode: 200, code: IPCErrorCodes.INVALID, message: 'bad' },
     });
-    const unknown = IPCErrors.fromWire({
+    const unknown = IPCErrorFactory.fromWire({
       error: { statusCode: 418, code: 'teapot', message: 'leak' },
     });
 

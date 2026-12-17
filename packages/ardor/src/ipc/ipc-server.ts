@@ -1,17 +1,16 @@
 import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
+  type IIPCChannel,
   type IIPCEmitOptions,
   IPCChannel,
-  IPCChannelSides,
   IPCChannelStatuses,
   IPCCloseReasons,
-  type TIPCChannelSide,
   type TIPCCloseReason,
   type TIPCErrorHandler,
 } from './ipc-channel';
 import type { IIPCCarrier } from './ipc-carriers';
 import type { IIPCCommand, IIPCContract, IIPCEvent } from './ipc-contracts';
-import { IPCErrorCodes, IPCErrors } from './ipc-error-codes';
+import { IPCErrorCodes, IPCErrorFactory } from './ipc-error-codes';
 
 /** What a command handler receives. On the validating side `args` has passed the contract's schema. */
 export interface IIPCCommandContext {
@@ -75,25 +74,50 @@ export interface IIPCServerOptions {
 /** Options of `IPCServer.connect`. */
 export interface IIPCServerConnectOptions {
   remote: string;
+  /** The parent end of the pair: the server's channel validates, the remote's end does not. */
   carrier: IIPCCarrier;
-  /** The server's own side; `PARENT` (the host) when absent, and only the parent validates. */
-  side?: TIPCChannelSide;
 }
 
 /** Options of `IPCServer.disconnect`. */
 export interface IIPCServerDisconnectOptions {
   remote: string;
-  /** The one channel to close; every channel of `remote` when absent. */
-  channel?: IPCChannel;
+  /** The one channel of `remote` to close; every channel of `remote` when absent. */
+  channel?: IIPCChannel;
 }
 
-/** The channels of one side, one per connect, each serving every handler of the sources. */
-export class IPCServer {
+/** The channels of the host, one per connect, each serving every handler of the sources. */
+export interface IIPCServer {
+  /** Every open channel the server holds. */
+  readonly channels: readonly IIPCChannel[];
+  /**
+   * Adds handlers; a channel connected after this call serves them. Throws `500 ipc.command_duplicate` when
+   * a command is already served by another source.
+   */
+  addSource(opts: { source: IIPCHandlerSource }): void;
+  /**
+   * Opens a new, validating channel to `remote` over the parent end of a carrier pair, one per mount: other open
+   * channels of the same remote stay open. The server forgets the channel once it closes, from either end; a
+   * carrier already closed gives a closed channel.
+   */
+  connect(opts: IIPCServerConnectOptions): IIPCChannel;
+  /**
+   * Closes the given channel of `remote`, or all of them, with `HOST_CLOSED` and forgets it. A channel that is
+   * not one of `remote`'s is left alone.
+   */
+  disconnect(opts: IIPCServerDisconnectOptions): void;
+  /** Emits an event of the contract, its data typed by the entry, on every open channel. */
+  broadcast<E extends IIPCEvent>(opts: IIPCEmitOptions<E>): void;
+  /** Closes every channel with `HOST_CLOSED`. */
+  close(): void;
+}
+
+/** The server of the host side over `IPCChannel`s. */
+export class IPCServer implements IIPCServer {
   private readonly sources: IIPCHandlerSource[] = [];
   private readonly contract: IIPCContract | undefined;
   private readonly timeout: IDuration | undefined;
   private readonly onError: TIPCErrorHandler | undefined;
-  private readonly registry = new Map<string, IPCChannel[]>();
+  private readonly registry = new Map<string, IIPCChannel[]>();
 
   constructor(opts: IIPCServerOptions = {}) {
     this.contract = opts.contract;
@@ -108,7 +132,7 @@ export class IPCServer {
   }
 
   /** Every open channel the server holds. */
-  get channels(): readonly IPCChannel[] {
+  get channels(): readonly IIPCChannel[] {
     const remotes = [...this.registry.keys()];
 
     return remotes.flatMap((remote) => {
@@ -126,42 +150,48 @@ export class IPCServer {
   }
 
   /**
-   * Opens a new channel to `remote`, one per mount: other open channels of the same remote stay open. The
-   * server forgets the channel once it closes, from either end.
+   * Opens a new, validating channel to `remote` over the parent end of a carrier pair, one per mount: other open
+   * channels of the same remote stay open. The server forgets the channel once it closes, from either end; a
+   * carrier already closed gives a closed channel.
    */
-  connect(opts: IIPCServerConnectOptions): IPCChannel {
+  connect(opts: IIPCServerConnectOptions): IIPCChannel {
     const { remote, carrier } = opts;
-    const side = opts.side ?? IPCChannelSides.PARENT;
-    const channel = new IPCChannel({
+    const channel: IIPCChannel = new IPCChannel({
       remote,
       carrier,
       contract: this.contract,
       timeout: this.timeout,
-      isValidating: side === IPCChannelSides.PARENT,
+      isValidating: true,
       commands: IPCServer.merge({ sources: this.sources }),
       onError: this.onError,
     });
 
     this.registry.set(remote, [...this.openOf({ remote }), channel]);
-    carrier.onClose(() => {
-      this.forget({ remote, channel });
+    carrier.onClose({
+      handler: () => {
+        this.forget({ remote, channel });
+      },
     });
 
     return channel;
   }
 
-  /** The newest open channel of `remote`. */
-  channel(opts: { remote: string }): IPCChannel | undefined {
-    return this.openOf(opts).at(-1);
-  }
-
-  /** Closes the given channel of `remote`, or all of them, with `HOST_CLOSED` and forgets it. */
+  /**
+   * Closes the given channel of `remote`, or all of them, with `HOST_CLOSED` and forgets it. A channel that is
+   * not one of `remote`'s is left alone.
+   */
   disconnect(opts: IIPCServerDisconnectOptions): void {
     const { remote, channel } = opts;
 
     if (!channel) {
       this.closeAll({ remote, reason: IPCCloseReasons.HOST_CLOSED });
 
+      return;
+    }
+
+    const held = this.registry.get(remote) ?? [];
+
+    if (!held.includes(channel)) {
       return;
     }
 
@@ -193,7 +223,7 @@ export class IPCServer {
     for (const source of opts.sources) {
       source.commands.forEach((binding) => {
         if (commands.has(binding.command)) {
-          throw IPCErrors.create({
+          throw IPCErrorFactory.create({
             code: IPCErrorCodes.COMMAND_DUPLICATE,
             message: `[IPCServer] command '${binding.command}' is served by two sources | serve each command from one source`,
           });
@@ -209,7 +239,7 @@ export class IPCServer {
     return { commands, events };
   }
 
-  private openOf(opts: { remote: string }): IPCChannel[] {
+  private openOf(opts: { remote: string }): IIPCChannel[] {
     const held = this.registry.get(opts.remote) ?? [];
 
     return held.filter((channel) => {
@@ -217,7 +247,7 @@ export class IPCServer {
     });
   }
 
-  private forget(opts: { remote: string; channel: IPCChannel }): void {
+  private forget(opts: { remote: string; channel: IIPCChannel }): void {
     const { remote, channel } = opts;
     const rest = (this.registry.get(remote) ?? []).filter((held) => {
       return held !== channel;

@@ -5,7 +5,7 @@ import { renderToString } from 'react-dom/server';
 import { act } from 'react';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { DirectIPCCarrier, IPCChannel, IPCErrorCodes } from '../../ipc';
-import { IPCChannelHooks, type IPCChannelHandle, IPCChannelProvider } from '../../remote';
+import { IPCChannelHook, type IPCChannelHandle, IPCChannelProvider } from '../../remote';
 import { TestCommands, TestContract, TestEvents } from '../ipc/ipc.fixture';
 import { expectIPCError, flush } from '../ipc/ipc.helper';
 import { registerDom, unregisterDom } from './dom.helper';
@@ -17,7 +17,7 @@ const InventoryContract = TestContract;
 
 type TShellHandle = IPCChannelHandle<typeof InventoryContract, typeof ShellContract>;
 
-const useShellChannel = IPCChannelHooks.create<{
+const useShellChannel = IPCChannelHook.create<{
   source: typeof InventoryContract;
   target: typeof ShellContract;
 }>();
@@ -63,7 +63,7 @@ const errorOf = (opts: { element: ReactElement }): unknown => {
   }
 };
 
-describe('IPCChannelHooks', () => {
+describe('IPCChannelHook', () => {
   beforeAll(() => {
     registerDom({ stylesheetsLoad: true });
     Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);

@@ -1,7 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { IPCServer, type IIPCHandlerSource, IPCChannelStatuses, type IPCChannel } from '../../ipc';
+import {
+  type IIPCChannel,
+  type IIPCHandlerSource,
+  type IIPCServer,
+  IPCChannelStatuses,
+  IPCServer,
+} from '../../ipc';
 import { ForeignMount } from '../../host/foreign-mount';
 import { ForeignErrorCodes } from '../../wire';
 import { flush, rejectionOf } from '../ipc/ipc.helper';
@@ -16,7 +22,7 @@ afterAll(async () => {
   await unregisterDom();
 });
 
-const makeServer = (): IPCServer => {
+const makeServer = (): IIPCServer => {
   const source: IIPCHandlerSource = {
     commands: new Map([
       [
@@ -61,7 +67,7 @@ describe('ForeignMount', () => {
   });
 
   test('gives the remote a channel that reaches the host server', async () => {
-    let child: IPCChannel | undefined;
+    let child: IIPCChannel | undefined;
     const { provider } = makeProvider({
       onRender: (options) => {
         child = options.ipc;
@@ -126,7 +132,7 @@ describe('ForeignMount', () => {
   });
 
   test('destroy destroys the remote and closes both channel ends', async () => {
-    let child: IPCChannel | undefined;
+    let child: IIPCChannel | undefined;
     const { provider, destroy } = makeProvider({
       onRender: (options) => {
         child = options.ipc;
@@ -149,7 +155,11 @@ describe('ForeignMount', () => {
 
     expect(destroy).toHaveBeenCalledTimes(1);
     expect(destroy.mock.calls[0]?.[0].dom).toBe(container);
-    expect(server.channel({ remote: 'shop' })).toBeUndefined();
+    expect(
+      server.channels.filter((channel) => {
+        return channel.remote === 'shop';
+      }),
+    ).toHaveLength(0);
     expect(child?.status).toBe(IPCChannelStatuses.CLOSED);
   });
 
@@ -173,7 +183,7 @@ describe('ForeignMount', () => {
 
   test('a failing render closes the channel, destroys the remote and rethrows', async () => {
     const failure = new Error('render broke');
-    let child: IPCChannel | undefined;
+    let child: IIPCChannel | undefined;
     const { provider, destroy } = makeProvider({ renderError: failure });
     const original = provider.render;
 
@@ -198,7 +208,11 @@ describe('ForeignMount', () => {
 
     expect(error).toBe(failure);
     expect(destroy).toHaveBeenCalledTimes(1);
-    expect(server.channel({ remote: 'shop' })).toBeUndefined();
+    expect(
+      server.channels.filter((channel) => {
+        return channel.remote === 'shop';
+      }),
+    ).toHaveLength(0);
     expect(child?.status).toBe(IPCChannelStatuses.CLOSED);
   });
 });

@@ -1,4 +1,4 @@
-import { IPCErrorCodes, IPCErrors } from './ipc-error-codes';
+import { IPCErrorCodes, IPCErrorFactory } from './ipc-error-codes';
 
 /** One segment of an issue's path, as Standard Schema v1 writes it. */
 export type TIPCSchemaPathSegment = PropertyKey | { readonly key: PropertyKey };
@@ -65,7 +65,7 @@ export class IPCSchemas {
       return result.value;
     }
 
-    throw IPCErrors.create({
+    throw IPCErrorFactory.create({
       code: IPCErrorCodes.INVALID,
       message: `[IPC] ${subject ?? 'value'} is invalid at ${toPathText({ issues: result.issues })} | send a value that matches the contract's schema`,
     });

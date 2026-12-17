@@ -1,9 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { DirectIPCCarrier, IPCChannel } from '../../ipc';
+import { DirectIPCCarrier, type IIPCChannel, IPCChannel } from '../../ipc';
 import {
   AbstractForeignApplication,
-  ForeignApplications,
+  ForeignApplication,
   ForeignStatuses,
   type IForeignDoMountOptions,
 } from '../../remote';
@@ -16,7 +16,7 @@ const EXPOSE = './application';
 class RecordingApplication extends AbstractForeignApplication {
   readonly calls: string[] = [];
   seen: IForeignDoMountOptions | undefined;
-  seenIpc: IPCChannel | undefined;
+  seenIpc: IIPCChannel | undefined;
   failure: Error | undefined;
   gate: Promise<void> | undefined;
 
@@ -177,7 +177,7 @@ describe('AbstractForeignApplication', () => {
   });
 });
 
-describe('ForeignApplications', () => {
+describe('ForeignApplication', () => {
   beforeAll(() => {
     registerDom({ stylesheetsLoad: true });
   });
@@ -192,7 +192,7 @@ describe('ForeignApplications', () => {
 
   test('from renders into a container and destroy unmounts it', async () => {
     const made: RecordingApplication[] = [];
-    const provider = ForeignApplications.from({
+    const provider = ForeignApplication.from({
       name: NAME,
       expose: EXPOSE,
       contractVersion: '2',
@@ -225,7 +225,7 @@ describe('ForeignApplications', () => {
 
   test('two containers are two applications; a second render into one container is refused', async () => {
     const made: RecordingApplication[] = [];
-    const provider = ForeignApplications.from({
+    const provider = ForeignApplication.from({
       name: NAME,
       expose: EXPOSE,
       create: (opts) => {
@@ -262,7 +262,7 @@ describe('ForeignApplications', () => {
 
   test('a failed mount forgets the container so it can be rendered again', async () => {
     let attempt = 0;
-    const provider = ForeignApplications.from({
+    const provider = ForeignApplication.from({
       name: NAME,
       expose: EXPOSE,
       create: (opts) => {
@@ -292,7 +292,7 @@ describe('ForeignApplications', () => {
   test('destroy during an in-flight render waits for it, then unmounts', async () => {
     const made: RecordingApplication[] = [];
     const gate = Promise.withResolvers<void>();
-    const provider = ForeignApplications.from({
+    const provider = ForeignApplication.from({
       name: NAME,
       expose: EXPOSE,
       create: (opts) => {
@@ -321,7 +321,7 @@ describe('ForeignApplications', () => {
   test('destroy during a render that fails leaves nothing to unmount', async () => {
     const gate = Promise.withResolvers<void>();
     const made: RecordingApplication[] = [];
-    const provider = ForeignApplications.from({
+    const provider = ForeignApplication.from({
       name: NAME,
       expose: EXPOSE,
       create: (opts) => {
@@ -364,9 +364,9 @@ describe('ForeignApplications', () => {
     };
     const { child } = DirectIPCCarrier.pair();
     const channel = new IPCChannel({ remote: NAME, carrier: child });
-    let seen: { basePath: string; ipc: IPCChannel | undefined; inside: boolean } | undefined;
+    let seen: { basePath: string; ipc: IIPCChannel | undefined; inside: boolean } | undefined;
     const dom = newContainer();
-    const provider = ForeignApplications.fromArdor({
+    const provider = ForeignApplication.fromArdor({
       name: NAME,
       expose: EXPOSE,
       createApplication: () => {
@@ -398,7 +398,7 @@ describe('ForeignApplications', () => {
 
   test('fromArdor stops the application when render fails', async () => {
     const order: string[] = [];
-    const provider = ForeignApplications.fromArdor({
+    const provider = ForeignApplication.fromArdor({
       name: NAME,
       expose: EXPOSE,
       createApplication: () => {

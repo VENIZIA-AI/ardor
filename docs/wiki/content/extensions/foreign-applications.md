@@ -78,7 +78,13 @@ const provider = await remotes.load({ remote: 'inventory' });
 
 ## Scope a remote's CSS
 
-The CSS of a remote must not leak into the host, and the host's must not leak into the remote. ARDOR scopes the remote's CSS when it is built, with native `@scope`. This keeps styles apart; it is not a security boundary.
+The CSS of a remote must not leak into the host. ARDOR scopes the remote's CSS when it is built, with native `@scope`. This keeps styles apart; it is not a security boundary.
+
+What a browser run on the built package showed, so you can plan for it:
+
+- The host's CSS still reaches the remote for any property the remote does not set itself, for example a host rule `.shared { display: flex }` also applies to a `.shared` inside the remote. `@scope` fences only the remote's own rules.
+- Every build of a remote with one name uses the same scope attribute. A new build restyles the older instances of that remote that are still alive, and the last stylesheet loaded wins.
+- The `<link>` that Vite's preload helper adds for the remote's CSS is never removed. It stays in `<head>` after the last unmount, and it does not grow over repeated mounts. The links `ForeignStylesheets` adds are removed. In `vite dev` the remote's CSS arrives as `<style>` tags, which `ForeignStylesheets` does not manage: they are scoped, so the host is unaffected, but they stay in `<head>` after unmount.
 
 ```ts
 import { foreignScope } from '@venizia/ardor/vite';
@@ -145,7 +151,7 @@ Host and remote share one contract. It is a value: a version, the commands one s
 A schema is any object in the Standard Schema shape, so zod, valibot and arktype work as they are. ARDOR depends on none of them. The first example writes a schema by hand: `schema()` turns a type guard into one, and `types` only carries the type to TypeScript.
 
 ```ts
-import { IPCContracts, type TIPCContract } from '@venizia/ardor/host';
+import { IPCContract, type TIPCContract } from '@venizia/ardor/host';
 import { ConstClass } from '@venizia/ignis-helpers/common';
 
 function schema<T>(check: (value: unknown) => value is T) {
@@ -197,7 +203,7 @@ class InventoryEvents extends ConstClass {
   static readonly ITEM_SELECTED = 'inventory.item_selected';
 }
 
-export const ShellContract = IPCContracts.define({
+export const ShellContract = IPCContract.define({ contract: {
   version: '1',
   commands: {
     GET_TOKEN: {
@@ -210,20 +216,20 @@ export const ShellContract = IPCContracts.define({
   events: {
     THEME_CHANGED: { event: ShellEvents.THEME_CHANGED, schema: schema(isTheme) },
   },
-});
+} });
 
-export const InventoryContract = IPCContracts.define({
+export const InventoryContract = IPCContract.define({ contract: {
   version: '1',
   commands: {},
   events: {
     ITEM_SELECTED: { event: InventoryEvents.ITEM_SELECTED, schema: schema(isItem) },
   },
-});
+} });
 
 export type TShellContract = TIPCContract<typeof ShellContract>;
 ```
 
-`IPCContracts.define` returns the value with its literal names, so the types are inferred. `TIPCContract<typeof ShellContract>` gives, for each command, its `args` and `result`, and for each event its `data`.
+`IPCContract.define` returns the value with its literal names, so the types are inferred. `TIPCContract<typeof ShellContract>` gives, for each command, its `args` and `result`, and for each event its `data`.
 
 | Entry of a command | Meaning |
 |---|---|
@@ -236,7 +242,7 @@ An event entry has `event` (the name) and `schema`. Put an event in the contract
 
 ## Serve commands in the host
 
-A host serves a contract with a controller. Extend `BaseIPCController`, bind each command in `bindRoutes()` with `bindRoute` and each event in `bindEvents()` with `bindEvent`, then mark the class with `@controller({ transport: ControllerTransports.IPC, contract })`. The handler of a command gets the caller's name, the args as the schema parsed them, and a signal that aborts when the channel closes. `BaseIPCController`, `IPCComponent`, `IPCBindingKeys`, `IPCControllerErrorCodes`, `controller` and `ControllerTransports` all come from `@venizia/ardor`, so an app imports nothing from `@venizia/ignis-kernel/metadata`. `@venizia/ardor/host` and `@venizia/ardor/remote` carry no IGNIS kernel: they export only `IPCServer`, `IPCContracts`, `IPCErrorCodes`, the contract types and the channel and carrier types (`IPCChannel`, the statuses and the carriers as types only).
+A host serves a contract with a controller. Extend `BaseIPCController`, bind each command in `bindRoutes()` with `bindRoute` and each event in `bindEvents()` with `bindEvent`, then mark the class with `@controller({ transport: ControllerTransports.IPC, contract })`. The handler of a command gets the caller's name, the args as the schema parsed them, and a signal that aborts when the channel closes. `BaseIPCController`, `IPCComponent`, `IPCBindingKeys`, `IPCControllerErrorCodes`, `controller` and `ControllerTransports` all come from `@venizia/ardor`, so an app imports nothing from `@venizia/ignis-kernel/metadata`. `@venizia/ardor/host` and `@venizia/ardor/remote` carry no IGNIS kernel: they export only `IPCServer`, `IPCContract`, `IPCErrorCodes`, the contract types and the channel and carrier types (`IPCChannel`, the statuses and the carriers as types only).
 
 ```ts
 import {
@@ -246,7 +252,7 @@ import {
   IPCBindingKeys,
   IPCComponent,
 } from '@venizia/ardor';
-import { IPCContracts } from '@venizia/ardor/host';
+import { IPCContract } from '@venizia/ardor/host';
 import { ConstClass, DurationUnits } from '@venizia/ignis-helpers/common';
 
 function schema<T>(check: (value: unknown) => value is T) {
@@ -298,7 +304,7 @@ class InventoryEvents extends ConstClass {
   static readonly ITEM_SELECTED = 'inventory.item_selected';
 }
 
-export const ShellContract = IPCContracts.define({
+export const ShellContract = IPCContract.define({ contract: {
   version: '1',
   commands: {
     GET_TOKEN: {
@@ -311,15 +317,15 @@ export const ShellContract = IPCContracts.define({
   events: {
     THEME_CHANGED: { event: ShellEvents.THEME_CHANGED, schema: schema(isTheme) },
   },
-});
+} });
 
-export const InventoryContract = IPCContracts.define({
+export const InventoryContract = IPCContract.define({ contract: {
   version: '1',
   commands: {},
   events: {
     ITEM_SELECTED: { event: InventoryEvents.ITEM_SELECTED, schema: schema(isItem) },
   },
-});
+} });
 
 @controller({ transport: ControllerTransports.IPC, contract: ShellContract })
 class ShellController extends BaseIPCController {
@@ -509,20 +515,20 @@ const mounted = await ForeignMount.mount({
 await mounted.destroy();
 ```
 
-When a list entry has a `contractVersion`, the remote must report the same one (the `contractVersion` option of `ForeignApplications`). If it differs, nothing renders and `mount` rejects with 409 `foreign.contract_mismatch`. An entry without `contractVersion` is not checked.
+When a list entry has a `contractVersion`, the remote must report the same one (the `contractVersion` option of `ForeignApplication`). If it differs, nothing renders and `mount` rejects with 409 `foreign.contract_mismatch`. An entry without `contractVersion` is not checked.
 
 ## Write the remote application
 
-A remote exposes a module whose default export is a provider. `ForeignApplications.fromArdor` makes one for a remote that is an ARDOR application: it starts the application, calls your `render`, and stops the application on destroy. `render` gets the container, the portal container, the base path, the props and `ipc`, the remote's end of the channel, which is absent when the host opens none. It answers the function that removes what it rendered. `IPCChannelHooks.create` returns the React hook itself, typed by two contracts: `target` is the host's, whose commands it calls and whose events it listens to, and `source` is its own, whose events it emits. `IPCChannelProvider` is one component for every hook: give it the `ipc` that `render` received.
+A remote exposes a module whose default export is a provider. `ForeignApplication.fromArdor` makes one for a remote that is an ARDOR application: it starts the application, calls your `render`, and stops the application on destroy. `render` gets the container, the portal container, the base path, the props and `ipc`, the remote's end of the channel, which is absent when the host opens none. It answers the function that removes what it rendered. `IPCChannelHook.create` returns the React hook itself, typed by two contracts: `target` is the host's, whose commands it calls and whose events it listens to, and `source` is its own, whose events it emits. `IPCChannelProvider` is one component for every hook: give it the `ipc` that `render` received.
 
 The remote validates nothing: the host checks args, events and results, so the data a remote's `listen` handler gets is trusted as the host sent it. The remote needs the contract only for its types. The example below repeats the contracts so it runs alone. In a project both sides import them from one package. `renderReact` stands for your own function that renders into the container.
 
 ```tsx
 import {
-  ForeignApplications,
-  IPCChannelHooks,
+  ForeignApplication,
+  IPCChannelHook,
   IPCChannelProvider,
-  IPCContracts,
+  IPCContract,
 } from '@venizia/ardor/remote';
 import { ConstClass, DurationUnits } from '@venizia/ignis-helpers/common';
 import { type ReactElement, useEffect, useState } from 'react';
@@ -578,7 +584,7 @@ class InventoryEvents extends ConstClass {
   static readonly ITEM_SELECTED = 'inventory.item_selected';
 }
 
-export const ShellContract = IPCContracts.define({
+export const ShellContract = IPCContract.define({ contract: {
   version: '1',
   commands: {
     GET_TOKEN: {
@@ -591,17 +597,17 @@ export const ShellContract = IPCContracts.define({
   events: {
     THEME_CHANGED: { event: ShellEvents.THEME_CHANGED, schema: schema(isTheme) },
   },
-});
+} });
 
-export const InventoryContract = IPCContracts.define({
+export const InventoryContract = IPCContract.define({ contract: {
   version: '1',
   commands: {},
   events: {
     ITEM_SELECTED: { event: InventoryEvents.ITEM_SELECTED, schema: schema(isItem) },
   },
-});
+} });
 
-const useShellChannel = IPCChannelHooks.create<{
+const useShellChannel = IPCChannelHook.create<{
   source: typeof InventoryContract;
   target: typeof ShellContract;
 }>();
@@ -641,7 +647,7 @@ const Picker = () => {
   );
 };
 
-export default ForeignApplications.fromArdor({
+export default ForeignApplication.fromArdor({
   name: 'inventory',
   expose: './application',
   contractVersion: '1',
@@ -661,14 +667,14 @@ export default ForeignApplications.fromArdor({
 });
 ```
 
-The hook returns a handle with `invoke`, `emit` and `listen`. `emit` takes the event entry of the contract and its data (`{ configs, data }`), so the data is typed by the entry. `listen` answers the function that removes the handler. When there is no channel (a plain Module Federation host, or the remote's own page opened alone) `invoke` rejects with 503 `ipc.channel_closed`, `emit` drops the event and `listen` does nothing. The hook throws `ipc.provider_missing` only outside `IPCChannelProvider`.
+The hook returns a handle with `invoke`, `emit` and `listen`. `emit` takes the event entry of the contract and its data (`{ configs, data }`), so the data is typed by the entry. `listen` answers the function that removes the handler. When there is no channel (a plain Module Federation host, or the remote's own page opened alone) `invoke` rejects with 503 `ipc.channel_closed`, `emit` drops the event and `listen` does nothing. The hook throws `ipc.provider_missing` only outside `IPCChannelProvider`. A plain Module Federation host cannot open a channel: only `ForeignMount` and `ForeignOutlet` build one, so a remote loaded by a plain host always runs without it.
 
-A remote that is not an ARDOR application extends `AbstractForeignApplication` and uses `ForeignApplications.from`. `mount` attaches the stylesheets, then calls your `doMount` with the mount element and the portal container. `unmount` calls `doUnmount`, then detaches. `this.ipc` is the channel while mounted.
+A remote that is not an ARDOR application extends `AbstractForeignApplication` and uses `ForeignApplication.from`. `mount` attaches the stylesheets, then calls your `doMount` with the mount element and the portal container. `unmount` calls `doUnmount`, then detaches. `this.ipc` is the channel while mounted.
 
 ```tsx
 import {
   AbstractForeignApplication,
-  ForeignApplications,
+  ForeignApplication,
   type IForeignDoMountOptions,
 } from '@venizia/ardor/remote';
 import type { ReactElement } from 'react';
@@ -695,7 +701,7 @@ class InventoryApplication extends AbstractForeignApplication {
   }
 }
 
-export default ForeignApplications.from({
+export default ForeignApplication.from({
   name: 'inventory',
   expose: './application',
   create: (created) => {
@@ -743,7 +749,7 @@ A timeout or an abort only stops the caller from waiting: the handler on the oth
 
 ## What is not built
 
-- `ForeignApplications.fromBridge`.
+- `ForeignApplication.fromBridge`.
 - The plain CSS set for browsers without `@scope`.
 - The iframe path for untrusted apps (`FRAME` entries).
 - The handshake of the channel, heartbeats and rate limits.

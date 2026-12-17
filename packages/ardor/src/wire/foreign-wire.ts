@@ -1,4 +1,4 @@
-import type { IPCChannel } from '../ipc';
+import type { IIPCChannel } from '../ipc';
 
 /** What a Module Federation bridge provider's `render` receives. `dom` and `basename` are the bridge's own names. */
 export interface IForeignRenderOptions {
@@ -7,7 +7,7 @@ export interface IForeignRenderOptions {
   basename?: string;
   memoryRoute?: { entryPath: string; initialState?: Record<string, unknown> };
   /** The remote's end of the channel to the host. Absent when the host opens none. */
-  ipc?: IPCChannel;
+  ipc?: IIPCChannel;
   [key: string]: unknown;
 }
 
@@ -35,7 +35,7 @@ export interface IForeignMountOptions {
   moduleName?: string;
   props?: Record<string, unknown>;
   /** The remote's end of the channel to the host. */
-  ipc?: IPCChannel;
+  ipc?: IIPCChannel;
 }
 
 /** Reads the wire's `dom` and `basename` as ARDOR's `container` and `basePath`. */

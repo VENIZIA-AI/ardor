@@ -1,16 +1,22 @@
 import type { TIPCMessage } from './ipc-messages';
 
 /** Receives every message that arrives at a carrier. */
-export type TIPCMessageHandler = (message: TIPCMessage) => void;
+export type TIPCMessageHandler = (opts: { message: TIPCMessage }) => void;
 
 /** One end of the wire between two sides: it moves messages and knows nothing of commands or events. */
 export interface IIPCCarrier {
-  send(message: TIPCMessage): void;
-  /** Answers the function that removes `handler`. */
-  subscribe(handler: TIPCMessageHandler): () => void;
-  /** Calls `handler` once, when this end closes; answers the function that removes it. */
-  onClose(handler: () => void): () => void;
+  /** Sends one message to the other end; dropped when either end is closed. */
+  send(opts: { message: TIPCMessage }): void;
+  /** Answers the function that removes `handler`; on a closed carrier the handler is never called. */
+  subscribe(opts: { handler: TIPCMessageHandler }): () => void;
+  /**
+   * Calls `handler` once, when this end closes, or in a microtask when it is already closed; answers the
+   * function that removes it.
+   */
+  onClose(opts: { handler: () => void }): () => void;
+  /** Closes this end once; a second call does nothing. */
   close(): void;
+  /** Whether this end is closed. */
   readonly isClosed: boolean;
 }
 
@@ -20,13 +26,22 @@ export abstract class AbstractIPCCarrier implements IIPCCarrier {
   private readonly closeHandlers = new Set<() => void>();
   private closed = false;
 
+  /** Whether this end is closed. */
   get isClosed(): boolean {
     return this.closed;
   }
 
-  abstract send(message: TIPCMessage): void;
+  /** Sends one message to the other end. */
+  abstract send(opts: { message: TIPCMessage }): void;
 
-  subscribe(handler: TIPCMessageHandler): () => void {
+  /** Answers the function that removes `handler`; on a closed carrier the handler is never called. */
+  subscribe(opts: { handler: TIPCMessageHandler }): () => void {
+    const { handler } = opts;
+
+    if (this.closed) {
+      return () => {};
+    }
+
     this.handlers.add(handler);
 
     return () => {
@@ -34,7 +49,27 @@ export abstract class AbstractIPCCarrier implements IIPCCarrier {
     };
   }
 
-  onClose(handler: () => void): () => void {
+  /**
+   * Calls `handler` once, when this end closes, or in a microtask when it is already closed; answers the
+   * function that removes it.
+   */
+  onClose(opts: { handler: () => void }): () => void {
+    const { handler } = opts;
+
+    if (this.closed) {
+      let isRemoved = false;
+
+      queueMicrotask(() => {
+        if (!isRemoved) {
+          handler();
+        }
+      });
+
+      return () => {
+        isRemoved = true;
+      };
+    }
+
     this.closeHandlers.add(handler);
 
     return () => {
@@ -61,7 +96,7 @@ export abstract class AbstractIPCCarrier implements IIPCCarrier {
   }
 
   /** Hands an arrived message to every handler; a closed carrier drops it. */
-  protected deliver(message: TIPCMessage): void {
+  protected deliver(opts: { message: TIPCMessage }): void {
     if (this.closed) {
       return;
     }
@@ -69,7 +104,7 @@ export abstract class AbstractIPCCarrier implements IIPCCarrier {
     const targets = [...this.handlers];
 
     for (const handler of targets) {
-      handler(message);
+      handler(opts);
     }
   }
 }
@@ -80,10 +115,11 @@ export abstract class AbstractIPCCarrier implements IIPCCarrier {
  * seen on the other.
  */
 export class DirectIPCCarrier extends AbstractIPCCarrier {
+  // The class type, not IIPCCarrier: the peer's protected `deliver` is called.
   private peer: DirectIPCCarrier | undefined;
 
   /** Two connected ends: what one sends, the other receives. */
-  static pair(): { parent: DirectIPCCarrier; child: DirectIPCCarrier } {
+  static pair(): { parent: IIPCCarrier; child: IIPCCarrier } {
     const parent = new DirectIPCCarrier();
     const child = new DirectIPCCarrier();
 
@@ -104,7 +140,7 @@ export class DirectIPCCarrier extends AbstractIPCCarrier {
   }
 
   /** Dropped without a sound when this end or the other end is closed. */
-  send(message: TIPCMessage): void {
+  send(opts: { message: TIPCMessage }): void {
     const { peer } = this;
 
     if (this.isClosed || !peer) {
@@ -116,7 +152,7 @@ export class DirectIPCCarrier extends AbstractIPCCarrier {
         return;
       }
 
-      peer.deliver(message);
+      peer.deliver(opts);
     });
   }
 }

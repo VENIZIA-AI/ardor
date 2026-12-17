@@ -54,9 +54,9 @@ export type TIPCContract<C extends IIPCContract> = {
 };
 
 /** Builds a contract. */
-export class IPCContracts {
+export class IPCContract {
   /** Answers the same value, typed with its literal names and its schemas, so `TIPCContract` can infer from it. */
-  static define<const C extends IIPCContract>(contract: C): C {
-    return contract;
+  static define<const C extends IIPCContract>(opts: { contract: C }): C {
+    return opts.contract;
   }
 }

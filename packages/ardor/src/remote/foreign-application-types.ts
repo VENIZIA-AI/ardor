@@ -1,6 +1,6 @@
 import { ConstClass, type TConstValue, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BindingKeys } from '@venizia/ignis-inversion';
-import type { IPCChannel } from '../ipc';
+import type { IIPCChannel } from '../ipc';
 import type { IForeignMountOptions } from '../wire';
 
 /** Where a foreign application stands between `mount` and `unmount`. */
@@ -51,7 +51,7 @@ export interface IForeignDoMountOptions extends IForeignMountOptions {
   portalContainer: HTMLElement;
 }
 
-/** Options of `ForeignApplications.from`. */
+/** Options of `ForeignApplication.from`. */
 export interface IForeignApplicationsFromOptions {
   name: string;
   expose: string;
@@ -67,7 +67,7 @@ export interface IForeignArdorApplication {
   stop?(): Promise<void>;
 }
 
-/** What `render` of `ForeignApplications.fromArdor` receives. */
+/** What `render` of `ForeignApplication.fromArdor` receives. */
 export interface IForeignArdorRenderOptions<A extends IForeignArdorApplication> {
   application: A;
   /** The element to render into. */
@@ -76,11 +76,11 @@ export interface IForeignArdorRenderOptions<A extends IForeignArdorApplication> 
   portalContainer: HTMLElement;
   basePath: string;
   /** The remote's end of the channel to the host; absent when the host opens none. */
-  ipc?: IPCChannel;
+  ipc?: IIPCChannel;
   props?: Record<string, unknown>;
 }
 
-/** Options of `ForeignApplications.fromArdor`. */
+/** Options of `ForeignApplication.fromArdor`. */
 export interface IForeignApplicationsFromArdorOptions<A extends IForeignArdorApplication> {
   name: string;
   expose: string;

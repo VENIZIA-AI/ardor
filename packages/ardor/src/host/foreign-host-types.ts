@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { IPCServer } from '../ipc';
+import type { IIPCServer } from '../ipc';
 import type { IForeignGetOptions, IForeignLoadOptions } from './foreign-remotes';
 import type { TForeignProvider, TForeignRemote } from '../wire';
 
@@ -25,7 +25,7 @@ export interface IForeignFallback {
 export interface IForeignHostContextValue {
   remotes: IForeignRemotesLike;
   /** The host's channel server; without it a remote gets no channel. */
-  ipc?: IPCServer;
+  ipc?: IIPCServer;
   identity: IForeignIdentity;
   fallback?: IForeignFallback;
   onError?(opts: { remote: string; error: unknown }): void;
@@ -44,7 +44,7 @@ export interface IForeignOutletProps {
   basePath: string;
   isFresh?: boolean;
   props?: Record<string, unknown>;
-  ipc?: IPCServer;
+  ipc?: IIPCServer;
   /** Merged with the context's fallback, key by key. */
   fallback?: IForeignFallback;
   /** Merged with the context's identity, key by key. */

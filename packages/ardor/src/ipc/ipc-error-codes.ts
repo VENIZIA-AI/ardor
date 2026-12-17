@@ -24,7 +24,7 @@ export interface IIPCWireError {
   message: string;
 }
 
-/** Options of `IPCErrors.create`. */
+/** Options of `IPCErrorFactory.create`. */
 export interface IIPCErrorCreateOptions {
   code: TIPCErrorCode;
   /** Replaces the code's default text; never put a handler's text or a validated value here. */
@@ -33,7 +33,7 @@ export interface IIPCErrorCreateOptions {
 }
 
 /** The IPC error table: the HTTP status and the default text of every `IPCErrorCodes` value. */
-export class IPCErrors {
+export class IPCErrorFactory {
   /** The nginx "client closed request" status; `HTTP.ResultCodes` has no constant for it. */
   static readonly CLIENT_CLOSED_REQUEST = 499;
 
@@ -43,7 +43,7 @@ export class IPCErrors {
     [IPCErrorCodes.COMMAND_FORBIDDEN]: HTTP.ResultCodes.RS_4.Forbidden,
     [IPCErrorCodes.HANDLER_FAILED]: HTTP.ResultCodes.RS_5.InternalServerError,
     [IPCErrorCodes.TIMEOUT]: HTTP.ResultCodes.RS_5.GatewayTimeout,
-    [IPCErrorCodes.CANCELLED]: IPCErrors.CLIENT_CLOSED_REQUEST,
+    [IPCErrorCodes.CANCELLED]: IPCErrorFactory.CLIENT_CLOSED_REQUEST,
     [IPCErrorCodes.INVALID]: HTTP.ResultCodes.RS_4.UnprocessableEntity,
     [IPCErrorCodes.COMMAND_DUPLICATE]: HTTP.ResultCodes.RS_5.InternalServerError,
   };
@@ -70,29 +70,29 @@ export class IPCErrors {
     const { code, message, cause } = opts;
 
     return getError({
-      statusCode: IPCErrors.STATUSES[code],
+      statusCode: IPCErrorFactory.STATUSES[code],
       messageCode: code,
-      message: message ?? IPCErrors.MESSAGES[code],
+      message: message ?? IPCErrorFactory.MESSAGES[code],
       cause,
     });
   }
 
   /**
-   * The wire form of a caught value. An error built by `IPCErrors.create` keeps its code and text; anything
+   * The wire form of a caught value. An error built by `IPCErrorFactory.create` keeps its code and text; anything
    * else becomes `500 ipc.handler_failed` with the fixed text, so a handler's own message never crosses.
    */
   static toWire(opts: { error: unknown }): IIPCWireError {
-    const code = IPCErrors.readCode({ error: opts.error });
+    const code = IPCErrorFactory.readCode({ error: opts.error });
 
     if (code === undefined || !(opts.error instanceof Error)) {
       return {
-        statusCode: IPCErrors.STATUSES[IPCErrorCodes.HANDLER_FAILED],
+        statusCode: IPCErrorFactory.STATUSES[IPCErrorCodes.HANDLER_FAILED],
         code: IPCErrorCodes.HANDLER_FAILED,
-        message: IPCErrors.MESSAGES[IPCErrorCodes.HANDLER_FAILED],
+        message: IPCErrorFactory.MESSAGES[IPCErrorCodes.HANDLER_FAILED],
       };
     }
 
-    return { statusCode: IPCErrors.STATUSES[code], code, message: opts.error.message };
+    return { statusCode: IPCErrorFactory.STATUSES[code], code, message: opts.error.message };
   }
 
   /** Rebuilds the error of an `ERROR` message; a code that is not an IPC code reads as `ipc.handler_failed`. */
@@ -104,15 +104,18 @@ export class IPCErrors {
       typeof error === 'object' && error !== null ? Reflect.get(error, 'message') : undefined;
 
     if (!IPCErrorCodes.isValid(code) || code === IPCErrorCodes.HANDLER_FAILED) {
-      return IPCErrors.create({ code: IPCErrorCodes.HANDLER_FAILED });
+      return IPCErrorFactory.create({ code: IPCErrorCodes.HANDLER_FAILED });
     }
 
-    return IPCErrors.create({ code, message: typeof message === 'string' ? message : undefined });
+    return IPCErrorFactory.create({
+      code,
+      message: typeof message === 'string' ? message : undefined,
+    });
   }
 
-  /** `true` for an error built by `IPCErrors.create`, the errors that cross the wire as they are. */
+  /** `true` for an error built by `IPCErrorFactory.create`, the errors that cross the wire as they are. */
   static isIPCError(opts: { error: unknown }): boolean {
-    return IPCErrors.readCode(opts) !== undefined;
+    return IPCErrorFactory.readCode(opts) !== undefined;
   }
 
   private static readCode(opts: { error: unknown }): TIPCErrorCode | undefined {

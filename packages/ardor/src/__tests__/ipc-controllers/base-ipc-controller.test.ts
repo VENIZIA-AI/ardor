@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import { DirectIPCCarrier, IPCChannel, IPCCloseReasons, IPCServer } from '../../ipc';
+import {
+  DirectIPCCarrier,
+  type IIPCChannel,
+  type IIPCServer,
+  IPCChannel,
+  IPCCloseReasons,
+  IPCServer,
+} from '../../ipc';
 import { GuardedContract, TestCommands, TestContract } from '../ipc/ipc.fixture';
 import { expectIPCError, flush } from '../ipc/ipc.helper';
 import {
@@ -10,10 +17,10 @@ import {
   TokenController,
 } from './ipc-controller.fixture';
 
-const channels: IPCChannel[] = [];
-const servers: IPCServer[] = [];
+const channels: IIPCChannel[] = [];
+const servers: IIPCServer[] = [];
 
-const connect = (opts: { server: IPCServer; remote: string }): IPCChannel => {
+const connect = (opts: { server: IIPCServer; remote: string }): IIPCChannel => {
   const { parent, child } = DirectIPCCarrier.pair();
   const channel = new IPCChannel({ remote: 'host', carrier: child });
 
@@ -23,7 +30,7 @@ const connect = (opts: { server: IPCServer; remote: string }): IPCChannel => {
   return channel;
 };
 
-const serve = (opts: { controllers: Array<TokenController | GuardedController> }): IPCServer => {
+const serve = (opts: { controllers: Array<TokenController | GuardedController> }): IIPCServer => {
   const server = new IPCServer({ sources: opts.controllers });
 
   for (const controller of opts.controllers) {

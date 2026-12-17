@@ -9,7 +9,7 @@ import {
   inject,
   MetadataRegistry,
 } from '@venizia/ignis-kernel/metadata';
-import { IPCServer, type TIPCErrorHandler } from '../ipc';
+import { type IIPCServer, IPCServer, type TIPCErrorHandler } from '../ipc';
 import { BaseIPCController } from './base-ipc-controller';
 import { IPCBindingKeys, IPCControllerErrorCodes } from './ipc-bindings';
 
@@ -50,7 +50,7 @@ export class IPCComponent extends BaseComponent<IIPCComponentOptions> {
     });
   }
 
-  private resolveServer(): IPCServer {
+  private resolveServer(): IIPCServer {
     const bound = this.application.get({ key: IPCBindingKeys.SERVER, isOptional: true });
 
     if (bound) {
@@ -66,7 +66,7 @@ export class IPCComponent extends BaseComponent<IIPCComponentOptions> {
     return server;
   }
 
-  private attach(opts: { binding: Binding<unknown>; server: IPCServer }): void {
+  private attach(opts: { binding: Binding<unknown>; server: IIPCServer }): void {
     const { binding, server } = opts;
     const target = binding.boundClass();
 

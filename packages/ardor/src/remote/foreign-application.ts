@@ -1,6 +1,6 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
-import type { IPCChannel } from '../ipc';
+import type { IIPCChannel } from '../ipc';
 import {
   ForeignErrorCodes,
   ForeignWire,
@@ -28,7 +28,7 @@ import { ForeignStylesheets } from './foreign-stylesheets';
 export abstract class AbstractForeignApplication implements IForeignApplication {
   private readonly stylesheets: ForeignStylesheets;
   private currentStatus: TForeignStatus = ForeignStatuses.IDLE;
-  private currentIpc: IPCChannel | undefined;
+  private currentIpc: IIPCChannel | undefined;
 
   constructor(opts: IForeignApplicationOptions) {
     this.stylesheets = new ForeignStylesheets(opts);
@@ -39,7 +39,7 @@ export abstract class AbstractForeignApplication implements IForeignApplication 
   }
 
   /** The remote's end of the channel to the host, while mounted; absent when the host opens none. */
-  protected get ipc(): IPCChannel | undefined {
+  protected get ipc(): IIPCChannel | undefined {
     return this.currentIpc;
   }
 
@@ -155,7 +155,7 @@ class ForeignArdorApplication<
 }
 
 /** Makes the provider a remote exposes. */
-export class ForeignApplications {
+export class ForeignApplication {
   /** A provider that keeps one application for each container the host renders into. */
   static from(opts: IForeignApplicationsFromOptions): TForeignProvider {
     const { name, expose, contractVersion, create } = opts;
@@ -175,7 +175,7 @@ export class ForeignApplications {
             throw getError({
               statusCode: HTTP.ResultCodes.RS_4.Conflict,
               messageCode: ForeignErrorCodes.CONTAINER_TAKEN,
-              message: `[ForeignApplications] "${name}" is already rendered in this container | destroy it first`,
+              message: `[ForeignApplication] "${name}" is already rendered in this container | destroy it first`,
             });
           }
 
@@ -225,7 +225,7 @@ export class ForeignApplications {
   ): TForeignProvider {
     const { name, expose, contractVersion } = opts;
 
-    return ForeignApplications.from({
+    return ForeignApplication.from({
       name,
       expose,
       contractVersion,

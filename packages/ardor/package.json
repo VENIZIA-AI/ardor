@@ -178,7 +178,7 @@
         "react-router-dom",
         "reflect-metadata"
       ],
-      "limit": "5.4 kB"
+      "limit": "5.75 kB"
     },
     {
       "path": "dist/testing/index.js",
@@ -209,7 +209,7 @@
         "@venizia/ignis-inversion",
         "reflect-metadata"
       ],
-      "limit": "6.3 kB"
+      "limit": "6.5 kB"
     },
     {
       "path": "dist/remote/index.js",
