@@ -25,6 +25,7 @@ registration-on-ignis:
       - 'Swap a class in one of two ways.'
       - "First way: write `class FakeEmail extends EmailService`. Then write `this.service(FakeEmail, { binding: { namespace: 'services', key: 'EmailService' } })`."
       - "Second way: write `this.bind({ key: BindingKeys.build<unknown>({ key: 'services.EmailService' }) }).toClass(FakeEmail)`. This takes any class."
+      - 'A key held with `allowOverride: false` takes only the second way. A registration by hand of another class on it, a subclass included, is refused at `start()`.'
     before: |-
       this.service(AuditService, { scope: BindingScopes.TRANSIENT });
       this.repository(PlainOrders);
@@ -47,6 +48,7 @@ start-configures-artifacts:
       - 'A component or configuration may need a binding. Move that binding out of `postConfigure()`. Put it into `bindContext()`. That runs before the components are built.'
       - 'Some code calls `preConfigure()` and then reads a configured component. Call `start()` instead.'
       - 'Some code called `start()` twice on one application. Create a new application instance there.'
+      - 'A configuration whose `after` names a class that is not a registered configuration, or that sits in a cycle, now fails `start()`. Remove that name or break the cycle.'
     before: |-
       await app.preConfigure();
       app.get({ key: ChatBindings.COMPONENT }).room;

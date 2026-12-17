@@ -100,6 +100,8 @@ class ShopApplication extends BaseArdorApplication {
 }
 ```
 
+A key locked with `allowOverride: false` takes only the second way: any other class on it is refused, a subclass included.
+
 ## Build discovery: AutoArtifacts and Vite
 
 In the browser, ARDOR finds decorated classes at build time: a Vite plugin scans `src/`, builds the list of classes with a stereotype, and keeps their names from being renamed; `src/application.ts` returns `AutoArtifacts` from `artifacts()`, and `start()` binds every class it finds, in the scope its stereotype declares (a singleton when it declares none). The full guide, with the setup, what is discovered and skipped, kits and features, and every `[artifacts]` error, is [Auto boot](./auto-boot).

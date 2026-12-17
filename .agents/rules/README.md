@@ -14,9 +14,9 @@ Look rules up with `bun node_modules/.bin/vulcan rules search "<2-5 words>"`.
 The base - write boundaries, security, process, build and the coding style - ships with
 `@venizia/vulcan` in `node_modules/@venizia/vulcan/base/rules.md` and is cited with the `V-` prefix
 (`V-C-02`). This file holds only what ARDOR adds, with bare IDs that never collide with a base ID.
-[`AGENTS.md`](../AGENTS.md) and `CLAUDE.md` point here and restate nothing - a rule changes in one
+[`AGENTS.md`](../../AGENTS.md) and `CLAUDE.md` point here and restate nothing - a rule changes in one
 place or not at all.
-Behavior only. Project *facts* live in the [knowledge bundle](knowledge/index.md).
+Behavior only. Project *facts* live in the [knowledge bundle](../knowledge/index.md).
 IDs are stable and grouped by domain, so new rules never renumber old ones. Cite them by ID in
 reviews, pull requests and reports ("breaks B-05", "breaks V-C-10"). A retired C rule is cited by its
 base ID: C-01, C-02, C-04, C-06 to C-11, C-13 and C-14 became the V-C rules of the same number. The base dropped V-C-03, V-C-05, V-C-12, V-C-15, V-C-16, V-C-17 and V-C-19, and C-19 (await on its own line) is now V-C-20. S-01, S-02 and S-06 are V-S-01, V-S-04 and V-S-06; B-02 and B-03 are V-B-02 and V-B-03.

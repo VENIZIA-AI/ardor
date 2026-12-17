@@ -196,7 +196,7 @@ Discovers and binds stereotyped classes, and binds the `@provide` methods of `@c
 6. Binds each remaining class under its resolved key using its declared scope (`BindingScopes.SINGLETON` by default).
 7. Binds every `@provide` method of those classes to a lazy provider (`toProvider`), a singleton unless its `scope` says otherwise, resolving on first `get()`.
 
-A stereotype's `order` and `after` are not read: every binding is lazy, so the order of registration changes nothing. A `when` may return a boolean or a promise; `start()` awaits it. A `when` that throws stops `start()`. A by-hand `service(X)` binds the class whatever its `when` says.
+A stereotype's `order` sorts the classes of one kind (lower first, then index order). Its `after` orders configurations: a name or class that is not a registered configuration, or a cycle between configurations, throws at `start()` (`[sortConfigurationsTopologically] ...`). Bindings are lazy, so `order` changes only the order of registration and the sweeps. A `when` may return a boolean or a promise; `start()` awaits it. A `when` that throws stops `start()`. A by-hand `service(X)` binds the class whatever its `when` says.
 
 ### artifacts()
 
@@ -264,7 +264,7 @@ Signatures:
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `binding` | `{ namespace: string; key: string }` | Derived from stereotype | Custom namespace and key to bind under instead of `<namespace>.<ClassName>` |
-| `allowOverride` | `boolean` | `true` | `false` locks the key: another class is refused; only `bindContext()` replaces it. The same class passes |
+| `allowOverride` | `boolean` | `true` | `false` locks the key: another class is refused, a subclass too; only `bindContext()` replaces it. The same class passes |
 | `options` | `object` | none | Passed to `configure(options)` of a component; options given here win over options bound under the component key |
 
 Each method binds the class into its stereotype namespace in the scope declared on the class, else as a `BindingScopes.SINGLETON`, and associates the key with the constructor in the metadata registry.

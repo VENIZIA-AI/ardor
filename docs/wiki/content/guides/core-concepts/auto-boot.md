@@ -304,7 +304,7 @@ Every message below comes from the code; `<...>` stands for a value filled in at
 
 ### `` [registerArtifacts] Two classes derive the binding key '<key>' from their class name, and the second would silently replace the first | A minified build renames classes - pin 'binding: { namespace, key }' or build with names kept (keepNames). A module evaluated twice by hot reload does the same - set 'bootChecks.allowDerivedKeyCollision' in that development setup ``
 
-- **Where:** `ArtifactBindingKeys.describeCollision`, `kernel/src/base/metadata/artifact-keys.ts` in the IGNIS repository (`@venizia/ignis-kernel` 0.4.8-16), called from IGNIS's registration (`registerDiscoveredArtifacts()`)
+- **Where:** `ArtifactBindingKeys.describeCollision`, `kernel/src/decorators/artifact-keys.ts` in the IGNIS repository (`@venizia/ignis-kernel` 0.5.1-0), called from IGNIS's registration (`registerDiscoveredArtifacts()`)
 - **Why:** Two classes of one name in two files.
 - **Fix:** Rename one, or pin the key: `@service({ binding: { namespace: 'services', key: 'billing' } })`.
 
@@ -331,6 +331,24 @@ Every message below comes from the code; `<...>` stands for a value filled in at
 - **Where:** `packages/kernel/src/applications/abstract.ts`
 - **Why:** `bindingList()` names a key held by a class declared `allowOverride: false`.
 - **Fix:** Override it in `bindContext()`, or drop `allowOverride: false`.
+
+### `` [start] <Name> was already started | A start that failed leaves the application half bound too: create a new instance to start again ``
+
+- **Where:** `packages/kernel/src/applications/abstract.ts`
+- **Why:** `start()` was called a second time on one instance, or after a first call that threw.
+- **Fix:** Create a new application instance.
+
+### `` [sortConfigurationsTopologically][<Class>] Declared 'after' dependency '<Name>' is not registered as a configuration ``
+
+- **Where:** IGNIS `ArtifactIndexHelper`, run by `start()`
+- **Why:** The `after` of a configuration names a class that is not a registered configuration (not discovered, left out by `when`, or not a configuration).
+- **Fix:** Register the named configuration, or remove it from `after`.
+
+### `` [sortConfigurationsTopologically] Dependency cycle detected in configurations: <A>, <B> ``
+
+- **Where:** IGNIS `ArtifactIndexHelper`, run by `start()`
+- **Why:** The `after` lists of the named configurations lead back to each other.
+- **Fix:** Break the cycle: remove one `after` entry.
 
 ### `` [features] '<feature>' lists <Class>, which was never discovered | Decorate it with @configuration() and import its module before start() ``
 
