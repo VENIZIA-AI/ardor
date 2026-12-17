@@ -86,15 +86,20 @@ export class CodemodCommand {
       return 0;
     }
 
-    const unknown = args.filter(
-      (argument) =>
-        {return argument.startsWith('-') &&
-        !CodemodFlags.isValid({ value: argument, extraFlags: spec.extraFlags })},
-    );
+    const unknown = args.filter((argument) => {
+      return (
+        argument.startsWith('-') &&
+        !CodemodFlags.isValid({ value: argument, extraFlags: spec.extraFlags })
+      );
+    });
 
     if (unknown.length > 0) {
       console.error(
-        `ardor codemod: unknown option ${unknown.map((flag) => {return `"${flag}"`}).join(', ')}\n${usage}`,
+        `ardor codemod: unknown option ${unknown
+          .map((flag) => {
+            return `"${flag}"`;
+          })
+          .join(', ')}\n${usage}`,
       );
 
       return USAGE_ERROR_CODE;
@@ -139,10 +144,16 @@ export class CodemodCommand {
       return USAGE_ERROR_CODE;
     }
 
-    const paths = args.filter((argument) => {return !argument.startsWith('-')});
-    const targets = (paths.length > 0 ? paths : ['.']).map((path) => {return resolve(root, path)});
+    const paths = args.filter((argument) => {
+      return !argument.startsWith('-');
+    });
+    const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
+      return resolve(root, path);
+    });
     const hooks = args.includes(CodemodFlags.HOOKS);
-    const missing = targets.filter((target) => {return !existsSync(target)});
+    const missing = targets.filter((target) => {
+      return !existsSync(target);
+    });
 
     if (missing.length > 0) {
       console.error(
@@ -182,10 +193,24 @@ export class CodemodCommand {
     isAllowDirty: boolean;
   }): number {
     const { root, spec, ts, targets, hooks, isWrite, isCheck, isAllowDirty } = opts;
-    const files = [...new Set(targets.flatMap((target) => {return CodemodFiles.collect({ target })}))];
-    const dirtyOf = targets.map((target) => {return CodemodFiles.dirty({ target })});
+    const files = [
+      ...new Set(
+        targets.flatMap((target) => {
+          return CodemodFiles.collect({ target });
+        }),
+      ),
+    ];
+    const dirtyOf = targets.map((target) => {
+      return CodemodFiles.dirty({ target });
+    });
 
-    if (isWrite && !isAllowDirty && dirtyOf.some((dirty) => {return dirty === undefined})) {
+    if (
+      isWrite &&
+      !isAllowDirty &&
+      dirtyOf.some((dirty) => {
+        return dirty === undefined;
+      })
+    ) {
       console.error(
         `ardor codemod: this is not a git repository, so nothing can undo ${CodemodFlags.WRITE}; run again with ${CodemodFlags.ALLOW_DIRTY} to write anyway`,
       );
@@ -193,7 +218,13 @@ export class CodemodCommand {
       return 1;
     }
 
-    const dirty = new Set(isAllowDirty ? [] : dirtyOf.flatMap((paths) => {return [...(paths ?? [])]}));
+    const dirty = new Set(
+      isAllowDirty
+        ? []
+        : dirtyOf.flatMap((paths) => {
+            return [...(paths ?? [])];
+          }),
+    );
     const changes: Array<{ path: string; renamed: number }> = [];
     const pending: Array<{ path: string; text: string; stat: Stats }> = [];
     const refused: string[] = [];
@@ -321,7 +352,9 @@ export class CodemodCommand {
     const verb = isWrite && failed.length === 0 ? 'changed' : 'would change';
 
     // A path comes from the file system: a control character in it is shown as `?`, never sent to the terminal.
-    const show = (path: string): string => {return CodemodCommand.clean(relative(root, path) || path)};
+    const show = (path: string): string => {
+      return CodemodCommand.clean(relative(root, path) || path);
+    };
 
     for (const change of changes) {
       console.log(

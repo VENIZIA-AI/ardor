@@ -104,9 +104,9 @@ export class HttpMethodReceivers {
 
     while (!ts.isSourceFile(node)) {
       if (ts.isClassLike(node)) {
-        const base = node.heritageClauses?.find(
-          (clause) => {return clause.token === ts.SyntaxKind.ExtendsKeyword},
-        )?.types[0]?.expression;
+        const base = node.heritageClauses?.find((clause) => {
+          return clause.token === ts.SyntaxKind.ExtendsKeyword;
+        })?.types[0]?.expression;
 
         return base && ts.isIdentifier(base) ? this.types.get(base.text) : undefined;
       }
@@ -157,6 +157,8 @@ export class HttpMethodReceivers {
       this.names.set(node.name.text, kinds.add(kind ?? ReceiverKinds.OTHER));
     }
 
-    ts.forEachChild(node, (child) => {return this.readDeclarations({ node: child })});
+    ts.forEachChild(node, (child) => {
+      return this.readDeclarations({ node: child });
+    });
   }
 }

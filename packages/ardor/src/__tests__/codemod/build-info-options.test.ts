@@ -3,8 +3,9 @@ import * as ts from 'typescript';
 
 import { BuildInfoOptionsTransform } from '@/codemod/build-info-options';
 
-const run = (text: string) =>
-  {return BuildInfoOptionsTransform.run({ ts, fileName: 'vite.config.ts', text, hooks: false })};
+const run = (text: string) => {
+  return BuildInfoOptionsTransform.run({ ts, fileName: 'vite.config.ts', text, hooks: false });
+};
 
 const IMPORT = "import { buildInfoFile } from '@venizia/ardor/vite';\n";
 
@@ -56,7 +57,11 @@ describe('BuildInfoOptionsTransform', () => {
 
     expect(result.text).toBe(before);
     expect(result.renamed).toBe(0);
-    expect(result.findings.map((finding) => {return finding.line})).toEqual([3]);
+    expect(
+      result.findings.map((finding) => {
+        return finding.line;
+      }),
+    ).toEqual([3]);
   });
 
   test('leaves a call of another function of the same name and a file with no import', () => {

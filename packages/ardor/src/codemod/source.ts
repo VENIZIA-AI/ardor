@@ -51,7 +51,9 @@ export class CodemodSource {
 
   static apply(opts: { text: string; edits: ISourceEdit[] }): string {
     // Equal starts: the longer edit first, so an insertion lands before what it precedes.
-    const ordered = [...opts.edits].sort((a, b) => {return b.start - a.start || b.end - a.end});
+    const ordered = [...opts.edits].sort((a, b) => {
+      return b.start - a.start || b.end - a.end;
+    });
     let result = opts.text;
 
     for (const edit of ordered) {
@@ -120,7 +122,9 @@ export class CodemodSource {
     const { exportName } = opts;
     const names = new Set([exportName]);
 
-    for (const { imported, local } of CodemodSource.ardorImports(opts)) {
+    const ardorImports = CodemodSource.ardorImports(opts);
+
+    for (const { imported, local } of ardorImports) {
       if (imported === exportName) {
         names.add(local);
       }

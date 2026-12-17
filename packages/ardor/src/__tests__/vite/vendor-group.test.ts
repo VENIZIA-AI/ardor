@@ -36,19 +36,23 @@ const filler = (seed: number): string => {
   return out;
 };
 
-const library = (opts: { name: string; marker: string; seed: number }) => {return {
-  [`node_modules/${opts.name}/package.json`]: JSON.stringify({
-    name: opts.name,
-    version: '1.0.0',
-    type: 'module',
-    exports: './index.js',
-    sideEffects: false,
-  }),
-  // The value depends on the argument, so the minifier-free build keeps the whole string.
-  [`node_modules/${opts.name}/index.js`]: `const data = '${opts.marker}${filler(opts.seed)}';\nexport const read = (key) => data + key;\n`,
-}};
+const library = (opts: { name: string; marker: string; seed: number }) => {
+  return {
+    [`node_modules/${opts.name}/package.json`]: JSON.stringify({
+      name: opts.name,
+      version: '1.0.0',
+      type: 'module',
+      exports: './index.js',
+      sideEffects: false,
+    }),
+    // The value depends on the argument, so the minifier-free build keeps the whole string.
+    [`node_modules/${opts.name}/index.js`]: `const data = '${opts.marker}${filler(opts.seed)}';\nexport const read = (key) => data + key;\n`,
+  };
+};
 
-const routes = Array.from({ length: LAZY_ROUTES }, (_, index) => {return index});
+const routes = Array.from({ length: LAZY_ROUTES }, (_, index) => {
+  return index;
+});
 
 const files: Record<string, string> = {
   'package.json': JSON.stringify({ name: 'lazy-app', private: true, type: 'module' }),
@@ -56,7 +60,9 @@ const files: Record<string, string> = {
     "import { read as readEager } from '@fixture/eager';",
     '',
     'const routes = {',
-    ...routes.map((index) => {return `  r${index}: () => import('./routes/r${index}'),`}),
+    ...routes.map((index) => {
+      return `  r${index}: () => import('./routes/r${index}'),`;
+    }),
     '};',
     '',
     "console.log('FIXTURE-OK', readEager(Date.now()).length, Object.keys(routes).length);",
@@ -66,34 +72,44 @@ const files: Record<string, string> = {
   // Two lazy routes import it: shared by two chunks, so the vendor group may take it.
   ...library({ name: '@fixture/shared', marker: 'MARK-SHARED-', seed: 2 }),
   ...Object.fromEntries(
-    routes.flatMap((index) => {return [
-      ...Object.entries(
-        library({
-          name: `@fixture/lazy-${index}`,
-          marker: `MARK-LAZY-${index}-`,
-          seed: 10 + index,
-        }),
-      ),
-      [
-        `src/routes/r${index}.ts`,
+    routes.flatMap((index) => {
+      return [
+        ...Object.entries(
+          library({
+            name: `@fixture/lazy-${index}`,
+            marker: `MARK-LAZY-${index}-`,
+            seed: 10 + index,
+          }),
+        ),
         [
-          `import { read } from '@fixture/lazy-${index}';`,
-          ...(index < 2 ? ["import { read as readShared } from '@fixture/shared';"] : []),
-          '',
-          `export default (key: number) => read(key)${index < 2 ? ' + readShared(key)' : ''};`,
-          '',
-        ].join('\n'),
-      ],
-    ]}),
+          `src/routes/r${index}.ts`,
+          [
+            `import { read } from '@fixture/lazy-${index}';`,
+            ...(index < 2 ? ["import { read as readShared } from '@fixture/shared';"] : []),
+            '',
+            `export default (key: number) => read(key)${index < 2 ? ' + readShared(key)' : ''};`,
+            '',
+          ].join('\n'),
+        ],
+      ];
+    }),
   ),
 };
 
 /** Every lazy library, and the one two routes share, sit in chunks that the first screen does not load. */
 const expectLazyLibrariesLater = (opts: { root: string }): void => {
-  const first = new Set(firstLoadChunks(opts).map((chunk) => {return chunk.file}));
+  const first = new Set(
+    firstLoadChunks(opts).map((chunk) => {
+      return chunk.file;
+    }),
+  );
   const later = readChunks(opts)
-    .filter((chunk) => {return !first.has(chunk.file)})
-    .map((chunk) => {return chunk.code})
+    .filter((chunk) => {
+      return !first.has(chunk.file);
+    })
+    .map((chunk) => {
+      return chunk.code;
+    })
     .join('\n');
 
   expect(later).toContain('MARK-SHARED-');
@@ -105,7 +121,9 @@ const expectLazyLibrariesLater = (opts: { root: string }): void => {
 
 const firstLoadCode = (root: string): string => {
   return firstLoadChunks({ root })
-    .map((chunk) => {return chunk.code})
+    .map((chunk) => {
+      return chunk.code;
+    })
     .join('\n');
 };
 
@@ -147,9 +165,13 @@ describe('an eager entry and lazy routes that each import a library of their own
       expect(code).toContain(`MARK-LAZY-${index}-`);
     }
 
-    expect(Math.max(...readChunks({ root }).map((chunk) => {return chunk.size}))).toBeGreaterThan(
-      LIBRARY_BYTES * LAZY_ROUTES,
-    );
+    expect(
+      Math.max(
+        ...readChunks({ root }).map((chunk) => {
+          return chunk.size;
+        }),
+      ),
+    ).toBeGreaterThan(LIBRARY_BYTES * LAZY_ROUTES);
   });
 
   test('without a vendor group, as the preset is, the first screen has the entry library and no lazy library', async () => {
@@ -171,7 +193,11 @@ describe('an eager entry and lazy routes that each import a library of their own
 
   test(`without a vendor group no chunk is larger than ${MAX_CHUNK_BYTES / 1000} KB`, async () => {
     await buildFixture({ root, strictExecutionOrder: true, vendorGroup: false });
-    const largest = Math.max(...readChunks({ root }).map((chunk) => {return chunk.size}));
+    const largest = Math.max(
+      ...readChunks({ root }).map((chunk) => {
+        return chunk.size;
+      }),
+    );
 
     expect(largest).toBeLessThan(MAX_CHUNK_BYTES);
   });

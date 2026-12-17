@@ -21,13 +21,14 @@ const OLD =
 const NEW =
   "import { RuntimeConfig } from '@venizia/ardor';\nexport const a = RuntimeConfig.get(1);\n";
 
-const git = (opts: { cwd: string; args: string[] }) =>
-  {return Bun.spawnSync({
+const git = (opts: { cwd: string; args: string[] }) => {
+  return Bun.spawnSync({
     cmd: ['git', '-c', 'user.name=test', '-c', 'user.email=test@example.com', ...opts.args],
     cwd: opts.cwd,
     stdout: 'ignore',
     stderr: 'ignore',
-  })};
+  });
+};
 
 describe('ardor codemod namespace', () => {
   let root = '';
@@ -35,7 +36,9 @@ describe('ardor codemod namespace', () => {
   let errors: string[] = [];
   const spies: Array<{ mockRestore: () => void }> = [];
 
-  const run = (args: string[]) => {return NamespaceCommand.run({ root, args })};
+  const run = (args: string[]) => {
+    return NamespaceCommand.run({ root, args });
+  };
 
   // A clean tree: --write refuses a file with local changes, so a fixture is committed first.
   const seed = (files: Record<string, string>) => {
@@ -61,7 +64,9 @@ describe('ardor codemod namespace', () => {
   });
 
   afterEach(() => {
-    for (const spy of spies.splice(0)) {
+    const spiesToRestore = spies.splice(0);
+
+    for (const spy of spiesToRestore) {
       spy.mockRestore();
     }
 
@@ -391,9 +396,11 @@ describe('ardor codemod namespace', () => {
         expect(readFileSync(join(root, 'src/a.ts'), 'utf8')).toBe(OLD);
         expect(readFileSync(join(root, 'sub/b.ts'), 'utf8')).toBe(OLD);
         expect(errors.join('\n')).toContain('failed sub/b.ts');
-        expect(readdirSync(join(root, 'src')).filter((name) => {return name.endsWith('.codemod')})).toEqual(
-          [],
-        );
+        expect(
+          readdirSync(join(root, 'src')).filter((name) => {
+            return name.endsWith('.codemod');
+          }),
+        ).toEqual([]);
       } finally {
         chmodSync(join(root, 'sub'), 0o755);
       }

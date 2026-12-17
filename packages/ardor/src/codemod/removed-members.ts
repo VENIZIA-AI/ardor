@@ -11,7 +11,9 @@ export class RemovedMembers {
     const { ts, sourceFile, findings } = opts;
     const owners = new Map<string, string>();
 
-    for (const { local, imported } of CodemodSource.ardorImports({ ts, sourceFile })) {
+    const ardorImports = CodemodSource.ardorImports({ ts, sourceFile });
+
+    for (const { local, imported } of ardorImports) {
       owners.set(local, imported);
     }
 
@@ -45,7 +47,13 @@ export class RemovedMembers {
           ? RemovedNames.PROPERTIES[key.text]
           : undefined;
 
-      if (key && property && [...property.owners].some((owner) => {return imported.has(owner)})) {
+      if (
+        key &&
+        property &&
+        [...property.owners].some((owner) => {
+          return imported.has(owner);
+        })
+      ) {
         findings.push({
           line: CodemodSource.lineOf({ sourceFile, node: key }),
           name: `.${key.text}`,

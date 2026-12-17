@@ -41,8 +41,8 @@ export const buildInfoFile = (opts: IBuildInfoFileOptions = {}): Plugin => {
   // One stamp per run, so every request and every output carry the same builtAt.
   let body: Promise<string> | undefined;
 
-  const load = () =>
-    {return (body ??= BuildInfoResolver.getInstance()
+  const load = () => {
+    return (body ??= BuildInfoResolver.getInstance()
       .resolve({ root })
       .then(({ service, version, commit, branch, builtAt, frameworks }) => {
         const info = { service, version, commit, branch, builtAt, frameworks };
@@ -53,7 +53,8 @@ export const buildInfoFile = (opts: IBuildInfoFileOptions = {}): Plugin => {
         body = undefined;
 
         throw error;
-      }))};
+      }));
+  };
 
   return {
     name: 'ardor:build-info-file',

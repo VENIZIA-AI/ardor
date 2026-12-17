@@ -5,8 +5,9 @@ import { CoreBindings } from '@venizia/ardor-kernel';
 
 import { DefaultProvidersTransform } from '@/codemod/default-providers';
 
-const run = (text: string) =>
-  {return DefaultProvidersTransform.run({ ts, fileName: 'sample.ts', text, hooks: false })};
+const run = (text: string) => {
+  return DefaultProvidersTransform.run({ ts, fileName: 'sample.ts', text, hooks: false });
+};
 
 const IMPORT = [
   'import {',
@@ -22,8 +23,9 @@ const IMPORT = [
   '',
 ].join('\n');
 
-const configuration = (body: string): string =>
-  {return `${IMPORT}@configuration()\nexport class ShopConfiguration {\n${body}\n}\n`};
+const configuration = (body: string): string => {
+  return `${IMPORT}@configuration()\nexport class ShopConfiguration {\n${body}\n}\n`;
+};
 
 // IMPORT takes lines 1 to 10, @configuration() is line 11 and the first member is line 13.
 const FIRST_MEMBER_LINE = 13;
@@ -108,9 +110,11 @@ describe('DefaultProvidersTransform', () => {
       ),
     );
 
-    expect(result.findings.map((finding) => {return finding.name})).toEqual([
-      'i18n(): instantiate(Translations).value()',
-    ]);
+    expect(
+      result.findings.map((finding) => {
+        return finding.name;
+      }),
+    ).toEqual(['i18n(): instantiate(Translations).value()']);
   });
 
   test('reads each default key by its string value, as CoreBindings spells it', () => {
@@ -132,9 +136,11 @@ describe('DefaultProvidersTransform', () => {
         ),
       );
 
-      expect(result.findings.map((finding) => {return finding.name})).toEqual([
-        'provider(): instantiate(Mine).value()',
-      ]);
+      expect(
+        result.findings.map((finding) => {
+          return finding.name;
+        }),
+      ).toEqual(['provider(): instantiate(Mine).value()']);
     }
   });
 
@@ -172,10 +178,11 @@ describe('DefaultProvidersTransform', () => {
       ),
     );
 
-    expect(result.findings.map((finding) => {return finding.line})).toEqual([
-      FIRST_MEMBER_LINE,
-      FIRST_MEMBER_LINE + 5,
-    ]);
+    expect(
+      result.findings.map((finding) => {
+        return finding.line;
+      }),
+    ).toEqual([FIRST_MEMBER_LINE, FIRST_MEMBER_LINE + 5]);
   });
 
   test('does not list options, another key with another class, a plain method or other code', () => {

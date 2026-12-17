@@ -10,7 +10,9 @@ const exported: Record<string, unknown> = umbrella;
 // packages, so a name removed or renamed without a table row (or the reverse) fails here.
 describe('the codemod tables match the packages', () => {
   test('every function the codemod moves is gone, and its class member exists', () => {
-    for (const [name, target] of Object.entries(FunctionRenames.TARGETS)) {
+    const targetEntries = Object.entries(FunctionRenames.TARGETS);
+
+    for (const [name, target] of targetEntries) {
       expect(exported[name], `${name} is still exported`).toBeUndefined();
 
       const owner = exported[target.owner] as Record<string, unknown> | undefined;

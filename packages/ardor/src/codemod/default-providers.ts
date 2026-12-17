@@ -46,15 +46,20 @@ export class DefaultProvidersTransform {
       exportName: ProvideScan.CORE_BINDINGS,
     });
 
-    const keyMember = (node: TS.Expression): string | undefined =>
-      {return DEFAULT_KEYS.find(({ member, value }) =>
-        {return ProvideScan.isKey({ ts, node, coreBindings, member, value })},
-      )?.member};
+    const keyMember = (node: TS.Expression): string | undefined => {
+      return DEFAULT_KEYS.find(({ member, value }) => {
+        return ProvideScan.isKey({ ts, node, coreBindings, member, value });
+      })?.member;
+    };
 
     const findings: IFinding[] = [];
 
-    for (const { method, keyNode } of ProvideScan.providedMethods({ ts, sourceFile })) {
-      for (const statement of ProvideScan.returns({ ts, method })) {
+    const providedMethods = ProvideScan.providedMethods({ ts, sourceFile });
+
+    for (const { method, keyNode } of providedMethods) {
+      const returns = ProvideScan.returns({ ts, method });
+
+      for (const statement of returns) {
         const className = DefaultProvidersTransform.instantiated({
           ts,
           node: statement.expression,
@@ -76,7 +81,13 @@ export class DefaultProvidersTransform {
       }
     }
 
-    return { text, renamed: 0, findings: findings.sort((a, b) => {return a.line - b.line}) };
+    return {
+      text,
+      renamed: 0,
+      findings: findings.sort((a, b) => {
+        return a.line - b.line;
+      }),
+    };
   }
 
   /**

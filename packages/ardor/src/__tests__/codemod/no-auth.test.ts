@@ -3,12 +3,17 @@ import * as ts from 'typescript';
 
 import { NoAuthTransform } from '@/codemod/no-auth';
 
-const run = (text: string) =>
-  {return NoAuthTransform.run({ ts, fileName: 'sample.ts', text, hooks: false })};
+const run = (text: string) => {
+  return NoAuthTransform.run({ ts, fileName: 'sample.ts', text, hooks: false });
+};
 
 const IMPORT = "import { configuration } from '@venizia/ardor';\n\n";
 
-const reasons = (text: string): string[] => {return run(text).findings.map((finding) => {return finding.reason})};
+const reasons = (text: string): string[] => {
+  return run(text).findings.map((finding) => {
+    return finding.reason;
+  });
+};
 
 describe('NoAuthTransform: what it rewrites', () => {
   test.each([
@@ -45,7 +50,11 @@ describe('NoAuthTransform: what it rewrites', () => {
     const result = run(`${IMPORT}const options = { noAuthPaths: p };\n`);
 
     expect(result.renamed).toBe(1);
-    expect(result.findings.map((finding) => {return finding.level})).toEqual(['note']);
+    expect(
+      result.findings.map((finding) => {
+        return finding.level;
+      }),
+    ).toEqual(['note']);
   });
 });
 
@@ -244,7 +253,11 @@ describe('NoAuthTransform: a rewrite never drops half or breaks the code', () =>
     const result = run(`${IMPORT}${code}\n`);
 
     expect(result.renamed).toBe(1);
-    expect(result.findings.map((finding) => {return finding.level})).toEqual(['note']);
+    expect(
+      result.findings.map((finding) => {
+        return finding.level;
+      }),
+    ).toEqual(['note']);
   });
 
   test.each([

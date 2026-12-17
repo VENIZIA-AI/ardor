@@ -43,14 +43,15 @@ export class AuthOptionsTransform {
       exportName: ProvideScan.CORE_BINDINGS,
     });
 
-    const isKey = (node: TS.Expression): boolean =>
-      {return ProvideScan.isKey({
+    const isKey = (node: TS.Expression): boolean => {
+      return ProvideScan.isKey({
         ts,
         node,
         coreBindings,
         member: AUTH_OPTIONS_MEMBER,
         value: AUTH_OPTIONS_VALUE,
-      })};
+      });
+    };
 
     const noUseNames = CodemodSource.localNames({
       ts,
@@ -93,18 +94,22 @@ export class AuthOptionsTransform {
       } else if (edit !== undefined) {
         edits.push(edit);
 
-        for (const type of AuthOptionsTransform.typesOf({ ts, value, declaredType })) {
-          if (
-            ts.isTypeReferenceNode(type) &&
-            ts.isIdentifier(type.typeName) &&
-            noUseNames.has(type.typeName.text)
-          ) {
-            findings.push({
-              line: CodemodSource.lineOf({ sourceFile, node: type }),
-              name: 'IAuthProviderOptions',
-              reason: NO_USE_TYPE,
-            });
-          }
+        const noUseTypes = AuthOptionsTransform.typesOf({ ts, value, declaredType }).filter(
+          (type) => {
+            return (
+              ts.isTypeReferenceNode(type) &&
+              ts.isIdentifier(type.typeName) &&
+              noUseNames.has(type.typeName.text)
+            );
+          },
+        );
+
+        for (const type of noUseTypes) {
+          findings.push({
+            line: CodemodSource.lineOf({ sourceFile, node: type }),
+            name: 'IAuthProviderOptions',
+            reason: NO_USE_TYPE,
+          });
         }
 
         findings.push({
@@ -119,7 +124,9 @@ export class AuthOptionsTransform {
     return {
       text: CodemodSource.apply({ text, edits }),
       renamed: edits.length,
-      findings: AuthOptionsTransform.unique({ findings }).sort((a, b) => {return a.line - b.line}),
+      findings: AuthOptionsTransform.unique({ findings }).sort((a, b) => {
+        return a.line - b.line;
+      }),
     };
   }
 
@@ -239,7 +246,9 @@ export class AuthOptionsTransform {
     const { ts, sourceFile, isKey } = opts;
     const found: IOptionsValue[] = [];
 
-    for (const { method, keyNode } of ProvideScan.providedMethods({ ts, sourceFile })) {
+    const providedMethods = ProvideScan.providedMethods({ ts, sourceFile });
+
+    for (const { method, keyNode } of providedMethods) {
       if (!isKey(keyNode)) {
         continue;
       }
@@ -297,13 +306,14 @@ export class AuthOptionsTransform {
     const { ts, sourceFile, literal } = opts;
     const { properties } = literal;
 
-    const hasUse = properties.some(
-      (property) =>
-        {return (ts.isPropertyAssignment(property) ||
+    const hasUse = properties.some((property) => {
+      return (
+        (ts.isPropertyAssignment(property) ||
           ts.isShorthandPropertyAssignment(property) ||
           ts.isMethodDeclaration(property)) &&
-        CodemodSource.nameOf({ ts, node: property.name }) === USE},
-    );
+        CodemodSource.nameOf({ ts, node: property.name }) === USE
+      );
+    });
 
     if (hasUse) {
       return undefined;
@@ -318,7 +328,11 @@ export class AuthOptionsTransform {
         : { start: open, end: open, text: ` ${USE}: true` };
     }
 
-    if (properties.every((property) => {return ts.isSpreadAssignment(property)})) {
+    if (
+      properties.every((property) => {
+        return ts.isSpreadAssignment(property);
+      })
+    ) {
       return 'spread-only';
     }
 

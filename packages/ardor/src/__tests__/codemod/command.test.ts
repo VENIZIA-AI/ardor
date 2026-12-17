@@ -10,13 +10,14 @@ import {
 } from '@/codemod/cli';
 import { makeScratch, removeScratch, writeFiles } from '../vite/fixture';
 
-const git = (opts: { cwd: string; args: string[] }) =>
-  {return Bun.spawnSync({
+const git = (opts: { cwd: string; args: string[] }) => {
+  return Bun.spawnSync({
     cmd: ['git', '-c', 'user.name=test', '-c', 'user.email=test@example.com', ...opts.args],
     cwd: opts.cwd,
     stdout: 'ignore',
     stderr: 'ignore',
-  })};
+  });
+};
 
 const AUTH_OLD = [
   "import { CoreBindings, provide } from '@venizia/ardor';",
@@ -57,13 +58,17 @@ interface IWriter {
 const WRITERS: IWriter[] = [
   {
     name: 'auth-options',
-    run: (opts) => {return AuthOptionsCommand.run(opts)},
+    run: (opts) => {
+      return AuthOptionsCommand.run(opts);
+    },
     old: AUTH_OLD,
     changed: AUTH_NEW,
   },
   {
     name: 'base-application-import',
-    run: (opts) => {return BaseApplicationImportCommand.run(opts)},
+    run: (opts) => {
+      return BaseApplicationImportCommand.run(opts);
+    },
     old: BASE_OLD,
     changed: BASE_NEW,
   },
@@ -97,7 +102,9 @@ describe('the codemod commands', () => {
   });
 
   afterEach(() => {
-    for (const spy of spies.splice(0)) {
+    const spiesToRestore = spies.splice(0);
+
+    for (const spy of spiesToRestore) {
       spy.mockRestore();
     }
 
@@ -106,7 +113,9 @@ describe('the codemod commands', () => {
 
   for (const writer of WRITERS) {
     describe(`ardor codemod ${writer.name}`, () => {
-      const run = (args: string[]) => {return writer.run({ root, args })};
+      const run = (args: string[]) => {
+        return writer.run({ root, args });
+      };
 
       beforeEach(() => {
         seed({ 'src/a.ts': writer.old, 'src/untouched.ts': 'export const b = 1;\n' });
@@ -255,7 +264,9 @@ describe('the codemod commands', () => {
   });
 
   describe('ardor codemod default-providers', () => {
-    const run = (args: string[]) => {return DefaultProvidersCommand.run({ root, args })};
+    const run = (args: string[]) => {
+      return DefaultProvidersCommand.run({ root, args });
+    };
 
     beforeEach(() => {
       seed({ 'src/a.ts': PROVIDERS, 'src/untouched.ts': 'export const b = 1;\n' });

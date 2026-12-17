@@ -19,10 +19,13 @@ import { makeScratch, REPOSITORY_ROOT, removeScratch, writeFiles } from './vite/
 
 const HOOK_NAME = /^use[A-Z]/;
 
-const hooksOf = (source: object): string[] =>
-  {return Object.keys(source)
-    .filter((name) => {return HOOK_NAME.test(name)})
-    .sort()};
+const hooksOf = (source: object): string[] => {
+  return Object.keys(source)
+    .filter((name) => {
+      return HOOK_NAME.test(name);
+    })
+    .sort();
+};
 
 describe('Ardor', () => {
   test('gathers every hook the package exports, and nothing else', () => {
@@ -35,7 +38,9 @@ describe('Ardor', () => {
     const gathered: Record<string, unknown> = Ardor;
     const exported: Record<string, unknown> = umbrella;
 
-    for (const name of hooksOf(Ardor)) {
+    const hookNames = hooksOf(Ardor);
+
+    for (const name of hookNames) {
       expect(gathered[name]).toBe(exported[name]);
     }
   });
@@ -44,7 +49,9 @@ describe('Ardor', () => {
     const target: Record<string, unknown> = Ardor;
 
     expect(() => {
-      target.useRepository = () => {return undefined};
+      target.useRepository = () => {
+        return undefined;
+      };
     }).toThrow(TypeError);
     expect(Object.isExtensible(Ardor)).toBe(false);
   });
