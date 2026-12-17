@@ -42,7 +42,7 @@ export class CoreBindings {
 
 The framework binds the first two itself in `preConfigure()`, and `BaseArdorApplication` binds the four
 `DEFAULT_*` keys in `bindDefaults()`; every other `CoreBindings` key is declared with `@provide` in the application's `@configuration()` class and bound by
-`registerArtifacts()`. Which is which is listed per key in
+`registerDiscoveredArtifacts()`. Which is which is listed per key in
 [binding keys](/reference/binding-keys.md).
 
 **Per-artifact keys** have the shape `<namespace>.<key>`, with the namespace from
@@ -51,11 +51,11 @@ The framework binds the first two itself in `preConfigure()`, and `BaseArdorAppl
 
 | Mode | How | Key |
 |---|---|---|
-| Discovery | a stereotype (`@service()`, `@repository(...)`, `@datasource()`, `@component()`) and `registerArtifacts()` in `preConfigure()` | the stereotype's `binding`, else `<namespace>.<ClassName>` |
+| Discovery | a stereotype (`@service()`, `@repository(...)`, `@datasource()`, `@component()`) and `registerDiscoveredArtifacts()` in `preConfigure()` | the stereotype's `binding`, else `<namespace>.<ClassName>` |
 | By hand | `this.service(X)`, `this.repository(X)`, `this.dataSource(X)`, `this.component(X)` in `bindContext()` | `opts.binding` > the class's stereotype `binding` > `<namespace>.<ClassName>` |
 
 Both live in `packages/kernel/src/applications/abstract.ts`. The by-hand methods take
-`IArtifactRegistration { binding?, scope?, allowOverride? }` and return the `Binding`, so a caller
+`{ binding?, allowOverride?, options? }` (IGNIS's `TMixinOpts`) and return the `Binding`, so a caller
 can chain on it:
 
 ```typescript
@@ -64,11 +64,11 @@ this.repository(ProductRepository);                    // repositories.ProductRe
 this.service(AuditService, { binding: { namespace: 'services', key: 'audit' } }); // services.audit
 ```
 
-`allowOverride: false` throws when the key is already bound instead of silently replacing it.
+`allowOverride: false` throws when another class takes a key that a locked class holds (a subclass included); only `bindContext()` replaces it. Registering the same class again is allowed.
 
 Every kind defaults to `BindingScopes.SINGLETON`, discovery included. IGNIS's server defaults
 services and repositories to transient; ARDOR does not, because every component then shares one
-repository or service. `scope` overrides it per registration; a hook resolves on every render, so a transient
+repository or service. a stereotype's `scope` (`@service({ scope })`) overrides it, and there is no per-call `scope` option; a hook resolves on every render, so a transient
 binding gives a new instance each time.
 
 The per-kind methods (`service`, `repository`, `dataSource`, `component`) take their namespace from a constant,
@@ -150,12 +150,12 @@ reads the key recorded on the class first, the derived key only for a raw `bind(
 in `remote-repository.test.ts`, a `test.failing` until 2026-10-07, now passes as a plain test. Both
 packages are needed: an older inversion reads the derived key first.
 
-**Two classes deriving one key throw at `start()`.** `registerArtifacts()` runs
+**Two classes deriving one key throw at `start()`.** IGNIS's `registerDiscoveredArtifacts()` runs
 `ArtifactBindingKeys.assertNoDerivedCollision` over the discovered list before binding
 (`packages/kernel/src/applications/abstract.ts`), so a second class with the same derived key no
 longer silently replaces the first. A pinned `binding` is never counted, and a subclass discovered
 after its same-named parent is an override. Only `start()` checks, never decoration, so a hot reload
-that re-evaluates a module is not an error. A pinned key is checked too, by ARDOR: two different classes of different names that pin one key (or one pins what the other derives) throw `The key '<key>' is claimed by both <A> and <B>`; before, the later import won in silence. `service()` and the other by-hand methods derive through
+that re-evaluates a module is not an error. A pinned key is checked too: two different classes of different names that pin one key (or one pins what the other derives) throw `The key '<key>' is claimed by both <A> and <B>`; before, the later import won in silence. `service()` and the other by-hand methods derive through
 `ArtifactBindingKeys.resolve`, the one IGNIS derivation, re-exported from ARDOR's metadata barrel.
 One project that uses Venizia pins `binding` on all 122 of its decorated classes, so it cannot collide.
 

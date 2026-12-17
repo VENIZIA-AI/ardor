@@ -12,9 +12,9 @@ ARDOR has no server, no controllers, no request scope. Dependency injection stil
 
 ## The application is the container
 
-`AbstractArdorApplication` (`packages/kernel/src/applications/abstract.ts`) extends `Container` directly. There is no separate DI object you construct and pass around - the application instance you write for your project *is* the container. Calling `this.bind(...)` inside your application class registers a binding in the same container that later resolves it.
+`AbstractArdorApplication` (`packages/kernel/src/applications/abstract.ts`) extends IGNIS's `ArtifactApplication` (`@venizia/ignis-kernel/application`), which extends `Container`. There is no separate DI object you construct and pass around - the application instance you write for your project *is* the container. Calling `this.bind(...)` inside your application class registers a binding in the same container that later resolves it.
 
-The lifecycle is `preConfigure()` then `postConfigure()`, both run from `start()`. `preConfigure()` binds `APPLICATION_INSTANCE` (the app itself) and `APPLICATION_INFO` (the result of `getAppInfo()`), runs `bindDefaults()` (empty in the kernel; `BaseArdorApplication` binds the four default providers there), then `registerArtifacts()` - stereotyped classes and each `@provide` method of every discovered configuration and component class - then the features and the `bindingList()` entries, then calls your abstract `bindContext()`, where an override of a default or a by-hand binding goes. A later bind on the same key replaces an earlier one, so `bindContext()` wins. See [Application lifecycle](/architecture/application-lifecycle.md) for the full sequence.
+The lifecycle is `start()`, which runs `preConfigure()`, then the IGNIS sweeps that configure components, then `postConfigure()`. `preConfigure()` binds `APPLICATION_INSTANCE` (the app itself) and `APPLICATION_INFO` (the result of `getAppInfo()`), runs `bindDefaults()` (empty in the kernel; `BaseArdorApplication` binds the four default providers there), then `registerDiscoveredArtifacts()` (IGNIS) - stereotyped classes and each `@provide` method of every discovered configuration and component class - then the features and the `bindingList()` entries, then calls your abstract `bindContext()`, where an override of a default or a by-hand binding goes. A later bind on the same key replaces an earlier one, so `bindContext()` wins. See [Application lifecycle](/architecture/application-lifecycle.md) for the full sequence.
 
 ## Three ways to bind
 
@@ -26,7 +26,7 @@ The IGNIS `bind({ key })` call returns a builder with three terminal methods:
 
 A binding is TRANSIENT unless told otherwise. A bare `bind()` re-runs its resolver on every `get()`: `toClass` constructs a new instance, and `toProvider` instantiates the provider and calls `value()` again. Only `.setScope(BindingScopes.SINGLETON)` caches the first result.
 
-`BaseArdorApplication` binds the default providers itself, each a SINGLETON, so an application binds only their options: one `@provide({ key })` method per key in a `@configuration()` class. Replacing a default is one line in `bindContext()`: `.toProvider(MyProvider).setScope(BindingScopes.SINGLETON)`. `registerArtifacts()` binds each provided key as a lazy provider, SINGLETON unless the decorator passes a `scope`, in the same way IGNIS's `bindProvidedKeys` does. One data provider then serves react-admin, `DefaultAuthProvider`, every hook and every datasource. The registration paths ARDOR owns (stereotypes, `service()`/`repository()`/`dataSource()`/`component()`, and `bindingList()`) set SINGLETON for you too. Only a bare `bind()` in `bindContext()` is transient - reserve it for an override.
+`BaseArdorApplication` binds the default providers itself, each a SINGLETON, so an application binds only their options: one `@provide({ key })` method per key in a `@configuration()` class. Replacing a default is one line in `bindContext()`: `.toProvider(MyProvider).setScope(BindingScopes.SINGLETON)`. `registerDiscoveredArtifacts()` binds each provided key as a lazy provider, SINGLETON unless the decorator passes a `scope`, in the same way IGNIS's `bindProvidedKeys` does. One data provider then serves react-admin, `DefaultAuthProvider`, every hook and every datasource. The registration paths ARDOR owns (stereotypes, `service()`/`repository()`/`dataSource()`/`component()`, and `bindingList()`) set SINGLETON for you too. Only a bare `bind()` in `bindContext()` is transient - reserve it for an override.
 
 ## Constructor injection with `@inject`
 
@@ -34,7 +34,7 @@ A class the container constructs declares its dependencies as constructor parame
 
 ## Singleton through the registration methods
 
-`service()`, `repository()`, `dataSource()` and `component()` bind a class under the key `<namespace>.<ClassName>` (or the key it pins with `binding`) with `BindingScopes.SINGLETON` unless the class or the call names another `scope`, and record the key on the class. Anything registered through `application.service(SomeService)` lives at `services.SomeService` and is a singleton. The `injectable()` method of the application was removed. See [Binding key namespaces](/conventions/binding-key-namespaces.md) for the naming scheme this implies.
+`service()`, `repository()`, `dataSource()` and `component()` bind a class under the key `<namespace>.<ClassName>` (or the key it pins with `binding`) with `BindingScopes.SINGLETON` unless the class's stereotype names another `scope`, and record the key on the class. Anything registered through `application.service(SomeService)` lives at `services.SomeService` and is a singleton. The `injectable()` method of the application was removed. See [Binding key namespaces](/conventions/binding-key-namespaces.md) for the naming scheme this implies.
 
 ## Resolving from React: `useInjectable`
 
@@ -52,7 +52,7 @@ The options type is a discriminated union - you pass either `key` or `target`, n
 A class marked with a stereotype - `@service()` and the rest, re-exported by ARDOR from
 `@venizia/ignis-kernel/metadata` - registers itself. The decorator writes the binding key onto the
 class through `reflect-metadata` and appends the class to a module-level discovery list;
-`AbstractArdorApplication.registerArtifacts()` reads that list during `preConfigure()` and binds each
+IGNIS's `registerDiscoveredArtifacts()`, which `preConfigure()` calls, reads that list and binds each
 entry as a singleton under the key it already carries.
 
 There is no filesystem scan. Discovery happens at import time, which is why a browser bundle works
@@ -62,10 +62,9 @@ registers it.
 The list is global rather than per application. Two applications in one process bind the same
 classes - what a test suite wants, and what a page never encounters.
 
-`registerArtifacts()` is not IGNIS's boot sequence. From a stereotype's options it honours the
+`registerDiscoveredArtifacts()` is IGNIS's own discovery, run from `preConfigure()` before the sweeps. From a stereotype's options it honours the
 binding key - the default `<namespace>.<ClassName>`, or an explicit `binding: { namespace, key }` -
-the `scope` and `when` (a class whose `when` returns `false` is not bound). `order` and `after` are
-ignored, because every binding is lazy. `allowOverride: false` keeps `bindingList()` from replacing the class (it throws; only `bindContext()` replaces it), and two classes that end on one pinned key throw at `start()`. Each `@provide({ key })`
+the `scope`, `when` (a class whose `when` returns `false` is not bound), `order` and `after`. `allowOverride: false` keeps `bindingList()` and any other class from replacing it (it throws; only `bindContext()` replaces it), and two classes that end on one pinned key throw at `start()`. Each `@provide({ key })`
 method of a discovered class is bound under its key, lazy and singleton, in the same way IGNIS's
 `bindProvidedKeys` does - that is how the framework keys in a `@configuration()` class get bound.
 For anything else - a scope the decorator cannot express - bind it by hand in `bindContext()`.

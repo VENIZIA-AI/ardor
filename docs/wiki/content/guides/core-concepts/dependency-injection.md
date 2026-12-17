@@ -33,9 +33,9 @@ export function PriceDisplay(props: { amount: number }) {
 
 ## The container is the application
 
-`AbstractArdorApplication` in `packages/kernel/src/applications/abstract.ts` extends `Container` from `@venizia/ignis-inversion` directly, and `BaseArdorApplication` (`packages/admin/src/applications/base.ts`) extends it. The application instance is the container.
+`AbstractArdorApplication` in `packages/kernel/src/applications/abstract.ts` extends the IGNIS `ArtifactApplication` (from `@venizia/ignis-kernel/application`), which extends `Container` from `@venizia/ignis-inversion`. `BaseArdorApplication` (`packages/admin/src/applications/base.ts`) extends `AbstractArdorApplication`. The application instance is the container.
 
-`preConfigure()` binds `CoreBindings.APPLICATION_INSTANCE` and `CoreBindings.APPLICATION_INFO`, then the base application binds the default providers, then stereotype discovery in `registerArtifacts()` binds your classes, `registerFeatures()` binds `CoreBindings.FEATURES`, and last come `bindingList()` and `bindContext()`. The order is "least explicit first, so the most explicit wins" (see [Configuration](./configuration#the-bind-order)).
+`preConfigure()` binds `CoreBindings.APPLICATION_INSTANCE` and `CoreBindings.APPLICATION_INFO`, then the base application binds the default providers, then stereotype discovery in `registerDiscoveredArtifacts()` binds your classes, `registerFeatures()` binds `CoreBindings.FEATURES`, and last come `bindingList()` and `bindContext()`. The order is "least explicit first, so the most explicit wins" (see [Configuration](./configuration#the-bind-order)).
 
 ## Stereotype decorators and derived keys
 
@@ -66,7 +66,39 @@ export class MockMailService {
 }
 ```
 
-`when` receives `{ application }`, runs once, and must answer at once: a promise or a `when` that throws stops `start()` with an error that names the class. `order` and `after` are not read. To bind a class whatever its `when` says, call `this.service(MockMailService)` in `bindContext()`.
+`when` receives `{ application }` and runs once. It may return a boolean or a promise, and `start()` awaits it; a `when` that throws stops `start()` with an error that names the class. To bind a class whatever its `when` says, call `this.service(MockMailService)` in `bindContext()`.
+
+## Swap a registered class
+
+Two different classes cannot share one key: `start()` throws when `bindContext()` registers an unrelated class under the key of another. Swap a class in one of two ways.
+
+```ts
+import {
+  BaseArdorApplication,
+  BindingKeys,
+  service,
+  type IApplicationInfo,
+} from '@venizia/ardor';
+
+@service()
+class EmailService {}
+
+class FakeEmail extends EmailService {}
+
+class ShopApplication extends BaseArdorApplication {
+  getAppInfo(): IApplicationInfo {
+    return { name: 'shop', version: '1.0.0', description: 'a shop' };
+  }
+
+  bindContext(): void {
+    // 1. A subclass may take the key of its parent.
+    this.service(FakeEmail, { binding: { namespace: 'services', key: 'EmailService' } });
+
+    // 2. Bind the key by hand: any class, no check.
+    this.bind({ key: BindingKeys.build<unknown>({ key: 'services.EmailService' }) }).toClass(FakeEmail);
+  }
+}
+```
 
 ## Build discovery: AutoArtifacts and Vite
 
@@ -97,7 +129,7 @@ export class ShopApplication extends BaseArdorApplication {
 }
 ```
 
-`this.service(Target)`, `this.repository(Target)`, `this.dataSource(Target)` and `this.component(Target)` bind the class under the key of the `binding` option, else the one its stereotype declares, else `<namespace>.<Target.name>`. The scope is the `scope` option, else the one the class declares, else a singleton. They record the key on the class, so `Ardor.useService({ target: PricingService })` resolves it like a decorated class.
+`this.service(Target)`, `this.repository(Target)`, `this.dataSource(Target)` and `this.component(Target)` bind the class under the key of the `binding` option, else the one its stereotype declares, else `<namespace>.<Target.name>`. The scope is the one the class declares (its stereotype's `scope`), else a singleton. They record the key on the class, so `Ardor.useService({ target: PricingService })` resolves it like a decorated class.
 
 ## Resolving dependencies from React components
 
@@ -187,7 +219,7 @@ When `OrderProcessingService` is resolved, the container reads the key recorded 
 
 ## Scopes: singleton by default in the browser
 
-In ARDOR, all registrations default to `BindingScopes.SINGLETON`, so every component and every class that injects the same dependency shares one instance (`packages/kernel/src/applications/abstract.ts`). To opt out, pass `{ scope: BindingScopes.TRANSIENT }` (from `@venizia/ignis-inversion`) when registering with `@service({ scope: BindingScopes.TRANSIENT })` or `this.service(Target, { scope: BindingScopes.TRANSIENT })` if an instance must hold mutable, caller-specific state.
+In ARDOR, all registrations default to `BindingScopes.SINGLETON`, so every component and every class that injects the same dependency shares one instance (`packages/kernel/src/applications/abstract.ts`). To opt out, set the scope on the class with `@service({ scope: BindingScopes.TRANSIENT })` (`BindingScopes` from `@venizia/ignis-inversion`) if an instance must hold mutable, caller-specific state.
 
 A hook resolves on every render, as the container does for every `get`. A `TRANSIENT` binding therefore gives a new instance on each render, so state kept on it is lost: keep an instance that holds state in a `SINGLETON` binding (the default), or hold it yourself in `useState`.
 

@@ -1,0 +1,47 @@
+registration-on-ignis:
+  symbols:
+    [
+      AbstractArdorApplication.service,
+      AbstractArdorApplication.repository,
+      AbstractArdorApplication.dataSource,
+      AbstractArdorApplication.component,
+      AbstractArdorApplication.registerArtifacts,
+      IArtifactRegistration,
+    ]
+  upgrade:
+    steps:
+      - 'Run `bun check`: it marks each call that passes `scope`, each use of `IArtifactRegistration`, and each `repository()`, `dataSource()` or `component()` given a plain class.'
+      - 'Remove `scope` from the call. Put the scope on the class instead, `@service({ scope: BindingScopes.TRANSIENT })`, or leave the default (SINGLETON).'
+      - 'Make a repository extend `HttpRepository`, a data source extend `HttpDataSource`, and a component extend `BaseComponent`. Move work from a plain class into a service, which still takes any class.'
+      - 'Where you called `registerArtifacts()` yourself, pass the index and `await` it. Most apps never call it: `start()` does.'
+      - 'Move a `@provide` method from any other stereotype into a `@configuration()` or `@component()` class: on other kinds it is no longer bound.'
+      - 'Where `bindContext()` registers an unrelated class on the key of another (a fake in place of a service), `start()` now throws: two different classes on one key are refused unless one extends the other. Swap a class in one of two ways: `class FakeEmail extends EmailService`, then `this.service(FakeEmail, { binding: { namespace: ''services'', key: ''EmailService'' } })`; or `this.bind({ key: BindingKeys.build<unknown>({ key: ''services.EmailService'' }) }).toClass(FakeEmail)`, which takes any class.'
+    before: |-
+      this.service(AuditService, { scope: BindingScopes.TRANSIENT });
+      this.repository(PlainOrders);
+    after: |-
+      this.service(AuditService);
+      this.repository(OrderRepository);
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0 and the IGNIS packages to 0.5.0, and write the `scope` option again.'
+  data: Nothing stored changes.
+
+start-configures-artifacts:
+  symbols: [AbstractArdorApplication.start, AbstractArdorApplication.preConfigure]
+  upgrade:
+    steps:
+      - 'Run the application tests: a class that failed on first use now fails at `start()`, with the same error.'
+      - 'Move a binding that a component or configuration needs out of `postConfigure()` and into `bindContext()`, which runs before the components are built.'
+      - 'Where code calls `preConfigure()` and then reads a configured component, call `start()` instead.'
+      - 'Create a new application instance where code called `start()` twice on one.'
+    before: |-
+      await app.preConfigure();
+      app.get({ key: ChatBindings.COMPONENT }).room;
+    after: |-
+      await app.start();
+      app.get({ key: ChatBindings.COMPONENT }).room;
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0 and the IGNIS packages to 0.5.0.'
+  data: Nothing stored changes.

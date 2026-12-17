@@ -56,7 +56,7 @@ export async function boot(): Promise<ShopApplication> {
 | `IArdorApplication` | interface | `@venizia/ardor` | Container interface contract in `packages/kernel/src/common/types.ts` |
 | `IApplicationInfo` | interface | `@venizia/ardor` | Application metadata shape returned by `getAppInfo()` |
 | `IArdorArtifactIndex` | interface | `@venizia/ardor` | Stereotyped class index shape returned by `artifacts()` |
-| `IArtifactRegistration` | interface | `@venizia/ardor` | Registration options for `service()`, `repository()`, `dataSource()`, `component()` |
+| `TMixinOpts` | type | `@venizia/ignis-kernel` | Options of `service()`, `repository()`, `dataSource()`, `component()` |
 | `IArdorApplicationProps` | interface | `@venizia/ardor` | Props accepted by `ArdorApplication` in `packages/admin/src/common/types.ts` |
 | `CoreBindings` | class | `@venizia/ardor` | Container binding keys in `packages/kernel/src/common/keys.ts` |
 
@@ -65,7 +65,7 @@ export async function boot(): Promise<ShopApplication> {
 
 ## BaseArdorApplication
 
-`BaseArdorApplication` (in `packages/admin/src/applications/base.ts`) extends `AbstractArdorApplication` (in `packages/kernel/src/applications/abstract.ts`), which extends the IGNIS `Container`. The application instance is the container itself: call `this.bind(...)` and `this.get(...)` directly on the application instance.
+`BaseArdorApplication` (in `packages/admin/src/applications/base.ts`) extends `AbstractArdorApplication` (in `packages/kernel/src/applications/abstract.ts`), which extends the IGNIS `ArtifactApplication` (from `@venizia/ignis-kernel/application`), which extends the IGNIS `Container`. The application instance is the container itself: call `this.bind(...)` and `this.get(...)` directly on the application instance.
 
 `BaseArdorApplication` binds the four default providers itself, each a singleton, before anything of the application: `DefaultAuthService`, `DefaultRestDataProvider`, `DefaultI18nProvider` and `DefaultAuthProvider`. The application binds only their options (`REST_DATA_PROVIDER_OPTIONS`, `AUTH_PROVIDER_OPTIONS`, `I18N_PROVIDER_OPTIONS`) with `@provide`. A binding under the same key, in a stereotyped class, a feature, `bindingList()` or `bindContext()`, replaces a default.
 
@@ -73,11 +73,12 @@ export async function boot(): Promise<ShopApplication> {
 
 Signature: `start(): Promise<void>`
 
-Startup executes in three steps:
+Startup executes in four steps:
 
 1. **Resolves dynamic artifact indexes**: awaits `group.resolve()` if an artifact group provides one.
 2. **Executes pre-configuration**: `await this.preConfigure();`.
-3. **Executes post-configuration**: `await this.postConfigure();`.
+3. **Runs the configuration sweeps**: IGNIS's `registerConfigurations`, `registerDataSources`, `registerComponents` and `registerContributedDataSources`, in that order. Each builds its classes and calls `configure(options)` on them.
+4. **Executes post-configuration**: `await this.postConfigure();`.
 
 ### preConfigure()
 
@@ -88,7 +89,7 @@ The exact execution order in `packages/kernel/src/applications/abstract.ts` is:
 1. Binds `CoreBindings.APPLICATION_INSTANCE`: `this.bind({ key: CoreBindings.APPLICATION_INSTANCE }).toValue(this);`.
 2. Checks the value of `this.getAppInfo()` (a non-blank string `name`, a string `version`, and an `id` that `LocalStorageKeys.scoped` accepts, when there is one; a failure throws, so `start()` rejects) and binds it under `CoreBindings.APPLICATION_INFO`. When `getAppInfo()` returns a promise, `preConfigure()` waits for it, checks and binds the resolved value, then runs steps 3 to 7.
 3. Invokes `this.bindDefaults()`: empty in `AbstractArdorApplication`; `BaseArdorApplication` binds the four default providers here.
-4. Invokes `this.registerArtifacts()`: discovers and binds stereotyped classes, and the `@provide` methods of the `@configuration()` and `@component()` classes.
+4. Invokes `this.registerDiscoveredArtifacts()` (IGNIS): discovers and binds stereotyped classes, and the `@provide` methods of the `@configuration()` and `@component()` classes.
 5. Invokes `this.registerFeatures({ features: this.features() })`: validates features and binds `CoreBindings.FEATURES`.
 6. Iterates entries of `this.bindingList()`: binds each target under its literal key as `BindingScopes.SINGLETON`. A key held by a class declared `allowOverride: false` throws.
 7. Returns `this.bindContext()`: executes custom manual bindings and awaits if asynchronous.
@@ -181,9 +182,9 @@ export class ShopApplication extends BaseArdorApplication {
 }
 ```
 
-### registerArtifacts()
+### registerDiscoveredArtifacts()
 
-Signature: `registerArtifacts(): void`
+Signature: `registerDiscoveredArtifacts(): Promise<void>`
 
 Discovers and binds stereotyped classes, and binds the `@provide` methods of `@configuration()` and `@component()` classes only:
 
@@ -195,7 +196,7 @@ Discovers and binds stereotyped classes, and binds the `@provide` methods of `@c
 6. Binds each remaining class under its resolved key using its declared scope (`BindingScopes.SINGLETON` by default).
 7. Binds every `@provide` method of those classes to a lazy provider (`toProvider`), a singleton unless its `scope` says otherwise, resolving on first `get()`.
 
-A stereotype's `order` and `after` are not read: every binding is lazy, so the order of registration changes nothing. A `when` must return a boolean at once; it cannot return a promise. A by-hand `service(X)` binds the class whatever its `when` says.
+A stereotype's `order` and `after` are not read: every binding is lazy, so the order of registration changes nothing. A `when` may return a boolean or a promise; `start()` awaits it. A `when` that throws stops `start()`. A by-hand `service(X)` binds the class whatever its `when` says.
 
 ### artifacts()
 
@@ -253,18 +254,18 @@ For `id`, see [Binding keys](./binding-keys#two-applications-on-one-origin).
 ### service(), repository(), dataSource(), component()
 
 Signatures:
-- `service<T>(target: TClass<T>, opts?: IArtifactRegistration): Binding<T>`
-- `repository<T>(target: TClass<T>, opts?: IArtifactRegistration): Binding<T>`
-- `dataSource<T>(target: TClass<T>, opts?: IArtifactRegistration): Binding<T>`
-- `component<T>(target: TClass<T>, opts?: IArtifactRegistration): Binding<T>`
+- `service<T>(target: TClass<T>, opts?: TMixinOpts): Binding<T>`
+- `repository<T>(target: TClass<T>, opts?: TMixinOpts): Binding<T>`
+- `dataSource<T>(target: TClass<T>, opts?: TMixinOpts): Binding<T>`
+- `component<T>(target: TClass<T>, opts?: TMixinOpts): Binding<T>`
 
-`IArtifactRegistration` (defined in `packages/kernel/src/applications/abstract.ts`) configures individual registration behavior:
+`TMixinOpts` (IGNIS, from `@venizia/ignis-kernel`) configures individual registration behavior:
 
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `binding` | `{ namespace: string; key: string }` | Derived from stereotype | Custom namespace and key to bind under instead of `<namespace>.<ClassName>` |
-| `scope` | `TBindingScope` | The scope declared on the class, else `BindingScopes.SINGLETON` | Inversion-of-control lifecycle scope for the class |
-| `allowOverride` | `boolean` | `true` | When `false`, refuses to replace a binding if the key is already bound; `bindingList()` cannot replace it either |
+| `allowOverride` | `boolean` | `true` | `false` locks the key: another class is refused; only `bindContext()` replaces it. The same class passes |
+| `options` | `object` | none | Passed to `configure(options)` of a component; options given here win over options bound under the component key |
 
 Each method binds the class into its stereotype namespace in the scope declared on the class, else as a `BindingScopes.SINGLETON`, and associates the key with the constructor in the metadata registry.
 
@@ -363,10 +364,10 @@ export function renderAdmin(application: BaseArdorApplication, reduxStore: Store
 
 The messages of `registerArtifacts()`, `bindingList()` and the artifact indexes (`[registerArtifacts]`, `[bindingList]`, `[artifacts]`) are listed with their cause and fix in [Auto boot: When it does not work](../guides/core-concepts/auto-boot#when-it-does-not-work). The `[features]` messages are in [Features: Mount order and conflict checks](./features#mount-order-and-conflict-checks).
 
-### `[<caller>] '<key>' is already bound and allowOverride is false`
+### `[<caller>] Binding key already registered: '<key>'`
 
 - Thrown by: `service()`, `repository()`, `dataSource()`, `component()`
-- Cause: a registration method was called with `allowOverride: false` (or its decorator set `allowOverride: false`), but the key is already bound in the container.
+- Cause: a registration method was called with `allowOverride: false` (or its decorator set `allowOverride: false`), but another class already holds the key in the container. Registering the same class again does not throw.
 - Fix: pass a distinct binding key via `opts.binding`, or omit `allowOverride: false` if replacing the existing binding is intentional.
 
 ## Related

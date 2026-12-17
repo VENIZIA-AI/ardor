@@ -82,13 +82,14 @@ Three rules follow from that.
 
 ## What happens at start
 
-`await application.start()` runs three steps in order (the whole order is in [Application](./application)):
+`await application.start()` runs these steps in order (the whole order is in [Application](./application)):
 
 1. `resolveArtifactIndexes()` evaluates `artifacts()`. A group that arrives with its content is kept as it is; a group with neither content nor a resolver is an error.
-2. `preConfigure()` binds, from the least explicit to the most explicit, so a later bind on the same key replaces the earlier one: the defaults, then every discovered class (`registerArtifacts()`), then the features, then `bindingList()`, then `bindContext()`.
-3. `postConfigure()` runs last.
+2. `preConfigure()` binds, from the least explicit to the most explicit, so a later bind on the same key replaces the earlier one: the defaults, then every discovered class (`registerDiscoveredArtifacts()`), then the features, then `bindingList()`, then `bindContext()`.
+3. The IGNIS sweeps run: `registerConfigurations`, `registerDataSources`, `registerComponents` and `registerContributedDataSources`. Each builds the classes under `configurations.`, `datasources.` and `components.` and calls `configure(options)`.
+4. `postConfigure()` runs last.
 
-`registerArtifacts()` binds the classes the decorators registered when their modules ran. The index does not choose what gets bound: it makes sure each class module was imported, and `start()` checks every class it lists was discovered.
+`registerDiscoveredArtifacts()` binds the classes the decorators registered when their modules ran. The index does not choose what gets bound: it makes sure each class module was imported, and `start()` checks every class it lists was discovered.
 
 **The key.** A class is bound under `binding: { namespace, key }` when its stereotype gives one, else under `<namespace>.<ClassName>` (the table above). `bindingList()` binds a class under the literal key you write. You rarely write a key for a class: resolve it by the class, and the container finds the key (`useService({ target: ClockService })`).
 
@@ -104,7 +105,7 @@ Three rules follow from that.
 
 **The scope.** A class is a singleton unless its stereotype says otherwise (`@service({ scope: BindingScopes.TRANSIENT })`). A class of a type you declared with `ArtifactTypes.define({ type, namespace, scope })` takes the scope of that definition when its own options give none.
 
-**`when`.** A stereotype option `when` decides whether the class is bound: `@service({ when: ({ application }) => ... })`. It must return a boolean at once. A class whose `when` returns `false` is left out, with its `@provide` methods.
+**`when`.** A stereotype option `when` decides whether the class is bound: `@service({ when: ({ application }) => ... })`. It may return a boolean or a promise; `start()` awaits it. A class whose `when` returns `false` is left out, with its `@provide` methods.
 
 **Collisions.** Two different classes that end up on one key stop `start()`. A derived key collides when two classes share a name (a minifier can cause that); a pinned key collides when two classes claim the same `binding: { namespace, key }`. A class declared `allowOverride: false` is replaced by `bindContext()` only: `bindingList()` throws for it.
 
@@ -303,27 +304,27 @@ Every message below comes from the code; `<...>` stands for a value filled in at
 
 ### `` [registerArtifacts] Two classes derive the binding key '<key>' from their class name, and the second would silently replace the first | A minified build renames classes - pin 'binding: { namespace, key }' or build with names kept (keepNames). A module evaluated twice by hot reload does the same - set 'bootChecks.allowDerivedKeyCollision' in that development setup ``
 
-- **Where:** `ArtifactBindingKeys.describeCollision`, `kernel/src/base/metadata/artifact-keys.ts` in the IGNIS repository (`@venizia/ignis-kernel` 0.4.8-16), called from `registerArtifacts()` in `abstract.ts`
+- **Where:** `ArtifactBindingKeys.describeCollision`, `kernel/src/base/metadata/artifact-keys.ts` in the IGNIS repository (`@venizia/ignis-kernel` 0.4.8-16), called from IGNIS's registration (`registerDiscoveredArtifacts()`)
 - **Why:** Two classes of one name in two files.
 - **Fix:** Rename one, or pin the key: `@service({ binding: { namespace: 'services', key: 'billing' } })`.
 
-### `` [registerArtifacts] The key '<key>' is claimed by both <A> and <B>, and the one imported last would silently replace the other | Give one of them another key, select one with 'when', or bind the intended one in bindContext() ``
+### `` [<caller>] '<B>' and '<A>' both end on '<key>', and at least one of them pins it | Two different classes must not share a pinned binding key; a subclass may pin its parent's key to override it ``
+
+- **Where:** IGNIS's registration, run by `start()` (also for `this.service()` and the other by-hand methods)
+- **Why:** Two different classes pin the same `binding: { namespace, key }`, or one pins the key the other derives from its name.
+- **Fix:** Give one of them another key, leave one out with `when`, or make the replacement extend the class it replaces (`class FakeEmail extends EmailService`). To replace a class whatever it is, bind it in `bindContext()`: `this.bind({ key: BindingKeys.build<unknown>({ key: 'services.EmailService' }) }).toClass(FakeEmail)`.
+
+### `` [ArtifactIndexHelper] the `when` of <Class> threw | <reason> ``
+
+- **Where:** the artifact index check that `start()` runs (IGNIS `ArtifactIndexHelper`)
+- **Why:** A `when` threw while `start()` was checking the index.
+- **Fix:** Return a boolean, or a promise of one, from `when`; return `false` to leave the class out, and do not throw. A `when` may be async. Or bind the class by hand in `bindContext()`.
+
+### `` [registerArtifacts] '<key>' is held by <Class> with allowOverride false, and <Other> would replace it | Give one of them another key, or bind the intended one in bindContext() ``
 
 - **Where:** `packages/kernel/src/applications/abstract.ts`
-- **Why:** Two different classes pin the same `binding: { namespace, key }`.
-- **Fix:** Give one of them another key, or leave one out with `when`.
-
-### `` [registerArtifacts] The 'when' of <Class> threw: <reason> | A 'when' must not throw: return false to leave the class out ``
-
-- **Where:** `packages/kernel/src/applications/abstract.ts`
-- **Why:** A `when` threw.
-- **Fix:** Return `false` to leave the class out; do not throw.
-
-### `` [registerArtifacts] The 'when' of <Class> must return a boolean synchronously, it returned <a Promise|type> | Resolve the answer before decoration, or bind the class by hand in bindContext() ``
-
-- **Where:** `packages/kernel/src/applications/abstract.ts`
-- **Why:** A `when` returned a promise or a value that is not a boolean.
-- **Fix:** Return a boolean at once, or bind the class by hand in `bindContext()`.
+- **Why:** A class declared `allowOverride: false`, by hand or by stereotype, holds the key, and another class (a subclass included) registers under it.
+- **Fix:** Give one of them another key, or bind the intended class in `bindContext()` with `this.bind`. Registering the same class again does not throw.
 
 ### `` [bindingList] '<key>' is held by <Class> with allowOverride false, and bindingList() would replace it with <Other> | Bind it in bindContext() to override on purpose, or drop allowOverride: false ``
 

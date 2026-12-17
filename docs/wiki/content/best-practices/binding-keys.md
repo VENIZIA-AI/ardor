@@ -37,7 +37,7 @@ The same two IGNIS offers: let the application discover decorated classes, or re
 | How | Decorate the class: `@service()`, `@component()`, `@datasource()`, `@repository(...)` | In `bindContext()`: `this.service(X)`, `this.repository(X)`, `this.dataSource(X)`, `this.component(X)` |
 | When | `start()` binds every stereotyped class that has been imported | When you call it |
 | Key | Recorded by the stereotype: `<namespace>.<ClassName>` | `opts.binding`, else the class's stereotype, else `<namespace>.<ClassName>` |
-| Scope | The stereotype's `scope`, else singleton | `opts.scope`, else the stereotype's, else singleton |
+| Scope | The stereotype's `scope`, else singleton | The stereotype's `scope`, else singleton |
 | Resolve | `@inject({ target })`, `Ardor.useService({ target })`, `Ardor.useRepository({ target })` | Same |
 
 Both record the key on the class, so nothing resolves a class by a typed string: a production build renames classes, and the key goes with the class, not with its name.
@@ -155,8 +155,9 @@ Opt out only when an instance must not be shared - for example a class that keep
 ```ts
 import { BindingScopes } from '@venizia/ignis-inversion';
 
-import { BaseArdorApplication, type IApplicationInfo } from '@venizia/ardor';
+import { BaseArdorApplication, type IApplicationInfo, service } from '@venizia/ardor';
 
+@service({ scope: BindingScopes.TRANSIENT })
 export class DraftBuffer {
   readonly lines: Array<string> = [];
 }
@@ -167,7 +168,7 @@ export class App extends BaseArdorApplication {
   }
 
   bindContext(): void {
-    this.service(DraftBuffer, { scope: BindingScopes.TRANSIENT });
+    this.service(DraftBuffer);
   }
 }
 ```

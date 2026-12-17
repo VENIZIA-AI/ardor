@@ -67,7 +67,7 @@ No single-statement `if` without `{ }` - it removes a whole class of dangling-el
 ## Early return over nesting
 
 Guard clauses at the top of a function or loop body, not a pyramid of nested `if`.
-`AbstractArdorApplication.registerArtifacts()` in `packages/kernel/src/applications/abstract.ts`
+IGNIS's `registerDiscoveredArtifacts()`, which `AbstractArdorApplication.preConfigure()` calls,
 skips a discovered class that carries no binding key before it touches the container:
 
 ```typescript

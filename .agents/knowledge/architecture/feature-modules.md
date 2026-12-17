@@ -38,7 +38,7 @@ compiles.
 ## Registration
 
 `AbstractArdorApplication.features()` returns the list; `preConfigure()` calls `registerFeatures()`
-after `registerArtifacts()` and before `bindingList()` (`packages/kernel/src/applications/abstract.ts`).
+after `registerDiscoveredArtifacts()` and before `bindingList()` (`packages/kernel/src/applications/abstract.ts`).
 It throws on a duplicate `name`, and on a listed configuration class, or a class in the feature's
 `artifacts` (`IArdorArtifactIndex`, the shape of the application's `artifacts()`), absent from the discovered list:
 every ARDOR package is `sideEffects: false`, so a configuration module nothing references by value can

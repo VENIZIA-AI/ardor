@@ -34,7 +34,7 @@ This whole scheme sits below the [data provider pipeline](/architecture/data-pro
 
 Pinned by the `getDataSourceAuth` block in `network-request.test.ts` (session headers set after construction, channel and tracing id, no token on a no-auth path, none with `noAuth: { regex: /./ }`, no refresh on a no-auth 401, the code under `error`) and one in admin `rest-data.test.ts`.
 
-It only holds if every consumer resolves the same network service. Declare the data provider with `@provide` in a `@configuration()` class, so `registerArtifacts()` binds it as a singleton; a bare `bind().toProvider(DefaultRestDataProvider)` is transient. See [DI in the browser](/architecture/di-in-the-browser.md).
+It only holds if every consumer resolves the same network service. Declare the data provider with `@provide` in a `@configuration()` class, so `registerDiscoveredArtifacts()` binds it as a singleton; a bare `bind().toProvider(DefaultRestDataProvider)` is transient. See [DI in the browser](/architecture/di-in-the-browser.md).
 
 ## Headers and auth token
 

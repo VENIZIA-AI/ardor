@@ -18,11 +18,15 @@ ARDOR applications are built by subclassing `BaseArdorApplication` (from `@veniz
 async start() {
   this.resolvedIndexes = await this.resolveArtifactIndexes();
   await this.preConfigure();
+  await this.registerConfigurations();
+  await this.registerDataSources();
+  await this.registerComponents();
+  await this.registerContributedDataSources();
   await this.postConfigure();
 }
 ```
 
-`start()` first resolves the lazy groups of `artifacts()` into the indexes that `registerArtifacts()` checks against. The two configure steps are then awaited in sequence. `postConfigure()` never runs concurrently with `preConfigure()`, and anything bound during `preConfigure()` is guaranteed to exist by the time `postConfigure()` runs.
+`start()` first resolves the lazy groups of `artifacts()` into the indexes that `preConfigure()` checks against. The steps are then awaited in sequence: `preConfigure()`, the four IGNIS sweeps (`registerConfigurations`, `registerDataSources`, `registerComponents`, `registerContributedDataSources`), then `postConfigure()`. The sweeps build every class under `configurations.`, `datasources.` and `components.` and call its `configure(options)`, so a class registered after the sweeps is never configured. `preConfigure()` alone does not run the sweeps. `start()` runs once: a second call throws.
 
 ## preConfigure()
 
@@ -31,7 +35,7 @@ The default `preConfigure()` in `AbstractArdorApplication` does seven things, in
 1. Binds `CoreBindings.APPLICATION_INSTANCE` to `this` - the container can hand itself out as a value.
 2. Checks what `this.getAppInfo()` returns (`ApplicationInfoGuard`, `packages/kernel/src/applications/app-info.ts`: a non-blank string `name`, a string `version`, and an `id` that `LocalStorageKeys.scoped` accepts; a failure throws, so `start()` rejects) and binds it to `CoreBindings.APPLICATION_INFO`. `getAppInfo()` is a `TValueOrPromise<IApplicationInfo>`: a promise is awaited, and the resolved value is what gets bound. Steps 3 to 7 run after that bind.
 3. Calls `this.bindDefaults()`, a protected hook that is empty in the kernel. `BaseArdorApplication` overrides it to bind four SINGLETON defaults: `DEFAULT_AUTH_SERVICE` to `DefaultAuthService` (`toClass`), and `DEFAULT_REST_DATA_PROVIDER`, `DEFAULT_I18N_PROVIDER`, `DEFAULT_AUTH_PROVIDER` to `DefaultRestDataProvider`, `DefaultI18nProvider`, `DefaultAuthProvider` (`toProvider`, which instantiates the class and returns `value(container)`). The kernel cannot import those classes, so the override lives in admin.
-4. Calls `this.registerArtifacts()`, which binds every class a stereotype (`@service()`, `@component()` and the rest) discovered, under the key the stereotype recorded on the class, in the scope it declares (singleton by default). A discovered class with no recorded key is skipped. For a `@configuration()` class it also binds each `@provide({ key })` method under its key, as a lazy provider, SINGLETON unless the decorator passes a `scope` - the same as IGNIS's `bindProvidedKeys`.
+4. Checks the indexes (`assertIndexed`: every class a listed index names must have been discovered), then calls IGNIS's `this.registerDiscoveredArtifacts()`, which binds every class a stereotype (`@service()`, `@component()` and the rest) discovered, under the key the stereotype recorded on the class, in the scope it declares (singleton by default). A discovered class with no recorded key is skipped. For a `@configuration()` class it also binds each `@provide({ key })` method under its key, as a lazy provider, SINGLETON unless the decorator passes a `scope` - the same as IGNIS's `bindProvidedKeys`.
 5. Calls `this.registerFeatures({ features: this.features() })`, which registers each feature (see [feature modules](/architecture/feature-modules.md)).
 6. Binds every entry of `this.bindingList()` - a record of literal key to class, empty by default - with `toClass(...)` as a singleton, recording each key on its class.
 7. Returns `this.bindContext()` - an abstract method every concrete application must implement. It binds the provider options (`REST_DATA_PROVIDER_OPTIONS` is the one a minimal app needs; `AUTH_PROVIDER_OPTIONS` `{ use: true }` turns sign-in on; `I18N_PROVIDER_OPTIONS` is optional), unless a `@configuration()` class provides them, and application artifacts get bound by hand with `this.service(X)`, `this.repository(X)`, `this.dataSource(X)`, `this.component(X)`.
