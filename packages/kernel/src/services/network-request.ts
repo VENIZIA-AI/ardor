@@ -592,7 +592,11 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
     const status = fetched.status;
 
     // The retry may have been answered 401 after the user who sent it had gone too.
-    if (isOnPath && status === 401 && this.isSessionTaken({ sent, isRetried })) {
+    if (
+      isOnPath &&
+      status === HTTP.ResultCodes.RS_4.Unauthorized &&
+      this.isSessionTaken({ sent, isRetried })
+    ) {
       throw this.sessionChangedError();
     }
 
