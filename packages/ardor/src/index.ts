@@ -27,3 +27,29 @@ export * as Ardor from './ardor';
 export * from '@venizia/ardor-kernel';
 export * from '@venizia/ardor-react';
 export * from '@venizia/ardor-admin';
+export {
+  controller,
+  ControllerTransports,
+  type IIPCControllerMetadata,
+} from '@venizia/ignis-kernel/metadata';
+export {
+  ForeignComponent,
+  ForeignComponentBindings,
+  ForeignShellProvider,
+  type IForeignComponentOptions,
+  type IForeignShellProviderProps,
+} from './foreign-component';
+export {
+  BaseIPCController,
+  type IIPCComponentOptions,
+  type IIPCEventHandlerContext,
+  type IIPCRouteContext,
+  IPCBindingKeys,
+  IPCComponent,
+  IPCControllerErrorCodes,
+  IPCEventBinder,
+  IPCRouteBinder,
+  type TIPCEventRouteHandler,
+  type TIPCRouteHandler,
+} from './ipc-controllers';
+export type { IIPCErrorContext, IIPCServer, TIPCErrorHandler } from './ipc';

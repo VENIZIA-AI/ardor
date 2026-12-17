@@ -1,8 +1,10 @@
 /**
  * The layering rule of the framework, read from the BUILT output so it measures what a consumer
  * installs: the kernel is isomorphic (no React, no react-admin) and the React bindings never reach
- * react-admin; the foreign host, remote and wire folders of `ardor` import no React, no redux, no
- * react-admin and nothing outside their allowed folders; `admin` is not checked here. `make purity` answers "is it browser-pure";
+ * react-admin; the foreign host, remote, ipc and wire folders of `ardor` import no redux, no
+ * react-admin, no IGNIS kernel (components and metadata live in the main entry only) and nothing
+ * outside their allowed folders (host and remote may import React); `admin`
+ * is not checked here. `make purity` answers "is it browser-pure";
  * this answers "is it in the right layer". Exit 1 on the first violation, with file and specifier.
  *
  * Usage: bun scripts/checks/layer-boundaries.ts
@@ -34,10 +36,13 @@ const BROWSER_FORBIDDEN = [
 ];
 
 const ARDOR_FORBIDDEN = [
-  ...BROWSER_FORBIDDEN,
+  ...BROWSER_FORBIDDEN.filter((name) => {
+    return name !== 'react' && name !== 'react-dom';
+  }),
   '@venizia/ardor-kernel',
   '@venizia/ardor-react',
   '@venizia/ardor-admin',
+  '@venizia/ignis-kernel',
 ];
 
 export const LAYER_RULES: ILayerRule[] = [
@@ -51,19 +56,33 @@ export const LAYER_RULES: ILayerRule[] = [
     label: 'ardor/host',
     directory: 'packages/ardor/dist/host',
     forbidden: ARDOR_FORBIDDEN,
-    relativeRoots: ['packages/ardor/dist/host', 'packages/ardor/dist/wire'],
+    relativeRoots: [
+      'packages/ardor/dist/host',
+      'packages/ardor/dist/ipc',
+      'packages/ardor/dist/wire',
+    ],
   },
   {
     label: 'ardor/remote',
     directory: 'packages/ardor/dist/remote',
     forbidden: ARDOR_FORBIDDEN,
-    relativeRoots: ['packages/ardor/dist/remote', 'packages/ardor/dist/wire'],
+    relativeRoots: [
+      'packages/ardor/dist/remote',
+      'packages/ardor/dist/ipc',
+      'packages/ardor/dist/wire',
+    ],
   },
   {
     label: 'ardor/wire',
     directory: 'packages/ardor/dist/wire',
     forbidden: ARDOR_FORBIDDEN,
-    relativeRoots: ['packages/ardor/dist/wire'],
+    relativeRoots: ['packages/ardor/dist/wire', 'packages/ardor/dist/ipc'],
+  },
+  {
+    label: 'ardor/ipc',
+    directory: 'packages/ardor/dist/ipc',
+    forbidden: ARDOR_FORBIDDEN,
+    relativeRoots: ['packages/ardor/dist/ipc', 'packages/ardor/dist/wire'],
   },
 ];
 

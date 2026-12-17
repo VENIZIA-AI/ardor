@@ -1,0 +1,52 @@
+import type { ReactNode } from 'react';
+import type { IIPCServer } from '../ipc';
+import type { IForeignGetOptions, IForeignLoadOptions } from './foreign-remotes';
+import type { TForeignProvider, TForeignRemote } from '../wire';
+
+/** What the host needs of `ForeignRemotes`; the class satisfies it, a test can stand in. */
+export interface IForeignRemotesLike {
+  get(opts: IForeignGetOptions): Promise<TForeignRemote>;
+  load(opts: IForeignLoadOptions): Promise<TForeignProvider>;
+}
+
+/** Who the host runs for; a change of either remounts the remote. */
+export interface IForeignIdentity {
+  tenantId?: string;
+  userId?: string;
+}
+
+/** What an outlet shows while a remote loads and when it fails. */
+export interface IForeignFallback {
+  loading?: ReactNode;
+  error?: (opts: { error: unknown; retry(): void }) => ReactNode;
+}
+
+/** What `ForeignHostProvider` hands to every outlet below it. */
+export interface IForeignHostContextValue {
+  remotes: IForeignRemotesLike;
+  /** The host's channel server; without it a remote gets no channel. */
+  ipc?: IIPCServer;
+  identity: IForeignIdentity;
+  fallback?: IForeignFallback;
+  onError?(opts: { remote: string; error: unknown }): void;
+}
+
+/** Props of `ForeignHostProvider`. */
+export interface IForeignHostProviderProps extends Omit<IForeignHostContextValue, 'identity'> {
+  identity?: IForeignIdentity;
+  children?: ReactNode;
+}
+
+/** Props of `ForeignOutlet`; each one beats the context's. */
+export interface IForeignOutletProps {
+  remote: string;
+  expose?: string;
+  basePath: string;
+  isFresh?: boolean;
+  props?: Record<string, unknown>;
+  ipc?: IIPCServer;
+  /** Merged with the context's fallback, key by key. */
+  fallback?: IForeignFallback;
+  /** Merged with the context's identity, key by key. */
+  identity?: IForeignIdentity;
+}

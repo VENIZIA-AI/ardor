@@ -38,6 +38,14 @@ interface IForeignStylesheetsOwned {
   observer: MutationObserver;
 }
 
+/** What a remote application needs of its stylesheets: attach them into a container, then detach them. */
+export interface IForeignStylesheets {
+  /** Copies the remote's stylesheets into `container` and answers the elements to render into. */
+  attach(opts: { container: HTMLElement }): Promise<IForeignStylesheetsAttachment>;
+  /** Removes what `attach` added. */
+  detach(): void;
+}
+
 /**
  * Owns the CSS of one remote while it is mounted. The build wraps the CSS in
  * `@scope ([data-foreign-scope="<name>"])` and rewrites `:root.dark` and `html.dark` to `:scope.dark`, so the
@@ -46,7 +54,7 @@ interface IForeignStylesheetsOwned {
  * once per remote name and expose with a use count, and removes them when the last holder leaves. In dev the
  * list is empty: the dev server injects the styles itself. One instance serves one mount.
  */
-export class ForeignStylesheets {
+export class ForeignStylesheets implements IForeignStylesheets {
   private static readonly shared = new Map<string, ISharedStylesheets>();
 
   private owned: IForeignStylesheetsOwned | undefined;
