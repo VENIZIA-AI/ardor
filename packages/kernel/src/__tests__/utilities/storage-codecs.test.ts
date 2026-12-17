@@ -73,10 +73,16 @@ describe('StorageCodecs.text with allowed', () => {
   });
 
   test('throws an application error that names no value when decode or encode is called outside the list', () => {
-    expect(() => {return codec.decode('sepia')}).toThrow('allowed list');
-    expect(() => {return codec.decode('sepia')}).not.toThrow('sepia');
-    // @ts-expect-error a value outside allowed is a compile error
-    expect(() => {return codec.encode('sepia')}).toThrow('allowed list');
+    expect(() => {
+      return codec.decode('sepia');
+    }).toThrow('allowed list');
+    expect(() => {
+      return codec.decode('sepia');
+    }).not.toThrow('sepia');
+    expect(() => {
+      // @ts-expect-error a value outside allowed is a compile error
+      return codec.encode('sepia');
+    }).toThrow('allowed list');
   });
 
   test('refuses to write a value outside the list, and leaves the storage as it was', () => {

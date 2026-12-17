@@ -4,7 +4,9 @@ import { DefaultNetworkRequestService } from '@/services/network-request';
 import { LocalStorageKeys } from '@/common';
 import { AuthTokenStore } from '@/utilities/auth-token-store';
 
-const logger = () => {return AuthTokenStore['logger']};
+const logger = () => {
+  return AuthTokenStore['logger'];
+};
 
 describe('AuthTokenStore', () => {
   beforeEach(() => {
@@ -66,9 +68,9 @@ describe('AuthTokenStore', () => {
 
     test('read answers undefined, and write throws a clear error', () => {
       expect(AuthTokenStore.read()).toBeUndefined();
-      expect(() =>
-        {return AuthTokenStore.write({ token: { value: 'tok', type: 'Bearer' }, provider: '' })},
-      ).toThrow('localStorage is not available');
+      expect(() => {
+        return AuthTokenStore.write({ token: { value: 'tok', type: 'Bearer' }, provider: '' });
+      }).toThrow('localStorage is not available');
     });
   });
 

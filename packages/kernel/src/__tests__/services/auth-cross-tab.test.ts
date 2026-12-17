@@ -79,7 +79,9 @@ describe('DefaultAuthService and the session of another tab', () => {
     const otherTab = serviceOf();
     const calls: Array<string> = [];
     const stop = tab.subscribe({
-      listener: () => {return calls.push(tab.getAuth()?.value ?? 'signed-out')},
+      listener: () => {
+        return calls.push(tab.getAuth()?.value ?? 'signed-out');
+      },
     });
 
     signIn(otherTab, 'alice');
@@ -95,7 +97,9 @@ describe('DefaultAuthService and the session of another tab', () => {
     signIn(tab, 'alice');
     const seen: Array<string> = [];
     const stop = tab.subscribe({
-      listener: () => {return seen.push(`${tab.getUser().userId}|${tab.getAuth()?.value}`)},
+      listener: () => {
+        return seen.push(`${tab.getUser().userId}|${tab.getAuth()?.value}`);
+      },
     });
     const stopEvents = eventPerWrite();
 
@@ -112,7 +116,9 @@ describe('DefaultAuthService and the session of another tab', () => {
     signIn(tab, 'alice');
     const seen: Array<string> = [];
     const stop = tab.subscribe({
-      listener: () => {return seen.push(`${tab.getUser().userId}|${tab.getAuth()?.value}`)},
+      listener: () => {
+        return seen.push(`${tab.getUser().userId}|${tab.getAuth()?.value}`);
+      },
     });
     const stopEvents = eventPerWrite();
 
@@ -121,7 +127,11 @@ describe('DefaultAuthService and the session of another tab', () => {
     stopEvents();
     // The token goes first: the first announcement is already the sign-out, the identity that follows adds nothing new.
     expect(seen.length).toBeGreaterThanOrEqual(1);
-    expect(seen.every((entry) => {return entry.endsWith('|undefined')})).toBe(true);
+    expect(
+      seen.every((entry) => {
+        return entry.endsWith('|undefined');
+      }),
+    ).toBe(true);
     expect(seen.at(-1)).toBe('undefined|undefined');
     stop();
   });
@@ -161,7 +171,9 @@ describe('DefaultAuthService and the session of another tab', () => {
     signIn(tab, 'alice');
     const seen: Array<string> = [];
     const stop = tab.subscribe({
-      listener: () => {return seen.push(`${tab.getUser().userId}|${tab.getAuth()?.value}`)},
+      listener: () => {
+        return seen.push(`${tab.getUser().userId}|${tab.getAuth()?.value}`);
+      },
     });
 
     // The other tab switched twice: the identity of the second user is stored while this tab handles the event of the first token.
@@ -184,7 +196,9 @@ describe('DefaultAuthService and the session of another tab', () => {
     signIn(tab, 'alice');
     const seen: Array<string> = [];
     const stop = tab.subscribe({
-      listener: () => {return seen.push(`${tab.getUser().userId}|${tab.getAuth()?.value}`)},
+      listener: () => {
+        return seen.push(`${tab.getUser().userId}|${tab.getAuth()?.value}`);
+      },
     });
 
     storage.setItem('@app/auth/token', JSON.stringify({ value: 'bob-token', type: 'Bearer' }));
@@ -216,7 +230,9 @@ describe('DefaultAuthService and the session of another tab', () => {
     signIn(tab, 'alice');
     const seen: Array<string> = [];
     const stop = tab.subscribe({
-      listener: () => {return seen.push(`${tab.getUser().userId}|${tab.getAuth()?.value}`)},
+      listener: () => {
+        return seen.push(`${tab.getUser().userId}|${tab.getAuth()?.value}`);
+      },
     });
 
     signIn(otherTab, 'bob');
@@ -240,7 +256,11 @@ describe('DefaultAuthService and the session of another tab', () => {
     const tab = serviceOf();
     const otherTab = serviceOf();
     const external: Array<boolean> = [];
-    const stop = tab.subscribe({ listener: (change) => {return external.push(change.isExternal)} });
+    const stop = tab.subscribe({
+      listener: (change) => {
+        return external.push(change.isExternal);
+      },
+    });
 
     signIn(tab, 'alice');
     signIn(otherTab, 'bob');
@@ -256,7 +276,9 @@ describe('DefaultAuthService and the session of another tab', () => {
     signIn(tab, 'alice');
     const calls: Array<string> = [];
     const stop = tab.subscribe({
-      listener: () => {return calls.push(tab.getAuth()?.value ?? 'signed-out')},
+      listener: () => {
+        return calls.push(tab.getAuth()?.value ?? 'signed-out');
+      },
     });
 
     otherTab.cleanUp();
@@ -271,7 +293,11 @@ describe('DefaultAuthService and the session of another tab', () => {
     const otherTab = serviceOf();
     signIn(tab, 'alice');
     const users: Array<unknown> = [];
-    const stop = tab.subscribe({ listener: () => {return users.push(tab.getUser().userId)} });
+    const stop = tab.subscribe({
+      listener: () => {
+        return users.push(tab.getUser().userId);
+      },
+    });
 
     signIn(otherTab, 'bob');
     fromOtherTab({ keys: ['@app/auth/token', '@app/auth/identity', '@app/auth/permission'] });
@@ -285,7 +311,9 @@ describe('DefaultAuthService and the session of another tab', () => {
     signIn(tab, 'alice');
     const calls: Array<string> = [];
     const stop = tab.subscribe({
-      listener: () => {return calls.push(tab.getAuth()?.value ?? 'signed-out')},
+      listener: () => {
+        return calls.push(tab.getAuth()?.value ?? 'signed-out');
+      },
     });
 
     storage.clear();
@@ -298,7 +326,11 @@ describe('DefaultAuthService and the session of another tab', () => {
   test('an event of a key that is not a session key is ignored', () => {
     const tab = serviceOf();
     let calls = 0;
-    const stop = tab.subscribe({ listener: () => {return calls++} });
+    const stop = tab.subscribe({
+      listener: () => {
+        return calls++;
+      },
+    });
 
     fromOtherTab({ keys: ['@app/store/theme', '@app/prefs/theme', 'other', '@app/auth/'] });
 
@@ -312,8 +344,16 @@ describe('DefaultAuthService and the session of another tab', () => {
     const shopCalls: Array<string> = [];
     const anonymousCalls: Array<string> = [];
     const stops = [
-      shop.subscribe({ listener: () => {return shopCalls.push('shop')} }),
-      anonymous.subscribe({ listener: () => {return anonymousCalls.push('anonymous')} }),
+      shop.subscribe({
+        listener: () => {
+          return shopCalls.push('shop');
+        },
+      }),
+      anonymous.subscribe({
+        listener: () => {
+          return anonymousCalls.push('anonymous');
+        },
+      }),
     ];
 
     signIn(serviceOf('blog'), 'bob');
@@ -342,7 +382,11 @@ describe('DefaultAuthService and the session of another tab', () => {
     const restoreSession = sessionStorageFake.install('session');
     const tab = serviceOf();
     let calls = 0;
-    const stop = tab.subscribe({ listener: () => {return calls++} });
+    const stop = tab.subscribe({
+      listener: () => {
+        return calls++;
+      },
+    });
 
     signIn(serviceOf(), 'alice');
     fromOtherTab({ keys: ['@app/auth/token'], area: sessionStorage });
@@ -355,7 +399,11 @@ describe('DefaultAuthService and the session of another tab', () => {
   test('a change that the subscribers already know is not announced again', () => {
     const tab = serviceOf();
     let calls = 0;
-    const stop = tab.subscribe({ listener: () => {return calls++} });
+    const stop = tab.subscribe({
+      listener: () => {
+        return calls++;
+      },
+    });
 
     signIn(tab, 'alice');
     expect(calls).toBe(1);
@@ -368,7 +416,11 @@ describe('DefaultAuthService and the session of another tab', () => {
   test('handling the event of another tab writes nothing back', () => {
     const tab = serviceOf();
     const otherTab = serviceOf();
-    const stop = tab.subscribe({ listener: () => {return undefined} });
+    const stop = tab.subscribe({
+      listener: () => {
+        return undefined;
+      },
+    });
     signIn(otherTab, 'alice');
     const keysBefore = Object.keys(storage).toSorted();
     const writesBefore = storage.writes.length;
@@ -412,8 +464,16 @@ describe('DefaultAuthService and the session of another tab', () => {
     const otherTab = serviceOf();
     const first: Array<string> = [];
     const second: Array<string> = [];
-    const stopFirst = tab.subscribe({ listener: () => {return first.push('first')} });
-    const stopSecond = tab.subscribe({ listener: () => {return second.push('second')} });
+    const stopFirst = tab.subscribe({
+      listener: () => {
+        return first.push('first');
+      },
+    });
+    const stopSecond = tab.subscribe({
+      listener: () => {
+        return second.push('second');
+      },
+    });
 
     stopFirst();
     signIn(otherTab, 'alice');
@@ -431,19 +491,37 @@ describe('DefaultAuthService and the session of another tab', () => {
     const add = spyOn(globalThis, 'addEventListener');
     const remove = spyOn(globalThis, 'removeEventListener');
 
-    const storageCalls = (spy: typeof add) => {return spy.mock.calls.filter(([type]) => {return type === 'storage'})};
+    const storageCalls = (spy: typeof add) => {
+      return spy.mock.calls.filter(([type]) => {
+        return type === 'storage';
+      });
+    };
 
     const services = [serviceOf(), serviceOf(), serviceOf('shop')];
 
     expect(storageCalls(add)).toHaveLength(0);
 
-    const stops = services.map((service) => {return service.subscribe({ listener: () => {return undefined} })});
+    const stops = services.map((service) => {
+      return service.subscribe({
+        listener: () => {
+          return undefined;
+        },
+      });
+    });
     // A second subscriber of one service does not add a subscription either.
-    stops.push(services[0].subscribe({ listener: () => {return undefined} }));
+    stops.push(
+      services[0].subscribe({
+        listener: () => {
+          return undefined;
+        },
+      }),
+    );
 
     expect(storageCalls(add)).toHaveLength(1);
 
-    for (const stop of stops.slice(0, -1)) {
+    const earlierStops = stops.slice(0, -1);
+
+    for (const stop of earlierStops) {
       stop();
     }
 
@@ -464,7 +542,11 @@ describe('DefaultAuthService and the session of another tab', () => {
 
     serviceOf();
 
-    expect(add.mock.calls.filter(([type]) => {return type === 'storage'})).toHaveLength(0);
+    expect(
+      add.mock.calls.filter(([type]) => {
+        return type === 'storage';
+      }),
+    ).toHaveLength(0);
     add.mockRestore();
   });
 });
@@ -498,10 +580,16 @@ describe('DefaultAuthService outside a browser', () => {
     define({ name: 'localStorage', value: undefined });
     const service = new DefaultAuthService();
 
-    const stop = service.subscribe({ listener: () => {return undefined} });
+    const stop = service.subscribe({
+      listener: () => {
+        return undefined;
+      },
+    });
 
     expect(typeof stop).toBe('function');
-    expect(() => {return stop()}).not.toThrow();
+    expect(() => {
+      return stop();
+    }).not.toThrow();
   });
 
   test('subscribing and leaving does not throw without a window to listen on', () => {
@@ -510,8 +598,14 @@ describe('DefaultAuthService outside a browser', () => {
     define({ name: 'removeEventListener', value: undefined });
     const service = new DefaultAuthService();
 
-    const stop = service.subscribe({ listener: () => {return undefined} });
+    const stop = service.subscribe({
+      listener: () => {
+        return undefined;
+      },
+    });
 
-    expect(() => {return stop()}).not.toThrow();
+    expect(() => {
+      return stop();
+    }).not.toThrow();
   });
 });

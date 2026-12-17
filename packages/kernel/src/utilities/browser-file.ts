@@ -13,7 +13,9 @@ export class BrowserFile {
     return new Promise<string>((resolve, reject) => {
       const reader = new FileReader();
 
-      reader.onloadend = () => {return resolve(String(reader.result))};
+      reader.onloadend = () => {
+        return resolve(String(reader.result));
+      };
 
       reader.onerror = reject;
       reader.readAsDataURL(opts.blob);
@@ -52,6 +54,8 @@ export class BrowserFile {
     anchor.remove();
 
     // Revoked well after the click: Safari can lose the download when the URL is revoked at once.
-    setTimeout(() => {return URL.revokeObjectURL(url)}, BrowserFile.REVOKE_DELAY_MS);
+    setTimeout(() => {
+      return URL.revokeObjectURL(url);
+    }, BrowserFile.REVOKE_DELAY_MS);
   }
 }

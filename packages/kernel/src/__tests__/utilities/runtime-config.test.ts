@@ -71,7 +71,9 @@ describe('RuntimeConfig.get', () => {
   test('a missing, null or non-object global does not throw', () => {
     const keyedArray = Object.assign([], { VITE_API_URL: 'https://api.test' });
 
-    const { proxy: revoked, revoke } = Proxy.revocable(() => {return undefined}, {});
+    const { proxy: revoked, revoke } = Proxy.revocable(() => {
+      return undefined;
+    }, {});
     revoke();
 
     for (const value of [undefined, null, 'text', 7, [], keyedArray, revoked]) {
@@ -127,8 +129,10 @@ describe('RuntimeConfig.get', () => {
   });
 
   test('the removed required option is a compile error', () => {
-    // @ts-expect-error - get has no required option: use getRequired
-    expect(() => {return RuntimeConfig.get({ key: 'VITE_API_URL', required: true })}).not.toThrow();
+    expect(() => {
+      // @ts-expect-error - get has no required option: use getRequired
+      return RuntimeConfig.get({ key: 'VITE_API_URL', required: true });
+    }).not.toThrow();
   });
 
   describe('transform', () => {
@@ -144,7 +148,9 @@ describe('RuntimeConfig.get', () => {
       const port: number | undefined = RuntimeConfig.get({ key: 'VITE_PORT', transform: toPort });
       const debug: boolean = RuntimeConfig.get({
         key: 'VITE_DEBUG',
-        transform: (raw) => {return raw === 'true'},
+        transform: (raw) => {
+          return raw === 'true';
+        },
       });
 
       expect(port).toBe(8080);
@@ -177,7 +183,9 @@ describe('RuntimeConfig.get', () => {
       });
       const unset: number = RuntimeConfig.get({
         key: 'VITE_OTHER',
-        transform: () => {return null},
+        transform: () => {
+          return null;
+        },
         defaultValue: 4000,
       });
 
@@ -225,7 +233,9 @@ describe('RuntimeConfig.get', () => {
     test('with a defaultValue, a Parser.toNumber transform answers it for a missing value', () => {
       const port: number = RuntimeConfig.get({
         key: 'VITE_PORT',
-        transform: (raw) => {return Parser.toNumber({ input: raw })},
+        transform: (raw) => {
+          return Parser.toNumber({ input: raw });
+        },
         defaultValue: 3000,
       });
 
@@ -235,7 +245,9 @@ describe('RuntimeConfig.get', () => {
     test('with a defaultValue, what transform would answer for a missing value does not replace it', () => {
       const debug: boolean = RuntimeConfig.get({
         key: 'VITE_DEBUG',
-        transform: (raw) => {return raw === 'true'},
+        transform: (raw) => {
+          return raw === 'true';
+        },
         defaultValue: true,
       });
 
@@ -243,15 +255,25 @@ describe('RuntimeConfig.get', () => {
     });
 
     test('0, false and null are defaults too', () => {
-      const count = RuntimeConfig.get({ key: 'VITE_COUNT', transform: () => {return 7}, defaultValue: 0 });
+      const count = RuntimeConfig.get({
+        key: 'VITE_COUNT',
+        transform: () => {
+          return 7;
+        },
+        defaultValue: 0,
+      });
       const flag = RuntimeConfig.get({
         key: 'VITE_FLAG',
-        transform: () => {return true},
+        transform: () => {
+          return true;
+        },
         defaultValue: false,
       });
       const none = RuntimeConfig.get<number | null>({
         key: 'VITE_NONE',
-        transform: () => {return 7},
+        transform: () => {
+          return 7;
+        },
         defaultValue: null,
       });
 
@@ -293,7 +315,9 @@ describe('RuntimeConfig.get', () => {
 
       const port: number = RuntimeConfig.get({
         key: 'VITE_PORT',
-        transform: () => {return null},
+        transform: () => {
+          return null;
+        },
         defaultValue: 3000,
       });
 
@@ -358,19 +382,25 @@ describe('RuntimeConfig.getRequired', () => {
   });
 
   test('has no defaultValue, at compile time', () => {
-    // @ts-expect-error - a required value has no default
-    const attempt = () => {return RuntimeConfig.getRequired({ key: 'VITE_API_URL', defaultValue: '/api' })};
+    const attempt = () => {
+      // @ts-expect-error - a required value has no default
+      return RuntimeConfig.getRequired({ key: 'VITE_API_URL', defaultValue: '/api' });
+    };
 
     expect(RUNTIME_CONFIG_REQUIRED_CODE).toBe('ardor.runtime_config.required');
     expect(ApplicationError.isApplicationError(thrownBy(attempt))).toBe(true);
   });
 
   test('throws when neither source has a value, naming the key', () => {
-    expect(() => {return RuntimeConfig.getRequired({ key: 'VITE_API_URL' })}).toThrow("'VITE_API_URL'");
+    expect(() => {
+      return RuntimeConfig.getRequired({ key: 'VITE_API_URL' });
+    }).toThrow("'VITE_API_URL'");
   });
 
   test('the error is told by its code and carries the key, whatever the message says', () => {
-    const thrown = thrownBy(() => {return RuntimeConfig.getRequired({ key: 'VITE_API_URL' })});
+    const thrown = thrownBy(() => {
+      return RuntimeConfig.getRequired({ key: 'VITE_API_URL' });
+    });
 
     expect(ApplicationError.isApplicationError(thrown)).toBe(true);
 
@@ -385,11 +415,13 @@ describe('RuntimeConfig.getRequired', () => {
   test('an empty, blank or non-string value is unset, and the message holds the key but no value', () => {
     setRuntimeConfig({ VITE_API_URL: '   ', VITE_TOKEN_HINT: 424242 });
 
-    expect(() =>
-      {return RuntimeConfig.getRequired({ key: 'VITE_API_URL', buildTimeEnv: { VITE_API_URL: '' } })},
-    ).toThrow("'VITE_API_URL'");
+    expect(() => {
+      return RuntimeConfig.getRequired({ key: 'VITE_API_URL', buildTimeEnv: { VITE_API_URL: '' } });
+    }).toThrow("'VITE_API_URL'");
 
-    const thrown = thrownBy(() => {return RuntimeConfig.getRequired({ key: 'VITE_TOKEN_HINT' })});
+    const thrown = thrownBy(() => {
+      return RuntimeConfig.getRequired({ key: 'VITE_TOKEN_HINT' });
+    });
     const message = thrown instanceof Error ? thrown.message : '';
 
     expect(message).toContain('VITE_TOKEN_HINT');
@@ -412,9 +444,9 @@ describe('RuntimeConfig.getRequired', () => {
     });
 
     test('is handed the value, never undefined, and an unset key still throws the required error', () => {
-      const thrown = thrownBy(() =>
-        {return RuntimeConfig.getRequired({ key: 'VITE_PORT', transform: toPort })},
-      );
+      const thrown = thrownBy(() => {
+        return RuntimeConfig.getRequired({ key: 'VITE_PORT', transform: toPort });
+      });
 
       expect(ApplicationError.isApplicationError(thrown)).toBe(true);
 
@@ -426,8 +458,18 @@ describe('RuntimeConfig.getRequired', () => {
     });
 
     test.each([
-      { name: 'undefined', transform: (): number | undefined => {return undefined} },
-      { name: 'null', transform: (): number | null => {return null} },
+      {
+        name: 'undefined',
+        transform: (): number | undefined => {
+          return undefined;
+        },
+      },
+      {
+        name: 'null',
+        transform: (): number | null => {
+          return null;
+        },
+      },
       {
         name: 'a throw',
         transform: (): number => {
@@ -439,7 +481,9 @@ describe('RuntimeConfig.getRequired', () => {
       ({ transform }) => {
         setRuntimeConfig({ VITE_PORT: 'secret-text' });
 
-        const thrown = thrownBy(() => {return RuntimeConfig.getRequired({ key: 'VITE_PORT', transform })});
+        const thrown = thrownBy(() => {
+          return RuntimeConfig.getRequired({ key: 'VITE_PORT', transform });
+        });
 
         expect(ApplicationError.isApplicationError(thrown)).toBe(true);
 

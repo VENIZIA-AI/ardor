@@ -96,9 +96,11 @@ describe('AbstractArdorApplication.registerArtifacts', () => {
       application.getMetadataRegistry().getBindingKey({ target: UndecoratedService }),
     ).toBeUndefined();
 
-    expect(() =>
-      {return application.get({ key: BindingKeys.build<unknown>({ key: 'services.UndecoratedService' }) })},
-    ).toThrow();
+    expect(() => {
+      return application.get({
+        key: BindingKeys.build<unknown>({ key: 'services.UndecoratedService' }),
+      });
+    }).toThrow();
   });
 
   /**
@@ -235,7 +237,11 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
   restoreArtifactsAfterEach();
 
   test('does not bind a class whose when returns false', async () => {
-    @service({ when: () => {return false} })
+    @service({
+      when: () => {
+        return false;
+      },
+    })
     class DevOnlyMock {}
 
     const application = new TestApplication();
@@ -244,9 +250,9 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
     expect(
       application.isBound({ key: BindingKeys.build<unknown>({ key: 'services.DevOnlyMock' }) }),
     ).toBe(false);
-    expect(() =>
-      {return application.get({ key: BindingKeys.build<unknown>({ key: 'services.DevOnlyMock' }) })},
-    ).toThrow();
+    expect(() => {
+      return application.get({ key: BindingKeys.build<unknown>({ key: 'services.DevOnlyMock' }) });
+    }).toThrow();
     expect(MetadataRegistry.getInstance().artifacts.list()).toContain(DevOnlyMock);
   });
 
@@ -272,10 +278,18 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
   });
 
   test('applies to the component and configuration stereotypes too', async () => {
-    @component({ when: () => {return false} })
+    @component({
+      when: () => {
+        return false;
+      },
+    })
     class SkippedComponent {}
 
-    @configuration({ when: () => {return false} })
+    @configuration({
+      when: () => {
+        return false;
+      },
+    })
     class SkippedConfiguration {}
 
     const application = new TestApplication();
@@ -297,7 +311,11 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
   });
 
   test('skips the @provide methods of a class whose when returns false', async () => {
-    @configuration({ when: () => {return false} })
+    @configuration({
+      when: () => {
+        return false;
+      },
+    })
     class SkippedProviders {
       @provide({ key: BindingKeys.build<unknown>({ key: 'test.when.skipped' }) })
       value() {
@@ -316,7 +334,11 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
 
   test('a class a when left out does not take part in the derived key collision check', async () => {
     const declare = (opts: { selected: boolean }) => {
-      @service({ when: () => {return opts.selected} })
+      @service({
+        when: () => {
+          return opts.selected;
+        },
+      })
       class Twin {}
 
       return Twin;
@@ -334,7 +356,11 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
   });
 
   test('a class a when left out is still discovered, so an index that lists it passes', async () => {
-    @service({ when: () => {return false} })
+    @service({
+      when: () => {
+        return false;
+      },
+    })
     class ListedButSkipped {}
 
     class IndexedApplication extends TestApplication {
@@ -372,7 +398,11 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
   });
 
   test('an async when that resolves false leaves the class out', async () => {
-    @service({ when: async () => {return false} })
+    @service({
+      when: async () => {
+        return false;
+      },
+    })
     class AsyncSkipped {}
 
     const application = new TestApplication();
@@ -385,7 +415,11 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
   });
 
   test('an async when that resolves true binds the class', async () => {
-    @service({ when: async () => {return true} })
+    @service({
+      when: async () => {
+        return true;
+      },
+    })
     class AsyncSelected {}
 
     const application = new TestApplication();
@@ -398,7 +432,11 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
   });
 
   test('a by-hand registration binds the class whatever its when says', async () => {
-    @service({ when: () => {return false} })
+    @service({
+      when: () => {
+        return false;
+      },
+    })
     class HandBound {}
 
     const application = new TestApplication();
@@ -451,7 +489,12 @@ describe('AbstractArdorApplication.registerArtifacts, duplicate explicit keys', 
   });
 
   test('accepts the pair when a when selects one of them', async () => {
-    @service({ binding: authKey, when: () => {return false} })
+    @service({
+      binding: authKey,
+      when: () => {
+        return false;
+      },
+    })
     class MockAuth {}
 
     @service({ binding: authKey })

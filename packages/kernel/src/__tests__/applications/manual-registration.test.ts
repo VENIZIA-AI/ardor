@@ -108,15 +108,17 @@ describe('registration by hand', () => {
       { value: OrderRepository.name },
     );
 
-    expect(() => {return application.repository(Replacement, { allowOverride: false })}).toThrow(
-      /Binding key already registered: 'repositories\.OrderRepository'/,
-    );
+    expect(() => {
+      return application.repository(Replacement, { allowOverride: false });
+    }).toThrow(/Binding key already registered: 'repositories\.OrderRepository'/);
   });
 
   // The same class again is the hot-reload case: it is the one declaration, so there is nothing to refuse.
   test('allowOverride: false lets the same class register again', async () => {
     const application = await started();
 
-    expect(() => {return application.repository(OrderRepository, { allowOverride: false })}).not.toThrow();
+    expect(() => {
+      return application.repository(OrderRepository, { allowOverride: false });
+    }).not.toThrow();
   });
 });

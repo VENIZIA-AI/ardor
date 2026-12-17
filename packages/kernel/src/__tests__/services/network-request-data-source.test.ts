@@ -25,7 +25,9 @@ interface IRecorded {
 let server: ReturnType<typeof Bun.serve>;
 let baseUrl = '';
 
-let respond: () => Response = () => {return Response.json({ data: 'ok' })};
+let respond: () => Response = () => {
+  return Response.json({ data: 'ok' });
+};
 
 const recorded: IRecorded[] = [];
 
@@ -56,7 +58,9 @@ afterAll(async () => {
 afterEach(() => {
   recorded.length = 0;
 
-  respond = () => {return Response.json({ data: 'ok' })};
+  respond = () => {
+    return Response.json({ data: 'ok' });
+  };
 });
 
 class TokenService extends DefaultNetworkRequestService {
@@ -83,7 +87,9 @@ const createClients = (opts: { token?: IAuthTokenRecord } = {}) => {
   return { service, source };
 };
 
-const requestCount = () => {return recorded.length};
+const requestCount = () => {
+  return recorded.length;
+};
 
 describe('where the two clients agree', () => {
   test('a token goes out as the same authorization header', async () => {
@@ -138,7 +144,9 @@ describe('where the two clients agree', () => {
   test('a JSON answer is read as the same value', async () => {
     const { service, source } = createClients();
 
-    respond = () => {return Response.json({ id: 7, title: 'x' })};
+    respond = () => {
+      return Response.json({ id: 7, title: 'x' });
+    };
 
     const viaService = await service.doRequest({
       paths: ['items', '7'],
@@ -154,8 +162,8 @@ describe('where the two clients agree', () => {
   test('an error of the server is the same ApplicationError', async () => {
     const { service, source } = createClients();
 
-    respond = () =>
-      {return Response.json(
+    respond = () => {
+      return Response.json(
         {
           error: {
             statusCode: 404,
@@ -164,7 +172,8 @@ describe('where the two clients agree', () => {
           },
         },
         { status: 404 },
-      )};
+      );
+    };
 
     const viaService = await RejectionUtility.rejectionOf({
       task: service.doRequest({

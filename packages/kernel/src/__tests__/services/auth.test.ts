@@ -5,10 +5,14 @@ import { AuthTokenStore } from '@/utilities';
 import { FakeStorage } from '@/testing';
 import { LogWatch } from '@/__tests__/support/log-watch';
 
-afterEach(() => {return LogWatch.restore()});
+afterEach(() => {
+  return LogWatch.restore();
+});
 
 // The store's own logger (private), so a test can see the one warning it writes.
-const storeLogger = () => {return AuthTokenStore['logger']};
+const storeLogger = () => {
+  return AuthTokenStore['logger'];
+};
 
 describe('saveAuth and credential retrieval', () => {
   beforeEach(() => {
@@ -365,15 +369,21 @@ describe('corrupt storage', () => {
 
   test('getUser reads corrupt identity as an empty object and never logs the stored text', () => {
     const service = new DefaultAuthService();
-    const spies = (['warn', 'error'] as const).map((level) =>
-      {return spyOn(service['logger'], level).mockImplementation(() => {})},
-    );
+    const spies = (['warn', 'error'] as const).map((level) => {
+      return spyOn(service['logger'], level).mockImplementation(() => {});
+    });
 
     try {
       localStorage.setItem(LocalStorageKeys.KEY_AUTH_IDENTITY, 'username-secretpart{');
 
       expect(service.getUser()).toEqual({});
-      expect(JSON.stringify(spies.flatMap((spy) => {return spy.mock.calls}))).not.toContain('secretpart');
+      expect(
+        JSON.stringify(
+          spies.flatMap((spy) => {
+            return spy.mock.calls;
+          }),
+        ),
+      ).not.toContain('secretpart');
     } finally {
       for (const spy of spies) {
         spy.mockRestore();
@@ -449,15 +459,17 @@ describe('without a localStorage', () => {
   });
 
   test('cleanUp has nothing to clear and does not throw', () => {
-    expect(() => {return new DefaultAuthService().cleanUp()}).not.toThrow();
+    expect(() => {
+      return new DefaultAuthService().cleanUp();
+    }).not.toThrow();
   });
 
   test('saveAuth throws a clear error, because it would otherwise lose a sign-in silently', () => {
     const service = new DefaultAuthService();
 
-    expect(() =>
-      {return service.saveAuth({ userId: 1, token: { value: 'token', type: 'Bearer' } })},
-    ).toThrow('localStorage is not available');
+    expect(() => {
+      return service.saveAuth({ userId: 1, token: { value: 'token', type: 'Bearer' } });
+    }).toThrow('localStorage is not available');
   });
 });
 
@@ -481,7 +493,11 @@ describe('subscribe', () => {
   test('saveAuth notifies after the token and the identity are stored', () => {
     const service = new DefaultAuthService();
     const seen: Array<string | undefined> = [];
-    const stop = service.subscribe({ listener: () => {return seen.push(service.getAuth()?.value)} });
+    const stop = service.subscribe({
+      listener: () => {
+        return seen.push(service.getAuth()?.value);
+      },
+    });
 
     service.saveAuth({ userId: 7, token: { value: 'tok-1', type: 'Bearer' } });
     service.saveAuth({ userId: 7, token: { value: 'tok-2', type: 'Bearer' } });
@@ -494,7 +510,11 @@ describe('subscribe', () => {
     const service = new DefaultAuthService();
     service.saveAuth({ userId: 7, token: { value: 'tok-1', type: 'Bearer' } });
     const seen: Array<string | undefined> = [];
-    const stop = service.subscribe({ listener: () => {return seen.push(service.getAuth()?.value)} });
+    const stop = service.subscribe({
+      listener: () => {
+        return seen.push(service.getAuth()?.value);
+      },
+    });
 
     service.cleanUp();
     stop();
@@ -505,7 +525,11 @@ describe('subscribe', () => {
   test('the function it returns stops the listener', () => {
     const service = new DefaultAuthService();
     const calls: Array<string> = [];
-    const stop = service.subscribe({ listener: () => {return calls.push('called')} });
+    const stop = service.subscribe({
+      listener: () => {
+        return calls.push('called');
+      },
+    });
     stop();
 
     service.saveAuth({ userId: 7, token: { value: 'tok-1', type: 'Bearer' } });
@@ -524,7 +548,11 @@ describe('subscribe', () => {
           throw new Error('listener failed');
         },
       }),
-      service.subscribe({ listener: () => {return calls.push('second')} }),
+      service.subscribe({
+        listener: () => {
+          return calls.push('second');
+        },
+      }),
     ];
 
     service.saveAuth({ userId: 7, token: { value: 'tok-1', type: 'Bearer' } });

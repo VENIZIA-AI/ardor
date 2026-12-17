@@ -232,10 +232,13 @@ export class DefaultAuthService extends BaseService {
     const referenceId = 'referenceId' in value ? value.referenceId : undefined;
     const provider = 'provider' in value ? value.provider : undefined;
 
-    const isId = (field: unknown) =>
-      {return field === undefined || ['string', 'number'].includes(typeof field)};
+    const isId = (field: unknown) => {
+      return field === undefined || ['string', 'number'].includes(typeof field);
+    };
 
-    const isText = (field: unknown) => {return field === undefined || typeof field === 'string'};
+    const isText = (field: unknown) => {
+      return field === undefined || typeof field === 'string';
+    };
 
     return isId(userId) && isText(username) && isId(referenceId) && isText(provider);
   }
@@ -250,7 +253,11 @@ export class DefaultAuthService extends BaseService {
       key: this.keys.permission,
       method: 'getRoles',
     });
-    const roles = Array.isArray(stored) ? stored.filter((role) => {return typeof role === 'string'}) : [];
+    const roles = Array.isArray(stored)
+      ? stored.filter((role) => {
+          return typeof role === 'string';
+        })
+      : [];
 
     return new Set<string>(roles);
   }
@@ -348,12 +355,18 @@ export class DefaultAuthService extends BaseService {
       return;
     }
 
-    const sessionKeys = Object.keys(localStorage).filter((key) => {return this.isSessionKey({ key })});
+    const sessionKeys = Object.keys(localStorage).filter((key) => {
+      return this.isSessionKey({ key });
+    });
 
     // The token first: another tab acts on its event, and then finds no session, not an identity without a token.
     const ordered = [
-      ...sessionKeys.filter((key) => {return key === this.keys.token}),
-      ...sessionKeys.filter((key) => {return key !== this.keys.token}),
+      ...sessionKeys.filter((key) => {
+        return key === this.keys.token;
+      }),
+      ...sessionKeys.filter((key) => {
+        return key !== this.keys.token;
+      }),
     ];
 
     for (const key of ordered) {

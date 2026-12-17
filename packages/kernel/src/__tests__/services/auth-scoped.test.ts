@@ -7,12 +7,14 @@ import { DefaultNetworkRequestService } from '@/services/network-request';
 import { CoreBindings, type IApplicationInfo, LocalStorageKeys } from '@/common';
 import { FakeStorage } from '@/testing';
 
-const info = (id?: string): IApplicationInfo => {return {
-  name: 'app',
-  version: '1',
-  description: '',
-  id,
-}};
+const info = (id?: string): IApplicationInfo => {
+  return {
+    name: 'app',
+    version: '1',
+    description: '',
+    id,
+  };
+};
 
 const serviceOf = (id?: string): DefaultAuthService => {
   const container = new Container();
@@ -68,15 +70,17 @@ describe('LocalStorageKeys.scoped', () => {
   });
 
   test.each([[null], [5], [true], [['a']], [{}]])('a non-string id %p is refused', (id) => {
-    expect(() => {return LocalStorageKeys.scoped({ id: id as unknown as string })}).toThrow(
-      'IApplicationInfo.id',
-    );
+    expect(() => {
+      return LocalStorageKeys.scoped({ id: id as unknown as string });
+    }).toThrow('IApplicationInfo.id');
   });
 
   test.each(['', '.', '..', '...', 'a/b', 'a b', '../x', 'a\\b', 'é', 'a?b', 'a#b'])(
     'the id %p is refused',
     (id) => {
-      expect(() => {return LocalStorageKeys.scoped({ id })}).toThrow('IApplicationInfo.id');
+      expect(() => {
+        return LocalStorageKeys.scoped({ id });
+      }).toThrow('IApplicationInfo.id');
     },
   );
 });
@@ -191,7 +195,9 @@ describe('DefaultAuthService with an application id', () => {
   });
 
   test('an invalid id stops the service from being built', () => {
-    expect(() => {return serviceOf('a/b')}).toThrow('IApplicationInfo.id');
+    expect(() => {
+      return serviceOf('a/b');
+    }).toThrow('IApplicationInfo.id');
   });
 
   test('the network service sends the token of its auth service, not of another application', () => {
@@ -206,8 +212,9 @@ describe('DefaultAuthService with an application id', () => {
       }
     }
 
-    const probe = (authService: DefaultAuthService) =>
-      {return new Probe({ name: 'probe', baseUrl: 'http://x.invalid', authService }).token()};
+    const probe = (authService: DefaultAuthService) => {
+      return new Probe({ name: 'probe', baseUrl: 'http://x.invalid', authService }).token();
+    };
 
     expect(probe(shop)?.value).toBe('alice-token');
     expect(probe(blog)?.value).toBe('bob-token');
@@ -246,8 +253,8 @@ describe('DefaultAuthService with an application id', () => {
     signIn(serviceOf(), 'carol');
 
     expect(DefaultNetworkRequestService.createAuthTokenReader()()?.value).toBe('carol-token');
-    expect(() => {return DefaultNetworkRequestService.createAuthTokenReader({ id: 'a/b' })}).toThrow(
-      'IApplicationInfo.id',
-    );
+    expect(() => {
+      return DefaultNetworkRequestService.createAuthTokenReader({ id: 'a/b' });
+    }).toThrow('IApplicationInfo.id');
   });
 });

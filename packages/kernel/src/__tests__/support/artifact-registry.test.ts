@@ -15,7 +15,9 @@ describe('restoreArtifactsAfterEach', () => {
 
   test('a class decorated in a test joins the list', () => {
     before = artifacts.list();
-    optionsBefore = before.map((target) => {return artifacts.get({ target })});
+    optionsBefore = before.map((target) => {
+      return artifacts.get({ target });
+    });
 
     @service()
     class Added {}
@@ -29,6 +31,10 @@ describe('restoreArtifactsAfterEach', () => {
     expect(added).toBeDefined();
     expect(artifacts.list()).toEqual(before);
     expect(artifacts.list()).not.toContain(added);
-    expect(artifacts.list().map((target) => {return artifacts.get({ target })})).toEqual(optionsBefore);
+    expect(
+      artifacts.list().map((target) => {
+        return artifacts.get({ target });
+      }),
+    ).toEqual(optionsBefore);
   });
 });

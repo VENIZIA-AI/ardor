@@ -7,16 +7,20 @@ export class LogWatch {
   private static readonly restores: Array<() => void> = [];
 
   static on(opts: { scope: string; method: 'error' | 'warn' }) {
-    const spy = spyOn(LoggerFactory.getLogger([opts.scope]), opts.method).mockImplementation(
-      () => {return undefined},
-    );
-    LogWatch.restores.push(() => {return spy.mockRestore()});
+    const spy = spyOn(LoggerFactory.getLogger([opts.scope]), opts.method).mockImplementation(() => {
+      return undefined;
+    });
+    LogWatch.restores.push(() => {
+      return spy.mockRestore();
+    });
 
     return spy;
   }
 
   static restore(): void {
-    for (const restore of LogWatch.restores.splice(0)) {
+    const restores = LogWatch.restores.splice(0);
+
+    for (const restore of restores) {
       restore();
     }
   }

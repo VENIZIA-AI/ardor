@@ -40,7 +40,9 @@ export class AuthRecoveryHelper extends BaseHelper {
 
     // A refresh that throws synchronously is still a failed refresh, not a stray exception.
     const started = Promise.resolve()
-      .then(() => {return refresh()})
+      .then(() => {
+        return refresh();
+      })
       .catch(async (error) => {
         this.logger.error('[refresh] refreshToken failed | error: %o', error);
 

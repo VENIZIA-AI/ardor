@@ -29,10 +29,12 @@ const OTHER_ORIGINS = [
   '//b.test/api',
 ];
 
-const originals = ['fetch', 'localStorage', 'location'].map((name) => {return {
-  name,
-  descriptor: Object.getOwnPropertyDescriptor(globalThis, name),
-}});
+const originals = ['fetch', 'localStorage', 'location'].map((name) => {
+  return {
+    name,
+    descriptor: Object.getOwnPropertyDescriptor(globalThis, name),
+  };
+});
 
 const define = (opts: { name: string; value: unknown }) => {
   Object.defineProperty(globalThis, opts.name, {
@@ -153,14 +155,25 @@ class HeldTokenService extends CountingService {
 const SESSION_SWITCHES = [
   {
     name: 'another user signed in',
-    arrange: () => {return {
-      service: createService(),
-      change: () => {return signIn({ userId: 'u2', token: 'fake-new' })},
-    }},
+    arrange: () => {
+      return {
+        service: createService(),
+        change: () => {
+          return signIn({ userId: 'u2', token: 'fake-new' });
+        },
+      };
+    },
   },
   {
     name: 'the user signed out',
-    arrange: () => {return { service: createService(), change: () => {return authService.cleanUp()} }},
+    arrange: () => {
+      return {
+        service: createService(),
+        change: () => {
+          return authService.cleanUp();
+        },
+      };
+    },
   },
   {
     name: 'no user id is known and the token changed',
@@ -238,7 +251,9 @@ describe('doRequest, a 401 from another origin than the baseUrl of the service',
   });
 
   test('the same user holds a new token meanwhile: the plain 401 rejects, nothing more is sent', async () => {
-    onTargetSend = () => {return signIn({ token: 'fake-new' })};
+    onTargetSend = () => {
+      return signIn({ token: 'fake-new' });
+    };
 
     const service = createService();
 
@@ -359,7 +374,11 @@ describe('doRequest, a 401 from the origin of the baseUrl of the service', () =>
     const response = await getItems({ service, baseUrl: target, headers });
 
     expect(response.data).toEqual({ data: 'ok' });
-    expect(sent.map((request) => {return request.authorization})).toEqual([OLD, OLD, NEW]);
+    expect(
+      sent.map((request) => {
+        return request.authorization;
+      }),
+    ).toEqual([OLD, OLD, NEW]);
     expect(service.refreshes).toBe(1);
   });
 });
@@ -386,7 +405,9 @@ describe('getDataSourceAuth, a 401 from another origin than the baseUrl of the s
   });
 
   test('the same user holds a new token meanwhile: the plain 401 stands, nothing more is sent', async () => {
-    onTargetSend = () => {return signIn({ token: 'fake-new' })};
+    onTargetSend = () => {
+      return signIn({ token: 'fake-new' });
+    };
 
     const service = createService();
     const source = createSource({ service, baseUrl: OTHER });
@@ -403,7 +424,9 @@ describe('getDataSourceAuth, a 401 from another origin than the baseUrl of the s
   test('another user signed in meanwhile: the session-changed 401, nothing more is sent', async () => {
     isRefreshRefused = true;
 
-    onTargetSend = () => {return signIn({ userId: 'u2', token: 'fake-new' })};
+    onTargetSend = () => {
+      return signIn({ userId: 'u2', token: 'fake-new' });
+    };
 
     const service = createService();
     const source = createSource({ service, baseUrl: OTHER });
@@ -430,7 +453,12 @@ describe('getDataSourceAuth, a 401 from another origin than the baseUrl of the s
 
     test.each([
       { name: 'an unchanged session', onSent: undefined },
-      { name: 'a new token of the same user', onSent: () => {return signIn({ token: 'fake-new' })} },
+      {
+        name: 'a new token of the same user',
+        onSent: () => {
+          return signIn({ token: 'fake-new' });
+        },
+      },
     ])('$name: the 401 stands', async ({ onSent }) => {
       const { service, task } = ask({ onSent });
 
@@ -510,18 +538,31 @@ describe('getDataSourceAuth, a 401 from another origin than the baseUrl of the s
       otherSource.request({ paths: ['items'], method: 'GET' }),
     ]);
 
-    expect(results.map((result) => {return result.status})).toEqual([
-      'fulfilled',
-      'rejected',
-      'fulfilled',
-      'fulfilled',
-    ]);
-    const targets = sent.filter((request) => {return !request.url.endsWith(REFRESH_PATH)});
-    const toOwn = targets.filter((request) => {return request.url.startsWith(OWN)});
-    const toOther = targets.filter((request) => {return request.url.startsWith(OTHER)});
-    expect(toOwn.map((request) => {return request.authorization})).toEqual([OLD, OLD, NEW, NEW]);
+    expect(
+      results.map((result) => {
+        return result.status;
+      }),
+    ).toEqual(['fulfilled', 'rejected', 'fulfilled', 'fulfilled']);
+    const targets = sent.filter((request) => {
+      return !request.url.endsWith(REFRESH_PATH);
+    });
+    const toOwn = targets.filter((request) => {
+      return request.url.startsWith(OWN);
+    });
+    const toOther = targets.filter((request) => {
+      return request.url.startsWith(OTHER);
+    });
+    expect(
+      toOwn.map((request) => {
+        return request.authorization;
+      }),
+    ).toEqual([OLD, OLD, NEW, NEW]);
     expect(toOther).toHaveLength(2);
-    expect(toOther.map((request) => {return request.authorization})).not.toContain(NEW);
+    expect(
+      toOther.map((request) => {
+        return request.authorization;
+      }),
+    ).not.toContain(NEW);
     expect(service.refreshes).toBe(1);
   });
 
@@ -536,6 +577,10 @@ describe('getDataSourceAuth, a 401 from another origin than the baseUrl of the s
     const response = await source.request({ paths: ['items'], method: 'GET' });
 
     expect(response.status).toBe(200);
-    expect(sent.map((request) => {return request.authorization})).toEqual([OLD, OLD, NEW]);
+    expect(
+      sent.map((request) => {
+        return request.authorization;
+      }),
+    ).toEqual([OLD, OLD, NEW]);
   });
 });

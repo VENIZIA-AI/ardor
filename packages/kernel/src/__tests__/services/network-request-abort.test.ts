@@ -10,7 +10,9 @@ import { RequestTypes, type TRequestTimeoutOptions } from '@/common';
 import { FakeStorage } from '@/testing';
 import { LogWatch } from '@/__tests__/support/log-watch';
 
-afterEach(() => {return LogWatch.restore()});
+afterEach(() => {
+  return LogWatch.restore();
+});
 
 const SLOW_MS = 400;
 const REFRESH_PATH = '/auth/refresh';
@@ -126,7 +128,9 @@ describe('DefaultNetworkRequestService, abort and timeout', () => {
   test('an aborted request rejects with the abort, long before the server answers', async () => {
     const controller = new AbortController();
     const startedAt = performance.now();
-    setTimeout(() => {return controller.abort()}, 20);
+    setTimeout(() => {
+      return controller.abort();
+    }, 20);
 
     const error = await RejectionUtility.rejectionOf({
       task: get({ service: createService(), path: 'slow', signal: controller.signal }),
@@ -146,8 +150,16 @@ describe('DefaultNetworkRequestService, abort and timeout', () => {
     });
 
     expect(nameOf(error)).toBe('AbortError');
-    expect(requested.filter((entry) => {return entry.pathname === REFRESH_PATH})).toHaveLength(0);
-    expect(requested.filter((entry) => {return entry.pathname === '/guarded'})).toHaveLength(0);
+    expect(
+      requested.filter((entry) => {
+        return entry.pathname === REFRESH_PATH;
+      }),
+    ).toHaveLength(0);
+    expect(
+      requested.filter((entry) => {
+        return entry.pathname === '/guarded';
+      }),
+    ).toHaveLength(0);
   });
 
   test('a request that outlives the timeout rejects with a 504 that names the path and the milliseconds', async () => {
@@ -168,7 +180,9 @@ describe('DefaultNetworkRequestService, abort and timeout', () => {
 
   test('a user abort with a timeout on rejects with the abort, not the timeout code', async () => {
     const controller = new AbortController();
-    setTimeout(() => {return controller.abort()}, 20);
+    setTimeout(() => {
+      return controller.abort();
+    }, 20);
 
     const error = await RejectionUtility.rejectionOf({
       task: get({
@@ -201,18 +215,24 @@ describe('DefaultNetworkRequestService, abort and timeout', () => {
   test.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
     'a timeout of %p milliseconds is refused when the service is built',
     (milliseconds) => {
-      expect(() => {return createService({ timeout: { use: true, milliseconds } })}).toThrow('milliseconds');
+      expect(() => {
+        return createService({ timeout: { use: true, milliseconds } });
+      }).toThrow('milliseconds');
     },
   );
 
   test('a timeout that is off takes no milliseconds', () => {
-    expect(() => {return createService({ timeout: { use: false } })}).not.toThrow();
+    expect(() => {
+      return createService({ timeout: { use: false } });
+    }).not.toThrow();
   });
 
   test('aborting a call while a refresh that then fails is in flight rejects with the abort, not the 401', async () => {
     const logged = LogWatch.on({ scope: 'AuthRecoveryHelper', method: 'error' });
     const refreshEnded = new Promise<void>((resolve) => {
-      logged.mockImplementation(() => {return resolve()});
+      logged.mockImplementation(() => {
+        return resolve();
+      });
     });
 
     refreshDelay = 120;
@@ -275,13 +295,17 @@ describe('DefaultNetworkRequestService, abort and timeout', () => {
 
     expect(nameOf(abortError)).toBe('AbortError');
     expect(otherResponse.data).toEqual({ data: 'ok' });
-    expect(requested.filter((entry) => {return entry.pathname === REFRESH_PATH})).toHaveLength(1);
+    expect(
+      requested.filter((entry) => {
+        return entry.pathname === REFRESH_PATH;
+      }),
+    ).toHaveLength(1);
     expect(authService.getAuth()?.value).toBe('fresh');
     // Only the caller still waiting sends the retry.
     expect(
-      requested.filter(
-        (entry) => {return entry.pathname === '/guarded' && entry.authorization === 'Bearer fresh'},
-      ),
+      requested.filter((entry) => {
+        return entry.pathname === '/guarded' && entry.authorization === 'Bearer fresh';
+      }),
     ).toHaveLength(1);
   });
 });

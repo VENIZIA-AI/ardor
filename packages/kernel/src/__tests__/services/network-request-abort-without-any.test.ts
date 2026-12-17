@@ -70,7 +70,9 @@ describe('DefaultNetworkRequestService, abort and timeout where AbortSignal.any 
   test('a user abort with a timeout on rejects with the abort, not the timeout code', async () => {
     const controller = new AbortController();
     const startedAt = performance.now();
-    setTimeout(() => {return controller.abort()}, 20);
+    setTimeout(() => {
+      return controller.abort();
+    }, 20);
 
     const error = await RejectionUtility.rejectionOf({
       task: get({ timeout: { use: true, milliseconds: 200 }, signal: controller.signal }),
@@ -107,7 +109,9 @@ describe('DefaultNetworkRequestService, abort and timeout where AbortSignal.any 
 
   test('a signal alone and a timeout alone still work', async () => {
     const controller = new AbortController();
-    setTimeout(() => {return controller.abort()}, 20);
+    setTimeout(() => {
+      return controller.abort();
+    }, 20);
 
     const aborted = await RejectionUtility.rejectionOf({
       task: get({ signal: controller.signal }),

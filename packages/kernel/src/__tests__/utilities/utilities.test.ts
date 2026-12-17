@@ -26,7 +26,12 @@ describe('BrowserFile.save', () => {
     };
     const hadDocument = Reflect.has(globalThis, 'document');
     const originalDocument = Reflect.get(globalThis, 'document');
-    Reflect.set(globalThis, 'document', { createElement: () => {return anchor}, body });
+    Reflect.set(globalThis, 'document', {
+      createElement: () => {
+        return anchor;
+      },
+      body,
+    });
     const created: Array<Blob> = [];
     const revoked: Array<string> = [];
     const createSpy = spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
@@ -87,7 +92,11 @@ describe('BrowserFile.save', () => {
       BrowserFile.save({ blob: new Blob(['x']) });
       BrowserFile.save({ blob: new Blob(['x']), filename: '' });
 
-      expect(stub.clicks.map((entry) => {return entry.download})).toEqual(['download', 'download']);
+      expect(
+        stub.clicks.map((entry) => {
+          return entry.download;
+        }),
+      ).toEqual(['download', 'download']);
     } finally {
       stub.restore();
     }
@@ -99,7 +108,9 @@ describe('BrowserFile.save', () => {
     Reflect.deleteProperty(globalThis, 'document');
 
     try {
-      expect(() => {return BrowserFile.save({ blob: new Blob(['x']) })}).toThrow('no document');
+      expect(() => {
+        return BrowserFile.save({ blob: new Blob(['x']) });
+      }).toThrow('no document');
     } finally {
       if (hadDocument) {
         Reflect.set(globalThis, 'document', originalDocument);

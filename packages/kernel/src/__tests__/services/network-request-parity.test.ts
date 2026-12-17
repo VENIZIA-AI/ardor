@@ -36,7 +36,9 @@ const APPLICATION_INFO = { name: 'parity-app', version: '1.0.0', description: 'p
 let server: ReturnType<typeof Bun.serve>;
 let baseUrl = '';
 
-let handler: THandler = () => {return Response.json({})};
+let handler: THandler = () => {
+  return Response.json({});
+};
 
 const recorded: IRecorded[] = [];
 
@@ -67,7 +69,9 @@ afterAll(async () => {
 afterEach(() => {
   recorded.length = 0;
 
-  handler = () => {return Response.json({})};
+  handler = () => {
+    return Response.json({});
+  };
 });
 
 class ParityService extends DefaultNetworkRequestService {
@@ -202,7 +206,9 @@ describe('the headers a request carries', () => {
   test('DATA_WITH_COUNT is sent as x-request-count 1', async () => {
     const service = createService({ isOpen: true });
 
-    handler = () => {return Response.json({ data: [{ id: 1 }], count: 1 })};
+    handler = () => {
+      return Response.json({ data: [{ id: 1 }], count: 1 });
+    };
 
     const props = service.getRequestProps({
       resource: 'items',
@@ -444,7 +450,9 @@ describe('the totals and counts of a response', () => {
   });
 
   test('a list answered by one object is a list of that object', async () => {
-    handler = () => {return Response.json({ id: 9 })};
+    handler = () => {
+      return Response.json({ id: 9 });
+    };
 
     const response = await getList();
 
@@ -465,7 +473,9 @@ describe('the totals and counts of a response', () => {
   });
 
   test('a counted list answered by a bare array throws the documented error', async () => {
-    handler = () => {return Response.json([{ id: 1 }])};
+    handler = () => {
+      return Response.json([{ id: 1 }]);
+    };
 
     const error = await RejectionUtility.rejectionOf({
       task: getList({ requestCountData: RequestCountData.DATA_WITH_COUNT }),
@@ -487,7 +497,9 @@ describe('the totals and counts of a response', () => {
       type: RequestTypes.UPDATE,
     });
 
-    handler = () => {return Response.json({ id: 1 })};
+    handler = () => {
+      return Response.json({ id: 1 });
+    };
 
     const uncounted = await service.doRequest({
       paths: ['items', '1'],
@@ -500,7 +512,9 @@ describe('the totals and counts of a response', () => {
   });
 
   test('a counted record returns the { data, count } body as it is', async () => {
-    handler = () => {return Response.json({ data: { id: 1 }, count: 1 })};
+    handler = () => {
+      return Response.json({ data: { id: 1 }, count: 1 });
+    };
 
     const response = await createService({ isOpen: true }).doRequest({
       paths: ['items', '1'],
@@ -552,7 +566,9 @@ describe('the errors of a response', () => {
 
 describe('the 2xx bodies as they are read today', () => {
   const readWith = (opts: { body: BodyInit | null; headers?: Record<string, string> }) => {
-    handler = () => {return new Response(opts.body, { status: 200, headers: opts.headers })};
+    handler = () => {
+      return new Response(opts.body, { status: 200, headers: opts.headers });
+    };
 
     return createService({ isOpen: true }).doRequest({
       paths: ['body'],
@@ -603,8 +619,9 @@ describe('the 2xx bodies as they are read today', () => {
   test.each<TRequestType>([RequestTypes.GET_LIST, RequestTypes.GET_MANY_REFERENCE])(
     'an empty 2xx body of a %s is no row: data [] and a total of 0, never [null]',
     async (type) => {
-      handler = () =>
-        {return new Response('', { status: 200, headers: { 'content-type': 'application/json' } })};
+      handler = () => {
+        return new Response('', { status: 200, headers: { 'content-type': 'application/json' } });
+      };
 
       const response = await createService({ isOpen: true }).doRequest({
         paths: ['items'],
@@ -617,7 +634,9 @@ describe('the 2xx bodies as they are read today', () => {
   );
 
   test('a 204 answers { data: {} } whatever the request type, with no total', async () => {
-    handler = () => {return new Response(null, { status: 204 })};
+    handler = () => {
+      return new Response(null, { status: 204 });
+    };
 
     const response = await createService({ isOpen: true }).doRequest({
       paths: ['items'],

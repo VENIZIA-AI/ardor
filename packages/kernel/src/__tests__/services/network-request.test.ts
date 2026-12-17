@@ -22,7 +22,9 @@ import {
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { LogWatch } from '@/__tests__/support/log-watch';
 
-afterEach(() => {return LogWatch.restore()});
+afterEach(() => {
+  return LogWatch.restore();
+});
 
 interface IRecordedRequest {
   method: string;
@@ -69,7 +71,11 @@ class TestNetworkService extends DefaultNetworkRequestService {
     refreshTokenPath?: string;
   }) {
     this.refreshImpl = opts.refreshToken;
-    this.failureImpl = opts.onAuthFailure ? async () => {return opts.onAuthFailure?.()} : undefined;
+    this.failureImpl = opts.onAuthFailure
+      ? async () => {
+          return opts.onAuthFailure?.();
+        }
+      : undefined;
     this.authRecovery = { refreshTokenPath: opts.refreshTokenPath };
   }
 
@@ -390,7 +396,9 @@ describe('DefaultNetworkRequestService', () => {
       expect(service.getRequestHeader({ resource: 'public-news' })).not.toHaveProperty(
         HTTP.Headers.AUTHORIZATION,
       );
-      expect(() => {return service.getRequestHeader({ resource: 'private-news' })}).toThrow();
+      expect(() => {
+        return service.getRequestHeader({ resource: 'private-news' });
+      }).toThrow();
     });
   });
 
@@ -495,9 +503,9 @@ describe('DefaultNetworkRequestService', () => {
         !Array.isArray(headersObj) &&
         !(headersObj instanceof Headers)
       ) {
-        const tracingHeader = Object.entries(headersObj).find(
-          ([key]) => {return key === HTTP.Headers.REQUEST_TRACING_ID},
-        );
+        const tracingHeader = Object.entries(headersObj).find(([key]) => {
+          return key === HTTP.Headers.REQUEST_TRACING_ID;
+        });
         expect(tracingHeader).toBeDefined();
 
         if (tracingHeader && typeof tracingHeader[1] === 'string') {
@@ -544,7 +552,9 @@ describe('DefaultNetworkRequestService', () => {
 
     test('uses requestTracingChannel, and the tracing id buildRequestTracingId builds', () => {
       const service = createService({ isOpen: true });
-      service.setTracingId((opts) => {return `custom-trace-${opts.applicationInfo.name}`});
+      service.setTracingId((opts) => {
+        return `custom-trace-${opts.applicationInfo.name}`;
+      });
       const applicationInfo = createApplicationInfo({ name: 'custom-app' });
       const restDataProviderOptions = createRestDataProviderOptions({
         requestTracingChannel: '200_MOBILE',
@@ -616,8 +626,8 @@ describe('DefaultNetworkRequestService', () => {
 
       // There is no encoding that would have made this work: url-encoded carries text. Silently
       // sending "{}" or "[object Blob]" loses the upload and tells nobody.
-      expect(() =>
-        {return service.getRequestProps({
+      expect(() => {
+        return service.getRequestProps({
           resource: 'upload',
           payload: {
             data: { attachment: new File(['x'], 'note.txt', { type: 'text/plain' }) },
@@ -625,8 +635,8 @@ describe('DefaultNetworkRequestService', () => {
           },
           applicationInfo: createApplicationInfo(),
           restDataProviderOptions: createRestDataProviderOptions(),
-        })},
-      ).toThrow(/attachment.*cannot carry.*form-data/s);
+        });
+      }).toThrow(/attachment.*cannot carry.*form-data/s);
     });
 
     test('carries falsy values in a form-urlencoded body, and skips only undefined and null', () => {
@@ -821,14 +831,15 @@ describe('DefaultNetworkRequestService', () => {
     test('reads the total of an unsatisfied range and falls back to the row count on a malformed header', () => {
       const service = createService();
 
-      const totalFor = (header: string) =>
-        {return service.convertResponse({
+      const totalFor = (header: string) => {
+        return service.convertResponse({
           type: RequestTypes.GET_LIST,
           response: {
             data: [{ id: 1 }, { id: 2 }, { id: 3 }],
             headers: new Headers({ [HTTP.Headers.CONTENT_RANGE]: header }),
           },
-        }).total};
+        }).total;
+      };
 
       expect(totalFor('records */137')).toBe(137);
       expect(totalFor('records */0')).toBe(0);
@@ -1001,8 +1012,11 @@ describe('DefaultNetworkRequestService', () => {
     });
 
     test('a path with a query of its own is sent as it is', async () => {
-      serverHandler = () =>
-        {return new Response(JSON.stringify({}), { headers: { 'content-type': 'application/json' } })};
+      serverHandler = () => {
+        return new Response(JSON.stringify({}), {
+          headers: { 'content-type': 'application/json' },
+        });
+      };
 
       const service = createService({ baseUrl: serverBaseUrl, isOpen: true });
 
@@ -1017,8 +1031,11 @@ describe('DefaultNetworkRequestService', () => {
     });
 
     test('accepts a path with dots inside a segment and a leading slash', async () => {
-      serverHandler = () =>
-        {return new Response(JSON.stringify({}), { headers: { 'content-type': 'application/json' } })};
+      serverHandler = () => {
+        return new Response(JSON.stringify({}), {
+          headers: { 'content-type': 'application/json' },
+        });
+      };
 
       const service = createService({ baseUrl: serverBaseUrl, isOpen: true });
 
@@ -1177,7 +1194,9 @@ describe('DefaultNetworkRequestService', () => {
     });
 
     test('answers HTTP <status> for an empty body or a string error key', async () => {
-      serverHandler = () => {return new Response(null, { status: 503 })};
+      serverHandler = () => {
+        return new Response(null, { status: 503 });
+      };
 
       const empty = await captureRequestError({ paths: ['empty'] });
       expect(empty.statusCode).toBe(503);
@@ -1212,7 +1231,9 @@ describe('DefaultNetworkRequestService', () => {
         body: { notSent: 'drop me' },
       });
 
-      const getReq = recordedRequests.find((req) => {return req.pathname === '/get-no-body-test'});
+      const getReq = recordedRequests.find((req) => {
+        return req.pathname === '/get-no-body-test';
+      });
       expect(getReq).toBeDefined();
       expect(getReq?.method).toBe('GET');
       expect(getReq?.jsonBody).toBeUndefined();
@@ -1235,7 +1256,9 @@ describe('DefaultNetworkRequestService', () => {
         query: { filter: 'active', limit: '10' },
       });
 
-      const req = recordedRequests.find((r) => {return r.pathname === '/search-test'});
+      const req = recordedRequests.find((r) => {
+        return r.pathname === '/search-test';
+      });
       expect(req).toBeDefined();
       expect(req?.search).toContain('filter=active');
       expect(req?.search).toContain('limit=10');
@@ -1397,9 +1420,9 @@ describe('DefaultNetworkRequestService', () => {
       const service = createService({ baseUrl: serverBaseUrl });
       service.setToken({ value: 'unrecoverable-token' });
 
-      const refreshToken = mock(() =>
-        {return Promise.reject(getError({ message: 'Refresh token service offline' }))},
-      );
+      const refreshToken = mock(() => {
+        return Promise.reject(getError({ message: 'Refresh token service offline' }));
+      });
 
       const onAuthFailure = mock(() => {
         authFailureCallCount++;
@@ -1546,7 +1569,9 @@ describe('DefaultNetworkRequestService', () => {
       const service = createService({ baseUrl: serverBaseUrl });
       service.setToken({ value: 'stale-token' });
 
-      serverHandler = () => {return Response.json({ error: 'expired' }, { status: 401 })};
+      serverHandler = () => {
+        return Response.json({ error: 'expired' }, { status: 401 });
+      };
 
       const tickets = new HttpRepository<{ id: string }>({
         dataSource: new HttpDataSource({ baseUrl: serverBaseUrl, ...service.getDataSourceAuth() }),
@@ -1581,7 +1606,9 @@ describe('DefaultNetworkRequestService', () => {
       const service = createService({ baseUrl: serverBaseUrl });
       service.setToken({ value: 'session-token' });
 
-      serverHandler = () => {return Response.json([])};
+      serverHandler = () => {
+        return Response.json([]);
+      };
 
       const orders = createRepository({ service, resource: 'orders' });
 
@@ -1605,9 +1632,13 @@ describe('DefaultNetworkRequestService', () => {
     test('sends the request channel and tracing id when given the data provider options', async () => {
       const service = createService({ baseUrl: serverBaseUrl });
       service.setToken({ value: 'session-token' });
-      service.setTracingId(({ applicationInfo }) => {return `${applicationInfo.name}-trace`});
+      service.setTracingId(({ applicationInfo }) => {
+        return `${applicationInfo.name}-trace`;
+      });
 
-      serverHandler = () => {return Response.json([])};
+      serverHandler = () => {
+        return Response.json([]);
+      };
 
       const orders = createRepository({
         service,
@@ -1630,7 +1661,9 @@ describe('DefaultNetworkRequestService', () => {
       const service = createService({ baseUrl: serverBaseUrl, noAuth: { paths: ['sign-in'] } });
       service.setToken({ value: 'session-token' });
 
-      serverHandler = () => {return Response.json([])};
+      serverHandler = () => {
+        return Response.json([]);
+      };
 
       await createRepository({ service, resource: 'sign-in' }).find({ filter: {} });
       await createRepository({ service, resource: 'orders' }).find({ filter: {} });
@@ -1644,7 +1677,9 @@ describe('DefaultNetworkRequestService', () => {
       const service = createService({ baseUrl: serverBaseUrl, isOpen: true });
       service.setToken({ value: 'session-token' });
 
-      serverHandler = () => {return Response.json([])};
+      serverHandler = () => {
+        return Response.json([]);
+      };
 
       await createRepository({ service, resource: 'orders' }).find({ filter: {} });
 
@@ -1657,7 +1692,9 @@ describe('DefaultNetworkRequestService', () => {
       const refreshToken = mock(async () => {});
       service.setAuthRecovery({ refreshToken });
 
-      serverHandler = () => {return Response.json({ error: 'bad credentials' }, { status: 401 })};
+      serverHandler = () => {
+        return Response.json({ error: 'bad credentials' }, { status: 401 });
+      };
 
       const signIn = createRepository({ service, resource: 'sign-in' });
 
@@ -1671,8 +1708,8 @@ describe('DefaultNetworkRequestService', () => {
       const service = createService({ baseUrl: serverBaseUrl });
       service.setToken({ value: 'session-token' });
 
-      serverHandler = () =>
-        {return Response.json(
+      serverHandler = () => {
+        return Response.json(
           {
             error: {
               statusCode: 409,
@@ -1681,7 +1718,8 @@ describe('DefaultNetworkRequestService', () => {
             },
           },
           { status: 409 },
-        )};
+        );
+      };
 
       const result = await RejectionUtility.rejectionOf({
         task: createRepository({ service, resource: 'users' }).find({ filter: {} }),
@@ -1740,11 +1778,12 @@ describe('DefaultNetworkRequestService', () => {
     test('unwraps a marked { data, extra } list, keeping the rows and the total', async () => {
       const service = createService({ baseUrl: serverBaseUrl, isOpen: true });
 
-      serverHandler = () =>
-        {return Response.json(
+      serverHandler = () => {
+        return Response.json(
           { data: [{ id: 'a' }], extra: { stats: { open: 3 } } },
           { headers: { 'x-response-extra': 'stats', 'content-range': 'records 0-0/9' } },
-        )};
+        );
+      };
 
       const rs = await listRequest({ service });
 
@@ -1756,11 +1795,12 @@ describe('DefaultNetworkRequestService', () => {
     test('keeps the count beside the rows when the count rides in the body', async () => {
       const service = createService({ baseUrl: serverBaseUrl, isOpen: true });
 
-      serverHandler = () =>
-        {return Response.json(
+      serverHandler = () => {
+        return Response.json(
           { data: [{ id: 'a' }], count: 1, extra: { stats: { open: 3 } } },
           { headers: { 'x-response-extra': 'stats', 'content-range': 'records 0-0/9' } },
-        )};
+        );
+      };
 
       const rs = await listRequest({
         service,
@@ -1775,10 +1815,11 @@ describe('DefaultNetworkRequestService', () => {
     test('never reads an unmarked body as extras', async () => {
       const service = createService({ baseUrl: serverBaseUrl, isOpen: true });
 
-      serverHandler = () =>
-        {return Response.json([{ id: 'a', data: 'own column', extra: 'own column' }], {
+      serverHandler = () => {
+        return Response.json([{ id: 'a', data: 'own column', extra: 'own column' }], {
           headers: { 'content-range': 'records 0-0/1' },
-        })};
+        });
+      };
 
       const rs = await listRequest({ service });
 
@@ -1811,7 +1852,9 @@ describe('DefaultNetworkRequestService', () => {
       const failures = mock(async () => {});
       const service = createService();
       service.setAuthRecovery({
-        refreshToken: () => {return Promise.reject(new Error('refresh rejected'))},
+        refreshToken: () => {
+          return Promise.reject(new Error('refresh rejected'));
+        },
         onAuthFailure: failures,
       });
 
@@ -1870,7 +1913,9 @@ describe('DefaultNetworkRequestService', () => {
 
       const service = createService();
       service.setAuthRecovery({
-        refreshToken: () => {return Promise.reject(new Error('no'))},
+        refreshToken: () => {
+          return Promise.reject(new Error('no'));
+        },
         onAuthFailure: () => {
           throw new Error('hook failed');
         },
@@ -1925,7 +1970,12 @@ describe('doRequest with a schema', () => {
   let server: ReturnType<typeof Bun.serve>;
 
   beforeAll(() => {
-    server = Bun.serve({ port: 0, fetch: () => {return Response.json({ total: 4 })} });
+    server = Bun.serve({
+      port: 0,
+      fetch: () => {
+        return Response.json({ total: 4 });
+      },
+    });
   });
 
   afterAll(async () => {
@@ -1975,9 +2025,9 @@ describe('noAuth options', () => {
   test.each(OLD_KEYS)('the constructor refuses the removed key of %p', (legacy) => {
     const options = { name: 'legacy', baseUrl: 'http://localhost', ...legacy };
 
-    expect(() => {return new DefaultNetworkRequestService(options)}).toThrow(
-      'replaced by noAuth: { paths, regex }',
-    );
+    expect(() => {
+      return new DefaultNetworkRequestService(options);
+    }).toThrow('replaced by noAuth: { paths, regex }');
   });
 
   test.each([{ noAuthPaths: ['auth'] }, { path: ['auth'] }, ['auth'], '/auth'])(
@@ -1985,9 +2035,9 @@ describe('noAuth options', () => {
     (noAuth) => {
       const options: object = { noAuth };
 
-      expect(() =>
-        {return DefaultNetworkRequestService.assertNoAuthOptions({ options, owner: 'Owner' })},
-      ).toThrow('noAuth takes { paths, regex }');
+      expect(() => {
+        return DefaultNetworkRequestService.assertNoAuthOptions({ options, owner: 'Owner' });
+      }).toThrow('noAuth takes { paths, regex }');
     },
   );
 
@@ -2001,9 +2051,9 @@ describe('noAuth options', () => {
   ])('refuses a noAuth value of the wrong type: %p', (noAuth, field) => {
     const options: object = { noAuth };
 
-    expect(() =>
-      {return DefaultNetworkRequestService.assertNoAuthOptions({ options, owner: 'Owner' })},
-    ).toThrow(`[Owner] noAuth takes { paths, regex }: invalid ${field}`);
+    expect(() => {
+      return DefaultNetworkRequestService.assertNoAuthOptions({ options, owner: 'Owner' });
+    }).toThrow(`[Owner] noAuth takes { paths, regex }: invalid ${field}`);
   });
 
   test.each([{ regex: 'a' }, { regex: ['a', /b/] }, { paths: ['a'], regex: undefined }])(
@@ -2011,9 +2061,9 @@ describe('noAuth options', () => {
     (noAuth) => {
       const options: object = { noAuth };
 
-      expect(() =>
-        {return DefaultNetworkRequestService.assertNoAuthOptions({ options, owner: 'Owner' })},
-      ).not.toThrow();
+      expect(() => {
+        return DefaultNetworkRequestService.assertNoAuthOptions({ options, owner: 'Owner' });
+      }).not.toThrow();
     },
   );
 
@@ -2026,43 +2076,45 @@ describe('noAuth options', () => {
   ])('says what is wrong with the shape of %p', (noAuth, problem) => {
     const options: object = { noAuth };
 
-    expect(() =>
-      {return DefaultNetworkRequestService.assertNoAuthOptions({ options, owner: 'Owner' })},
-    ).toThrow(`[Owner] noAuth takes { paths, regex }: invalid shape (${problem})`);
+    expect(() => {
+      return DefaultNetworkRequestService.assertNoAuthOptions({ options, owner: 'Owner' });
+    }).toThrow(`[Owner] noAuth takes { paths, regex }: invalid shape (${problem})`);
   });
 
   test('the message names the class that was built', () => {
     class ShopNetworkService extends DefaultNetworkRequestService {}
 
-    expect(() => {return new ShopNetworkService({ name: 'n', ...{ noAuthPaths: [] } })}).toThrow(
-      '[ShopNetworkService] noAuthPaths was replaced',
-    );
+    expect(() => {
+      return new ShopNetworkService({ name: 'n', ...{ noAuthPaths: [] } });
+    }).toThrow('[ShopNetworkService] noAuthPaths was replaced');
   });
 
   test('the message names both keys in the plural, and one in the singular', () => {
     const both: object = { noAuthPaths: [], noAuthPathRegex: /./ };
 
-    expect(() =>
-      {return DefaultNetworkRequestService.assertNoAuthOptions({ options: both, owner: 'Owner' })},
-    ).toThrow('[Owner] noAuthPaths and noAuthPathRegex were replaced');
-    expect(() => {return new DefaultNetworkRequestService({ name: 'n', ...{ noAuthPaths: [] } })}).toThrow(
-      '[DefaultNetworkRequestService] noAuthPaths was replaced',
-    );
+    expect(() => {
+      return DefaultNetworkRequestService.assertNoAuthOptions({ options: both, owner: 'Owner' });
+    }).toThrow('[Owner] noAuthPaths and noAuthPathRegex were replaced');
+    expect(() => {
+      return new DefaultNetworkRequestService({ name: 'n', ...{ noAuthPaths: [] } });
+    }).toThrow('[DefaultNetworkRequestService] noAuthPaths was replaced');
   });
 
   test.each([{}, { noAuth: undefined }, { noAuth: {} }, { noAuth: { paths: [], regex: /./ } }])(
     'accepts %p',
     (options) => {
-      expect(() =>
-        {return DefaultNetworkRequestService.assertNoAuthOptions({ options, owner: 'Owner' })},
-      ).not.toThrow();
+      expect(() => {
+        return DefaultNetworkRequestService.assertNoAuthOptions({ options, owner: 'Owner' });
+      }).not.toThrow();
     },
   );
 
   test('a removed key is refused even when its value is undefined', () => {
     const options = { name: 'legacy', noAuthPaths: undefined };
 
-    expect(() => {return new DefaultNetworkRequestService(options)}).toThrow('noAuthPaths');
+    expect(() => {
+      return new DefaultNetworkRequestService(options);
+    }).toThrow('noAuthPaths');
   });
 });
 
@@ -2077,9 +2129,9 @@ describe('getRequestProps and the removed body options', () => {
         ...legacy,
       };
 
-      expect(() => {return createService({ isOpen: true }).getRequestProps(params)}).toThrow(
-        /^\[TestNetworkService\] body(Type)? was replaced by payload: \{ data, type \}$/,
-      );
+      expect(() => {
+        return createService({ isOpen: true }).getRequestProps(params);
+      }).toThrow(/^\[TestNetworkService\] body(Type)? was replaced by payload: \{ data, type \}$/);
     },
   );
 

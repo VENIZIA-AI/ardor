@@ -31,7 +31,9 @@ export class RequestBodyEncoder {
     owner: string;
   }): void {
     const { options, owner } = opts;
-    const removed = ['body', 'bodyType'].filter((key) => {return key in options});
+    const removed = ['body', 'bodyType'].filter((key) => {
+      return key in options;
+    });
 
     if (removed.length) {
       const verb = removed.length > 1 ? 'were' : 'was';
@@ -79,8 +81,9 @@ export class RequestBodyEncoder {
     switch (bodyType) {
       case RequestBodyTypes.FORM_URL_ENCODED: {
         const encoded = new URLSearchParams();
+        const entries = RequestBodyEncoder.entriesOf({ body });
 
-        for (const [key, value] of RequestBodyEncoder.entriesOf({ body })) {
+        for (const [key, value] of entries) {
           if (value == null) {
             continue;
           }
@@ -99,8 +102,9 @@ export class RequestBodyEncoder {
       }
       case RequestBodyTypes.FORM_DATA: {
         const formData = new FormData();
+        const entries = RequestBodyEncoder.entriesOf({ body });
 
-        for (const [key, value] of RequestBodyEncoder.entriesOf({ body })) {
+        for (const [key, value] of entries) {
           const items: unknown[] =
             Array.isArray(value) || RequestBodyEncoder.isFileList(value)
               ? Array.from(value)

@@ -129,10 +129,18 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
     this.authRecovery = authRecovery;
     this.authService = authService;
     this.recovery = new AuthRecoveryHelper({
-      getRefreshTokenPath: () => {return this.authRecovery?.refreshTokenPath},
-      refresh: () => {return this.refreshToken()},
-      onFailure: () => {return this.onAuthFailure()},
-      isNoAuthPath: (paths) => {return this.isNoAuthPath({ resource: paths?.[0], paths })},
+      getRefreshTokenPath: () => {
+        return this.authRecovery?.refreshTokenPath;
+      },
+      refresh: () => {
+        return this.refreshToken();
+      },
+      onFailure: () => {
+        return this.onAuthFailure();
+      },
+      isNoAuthPath: (paths) => {
+        return this.isNoAuthPath({ resource: paths?.[0], paths });
+      },
     });
     this.networkRequest = new NativeFetchNetworkRequest({
       name,
@@ -192,10 +200,12 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
     }
 
     // The session this refresh is for: the answer belongs to it and to no other.
-    const readSession = () => {return {
-      userId: `${authService.getUser().userId}`,
-      token: authService.getAuth()?.value,
-    }};
+    const readSession = () => {
+      return {
+        userId: `${authService.getUser().userId}`,
+        token: authService.getAuth()?.value,
+      };
+    };
 
     const startedFor = readSession();
 
@@ -284,7 +294,7 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
   /** The 401 that answers a request whose session is gone: `DefaultAuthProvider.checkError` leaves the signed-in session alone for it. */
   private sessionChangedError(): Error {
     return getError({
-      statusCode: 401,
+      statusCode: HTTP.ResultCodes.RS_4.Unauthorized,
       messageCode: SESSION_CHANGED_CODE,
       message: '[doRequest] The session that sent this request ended while it was in flight',
     });
@@ -319,7 +329,9 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
 
     let onAbort: (() => void) | undefined;
     const aborted = new Promise<never>((_resolve, reject) => {
-      onAbort = () => {return reject(signal.reason)};
+      onAbort = () => {
+        return reject(signal.reason);
+      };
 
       if (signal.aborted) {
         onAbort();
@@ -394,12 +406,13 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
 
           return token;
         },
-        headers: () =>
-          {return Object.fromEntries(
+        headers: () => {
+          return Object.fromEntries(
             HttpHeaders.merge({
               layers: [this.getSessionHeaders(), opts ? this.getTracingHeaders(opts) : {}],
             }),
-          )},
+          );
+        },
       },
       onUnauthorized: (context, info) => {
         if (!this.recovery.canRecover({ paths: context.paths })) {
@@ -514,7 +527,9 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
           body: sentBody,
           headers: this.toSendHeaders({ headers, extra: retryHeaders, body: sentBody }),
           signal,
-          acceptStatus: () => {return true},
+          acceptStatus: () => {
+            return true;
+          },
         },
         this.logger,
       );
@@ -524,7 +539,8 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
     let isRetried = false;
     let fetched = await sendOnce();
 
-    const isOnPath = fetched.status === 401 && this.recovery.canRecover({ paths });
+    const isOnPath =
+      fetched.status === HTTP.ResultCodes.RS_4.Unauthorized && this.recovery.canRecover({ paths });
     // A 401 that arrives after the session changed is not the new session's to refresh or to end.
     const change = isOnPath ? this.readSessionChange({ sent }) : undefined;
 
