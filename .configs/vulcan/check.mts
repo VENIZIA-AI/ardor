@@ -1,6 +1,7 @@
 import type { VulcanConfig } from '@venizia/vulcan';
 
 export const check = {
+  layout: { maxLines: 800 },
   doctor: {
     privateValues: {
       acknowledged: [
