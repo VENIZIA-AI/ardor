@@ -195,6 +195,27 @@
         "reflect-metadata"
       ],
       "limit": "1170 B"
+    },
+    {
+      "path": "dist/host/index.js",
+      "import": "*",
+      "ignore": [
+        "@module-federation/runtime",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-inversion",
+        "reflect-metadata"
+      ],
+      "limit": "2 kB"
+    },
+    {
+      "path": "dist/remote/index.js",
+      "import": "*",
+      "ignore": [
+        "@venizia/ignis-filter",
+        "@venizia/ignis-inversion",
+        "reflect-metadata"
+      ],
+      "limit": "1.7 kB"
     }
   ],
   "engines": {
