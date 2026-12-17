@@ -20,6 +20,10 @@ ARDOR provides extension packages and integration patterns to adapt applications
   <h3>Custom Transport</h3>
   <p>Route react-admin queries through non-HTTP transports like Web Workers, IPC, or in-memory stores</p>
 </a>
+<a href="./foreign-applications" class="guide-card">
+  <h3>Foreign applications</h3>
+  <p>Load an app built on its own into a host through Module Federation, with its CSS scoped at build time</p>
+</a>
 </div>
 
 ## Extension Roadmap
@@ -39,5 +43,10 @@ ARDOR provides extension packages and integration patterns to adapt applications
   <div class="stage-header"><span class="stage-num">3</span><h4>Non-HTTP Transports</h4></div>
   <p><a href="./custom-transport">Custom Transport</a></p>
   <span class="stage-desc">Route data provider requests through in-memory APIs, Web Workers, or desktop IPC</span>
+</div>
+<div class="roadmap-stage">
+  <div class="stage-header"><span class="stage-num">4</span><h4>Apps built apart</h4></div>
+  <p><a href="./foreign-applications">Foreign applications</a></p>
+  <span class="stage-desc">Load an app of another team or framework into a host, with its CSS scoped at build time</span>
 </div>
 </div>

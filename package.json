@@ -37,6 +37,7 @@
     ],
     "catalog": {
       "@happy-dom/global-registrator": "^21.0.4",
+      "@module-federation/runtime": "^2.9.7",
       "@reduxjs/toolkit": "^2.16.0",
       "@size-limit/preset-small-lib": "^14.3.0",
       "@tailwindcss/vite": "^4.3.5",
@@ -59,6 +60,7 @@
       "eslint": "^10.17.0",
       "oxlint": "1.97.0",
       "oxlint-tsgolint": "7.0.2009",
+      "postcss": "^8.5.35",
       "ra-core": "^5.15.8",
       "ra-i18n-polyglot": "^5.15.8",
       "react": "^19.3.1",

@@ -23,6 +23,7 @@ export const INSTALL_CLAIMS: IInstallClaim[] = [
   {
     package: 'ardor',
     requires: {
+      './host': ['@module-federation/runtime'],
       './repository': ['@venizia/ignis-connectors'],
       './vite': ['@venizia/ignis-boot'],
     },

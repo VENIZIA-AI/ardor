@@ -112,6 +112,7 @@ const extensionsSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Socket.IO client', link: '/extensions/socket-client' },
       { text: 'CountRestDataProvider', link: '/extensions/count-provider' },
       { text: 'Non-HTTP transport', link: '/extensions/custom-transport' },
+      { text: 'Foreign applications', link: '/extensions/foreign-applications' },
     ],
   },
 ];
