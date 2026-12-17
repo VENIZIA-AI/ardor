@@ -2,7 +2,7 @@ import { describe, expect, mock, test, afterEach } from 'bun:test';
 import { AuthRecoveryHelper } from '@/helpers';
 import { LogWatch } from '@/__tests__/support/log-watch';
 
-afterEach(() => LogWatch.restore());
+afterEach(() => {return LogWatch.restore()});
 
 const create = (opts: {
   refresh?: () => Promise<boolean>;
@@ -10,13 +10,13 @@ const create = (opts: {
   refreshTokenPath?: string;
   noAuth?: (paths: string[]) => boolean;
 }) => {
-  const refresh = mock(opts.refresh ?? (() => Promise.resolve(true)));
-  const onFailure = mock(opts.onFailure ?? (() => Promise.resolve()));
+  const refresh = mock(opts.refresh ?? (() => {return Promise.resolve(true)}));
+  const onFailure = mock(opts.onFailure ?? (() => {return Promise.resolve()}));
   const recovery = new AuthRecoveryHelper({
-    getRefreshTokenPath: () => opts.refreshTokenPath,
+    getRefreshTokenPath: () => {return opts.refreshTokenPath},
     refresh,
     onFailure,
-    isNoAuthPath: opts.noAuth ?? (() => false),
+    isNoAuthPath: opts.noAuth ?? (() => {return false}),
   });
 
   return { recovery, refresh, onFailure };
@@ -44,14 +44,14 @@ describe('AuthRecoveryHelper.refresh', () => {
       // Only the first refresh is held open; a later one settles at once.
       refresh: () => {
         return started++ === 0
-          ? new Promise<boolean>((resolve) => (release = resolve))
+          ? new Promise<boolean>((resolve) => {return (release = resolve)})
           : Promise.resolve(true);
       },
     });
 
     const callers = [recovery.refresh(), recovery.refresh(), recovery.refresh()];
     // The refresh starts on a microtask, so the resolver exists one tick later.
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => {return setTimeout(resolve, 0)});
     release(true);
 
     const result = await Promise.all(callers);
@@ -63,7 +63,7 @@ describe('AuthRecoveryHelper.refresh', () => {
   });
 
   test('false from the refresh is no refresh, not a failure', async () => {
-    const { recovery, onFailure } = create({ refresh: () => Promise.resolve(false) });
+    const { recovery, onFailure } = create({ refresh: () => {return Promise.resolve(false)} });
 
     const result = await recovery.refresh();
     expect(result).toBe(false);
@@ -73,7 +73,7 @@ describe('AuthRecoveryHelper.refresh', () => {
   test('a refresh that rejects runs onFailure once and answers false', async () => {
     const logged = LogWatch.on({ scope: 'AuthRecoveryHelper', method: 'error' });
 
-    const { recovery, onFailure } = create({ refresh: () => Promise.reject(new Error('expired')) });
+    const { recovery, onFailure } = create({ refresh: () => {return Promise.reject(new Error('expired'))} });
 
     const result = await Promise.all([recovery.refresh(), recovery.refresh()]);
     expect(result).toEqual([false, false]);
@@ -110,8 +110,8 @@ describe('AuthRecoveryHelper.refresh', () => {
     const logged = LogWatch.on({ scope: 'AuthRecoveryHelper', method: 'error' });
 
     const { recovery } = create({
-      refresh: () => Promise.reject(new Error('no')),
-      onFailure: () => Promise.reject(new Error('hook failed')),
+      refresh: () => {return Promise.reject(new Error('no'))},
+      onFailure: () => {return Promise.reject(new Error('hook failed'))},
     });
 
     const result = await recovery.refresh();
@@ -137,7 +137,7 @@ describe('AuthRecoveryHelper.canRecover', () => {
   });
 
   test('is false for a no-auth path, asked with the resource and the paths', () => {
-    const noAuth = mock((_paths: string[]) => true);
+    const noAuth = mock((_paths: string[]) => {return true});
     const { recovery } = create({ noAuth });
 
     expect(recovery.canRecover({ paths: ['auth', 'sign-in'] })).toBe(false);

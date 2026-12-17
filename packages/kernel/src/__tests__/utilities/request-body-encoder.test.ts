@@ -45,9 +45,9 @@ describe('RequestBodyEncoder.encode', () => {
 
   test('a urlencoded body refuses a file, naming the key and the way out', () => {
     expect(() =>
-      RequestBodyEncoder.encode({
+      {return RequestBodyEncoder.encode({
         payload: { data: { avatar: new Blob(['x']) }, type: RequestBodyTypes.FORM_URL_ENCODED },
-      }),
+      })},
     ).toThrow('"avatar" is a file');
   });
 
@@ -117,7 +117,7 @@ describe('RequestBodyEncoder.encode', () => {
 
   test('the body is typed by the body type, so it can be written without a cast', () => {
     // The shape of an IGNIS `write({ body })`: text or an object, never `unknown`.
-    const write = (opts: { body: string | object }) => opts.body;
+    const write = (opts: { body: string | object }) => {return opts.body};
 
     const form = RequestBodyEncoder.encode({
       payload: { data: { a: 1 }, type: RequestBodyTypes.FORM_DATA },
@@ -154,8 +154,8 @@ describe('RequestBodyEncoder.encode', () => {
 });
 
 describe('RequestBodyEncoder.assertPayload', () => {
-  const check = (options: object) => () =>
-    RequestBodyEncoder.assertPayload({ options, owner: 'Owner' });
+  const check = (options: object) => {return () =>
+    {return RequestBodyEncoder.assertPayload({ options, owner: 'Owner' })}};
 
   test.each([
     [{ body: { a: 1 } }, 'body was replaced'],
@@ -195,7 +195,7 @@ describe('RequestBodyEncoder.assertPayload', () => {
   test('encode refuses the removed keys', () => {
     const options = { payload: { data: 1 }, ...{ bodyType: 'json' } };
 
-    expect(() => RequestBodyEncoder.encode(options)).toThrow(
+    expect(() => {return RequestBodyEncoder.encode(options)}).toThrow(
       '[RequestBodyEncoder] bodyType was replaced',
     );
   });

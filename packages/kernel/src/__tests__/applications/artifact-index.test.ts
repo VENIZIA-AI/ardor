@@ -262,7 +262,7 @@ describe('AbstractArdorApplication.artifacts', () => {
     });
 
     test('checks the index it resolved', async () => {
-      const group = new ResolvingGroup(async () => ({ services: [ForgottenService] }));
+      const group = new ResolvingGroup(async () => {return { services: [ForgottenService] }});
       const application = createApplication({ artifacts: [group as IArdorArtifactIndex] });
 
       const result = await RejectionUtility.rejectionOf({ task: application.start() });
@@ -274,7 +274,7 @@ describe('AbstractArdorApplication.artifacts', () => {
     });
 
     test('does not resolve a group that carries content', async () => {
-      const group = new ResolvingGroup(async () => ({ services: [ForgottenService] }));
+      const group = new ResolvingGroup(async () => {return { services: [ForgottenService] }});
       Object.assign(group, { content: { services: [IndexedService] } });
       const application = createApplication({ artifacts: [group as IArdorArtifactIndex] });
       await application.start();
@@ -304,7 +304,7 @@ describe('AbstractArdorApplication.artifacts', () => {
     });
 
     test('starts with an empty slice, which is not an error', async () => {
-      const slice = new ResolvingGroup(async () => ({}));
+      const slice = new ResolvingGroup(async () => {return {}});
       Object.assign(slice, { kinds: ['controllers'] });
       const application = createApplication({ artifacts: [slice as IArdorArtifactIndex] });
 

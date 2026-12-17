@@ -8,9 +8,9 @@ export class LogWatch {
 
   static on(opts: { scope: string; method: 'error' | 'warn' }) {
     const spy = spyOn(LoggerFactory.getLogger([opts.scope]), opts.method).mockImplementation(
-      () => undefined,
+      () => {return undefined},
     );
-    LogWatch.restores.push(() => spy.mockRestore());
+    LogWatch.restores.push(() => {return spy.mockRestore()});
 
     return spy;
   }

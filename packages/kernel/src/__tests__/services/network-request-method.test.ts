@@ -6,16 +6,16 @@ import { RequestTypes } from '@/common';
 import { DefaultNetworkRequestService } from '@/services/network-request';
 
 const createService = () =>
-  new DefaultNetworkRequestService({
+  {return new DefaultNetworkRequestService({
     name: 'method-test',
     baseUrl: 'https://api.test',
     noAuth: { regex: /./ },
-  });
+  })};
 
 describe('the method of a request', () => {
   let restore: (() => void) | undefined;
 
-  afterEach(() => restore?.());
+  afterEach(() => {return restore?.()});
 
   /** What `fetch` is handed: a browser uppercases most methods, not `patch`. */
   const send = async (opts: {
@@ -23,9 +23,10 @@ describe('the method of a request', () => {
     body?: string;
   }) => {
     const spy = spyOn(globalThis, 'fetch').mockImplementation(
-      Object.assign(async () => Response.json({ ok: true }), { preconnect: () => {} }),
+      Object.assign(async () => {return Response.json({ ok: true })}, { preconnect: () => {} }),
     );
-    restore = () => spy.mockRestore();
+
+    restore = () => {return spy.mockRestore()};
 
     await createService().doRequest({ ...opts, type: RequestTypes.SEND, paths: ['products'] });
 
@@ -56,13 +57,15 @@ describe('the method of a request', () => {
   test.each(['foo', '', undefined])('toWireMethod refuses %p by name', (method) => {
     expect(() =>
       // @ts-expect-error what an untyped caller can pass
-      DefaultNetworkRequestService.toWireMethod({ method }),
+      {return DefaultNetworkRequestService.toWireMethod({ method })},
     ).toThrow('[toWireMethod] Not an HTTP method');
   });
 
   test('doRequest without a method is refused by name, and nothing is sent', async () => {
     const spy = spyOn(globalThis, 'fetch');
-    restore = () => spy.mockRestore();
+
+    restore = () => {return spy.mockRestore()};
+
     // @ts-expect-error an untyped caller leaves the method out
     const task = createService().doRequest({ type: RequestTypes.SEND, paths: ['products'] });
 

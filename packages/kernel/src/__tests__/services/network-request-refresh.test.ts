@@ -9,7 +9,7 @@ import { RequestTypes } from '@/common';
 import { FakeStorage } from '@/testing';
 import { LogWatch } from '@/__tests__/support/log-watch';
 
-afterEach(() => LogWatch.restore());
+afterEach(() => {return LogWatch.restore()});
 
 interface IRecorded {
   method: string;
@@ -68,12 +68,14 @@ describe('DefaultNetworkRequestService default token refresh', () => {
   beforeEach(() => {
     recorded.length = 0;
     itemsHook = undefined;
+
     refreshAnswer = () =>
-      Response.json({
+      {return Response.json({
         token: { value: 'fresh', type: 'Bearer' },
         userId: 7,
         roles: [{ identifier: 'ignored' }],
-      });
+      })};
+
     Object.defineProperty(globalThis, 'localStorage', {
       value: new FakeStorage(),
       configurable: true,
@@ -122,7 +124,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
     const response = await getItems(createService());
 
     expect(response.data).toEqual({ data: 'ok' });
-    const refreshes = recorded.filter((entry) => entry.pathname === REFRESH_PATH);
+    const refreshes = recorded.filter((entry) => {return entry.pathname === REFRESH_PATH});
     expect(refreshes).toHaveLength(1);
     expect(refreshes[0]).toMatchObject({
       method: 'POST',
@@ -147,7 +149,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
   });
 
   test('keeps the same user whatever id the response names, and reads the token as a plain string', async () => {
-    refreshAnswer = () => Response.json({ token: 'fresh', userId: 9 });
+    refreshAnswer = () => {return Response.json({ token: 'fresh', userId: 9 })};
 
     await getItems(createService());
 
@@ -307,7 +309,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
     const error = await RejectionUtility.rejectionOf({ task: getItems(createService()) });
 
     expect(error).toMatchObject({ statusCode: 401 });
-    expect(recorded.filter((entry) => entry.pathname === REFRESH_PATH)).toEqual([]);
+    expect(recorded.filter((entry) => {return entry.pathname === REFRESH_PATH})).toEqual([]);
     expect(authService.getAuth()?.value).toBe('bob-token');
   });
 
@@ -354,12 +356,12 @@ describe('DefaultNetworkRequestService default token refresh', () => {
   test('a refresh request that is answered 401 does not start another refresh', async () => {
     const logged = LogWatch.on({ scope: 'AuthRecoveryHelper', method: 'error' });
 
-    refreshAnswer = () => Response.json({ error: 'expired' }, { status: 401 });
+    refreshAnswer = () => {return Response.json({ error: 'expired' }, { status: 401 })};
 
     const error = await RejectionUtility.rejectionOf({ task: getItems(createService()) });
 
     expect(error).toMatchObject({ statusCode: 401 });
-    expect(recorded.filter((entry) => entry.pathname === REFRESH_PATH)).toHaveLength(1);
+    expect(recorded.filter((entry) => {return entry.pathname === REFRESH_PATH})).toHaveLength(1);
     expect(authService.getAuth()?.value).toBe('stale');
 
     expect(logged).toHaveBeenCalledTimes(1);
@@ -374,7 +376,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
     const error = await RejectionUtility.rejectionOf({ task: getItems(service) });
 
     expect(error).toMatchObject({ statusCode: 401 });
-    expect(recorded.filter((entry) => entry.pathname === REFRESH_PATH)).toHaveLength(0);
+    expect(recorded.filter((entry) => {return entry.pathname === REFRESH_PATH})).toHaveLength(0);
     expect(authService.getAuth()?.value).toBe('stale');
   });
 
@@ -383,7 +385,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
     const error = await RejectionUtility.rejectionOf({ task: getItems(service) });
 
     expect(error).toMatchObject({ statusCode: 401 });
-    expect(recorded.filter((entry) => entry.pathname === REFRESH_PATH)).toHaveLength(0);
+    expect(recorded.filter((entry) => {return entry.pathname === REFRESH_PATH})).toHaveLength(0);
   });
 
   test('a failed refresh leaves the session as it was and runs onAuthFailure once', async () => {
@@ -404,7 +406,9 @@ describe('DefaultNetworkRequestService default token refresh', () => {
       authRecovery: { refreshTokenPath: REFRESH_PATH },
       authService,
     });
-    refreshAnswer = () => new Response('nope', { status: 500 });
+
+    refreshAnswer = () => {return new Response('nope', { status: 500 })};
+
     const error = await RejectionUtility.rejectionOf({ task: getItems(service) });
 
     expect(error).toMatchObject({ statusCode: 401 });
@@ -423,7 +427,8 @@ describe('DefaultNetworkRequestService default token refresh', () => {
   test('a response without a token is a failed refresh', async () => {
     const logged = LogWatch.on({ scope: 'AuthRecoveryHelper', method: 'error' });
 
-    refreshAnswer = () => Response.json({ userId: 7 });
+    refreshAnswer = () => {return Response.json({ userId: 7 })};
+
     const error = await RejectionUtility.rejectionOf({ task: getItems(createService()) });
 
     expect(error).toMatchObject({ statusCode: 401 });
@@ -439,25 +444,26 @@ describe('DefaultNetworkRequestService default token refresh', () => {
 
   test('a burst of 401s makes one refresh, and a subscriber of the auth service hears it once', async () => {
     const heard: Array<number> = [];
-    const stop = authService.subscribe({ listener: () => heard.push(1) });
+    const stop = authService.subscribe({ listener: () => {return heard.push(1)} });
     const service = createService();
 
     await Promise.all([getItems(service), getItems(service), getItems(service)]);
     stop();
 
-    expect(recorded.filter((entry) => entry.pathname === REFRESH_PATH)).toHaveLength(1);
+    expect(recorded.filter((entry) => {return entry.pathname === REFRESH_PATH})).toHaveLength(1);
     expect(heard).toHaveLength(1);
   });
 
   test('a retry that answers 401 again is thrown: one refresh, one retry, no second refresh', async () => {
     // The refresh succeeds, but the server still refuses the token it handed out.
     refreshAnswer = () =>
-      Response.json({ token: { value: 'still-bad', type: 'Bearer' }, userId: 7 });
+      {return Response.json({ token: { value: 'still-bad', type: 'Bearer' }, userId: 7 })};
+
     const error = await RejectionUtility.rejectionOf({ task: getItems(createService()) });
 
     expect(error).toMatchObject({ statusCode: 401 });
 
-    expect(recorded.map((entry) => [entry.pathname, entry.authorization])).toEqual([
+    expect(recorded.map((entry) => {return [entry.pathname, entry.authorization]})).toEqual([
       ['/items', 'Bearer stale'],
       [REFRESH_PATH, 'Bearer stale'],
       ['/items', 'Bearer still-bad'],
@@ -469,7 +475,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
     const logged = LogWatch.on({ scope: 'AuthRecoveryHelper', method: 'error' });
 
     const heard: Array<boolean> = [];
-    const stop = authService.subscribe({ listener: () => heard.push(!!authService.getAuth()) });
+    const stop = authService.subscribe({ listener: () => {return heard.push(!!authService.getAuth())} });
 
     class EndingService extends DefaultNetworkRequestService {
       protected override onAuthFailure(): Promise<void> {
@@ -484,7 +490,9 @@ describe('DefaultNetworkRequestService default token refresh', () => {
       authRecovery: { refreshTokenPath: REFRESH_PATH },
       authService,
     });
-    refreshAnswer = () => new Response('nope', { status: 500 });
+
+    refreshAnswer = () => {return new Response('nope', { status: 500 })};
+
     const error = await RejectionUtility.rejectionOf({ task: getItems(service) });
     stop();
 
@@ -495,7 +503,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
     expect(Object.keys(localStorage)).toEqual([]);
     expect(heard).toEqual([false]);
     // The request that failed is not retried.
-    expect(recorded.filter((entry) => entry.pathname === '/items')).toHaveLength(1);
+    expect(recorded.filter((entry) => {return entry.pathname === '/items'})).toHaveLength(1);
 
     expect(logged).toHaveBeenCalledTimes(1);
     expect(logged).toHaveBeenCalledWith(
@@ -505,7 +513,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
   });
 
   describe('the retry of a call with no headers', () => {
-    const itemsRequests = () => recorded.filter((entry) => entry.pathname === '/items');
+    const itemsRequests = () => {return recorded.filter((entry) => {return entry.pathname === '/items'})};
 
     test('a JSON body keeps its content type and the service headers on the retry', async () => {
       const service = new DefaultNetworkRequestService({
@@ -601,7 +609,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
         'a ReadableStream body cannot be sent a second time',
       );
       expect(itemsRequests()).toHaveLength(1);
-      expect(recorded.filter((entry) => entry.pathname === REFRESH_PATH)).toHaveLength(1);
+      expect(recorded.filter((entry) => {return entry.pathname === REFRESH_PATH})).toHaveLength(1);
     });
   });
 });

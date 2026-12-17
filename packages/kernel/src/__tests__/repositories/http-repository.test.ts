@@ -137,7 +137,7 @@ describe('the re-exported HTTP repository', () => {
    * a table of any size. Existence needs no total, so that question still gets an answer.
    */
   test('count refuses without content-range, while existsWith still answers', async () => {
-    const bare = serve({ handler: () => Response.json([{ id: 't-1', title: 'First' }]) });
+    const bare = serve({ handler: () => {return Response.json([{ id: 't-1', title: 'First' }])} });
 
     try {
       const repository = repositoryFor({ server: bare });
@@ -160,13 +160,13 @@ describe('the re-exported HTTP repository', () => {
    */
   test('a list read opens the count envelope instead of returning it as one row', async () => {
     const enveloped = serve({
-      handler: () => Response.json({ count: 3, data: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] }),
+      handler: () => {return Response.json({ count: 3, data: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] })},
     });
 
     try {
       const rows = await repositoryFor({ server: enveloped }).find({ filter: {} });
 
-      expect(rows.map((row) => row.id)).toEqual(['a', 'b', 'c']);
+      expect(rows.map((row) => {return row.id})).toEqual(['a', 'b', 'c']);
     } finally {
       await enveloped.stop(true);
     }
@@ -194,7 +194,7 @@ describe('the re-exported HTTP repository', () => {
     try {
       await repositoryFor({
         server: echo,
-        settings: { resolvers: { authToken: () => ({ value: 'server-to-server' }) } },
+        settings: { resolvers: { authToken: () => {return { value: 'server-to-server' }} } },
       }).find({ filter: {} });
 
       expect(received.authorization).toBe('Bearer server-to-server');
@@ -257,7 +257,7 @@ describe('the re-exported HTTP repository', () => {
     // that as NO header, so a filter matching nothing threw instead of answering 0.
     test('count on an empty page reads the total from records */N', async () => {
       const empty = serve({
-        handler: () => Response.json([], { headers: { 'content-range': 'records */0' } }),
+        handler: () => {return Response.json([], { headers: { 'content-range': 'records */0' } })},
       });
 
       try {
@@ -282,7 +282,7 @@ describe('the re-exported HTTP repository', () => {
 
     // Answering 0 for a count route that reported no number reads as an empty table.
     test('count refuses a count route that answers no number', async () => {
-      const odd = serve({ handler: () => Response.json({ total: 42 }) });
+      const odd = serve({ handler: () => {return Response.json({ total: 42 })} });
 
       try {
         const result = await RejectionUtility.rejectionOf({
@@ -322,7 +322,7 @@ describe('the re-exported HTTP repository', () => {
     // A body that is neither an array nor `{ count, data }` used to count as one row, so
     // `existsWith` answered `true` for a result that held nothing.
     test('a list body outside the contract is refused rather than counted as one row', async () => {
-      const odd = serve({ handler: () => Response.json({ data: [{ id: 'a' }], page: 1 }) });
+      const odd = serve({ handler: () => {return Response.json({ data: [{ id: 'a' }], page: 1 })} });
 
       try {
         const result = await RejectionUtility.rejectionOf({

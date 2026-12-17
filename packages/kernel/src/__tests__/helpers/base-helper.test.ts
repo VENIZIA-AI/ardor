@@ -43,7 +43,7 @@ describe('BaseService and BaseProvider are IGNIS BaseHelpers', () => {
   });
 
   test('this.logger writes a line that names the scope', () => {
-    const spy = spyOn(console, 'error').mockImplementation(() => undefined);
+    const spy = spyOn(console, 'error').mockImplementation(() => {return undefined});
 
     try {
       new OrderService().reportFailure();
@@ -103,7 +103,7 @@ const runLines = (opts: { debug?: string; body: string }): string[] => {
   const line = result.stdout
     .toString()
     .split('\n')
-    .find((entry) => entry.startsWith('RESULT:'));
+    .find((entry) => {return entry.startsWith('RESULT:')});
 
   if (!line) {
     throw new Error(`[base-helper-test] no result | stderr: ${result.stderr.toString()}`);
@@ -120,7 +120,8 @@ const LOG_ALL = `
     logger.info('shown');
   }
 `;
-const debugLines = (lines: string[]): string[] => lines.filter((line) => line.startsWith('debug:'));
+
+const debugLines = (lines: string[]): string[] => {return lines.filter((line) => {return line.startsWith('debug:')})};
 
 // `enableDebug` is gone: IGNIS's console logger has its own debug gate, so production needs nothing installed.
 // `this.logger`, the hook loggers and the ArdorApplication default all come from the same factory.
@@ -129,7 +130,7 @@ describe('debug lines are off by default, and LoggerFactory.use decides otherwis
     const lines = runLines({ body: LOG_ALL });
 
     expect(debugLines(lines)).toEqual([]);
-    expect(lines.filter((line) => line.includes('shown'))).toHaveLength(2);
+    expect(lines.filter((line) => {return line.includes('shown')})).toHaveLength(2);
   });
 
   test('DEBUG=1 turns debug on, as it does for every IGNIS provider (a server, not a browser)', () => {
@@ -145,7 +146,7 @@ describe('debug lines are off by default, and LoggerFactory.use decides otherwis
     });
 
     expect(debugLines(lines)).toEqual([]);
-    expect(lines.filter((line) => line.includes('shown'))).toHaveLength(2);
+    expect(lines.filter((line) => {return line.includes('shown')})).toHaveLength(2);
   });
 
   test('LoggerFactory.use({ level: LogLevels.DEBUG }) turns debug on with DEBUG unset', () => {

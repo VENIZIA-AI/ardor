@@ -63,10 +63,10 @@ const issuesOf = (opts: { error: unknown }): IFetchSchemaIssue[] => {
     return [{ path: [], code: 'custom' }];
   }
 
-  return named.map(({ path, code }) => ({
+  return named.map(({ path, code }) => {return {
     path: toIssuePath({ path }),
     code: typeof code === 'string' ? code : 'custom',
-  }));
+  }});
 };
 
 /**

@@ -25,7 +25,7 @@ beforeAll(() => {
       const url = new URL(request.url);
 
       if (url.pathname === '/delay') {
-        await new Promise((resolve) => setTimeout(resolve, 600));
+        await new Promise((resolve) => {return setTimeout(resolve, 600)});
       }
 
       const result = await request.arrayBuffer();
@@ -58,18 +58,18 @@ class TransportService extends DefaultNetworkRequestService {
 }
 
 const createService = () =>
-  new TransportService({ name: 'transport-test', baseUrl, noAuth: { regex: /./ } });
+  {return new TransportService({ name: 'transport-test', baseUrl, noAuth: { regex: /./ } })};
 
-const createFetcher = (_opts: { name: string }) => createService().transport();
+const createFetcher = (_opts: { name: string }) => {return createService().transport()};
 
-const decode = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
+const decode = (bytes: Uint8Array): string => {return new TextDecoder().decode(bytes)};
 
 describe('request log', () => {
   test('no Authorization value and no body reaches any console method, at any level', async () => {
     const service = createService();
 
     const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
-      spyOn(console, method).mockImplementation(() => undefined),
+      {return spyOn(console, method).mockImplementation(() => {return undefined})},
     );
 
     try {
@@ -82,7 +82,7 @@ describe('request log', () => {
       });
       expect(response.data).toBeDefined();
 
-      const logged = JSON.stringify(spies.flatMap((spy) => spy.mock.calls));
+      const logged = JSON.stringify(spies.flatMap((spy) => {return spy.mock.calls}));
       expect(logged).not.toContain('SECRET-TOKEN-4f1c9a');
       expect(logged).not.toContain('hunter2-PASSWORD-7d2e');
     } finally {
@@ -98,7 +98,7 @@ describe('request log', () => {
 
   test('nothing about the request is written at info level', async () => {
     const fetcher = createFetcher({ name: 'node-fetch-info-test' });
-    const info = spyOn(console, 'info').mockImplementation(() => undefined);
+    const info = spyOn(console, 'info').mockImplementation(() => {return undefined});
 
     try {
       await fetcher.send({ url: `${baseUrl}/echo`, method: 'get' });
@@ -118,7 +118,7 @@ describe('abort signals', () => {
   test('a caller abort cancels the request even when a timeout is set', async () => {
     const fetcher = createFetcher({ name: 'node-fetch-abort-test' });
     const controller = new AbortController();
-    setTimeout(() => controller.abort(), 50);
+    setTimeout(() => {return controller.abort()}, 50);
     const startedAt = Date.now();
 
     const result = await RejectionUtility.rejectionOf({

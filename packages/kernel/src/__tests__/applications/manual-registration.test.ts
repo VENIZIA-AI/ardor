@@ -108,7 +108,7 @@ describe('registration by hand', () => {
       { value: OrderRepository.name },
     );
 
-    expect(() => application.repository(Replacement, { allowOverride: false })).toThrow(
+    expect(() => {return application.repository(Replacement, { allowOverride: false })}).toThrow(
       /Binding key already registered: 'repositories\.OrderRepository'/,
     );
   });
@@ -117,6 +117,6 @@ describe('registration by hand', () => {
   test('allowOverride: false lets the same class register again', async () => {
     const application = await started();
 
-    expect(() => application.repository(OrderRepository, { allowOverride: false })).not.toThrow();
+    expect(() => {return application.repository(OrderRepository, { allowOverride: false })}).not.toThrow();
   });
 });

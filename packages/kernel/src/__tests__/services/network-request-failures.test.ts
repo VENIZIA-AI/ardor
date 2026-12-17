@@ -8,14 +8,14 @@ type TConsoleMethod = 'log' | 'info' | 'warn' | 'error' | 'debug';
 /** Every console call made while `run` executes, with an Error shown as its name and message. */
 const captureConsole = async (run: () => unknown): Promise<string> => {
   const methods: TConsoleMethod[] = ['log', 'info', 'warn', 'error', 'debug'];
-  const spies = methods.map((method) => spyOn(console, method).mockImplementation(() => undefined));
+  const spies = methods.map((method) => {return spyOn(console, method).mockImplementation(() => {return undefined})});
 
   try {
     await run();
 
     return JSON.stringify(
-      spies.flatMap((spy) => spy.mock.calls),
-      (_key, value) => (value instanceof Error ? `${value.name}: ${value.message}` : value),
+      spies.flatMap((spy) => {return spy.mock.calls}),
+      (_key, value) => {return (value instanceof Error ? `${value.name}: ${value.message}` : value)},
     );
   } finally {
     for (const spy of spies) {
@@ -44,11 +44,11 @@ class FailingRefreshService extends DefaultNetworkRequestService {
 }
 
 const createFailingService = (opts: { name: string }) =>
-  new FailingRefreshService({
+  {return new FailingRefreshService({
     name: opts.name,
     baseUrl: 'http://127.0.0.1:1',
     authRecovery: { refreshTokenPath: '/auth/refresh' },
-  });
+  })};
 
 afterEach(() => {
   localStorage.clear();

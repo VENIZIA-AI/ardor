@@ -232,7 +232,7 @@ describe('NetworkResponseReader.read with a schema', () => {
     const result = await NetworkResponseReader.read({
       response: json(null),
       type: RequestTypes.GET_ONE,
-      schema: { parse: (data) => data },
+      schema: { parse: (data) => {return data} },
     });
 
     expect(result.data).toBeNull();
@@ -242,7 +242,7 @@ describe('NetworkResponseReader.read with a schema', () => {
     const result = await NetworkResponseReader.read({
       response: new Response('', { headers: { 'content-disposition': 'attachment' } }),
       type: RequestTypes.GET_ONE,
-      schema: { parse: (data) => data instanceof Blob },
+      schema: { parse: (data) => {return data instanceof Blob} },
     });
 
     expect(result.data).toBe(true);
@@ -252,7 +252,7 @@ describe('NetworkResponseReader.read with a schema', () => {
     const result = await NetworkResponseReader.read({
       response: new Response('', { headers: { 'content-type': 'application/octet-stream' } }),
       type: RequestTypes.GET_ONE,
-      schema: { parse: (data) => data instanceof Blob },
+      schema: { parse: (data) => {return data instanceof Blob} },
     });
 
     expect(result.data).toBe(true);
@@ -262,7 +262,7 @@ describe('NetworkResponseReader.read with a schema', () => {
     const result = await NetworkResponseReader.read({
       response: new Response(new Uint8Array([1, 2, 3])),
       type: RequestTypes.GET_ONE,
-      schema: { parse: (data) => (data instanceof Blob ? data.size : -1) },
+      schema: { parse: (data) => {return (data instanceof Blob ? data.size : -1)} },
     });
 
     expect(result.data).toBe(3);
@@ -344,7 +344,7 @@ describe('NetworkResponseReader.convert, the count in the body of a list', () =>
     const warn = spyOn(
       LoggerFactory.getLogger([NetworkResponseReader.name]),
       'warn',
-    ).mockImplementation(() => undefined);
+    ).mockImplementation(() => {return undefined});
     const answered = NetworkResponseReader.convert({
       response: { data: { data: [{ id: 1 }, { id: 2 }], count }, headers: new Headers() },
       type: RequestTypes.GET_LIST,

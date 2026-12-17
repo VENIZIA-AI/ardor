@@ -8,7 +8,7 @@ import { BrowserClipboard, BrowserStorage } from '@/utilities';
 describe('a refusal the browser utilities absorb', () => {
   test('BrowserStorage logs the error name at debug, never its message', () => {
     const logged = spyOn(LoggerFactory.getLogger(['BrowserStorage']), 'debug').mockImplementation(
-      () => undefined,
+      () => {return undefined},
     );
     const storage = new FakeStorage();
     const restore = storage.install();
@@ -28,12 +28,12 @@ describe('a refusal the browser utilities absorb', () => {
 
   test('BrowserClipboard logs the error name at debug, never its message', async () => {
     const logged = spyOn(LoggerFactory.getLogger(['BrowserClipboard']), 'debug').mockImplementation(
-      () => undefined,
+      () => {return undefined},
     );
     const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
     Object.defineProperty(globalThis, 'navigator', {
       configurable: true,
-      value: { clipboard: { writeText: () => Promise.reject(new RangeError('the-copied-text')) } },
+      value: { clipboard: { writeText: () => {return Promise.reject(new RangeError('the-copied-text'))} } },
     });
 
     try {

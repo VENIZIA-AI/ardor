@@ -129,10 +129,10 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
     this.authRecovery = authRecovery;
     this.authService = authService;
     this.recovery = new AuthRecoveryHelper({
-      getRefreshTokenPath: () => this.authRecovery?.refreshTokenPath,
-      refresh: () => this.refreshToken(),
-      onFailure: () => this.onAuthFailure(),
-      isNoAuthPath: (paths) => this.isNoAuthPath({ resource: paths?.[0], paths }),
+      getRefreshTokenPath: () => {return this.authRecovery?.refreshTokenPath},
+      refresh: () => {return this.refreshToken()},
+      onFailure: () => {return this.onAuthFailure()},
+      isNoAuthPath: (paths) => {return this.isNoAuthPath({ resource: paths?.[0], paths })},
     });
     this.networkRequest = new NativeFetchNetworkRequest({
       name,
@@ -192,10 +192,11 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
     }
 
     // The session this refresh is for: the answer belongs to it and to no other.
-    const readSession = () => ({
+    const readSession = () => {return {
       userId: `${authService.getUser().userId}`,
       token: authService.getAuth()?.value,
-    });
+    }};
+
     const startedFor = readSession();
 
     // `false`: another user, or none, is signed in now. `true`: the same user holds another token
@@ -318,7 +319,7 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
 
     let onAbort: (() => void) | undefined;
     const aborted = new Promise<never>((_resolve, reject) => {
-      onAbort = () => reject(signal.reason);
+      onAbort = () => {return reject(signal.reason)};
 
       if (signal.aborted) {
         onAbort();
@@ -394,11 +395,11 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
           return token;
         },
         headers: () =>
-          Object.fromEntries(
+          {return Object.fromEntries(
             HttpHeaders.merge({
               layers: [this.getSessionHeaders(), opts ? this.getTracingHeaders(opts) : {}],
             }),
-          ),
+          )},
       },
       onUnauthorized: (context, info) => {
         if (!this.recovery.canRecover({ paths: context.paths })) {
@@ -513,7 +514,7 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
           body: sentBody,
           headers: this.toSendHeaders({ headers, extra: retryHeaders, body: sentBody }),
           signal,
-          acceptStatus: () => true,
+          acceptStatus: () => {return true},
         },
         this.logger,
       );

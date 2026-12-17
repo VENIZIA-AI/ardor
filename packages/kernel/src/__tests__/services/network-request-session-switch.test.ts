@@ -11,7 +11,7 @@ import { type IDataSourceRequestContext, RequestTypes } from '@/common';
 import { FakeStorage } from '@/testing';
 import { LogWatch } from '@/__tests__/support/log-watch';
 
-afterEach(() => LogWatch.restore());
+afterEach(() => {return LogWatch.restore()});
 
 const REFRESH_PATH = '/auth/refresh';
 const originalLocal = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
@@ -100,20 +100,20 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
     });
   };
 
-  const refreshes = () => requested.filter((entry) => entry.pathname === REFRESH_PATH);
+  const refreshes = () => {return requested.filter((entry) => {return entry.pathname === REFRESH_PATH})};
 
   const codeOf = (error: unknown): string | undefined => {
     return ApplicationError.isApplicationError(error) ? error.normalized.code : undefined;
   };
 
-  const contextOf = (): IDataSourceRequestContext => ({
+  const contextOf = (): IDataSourceRequestContext => {return {
     paths: ['orders'],
     url: `${baseUrl}/orders`,
-  });
+  }};
 
   describe('through doRequest', () => {
     test('another user signed in meanwhile: the error says the session changed, no refresh, the new session stays', async () => {
-      itemsHook = () => signIn({ userId: 8, username: 'bob', token: 'bob-token' });
+      itemsHook = () => {return signIn({ userId: 8, username: 'bob', token: 'bob-token' })};
 
       const error = await RejectionUtility.rejectionOf({ task: getItems(createService()) });
 
@@ -127,7 +127,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
     });
 
     test('the same user signed in again meanwhile: the retry uses the new token, with no refresh', async () => {
-      itemsHook = () => signIn({ userId: 7, username: 'alice', token: 'fresh' });
+      itemsHook = () => {return signIn({ userId: 7, username: 'alice', token: 'fresh' })};
 
       const response = await getItems(createService());
 
@@ -144,7 +144,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
     });
 
     test('the user signed out meanwhile and nobody signed in: the session changed, no refresh', async () => {
-      itemsHook = () => authService.cleanUp();
+      itemsHook = () => {return authService.cleanUp()};
 
       const error = await RejectionUtility.rejectionOf({ task: getItems(createService()) });
 
@@ -155,7 +155,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
     test('another user signed in while the refresh was in flight: the session changed, the new session stays', async () => {
       const logged = LogWatch.on({ scope: 'DefaultNetworkRequestService', method: 'warn' });
 
-      refreshHook = () => signIn({ userId: 8, username: 'bob', token: 'bob-token' });
+      refreshHook = () => {return signIn({ userId: 8, username: 'bob', token: 'bob-token' })};
 
       const error = await RejectionUtility.rejectionOf({ task: getItems(createService()) });
 
@@ -168,7 +168,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
 
     test('a switch to another user that has stored its identity only is a session change, not a sign-out', async () => {
       refreshHook = () =>
-        localStorage.setItem(authService.keys.identity, JSON.stringify({ userId: 9 }));
+        {return localStorage.setItem(authService.keys.identity, JSON.stringify({ userId: 9 }))};
 
       itemsHook = () => {
         authService.saveAuth({ userId: 8, token: { value: 'alice-token', type: 'Bearer' } });
@@ -200,7 +200,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
       const error = await RejectionUtility.rejectionOf({ task: getItems(service) });
 
       expect(codeOf(error)).toBe(SESSION_CHANGED_CODE);
-      expect(requested.filter((entry) => entry.authorization === 'Bearer fresh')).toEqual([]);
+      expect(requested.filter((entry) => {return entry.authorization === 'Bearer fresh'})).toEqual([]);
     });
 
     describe('a refresh that fails and ends the session itself', () => {
@@ -215,13 +215,14 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
           return Promise.resolve();
         }
       }
+
       const createEnding = () =>
-        new EndingService({
+        {return new EndingService({
           name: 'session-switch-ending',
           baseUrl,
           authRecovery: { refreshTokenPath: REFRESH_PATH },
           authService,
-        });
+        })};
 
       test('through doRequest the 401 stands, so the provider sends the user to sign-in', async () => {
         const logged = LogWatch.on({ scope: 'AuthRecoveryHelper', method: 'error' });
@@ -259,7 +260,8 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
     });
 
     test('a 401 of a no-auth path is not a session change, whoever signed out meanwhile', async () => {
-      itemsHook = () => authService.cleanUp();
+      itemsHook = () => {return authService.cleanUp()};
+
       const service = new DefaultNetworkRequestService({
         name: 'session-switch-no-auth',
         baseUrl,
@@ -294,13 +296,13 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
     };
 
     test('another token in the store while the request was in flight is a session change, and nothing is replayed', async () => {
-      itemsHook = () => signIn({ userId: 8, username: 'bob', token: 'bob-token' });
+      itemsHook = () => {return signIn({ userId: 8, username: 'bob', token: 'bob-token' })};
 
       const error = await RejectionUtility.rejectionOf({ task: getItems(createBare()) });
 
       expect(codeOf(error)).toBe(SESSION_CHANGED_CODE);
-      expect(requested.filter((entry) => entry.authorization === 'Bearer bob-token')).toEqual([]);
-      expect(requested.filter((entry) => entry.pathname !== REFRESH_PATH)).toHaveLength(1);
+      expect(requested.filter((entry) => {return entry.authorization === 'Bearer bob-token'})).toEqual([]);
+      expect(requested.filter((entry) => {return entry.pathname !== REFRESH_PATH})).toHaveLength(1);
     });
 
     test('through the data source hooks the same switch is a session change, and the retry carries no token', async () => {
@@ -322,7 +324,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
       const response = await getItems(createBare({ refreshes: true }));
 
       expect(response.data).toEqual({ data: 'ok' });
-      expect(requested.filter((entry) => entry.authorization === 'Bearer fresh')).toHaveLength(1);
+      expect(requested.filter((entry) => {return entry.authorization === 'Bearer fresh'})).toHaveLength(1);
     });
 
     test('through the data source hooks a refresh of its own is retried with the new token', async () => {
@@ -397,7 +399,8 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
         baseUrl,
         ...createService().getDataSourceAuth(),
       });
-      itemsHook = () => signIn({ userId: 8, username: 'bob', token: 'bob-token' });
+
+      itemsHook = () => {return signIn({ userId: 8, username: 'bob', token: 'bob-token' })};
 
       const error = await RejectionUtility.rejectionOf({
         task: source.request({ paths: ['items'], method: 'GET' }),
@@ -432,7 +435,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
 
       expect(response.status).toBe(401);
       expect(refreshes()).toHaveLength(1);
-      expect(requested.filter((entry) => entry.pathname === '/items')).toHaveLength(2);
+      expect(requested.filter((entry) => {return entry.pathname === '/items'})).toHaveLength(2);
     });
 
     test("the retry's own 401 does not refresh again, and the 401 stands", async () => {

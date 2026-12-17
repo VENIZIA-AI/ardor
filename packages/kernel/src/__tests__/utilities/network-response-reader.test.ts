@@ -175,11 +175,11 @@ describe('NetworkResponseReader.convert', () => {
   test('a body that carries no count is refused when one is required', () => {
     for (const data of [null, 'text', [1]]) {
       expect(() =>
-        NetworkResponseReader.convert({
+        {return NetworkResponseReader.convert({
           response: { data, headers },
           type: RequestTypes.GET_LIST,
           requestCountData: RequestCountData.DATA_WITH_COUNT,
-        }),
+        })},
       ).toThrow('Invalid response format');
     }
   });

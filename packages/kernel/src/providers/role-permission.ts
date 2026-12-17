@@ -106,7 +106,7 @@ export class RolePermissionProvider extends BaseHelper implements IPermissionPro
     for (const [role, patterns] of Object.entries(options.grants)) {
       this.grants.set(
         role,
-        patterns.map((pattern) => GrantPattern.parse({ role, pattern })),
+        patterns.map((pattern) => {return GrantPattern.parse({ role, pattern })}),
       );
     }
   }
@@ -122,7 +122,7 @@ export class RolePermissionProvider extends BaseHelper implements IPermissionPro
     for (const role of this.authService.getRoles()) {
       const grants = this.grants.get(role) ?? [];
 
-      if (grants.some((grant) => GrantPattern.matches({ grant, resource, action }))) {
+      if (grants.some((grant) => {return GrantPattern.matches({ grant, resource, action })})) {
         return true;
       }
     }

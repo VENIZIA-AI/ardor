@@ -31,7 +31,7 @@ export class RequestBodyEncoder {
     owner: string;
   }): void {
     const { options, owner } = opts;
-    const removed = ['body', 'bodyType'].filter((key) => key in options);
+    const removed = ['body', 'bodyType'].filter((key) => {return key in options});
 
     if (removed.length) {
       const verb = removed.length > 1 ? 'were' : 'was';

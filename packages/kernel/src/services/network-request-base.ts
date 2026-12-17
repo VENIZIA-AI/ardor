@@ -27,7 +27,7 @@ import type { DefaultAuthService } from './auth';
 import { BaseService } from './base';
 
 const isWireMethod = (value: string): value is Uppercase<THttpMethod> =>
-  Object.values(HTTP.Methods).some((method) => method.toUpperCase() === value);
+  {return Object.values(HTTP.Methods).some((method) => {return method.toUpperCase() === value})};
 
 /**
  * What `DefaultNetworkRequestService` is built on: which requests go without a token, the token, the
@@ -79,7 +79,7 @@ export abstract class AbstractNetworkRequestService extends BaseService {
   static createAuthTokenReader(opts: { id?: string } = {}): () => IAuthTokenRecord | undefined {
     const { token: key } = LocalStorageKeys.scoped({ id: opts.id });
 
-    return () => AuthTokenStore.read({ key });
+    return () => {return AuthTokenStore.read({ key })};
   }
 
   /**
@@ -92,7 +92,7 @@ export abstract class AbstractNetworkRequestService extends BaseService {
     /** The class that was given the options, named in the message. */
     owner: string;
   }): void {
-    const removed = ['noAuthPaths', 'noAuthPathRegex'].filter((key) => key in opts.options);
+    const removed = ['noAuthPaths', 'noAuthPathRegex'].filter((key) => {return key in opts.options});
 
     if (removed.length) {
       const verb = removed.length > 1 ? 'were' : 'was';
@@ -144,12 +144,12 @@ export abstract class AbstractNetworkRequestService extends BaseService {
       return `shape (unknown key ${unknownKeys.join(', ')})`;
     }
 
-    const isPattern = (value: unknown) => typeof value === 'string' || value instanceof RegExp;
+    const isPattern = (value: unknown) => {return typeof value === 'string' || value instanceof RegExp};
 
     // A text in place of the list would match by substring, and leave more requests without a token.
     if (
       paths !== undefined &&
-      !(Array.isArray(paths) && paths.every((p) => typeof p === 'string'))
+      !(Array.isArray(paths) && paths.every((p) => {return typeof p === 'string'}))
     ) {
       return 'paths';
     }
@@ -203,7 +203,7 @@ export abstract class AbstractNetworkRequestService extends BaseService {
       return false;
     }
 
-    const candidates = [resource, paths?.join('/')].filter((item): item is string => !!item);
+    const candidates = [resource, paths?.join('/')].filter((item): item is string => {return !!item});
 
     if (!candidates.length) {
       return false;

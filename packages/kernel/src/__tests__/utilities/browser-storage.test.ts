@@ -27,8 +27,8 @@ class UnlistableStorage extends FakeStorage {
 }
 
 const upperCase: IStorageCodec<string> = {
-  encode: (value) => value.toUpperCase(),
-  decode: (text) => text.toLowerCase(),
+  encode: (value) => {return value.toUpperCase()},
+  decode: (text) => {return text.toLowerCase()},
 };
 
 const install = (opts: {
@@ -236,23 +236,23 @@ describe('BrowserStorage.removeWhere', () => {
   test('tells the subscribers of a key under the prefix, stored or not, and no one else', () => {
     const heard: Array<string> = [];
     const stops = [
-      BrowserStorage.subscribe({ key: '@app/store/old/a', listener: () => heard.push('stored') }),
+      BrowserStorage.subscribe({ key: '@app/store/old/a', listener: () => {return heard.push('stored')} }),
       BrowserStorage.subscribe({
         key: '@app/store/old/never',
-        listener: () => heard.push('never'),
+        listener: () => {return heard.push('never')},
       }),
-      BrowserStorage.subscribe({ key: '@app/store/theme', listener: () => heard.push('theme') }),
-      BrowserStorage.subscribe({ key: '@app/other', listener: () => heard.push('other') }),
+      BrowserStorage.subscribe({ key: '@app/store/theme', listener: () => {return heard.push('theme')} }),
+      BrowserStorage.subscribe({ key: '@app/other', listener: () => {return heard.push('other')} }),
       BrowserStorage.subscribe({
         key: '@app/store/old/never',
         storage: StorageAreas.SESSION,
-        listener: () => heard.push('session'),
+        listener: () => {return heard.push('session')},
       }),
     ];
 
     BrowserStorage.removeWhere({ prefix: '@app/store/old/' });
 
-    expect(heard.filter((who) => who !== 'session').toSorted()).toEqual([
+    expect(heard.filter((who) => {return who !== 'session'}).toSorted()).toEqual([
       'never',
       'stored',
       'stored',
@@ -291,7 +291,7 @@ describe('BrowserStorage.removeWhere', () => {
     const options = { prefix: '@app/' };
     Object.assign(options, { prefix });
 
-    expect(() => BrowserStorage.removeWhere(options)).toThrow(
+    expect(() => {return BrowserStorage.removeWhere(options)}).toThrow(
       '[BrowserStorage.removeWhere] prefix must be a non-empty string',
     );
     expect(BrowserStorage.keys()).toHaveLength(3);
@@ -301,7 +301,7 @@ describe('BrowserStorage.removeWhere', () => {
     const options = {};
     Object.assign(options, { prefix });
 
-    expect(() => BrowserStorage.keys(options)).toThrow(
+    expect(() => {return BrowserStorage.keys(options)}).toThrow(
       '[BrowserStorage.keys] prefix must be a non-empty string',
     );
   });
@@ -322,9 +322,9 @@ describe('BrowserStorage.removeWhere', () => {
   test('notifies the subscribers of the removed keys, and of no key outside the prefix', () => {
     const calls: Array<string> = [];
     const stops = [
-      BrowserStorage.subscribe({ key: '@app/store/old/a', listener: () => calls.push('a') }),
-      BrowserStorage.subscribe({ key: '@app/store/old/b', listener: () => calls.push('b') }),
-      BrowserStorage.subscribe({ key: '@app/store/theme', listener: () => calls.push('theme') }),
+      BrowserStorage.subscribe({ key: '@app/store/old/a', listener: () => {return calls.push('a')} }),
+      BrowserStorage.subscribe({ key: '@app/store/old/b', listener: () => {return calls.push('b')} }),
+      BrowserStorage.subscribe({ key: '@app/store/theme', listener: () => {return calls.push('theme')} }),
     ];
 
     BrowserStorage.removeWhere({ prefix: '@app/store/old/' });
@@ -354,12 +354,12 @@ describe('BrowserStorage.subscribe in one tab', () => {
   test('a set and a remove through BrowserStorage notify the subscribers of that key and area only', () => {
     const calls: Array<string> = [];
     const stops = [
-      BrowserStorage.subscribe({ key: '@app/store/a', listener: () => calls.push('a') }),
-      BrowserStorage.subscribe({ key: '@app/store/b', listener: () => calls.push('b') }),
+      BrowserStorage.subscribe({ key: '@app/store/a', listener: () => {return calls.push('a')} }),
+      BrowserStorage.subscribe({ key: '@app/store/b', listener: () => {return calls.push('b')} }),
       BrowserStorage.subscribe({
         key: '@app/store/a',
         storage: StorageAreas.SESSION,
-        listener: () => calls.push('a-session'),
+        listener: () => {return calls.push('a-session')},
       }),
     ];
 
@@ -376,7 +376,7 @@ describe('BrowserStorage.subscribe in one tab', () => {
   test('a write that failed notifies nobody', () => {
     install({ name: 'localStorage', storage: new QuotaStorage() });
     const calls: Array<string> = [];
-    const stop = BrowserStorage.subscribe({ key: '@app/store/a', listener: () => calls.push('a') });
+    const stop = BrowserStorage.subscribe({ key: '@app/store/a', listener: () => {return calls.push('a')} });
 
     BrowserStorage.set({ key: '@app/store/a', value: 1 });
 
@@ -386,7 +386,7 @@ describe('BrowserStorage.subscribe in one tab', () => {
 
   test('stops notifying after the returned function is called', () => {
     const calls: Array<string> = [];
-    const stop = BrowserStorage.subscribe({ key: '@app/store/a', listener: () => calls.push('a') });
+    const stop = BrowserStorage.subscribe({ key: '@app/store/a', listener: () => {return calls.push('a')} });
     stop();
 
     BrowserStorage.set({ key: '@app/store/a', value: 1 });
@@ -403,7 +403,7 @@ describe('BrowserStorage.subscribe in one tab', () => {
           throw new Error('listener failed');
         },
       }),
-      BrowserStorage.subscribe({ key: '@app/store/a', listener: () => calls.push('second') }),
+      BrowserStorage.subscribe({ key: '@app/store/a', listener: () => {return calls.push('second')} }),
     ];
 
     const stored = BrowserStorage.set({ key: '@app/store/a', value: 1 });
@@ -420,7 +420,7 @@ describe('BrowserStorage.subscribe in one tab', () => {
 describe('BrowserStorage.subscribe across tabs', () => {
   test('a storage event of the same area and key notifies, and another key or area does not', () => {
     const calls: Array<string> = [];
-    const stop = BrowserStorage.subscribe({ key: '@app/store/a', listener: () => calls.push('a') });
+    const stop = BrowserStorage.subscribe({ key: '@app/store/a', listener: () => {return calls.push('a')} });
 
     globalThis.dispatchEvent(storageEvent({ key: '@app/store/a', storageArea: localStorage }));
     globalThis.dispatchEvent(storageEvent({ key: '@app/store/b', storageArea: localStorage }));
@@ -433,8 +433,8 @@ describe('BrowserStorage.subscribe across tabs', () => {
   test('a storage event for a clear (key null) notifies every subscriber of that area', () => {
     const calls: Array<string> = [];
     const stops = [
-      BrowserStorage.subscribe({ key: '@app/store/a', listener: () => calls.push('a') }),
-      BrowserStorage.subscribe({ key: '@app/store/b', listener: () => calls.push('b') }),
+      BrowserStorage.subscribe({ key: '@app/store/a', listener: () => {return calls.push('a')} }),
+      BrowserStorage.subscribe({ key: '@app/store/b', listener: () => {return calls.push('b')} }),
     ];
 
     globalThis.dispatchEvent(storageEvent({ key: null, storageArea: localStorage }));
@@ -449,15 +449,15 @@ describe('BrowserStorage.subscribe across tabs', () => {
   test('one window listener serves all subscribers and is removed with the last one', () => {
     const add = spyOn(globalThis, 'addEventListener');
     const remove = spyOn(globalThis, 'removeEventListener');
-    const first = BrowserStorage.subscribe({ key: '@app/store/a', listener: () => undefined });
-    const second = BrowserStorage.subscribe({ key: '@app/store/b', listener: () => undefined });
+    const first = BrowserStorage.subscribe({ key: '@app/store/a', listener: () => {return undefined} });
+    const second = BrowserStorage.subscribe({ key: '@app/store/b', listener: () => {return undefined} });
 
-    expect(add.mock.calls.filter(([type]) => type === 'storage')).toHaveLength(1);
+    expect(add.mock.calls.filter(([type]) => {return type === 'storage'})).toHaveLength(1);
 
     first();
-    expect(remove.mock.calls.filter(([type]) => type === 'storage')).toHaveLength(0);
+    expect(remove.mock.calls.filter(([type]) => {return type === 'storage'})).toHaveLength(0);
     second();
-    expect(remove.mock.calls.filter(([type]) => type === 'storage')).toHaveLength(1);
+    expect(remove.mock.calls.filter(([type]) => {return type === 'storage'})).toHaveLength(1);
 
     add.mockRestore();
     remove.mockRestore();
@@ -469,7 +469,7 @@ describe('BrowserStorage.subscribe tells a change of this tab from one of anothe
     const changes: Array<IStorageChange> = [];
     const stop = BrowserStorage.subscribe({
       key: '@app/store/a',
-      listener: (change) => changes.push(change),
+      listener: (change) => {return changes.push(change)},
     });
 
     BrowserStorage.set({ key: '@app/store/a', value: 1 });
@@ -484,7 +484,7 @@ describe('BrowserStorage.subscribe tells a change of this tab from one of anothe
     const changes: Array<IStorageChange> = [];
     const stop = BrowserStorage.subscribe({
       key: '@app/store/a',
-      listener: (change) => changes.push(change),
+      listener: (change) => {return changes.push(change)},
     });
 
     globalThis.dispatchEvent(storageEvent({ key: '@app/store/a', storageArea: localStorage }));
@@ -498,7 +498,7 @@ describe('BrowserStorage.subscribe tells a change of this tab from one of anothe
     const seen: Array<string> = [];
     const stop = BrowserStorage.subscribe({
       key: '@app/store/a',
-      listener: ({ isExternal }) => seen.push(isExternal ? 'remote' : 'own'),
+      listener: ({ isExternal }) => {return seen.push(isExternal ? 'remote' : 'own')},
     });
 
     BrowserStorage.set({ key: '@app/store/a', value: 1 });
@@ -518,7 +518,7 @@ describe('BrowserStorage.subscribe tells a change of this tab from one of anothe
           throw new Error('listener failed');
         },
       }),
-      BrowserStorage.subscribe({ key: '@app/store/a', listener: () => calls.push('plain') }),
+      BrowserStorage.subscribe({ key: '@app/store/a', listener: () => {return calls.push('plain')} }),
     ];
 
     BrowserStorage.set({ key: '@app/store/a', value: 1 });

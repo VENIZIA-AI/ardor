@@ -289,7 +289,7 @@ describe('RolePermissionProvider', () => {
 
 describe('RolePermissionProvider refuses an invalid grant pattern when it is built', () => {
   const build = (opts: { pattern: string }) => {
-    return () => create({ grants: { [Roles.EDITOR]: ['orders.list', opts.pattern] } });
+    return () => {return create({ grants: { [Roles.EDITOR]: ['orders.list', opts.pattern] } })};
   };
 
   test.each(['', 'orders.list.extra', 'a.b.c', '.', 'orders.', '.list'])(
@@ -304,7 +304,7 @@ describe('RolePermissionProvider refuses an invalid grant pattern when it is bui
     const grants: Record<string, ReadonlyArray<unknown>> = { [Roles.EDITOR]: [42] };
 
     // @ts-expect-error a number is not a grant pattern
-    expect(() => create({ grants })).toThrow(Roles.EDITOR);
+    expect(() => {return create({ grants })}).toThrow(Roles.EDITOR);
   });
 
   test.each(['orders.list', 'orders.*', '*.list', '*'])('accepts %j', (pattern) => {
