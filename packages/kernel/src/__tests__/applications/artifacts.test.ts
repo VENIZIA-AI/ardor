@@ -697,3 +697,62 @@ describe('AbstractArdorApplication.bindingList, allowOverride false', () => {
     expect(registry.artifacts.list()).toContain(Open);
   });
 });
+
+describe('AbstractArdorApplication, swapping a registered class', () => {
+  restoreArtifactsAfterEach();
+
+  class EmailService {}
+
+  const swapKey = BindingKeys.build<unknown>({ key: 'services.EmailService' });
+
+  test('an unrelated class on the key of a registered one fails start', async () => {
+    class FakeEmail {}
+
+    class SwappingApplication extends TestApplication {
+      override bindContext(): void {
+        this.service(EmailService);
+        this.service(FakeEmail, { binding: { namespace: 'services', key: 'EmailService' } });
+      }
+    }
+
+    const result = await RejectionUtility.rejectionOf({ task: new SwappingApplication().start() });
+
+    expect(result).toMatchObject({
+      message: expect.stringMatching(
+        /'FakeEmail' and 'EmailService' both end on 'services\.EmailService'/,
+      ),
+    });
+  });
+
+  test('a subclass on the key of a registered class replaces it', async () => {
+    class FakeEmail extends EmailService {}
+
+    class SwappingApplication extends TestApplication {
+      override bindContext(): void {
+        this.service(EmailService);
+        this.service(FakeEmail, { binding: { namespace: 'services', key: 'EmailService' } });
+      }
+    }
+
+    const application = new SwappingApplication();
+    await application.start();
+
+    expect(application.get({ key: swapKey })).toBeInstanceOf(FakeEmail);
+  });
+
+  test('bind().toClass() on the key replaces it whatever the class', async () => {
+    class FakeEmail {}
+
+    class SwappingApplication extends TestApplication {
+      override bindContext(): void {
+        this.service(EmailService);
+        this.bind({ key: swapKey }).toClass(FakeEmail);
+      }
+    }
+
+    const application = new SwappingApplication();
+    await application.start();
+
+    expect(application.get({ key: swapKey })).toBeInstanceOf(FakeEmail);
+  });
+});
