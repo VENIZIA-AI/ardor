@@ -209,7 +209,7 @@ export class NamespaceCommand {
     unit: 'use',
     extraFlags: [CodemodFlags.HOOKS],
     isDetectOnly: false,
-    transform: (opts) => Migration.run(opts),
+    transform: (opts) => {return Migration.run(opts)},
   };
 
   /** Runs the command and returns the exit code; prints to the console. */
@@ -228,7 +228,7 @@ export class AuthOptionsCommand {
     unit: 'binding',
     extraFlags: [],
     isDetectOnly: false,
-    transform: (opts) => AuthOptionsTransform.run(opts),
+    transform: (opts) => {return AuthOptionsTransform.run(opts)},
   };
 
   static run(opts: { root: string; args: string[] }): Promise<number> {
@@ -246,7 +246,7 @@ export class BuildInfoOptionsCommand {
     unit: 'option',
     extraFlags: [],
     isDetectOnly: false,
-    transform: (opts) => BuildInfoOptionsTransform.run(opts),
+    transform: (opts) => {return BuildInfoOptionsTransform.run(opts)},
   };
 
   static run(opts: { root: string; args: string[] }): Promise<number> {
@@ -264,7 +264,7 @@ export class BaseApplicationImportCommand {
     unit: 'import',
     extraFlags: [],
     isDetectOnly: false,
-    transform: (opts) => BaseApplicationTransform.run(opts),
+    transform: (opts) => {return BaseApplicationTransform.run(opts)},
   };
 
   static run(opts: { root: string; args: string[] }): Promise<number> {
@@ -282,7 +282,7 @@ export class NoAuthCommand {
     unit: 'literal',
     extraFlags: [],
     isDetectOnly: false,
-    transform: (opts) => NoAuthTransform.run(opts),
+    transform: (opts) => {return NoAuthTransform.run(opts)},
   };
 
   static run(opts: { root: string; args: string[] }): Promise<number> {
@@ -300,7 +300,7 @@ export class HttpMethodsCommand {
     unit: 'use',
     extraFlags: [],
     isDetectOnly: false,
-    transform: (opts) => HttpMethodsTransform.run(opts),
+    transform: (opts) => {return HttpMethodsTransform.run(opts)},
   };
 
   static run(opts: { root: string; args: string[] }): Promise<number> {
@@ -318,7 +318,7 @@ export class DefaultProvidersCommand {
     unit: 'place',
     extraFlags: [],
     isDetectOnly: true,
-    transform: (opts) => DefaultProvidersTransform.run(opts),
+    transform: (opts) => {return DefaultProvidersTransform.run(opts)},
   };
 
   static run(opts: { root: string; args: string[] }): Promise<number> {

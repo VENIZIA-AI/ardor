@@ -141,7 +141,7 @@ export class KernelUtilitiesTransform {
     visit(sourceFile);
 
     const accepted = KernelUtilitiesTransform.outermostLast({ uses });
-    const edits = accepted.flatMap((use) => (use.edit ? [use.edit] : []));
+    const edits = accepted.flatMap((use) => {return (use.edit ? [use.edit] : [])});
 
     edits.push(
       ...KernelUtilitiesTransform.importEdits({ ts, sourceFile, accepted, total, bindings }),
@@ -156,15 +156,15 @@ export class KernelUtilitiesTransform {
 
     return uses.filter(
       (use) =>
-        !use.edit ||
+        {return !use.edit ||
         !uses.some(
           (other) =>
-            other !== use &&
+            {return other !== use &&
             other.edit !== undefined &&
             use.edit !== undefined &&
             use.edit.start <= other.edit.start &&
-            other.edit.end <= use.edit.end,
-        ),
+            other.edit.end <= use.edit.end},
+        )},
     );
   }
 
@@ -434,8 +434,8 @@ export class KernelUtilitiesTransform {
       consumed.set(entry.local, (consumed.get(entry.local) ?? 0) + 1);
     }
 
-    const entries = [...new Map(accepted.map((use) => [use.entry.specifier, use.entry])).values()];
-    const declarations = new Set(entries.map((entry) => entry.declaration));
+    const entries = [...new Map(accepted.map((use) => {return [use.entry.specifier, use.entry]})).values()];
+    const declarations = new Set(entries.map((entry) => {return entry.declaration}));
 
     for (const declaration of declarations) {
       const named = declaration.importClause?.namedBindings;
@@ -444,11 +444,11 @@ export class KernelUtilitiesTransform {
         continue;
       }
 
-      const mine = entries.filter((entry) => entry.declaration === declaration);
+      const mine = entries.filter((entry) => {return entry.declaration === declaration});
       const names: string[] = [];
 
       for (const element of named.elements) {
-        const entry = mine.find((candidate) => candidate.specifier === element);
+        const entry = mine.find((candidate) => {return candidate.specifier === element});
 
         if (!entry) {
           names.push(element.getText(sourceFile));
@@ -465,7 +465,7 @@ export class KernelUtilitiesTransform {
 
       const wantsFile = mine.some(
         (entry) =>
-          entry.owner === KernelUtilitiesTransform.FILE_OWNER && entry.member !== undefined,
+          {return entry.owner === KernelUtilitiesTransform.FILE_OWNER && entry.member !== undefined},
       );
 
       if (wantsFile && !added.has(replacement) && !bindings.imported.has(replacement)) {

@@ -125,7 +125,7 @@ export class NoAuthTransform {
     return {
       text: CodemodSource.apply({ text, edits }),
       renamed,
-      findings: findings.sort((a, b) => a.line - b.line),
+      findings: findings.sort((a, b) => {return a.line - b.line}),
     };
   }
 
@@ -134,9 +134,9 @@ export class NoAuthTransform {
 
     return sourceFile.statements.some(
       (statement) =>
-        ts.isImportDeclaration(statement) &&
+        {return ts.isImportDeclaration(statement) &&
         ts.isStringLiteral(statement.moduleSpecifier) &&
-        statement.moduleSpecifier.text.startsWith('@venizia/ardor'),
+        statement.moduleSpecifier.text.startsWith('@venizia/ardor')},
     );
   }
 
@@ -179,7 +179,7 @@ export class NoAuthTransform {
     const visit = (node: TS.Node): void => {
       if (ts.isObjectLiteralExpression(node)) {
         const names = new Set(
-          NoAuthTransform.membersOf({ ts, literal: node }).map(({ name }) => name),
+          NoAuthTransform.membersOf({ ts, literal: node }).map(({ name }) => {return name}),
         );
         const hasGroup = NoAuthTransform.hasGroup({ ts, literal: node });
 
@@ -242,7 +242,7 @@ export class NoAuthTransform {
     const { ts, literal } = opts;
 
     return literal.properties.some(
-      (property) => NoAuthTransform.keyOf({ ts, name: property.name }) === GROUP,
+      (property) => {return NoAuthTransform.keyOf({ ts, name: property.name }) === GROUP},
     );
   }
 
@@ -258,8 +258,8 @@ export class NoAuthTransform {
     const { ts, sourceFile, literal, members, isArdorFile, objects } = opts;
     const hasDefault = members.some(
       ({ property }) =>
-        ts.isShorthandPropertyAssignment(property) &&
-        property.objectAssignmentInitializer !== undefined,
+        {return ts.isShorthandPropertyAssignment(property) &&
+        property.objectAssignmentInitializer !== undefined},
     );
 
     if (hasDefault || NoAuthTransform.isPattern({ ts, node: literal })) {
@@ -274,7 +274,7 @@ export class NoAuthTransform {
       return OLD_TYPE;
     }
 
-    if (literal.properties.some((property) => ts.isSpreadAssignment(property))) {
+    if (literal.properties.some((property) => {return ts.isSpreadAssignment(property)})) {
       return SPREAD;
     }
 
@@ -286,14 +286,14 @@ export class NoAuthTransform {
       return HAS_GROUP;
     }
 
-    const names = new Set(members.map(({ name }) => name));
+    const names = new Set(members.map(({ name }) => {return name}));
 
     // A `noAuth` elsewhere would replace this one whole, and so would the other half of a lone option:
     // nothing shows whether the objects are merged.
     const isSplit = objects.some(
       (other) =>
-        other.node !== literal &&
-        (other.hasGroup || (names.size === 1 && [...other.names].some((name) => !names.has(name)))),
+        {return other.node !== literal &&
+        (other.hasGroup || (names.size === 1 && [...other.names].some((name) => {return !names.has(name)})))},
     );
 
     if (isSplit) {
@@ -302,11 +302,11 @@ export class NoAuthTransform {
 
     const isPlain = members.every(
       ({ property }) =>
-        (ts.isPropertyAssignment(property) && !ts.isComputedPropertyName(property.name)) ||
-        ts.isShorthandPropertyAssignment(property),
+        {return (ts.isPropertyAssignment(property) && !ts.isComputedPropertyName(property.name)) ||
+        ts.isShorthandPropertyAssignment(property)},
     );
     const isNested = members.some(({ property }) =>
-      NoAuthTransform.holdsMember({ ts, node: property }),
+      {return NoAuthTransform.holdsMember({ ts, node: property })},
     );
 
     if (!isPlain || isNested || names.size !== members.length) {
@@ -314,7 +314,7 @@ export class NoAuthTransform {
     }
 
     return members.some(({ property }, index) =>
-      NoAuthTransform.hasComment({ ts, sourceFile, node: property, isRemoved: index > 0 }),
+      {return NoAuthTransform.hasComment({ ts, sourceFile, node: property, isRemoved: index > 0 })},
     )
       ? COMMENT
       : undefined;
@@ -426,11 +426,11 @@ export class NoAuthTransform {
 
     return (
       ts.forEachChild(node, (child) =>
-        (ts.isObjectLiteralExpression(child) &&
+        {return (ts.isObjectLiteralExpression(child) &&
           NoAuthTransform.membersOf({ ts, literal: child }).length > 0) ||
         NoAuthTransform.holdsMember({ ts, node: child })
           ? true
-          : undefined,
+          : undefined},
       ) ?? false
     );
   }
@@ -448,16 +448,17 @@ export class NoAuthTransform {
   }): boolean {
     const { ts, sourceFile, node, isRemoved } = opts;
     const { text } = sourceFile;
+
     const inside = (child: TS.Node): boolean =>
-      (child.pos !== node.pos && ts.getLeadingCommentRanges(text, child.pos) !== undefined) ||
+      {return (child.pos !== node.pos && ts.getLeadingCommentRanges(text, child.pos) !== undefined) ||
       ts.getTrailingCommentRanges(text, child.end) !== undefined ||
-      child.getChildren(sourceFile).some(inside);
+      child.getChildren(sourceFile).some(inside)};
 
     // TypeScript reads a block comment between a comma and a property of the same line as trailing.
     const isBeside = (ts.getTrailingCommentRanges(text, node.pos) ?? []).some(
       (range) =>
-        range.kind === ts.SyntaxKind.MultiLineCommentTrivia &&
-        !text.slice(range.end, node.getStart(sourceFile)).includes('\n'),
+        {return range.kind === ts.SyntaxKind.MultiLineCommentTrivia &&
+        !text.slice(range.end, node.getStart(sourceFile)).includes('\n')},
     );
     const isAround =
       isRemoved &&
@@ -484,7 +485,7 @@ export class NoAuthTransform {
 
       return value === undefined ? [] : [`${member}: ${value.getText(sourceFile)}`];
     });
-    const [first, second] = members.map(({ property }) => property);
+    const [first, second] = members.map(({ property }) => {return property});
 
     if (first === undefined) {
       return [];
@@ -583,7 +584,7 @@ export class NoAuthTransform {
       const isOptions =
         name !== 'noAuthPaths' ||
         (node.parent.heritageClauses?.some(
-          (clause) => clause.token === ts.SyntaxKind.ImplementsKeyword,
+          (clause) => {return clause.token === ts.SyntaxKind.ImplementsKeyword},
         ) ??
           false);
 

@@ -5,7 +5,7 @@ import { BaseApplicationTransform } from '@/codemod/base-application';
 import { readUpgradeBlock } from './migration-block';
 
 const run = (text: string) =>
-  BaseApplicationTransform.run({ ts, fileName: 'sample.ts', text, hooks: false });
+  {return BaseApplicationTransform.run({ ts, fileName: 'sample.ts', text, hooks: false })};
 
 const KERNEL = '@venizia/ardor-kernel';
 const ADMIN = '@venizia/ardor-admin';
@@ -225,7 +225,7 @@ describe('BaseApplicationTransform: what it lists', () => {
 
     expect(result.text).toBe(before);
     expect(result.renamed).toBe(0);
-    expect(result.findings.map((finding) => [finding.line, finding.level])).toEqual([
+    expect(result.findings.map((finding) => {return [finding.line, finding.level]})).toEqual([
       [2, 'note'],
       [3, undefined],
     ]);

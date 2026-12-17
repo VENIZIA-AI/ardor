@@ -45,7 +45,7 @@ export class RemovedMembers {
           ? RemovedNames.PROPERTIES[key.text]
           : undefined;
 
-      if (key && property && [...property.owners].some((owner) => imported.has(owner))) {
+      if (key && property && [...property.owners].some((owner) => {return imported.has(owner)})) {
         findings.push({
           line: CodemodSource.lineOf({ sourceFile, node: key }),
           name: `.${key.text}`,

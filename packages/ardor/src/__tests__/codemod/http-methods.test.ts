@@ -4,14 +4,17 @@ import * as ts from 'typescript';
 import { HttpMethodsTransform } from '@/codemod/http-methods';
 
 const run = (lines: string[]) =>
-  HttpMethodsTransform.run({
+  {return HttpMethodsTransform.run({
     ts,
     fileName: 'sample.ts',
     text: [...lines, ''].join('\n'),
     hooks: false,
-  });
-const text = (lines: string[]) => [...lines, ''].join('\n');
-const found = (lines: string[]) => run(lines).findings.map((finding) => finding.line);
+  })};
+
+const text = (lines: string[]) => {return [...lines, ''].join('\n')};
+
+const found = (lines: string[]) => {return run(lines).findings.map((finding) => {return finding.line})};
+
 const IMPORT = "import { RequestMethods } from '@venizia/ardor';";
 const COMMON = "'@venizia/ignis-helpers/common';";
 
@@ -119,7 +122,7 @@ describe('HttpMethodsTransform: what it lists and leaves', () => {
 
     expect(result.text).toBe(text([IMPORT, line]));
     expect(result.renamed).toBe(0);
-    expect(result.findings.map((finding) => finding.line)).toEqual([2]);
+    expect(result.findings.map((finding) => {return finding.line})).toEqual([2]);
   });
 
   test('rewrites what it can and keeps the import for the rest', () => {
@@ -137,7 +140,7 @@ describe('HttpMethodsTransform: what it lists and leaves', () => {
         'export const a = RequestMethods.values();',
       ]),
     );
-    expect(result.findings.map((finding) => finding.line)).toEqual([3]);
+    expect(result.findings.map((finding) => {return finding.line})).toEqual([3]);
   });
 
   test.each([
@@ -224,7 +227,7 @@ describe('HttpMethodsTransform: bindings and other spellings', () => {
       const result = run([IMPORT, SEND, line]);
 
       expect(result.text).toContain(IMPORT);
-      expect(result.findings.map((finding) => finding.line)).toEqual([3]);
+      expect(result.findings.map((finding) => {return finding.line})).toEqual([3]);
     },
   );
 

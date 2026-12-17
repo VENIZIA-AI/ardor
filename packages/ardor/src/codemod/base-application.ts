@@ -92,7 +92,7 @@ export class BaseApplicationTransform {
     return {
       text: CodemodSource.apply({ text, edits }),
       renamed,
-      findings: findings.sort((a, b) => a.line - b.line),
+      findings: findings.sort((a, b) => {return a.line - b.line}),
     };
   }
 
@@ -168,8 +168,8 @@ export class BaseApplicationTransform {
     const { ts, sourceFile, named, moved, eol } = opts;
     const { node, bindings, isTypeOnly, keyword } = named;
     const text = sourceFile.text;
-    const kept = bindings.elements.filter((element) => !BaseApplicationTransform.isMoved(element));
-    const movedTexts = moved.map((element) => element.getText(sourceFile));
+    const kept = bindings.elements.filter((element) => {return !BaseApplicationTransform.isMoved(element)});
+    const movedTexts = moved.map((element) => {return element.getText(sourceFile)});
     const target =
       keyword === 'import'
         ? BaseApplicationTransform.joinTarget({ ts, sourceFile, isTypeOnly })
@@ -256,7 +256,7 @@ export class BaseApplicationTransform {
     kept: TSpecifier[];
   }): string {
     const { sourceFile, bindings, kept } = opts;
-    const texts = kept.map((element) => element.getText(sourceFile));
+    const texts = kept.map((element) => {return element.getText(sourceFile)});
     const [first] = bindings.elements;
 
     if (first === undefined || !BaseApplicationTransform.isMultiLine({ sourceFile, bindings })) {

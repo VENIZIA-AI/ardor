@@ -6,7 +6,7 @@ import { CoreBindings } from '@venizia/ardor-kernel';
 import { DefaultProvidersTransform } from '@/codemod/default-providers';
 
 const run = (text: string) =>
-  DefaultProvidersTransform.run({ ts, fileName: 'sample.ts', text, hooks: false });
+  {return DefaultProvidersTransform.run({ ts, fileName: 'sample.ts', text, hooks: false })};
 
 const IMPORT = [
   'import {',
@@ -23,7 +23,7 @@ const IMPORT = [
 ].join('\n');
 
 const configuration = (body: string): string =>
-  `${IMPORT}@configuration()\nexport class ShopConfiguration {\n${body}\n}\n`;
+  {return `${IMPORT}@configuration()\nexport class ShopConfiguration {\n${body}\n}\n`};
 
 // IMPORT takes lines 1 to 10, @configuration() is line 11 and the first member is line 13.
 const FIRST_MEMBER_LINE = 13;
@@ -108,7 +108,7 @@ describe('DefaultProvidersTransform', () => {
       ),
     );
 
-    expect(result.findings.map((finding) => finding.name)).toEqual([
+    expect(result.findings.map((finding) => {return finding.name})).toEqual([
       'i18n(): instantiate(Translations).value()',
     ]);
   });
@@ -132,7 +132,7 @@ describe('DefaultProvidersTransform', () => {
         ),
       );
 
-      expect(result.findings.map((finding) => finding.name)).toEqual([
+      expect(result.findings.map((finding) => {return finding.name})).toEqual([
         'provider(): instantiate(Mine).value()',
       ]);
     }
@@ -172,7 +172,7 @@ describe('DefaultProvidersTransform', () => {
       ),
     );
 
-    expect(result.findings.map((finding) => finding.line)).toEqual([
+    expect(result.findings.map((finding) => {return finding.line})).toEqual([
       FIRST_MEMBER_LINE,
       FIRST_MEMBER_LINE + 5,
     ]);

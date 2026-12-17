@@ -51,7 +51,7 @@ export class CodemodSource {
 
   static apply(opts: { text: string; edits: ISourceEdit[] }): string {
     // Equal starts: the longer edit first, so an insertion lands before what it precedes.
-    const ordered = [...opts.edits].sort((a, b) => b.start - a.start || b.end - a.end);
+    const ordered = [...opts.edits].sort((a, b) => {return b.start - a.start || b.end - a.end});
     let result = opts.text;
 
     for (const edit of ordered) {

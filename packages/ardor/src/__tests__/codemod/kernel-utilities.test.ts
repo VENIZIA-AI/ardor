@@ -5,7 +5,7 @@ import { Migration } from '@/codemod/migrate';
 import { KernelUtilitiesTransform } from '@/codemod/kernel-utilities';
 
 const run = (text: string) =>
-  KernelUtilitiesTransform.run({ ts, fileName: 'sample.ts', text, hooks: false });
+  {return KernelUtilitiesTransform.run({ ts, fileName: 'sample.ts', text, hooks: false })};
 
 describe('KernelUtilitiesTransform: ValueUtility and BrowserUtility', () => {
   test('rewrites a call to its check and drops the import', () => {
@@ -82,7 +82,7 @@ describe('KernelUtilitiesTransform: ValueUtility and BrowserUtility', () => {
       ].join('\n'),
     );
 
-    expect(result.findings.map((finding) => [finding.name, finding.line])).toEqual([
+    expect(result.findings.map((finding) => {return [finding.name, finding.line]})).toEqual([
       ['ValueUtility.isDefined', 3],
       ['ValueUtility.isNumber', 4],
       ['ValueUtility.isString', 5],
@@ -138,7 +138,7 @@ describe('KernelUtilitiesTransform: FileUtility', () => {
 
     expect(aliased.text).toContain("import { BrowserFile as Files } from '@venizia/ardor';");
     expect(aliased.text).toContain('Files.save');
-    expect(delay.findings.map((finding) => finding.name)).toEqual(['FileUtility.REVOKE_DELAY_MS']);
+    expect(delay.findings.map((finding) => {return finding.name})).toEqual(['FileUtility.REVOKE_DELAY_MS']);
   });
 
   test('is left alone where BrowserFile is already taken', () => {
@@ -186,7 +186,7 @@ describe('ardor codemod namespace: the removed bare names go straight to the fin
       text: "import { isDefined } from '@venizia/ardor';\n\nexport const keep = [1].filter(isDefined);\n",
     });
 
-    expect(result.findings.map((finding) => [finding.name, finding.line])).toEqual([
+    expect(result.findings.map((finding) => {return [finding.name, finding.line]})).toEqual([
       ['ValueUtility.isDefined', 3],
     ]);
   });

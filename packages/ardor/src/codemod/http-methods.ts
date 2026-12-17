@@ -69,7 +69,7 @@ export class HttpMethodsTransform {
     let target: TS.NamedImports | undefined;
 
     const isOldName = (name: string): boolean =>
-      name === HttpMethodNames.CLASS || name === HttpMethodNames.TYPE;
+      {return name === HttpMethodNames.CLASS || name === HttpMethodNames.TYPE};
 
     const visitBindings = (node: TS.Node): void => {
       if (
@@ -263,7 +263,7 @@ export class HttpMethodsTransform {
     visit(sourceFile);
 
     const entries = [...imports.values()];
-    const edits = entries.flatMap((entry) => entry.edits);
+    const edits = entries.flatMap((entry) => {return entry.edits});
     const renamed = edits.length;
 
     if (renamed > 0) {
@@ -332,7 +332,7 @@ export class HttpMethodsTransform {
     let insertion = '';
 
     if (target && names.length > 0) {
-      const all = [...target.elements.map((element) => element.getText(sourceFile)), ...names];
+      const all = [...target.elements.map((element) => {return element.getText(sourceFile)}), ...names];
 
       edits.push({
         start: target.getStart(sourceFile),
@@ -343,7 +343,7 @@ export class HttpMethodsTransform {
       insertion = `import { ${names.join(', ')} } from '${HttpMethodNames.MODULE}';\n`;
     }
 
-    const declarations = new Set(entries.map((entry) => entry.declaration));
+    const declarations = new Set(entries.map((entry) => {return entry.declaration}));
 
     for (const declaration of declarations) {
       const named = declaration.importClause?.namedBindings;
@@ -353,9 +353,9 @@ export class HttpMethodsTransform {
       }
 
       const dropped = new Set(
-        entries.filter((entry) => !entry.isKept && entry.edits.length > 0).map((e) => e.specifier),
+        entries.filter((entry) => {return !entry.isKept && entry.edits.length > 0}).map((e) => {return e.specifier}),
       );
-      const kept = named.elements.filter((element) => !dropped.has(element));
+      const kept = named.elements.filter((element) => {return !dropped.has(element)});
       const start = declaration.getStart(sourceFile);
 
       const defaultName = declaration.importClause?.name;
@@ -388,7 +388,7 @@ export class HttpMethodsTransform {
         edits.push({
           start: named.getStart(sourceFile),
           end: named.getEnd(),
-          text: `{ ${kept.map((element) => element.getText(sourceFile)).join(', ')} }`,
+          text: `{ ${kept.map((element) => {return element.getText(sourceFile)}).join(', ')} }`,
         });
       }
     }

@@ -42,14 +42,16 @@ export class AuthOptionsTransform {
       sourceFile,
       exportName: ProvideScan.CORE_BINDINGS,
     });
+
     const isKey = (node: TS.Expression): boolean =>
-      ProvideScan.isKey({
+      {return ProvideScan.isKey({
         ts,
         node,
         coreBindings,
         member: AUTH_OPTIONS_MEMBER,
         value: AUTH_OPTIONS_VALUE,
-      });
+      })};
+
     const noUseNames = CodemodSource.localNames({
       ts,
       sourceFile,
@@ -117,7 +119,7 @@ export class AuthOptionsTransform {
     return {
       text: CodemodSource.apply({ text, edits }),
       renamed: edits.length,
-      findings: AuthOptionsTransform.unique({ findings }).sort((a, b) => a.line - b.line),
+      findings: AuthOptionsTransform.unique({ findings }).sort((a, b) => {return a.line - b.line}),
     };
   }
 
@@ -297,10 +299,10 @@ export class AuthOptionsTransform {
 
     const hasUse = properties.some(
       (property) =>
-        (ts.isPropertyAssignment(property) ||
+        {return (ts.isPropertyAssignment(property) ||
           ts.isShorthandPropertyAssignment(property) ||
           ts.isMethodDeclaration(property)) &&
-        CodemodSource.nameOf({ ts, node: property.name }) === USE,
+        CodemodSource.nameOf({ ts, node: property.name }) === USE},
     );
 
     if (hasUse) {
@@ -316,7 +318,7 @@ export class AuthOptionsTransform {
         : { start: open, end: open, text: ` ${USE}: true` };
     }
 
-    if (properties.every((property) => ts.isSpreadAssignment(property))) {
+    if (properties.every((property) => {return ts.isSpreadAssignment(property)})) {
       return 'spread-only';
     }
 

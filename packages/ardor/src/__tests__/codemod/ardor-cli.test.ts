@@ -8,7 +8,7 @@ describe('ardor', () => {
   let errors: string[] = [];
   const spies: Array<{ mockRestore: () => void }> = [];
 
-  const run = (argv: string[]) => ArdorCli.run({ root: process.cwd(), argv });
+  const run = (argv: string[]) => {return ArdorCli.run({ root: process.cwd(), argv })};
 
   beforeEach(() => {
     output = [];

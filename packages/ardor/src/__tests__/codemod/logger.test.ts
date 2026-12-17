@@ -4,8 +4,9 @@ import * as ts from 'typescript';
 import { Migration } from '@/codemod/migrate';
 
 const run = (text: string, fileName = 'sample.ts') =>
-  Migration.run({ ts, fileName, text, hooks: false });
-const lines = (...parts: string[]) => `${parts.join('\n')}\n`;
+  {return Migration.run({ ts, fileName, text, hooks: false })};
+
+const lines = (...parts: string[]) => {return `${parts.join('\n')}\n`};
 
 describe('the move off the kernel logger: imports that only change package', () => {
   test('BaseHelper, LogLevels, ILogger and TLogLevel keep their names and move to ignis core', () => {
@@ -152,8 +153,8 @@ describe('the move off the kernel logger: Logger', () => {
 
     expect(result.text).toContain("export const ok = LoggerFactory.getLogger(['A']);");
     expect(result.text).toContain("import { Logger } from '@venizia/ardor';");
-    expect(result.findings.map((finding) => finding.line)).toEqual([4, 5, 6, 7]);
-    expect(result.findings.every((finding) => finding.level === undefined)).toBe(true);
+    expect(result.findings.map((finding) => {return finding.line})).toEqual([4, 5, 6, 7]);
+    expect(result.findings.every((finding) => {return finding.level === undefined})).toBe(true);
   });
 
   test('leaves a Logger from another package alone', () => {
@@ -189,7 +190,7 @@ describe('the move off the kernel logger: the enableDebug prop', () => {
     const result = run(text, 'shell.tsx');
 
     expect(result.text).toBe(text);
-    expect(result.findings.map((finding) => [finding.name, finding.line])).toEqual([
+    expect(result.findings.map((finding) => {return [finding.name, finding.line]})).toEqual([
       ['enableDebug', 3],
     ]);
     expect(result.findings[0]?.reason).toContain('logger');

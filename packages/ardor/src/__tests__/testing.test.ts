@@ -37,7 +37,7 @@ class Detached {
 
 const authProvider = {};
 const dataProvider = {};
-const i18nProvider = { getLocale: () => 'en', changeLocale: () => Promise.resolve() };
+const i18nProvider = { getLocale: () => {return 'en'}, changeLocale: () => {return Promise.resolve()} };
 
 interface IFixtureOptions {
   services?: Array<[string, new (...args: never[]) => unknown]>;
@@ -267,7 +267,7 @@ describe('assertArdorApplicationBoots', () => {
       }
     }
 
-    const application = await assertArdorApplicationBoots(() => new MinimalApplication(), {
+    const application = await assertArdorApplicationBoots(() => {return new MinimalApplication()}, {
       allowEmpty: true,
     });
 
@@ -304,7 +304,7 @@ describe('assertArdorApplicationBoots', () => {
 
   test('accepts a factory', async () => {
     const application = await assertArdorApplicationBoots(() =>
-      createApplication({ services: [['services.Dependency', Dependency]] }),
+      {return createApplication({ services: [['services.Dependency', Dependency]] })},
     );
 
     expect(
@@ -344,7 +344,7 @@ describe('assertArdorApplicationBoots', () => {
       features: [
         Features.define({
           name: 'reports',
-          messages: { en: () => Promise.reject(getError({ message: 'chunk is down' })) },
+          messages: { en: () => {return Promise.reject(getError({ message: 'chunk is down' }))} },
         }),
       ],
     });
@@ -362,7 +362,7 @@ describe('assertArdorApplicationBoots messages', () => {
   ];
   const reports = Features.define({
     name: 'reports',
-    messages: { en: { reports: 'Reports' }, vi: () => Promise.resolve({ reports: 'Bao cao' }) },
+    messages: { en: { reports: 'Reports' }, vi: () => {return Promise.resolve({ reports: 'Bao cao' })} },
   });
 
   const realI18n = (opts: { features: ReturnType<typeof Features.define>[] }) => {
@@ -372,7 +372,7 @@ describe('assertArdorApplicationBoots messages', () => {
   test('loads the messages of every offered locale, not the initial one only', async () => {
     const lateFailure = Features.define({
       name: 'late',
-      messages: { vi: () => Promise.reject(getError({ message: 'vi chunk is down' })) },
+      messages: { vi: () => {return Promise.reject(getError({ message: 'vi chunk is down' }))} },
     });
     const application = createApplication({
       services: [['services.Dependency', Dependency]],
@@ -388,11 +388,11 @@ describe('assertArdorApplicationBoots messages', () => {
   test('finds a key two lazy bundles define in a locale that is not the initial one', async () => {
     const first = Features.define({
       name: 'first',
-      messages: { vi: () => Promise.resolve({ shared: 'A' }) },
+      messages: { vi: () => {return Promise.resolve({ shared: 'A' })} },
     });
     const second = Features.define({
       name: 'second',
-      messages: { vi: () => Promise.resolve({ shared: 'B' }) },
+      messages: { vi: () => {return Promise.resolve({ shared: 'B' })} },
     });
     const application = createApplication({
       services: [['services.Dependency', Dependency]],
@@ -408,11 +408,11 @@ describe('assertArdorApplicationBoots messages', () => {
   test('checks the fallback locale too when it is not one of the offered locales', async () => {
     const first = Features.define({
       name: 'first',
-      messages: { fr: () => Promise.resolve({ shared: 'A' }) },
+      messages: { fr: () => {return Promise.resolve({ shared: 'A' })} },
     });
     const second = Features.define({
       name: 'second',
-      messages: { fr: () => Promise.resolve({ shared: 'B' }) },
+      messages: { fr: () => {return Promise.resolve({ shared: 'B' })} },
     });
     const options = { languages, fallback: { locale: 'fr' } };
     const application = createApplication({
@@ -430,11 +430,11 @@ describe('assertArdorApplicationBoots messages', () => {
   test('checks the default fallback locale when the options name none and it is not offered', async () => {
     const first = Features.define({
       name: 'first',
-      messages: { en: () => Promise.resolve({ shared: 'A' }) },
+      messages: { en: () => {return Promise.resolve({ shared: 'A' })} },
     });
     const second = Features.define({
       name: 'second',
-      messages: { en: () => Promise.resolve({ shared: 'B' }) },
+      messages: { en: () => {return Promise.resolve({ shared: 'B' })} },
     });
     const options = { languages: [{ locale: 'vi', name: 'Vietnamese' }] };
     const application = createApplication({
@@ -475,7 +475,7 @@ describe('assertArdorApplicationBoots messages', () => {
   test('locale narrows the check to that one locale', async () => {
     const lateFailure = Features.define({
       name: 'late',
-      messages: { vi: () => Promise.reject(getError({ message: 'vi chunk is down' })) },
+      messages: { vi: () => {return Promise.reject(getError({ message: 'vi chunk is down' }))} },
     });
     const application = createApplication({
       services: [['services.Dependency', Dependency]],

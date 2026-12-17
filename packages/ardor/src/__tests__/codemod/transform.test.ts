@@ -4,12 +4,12 @@ import * as ts from 'typescript';
 import { NamespaceTransform } from '@/codemod/transform';
 
 const run = (text: string, opts: { hooks?: boolean; fileName?: string } = {}) =>
-  NamespaceTransform.run({
+  {return NamespaceTransform.run({
     ts,
     fileName: opts.fileName ?? 'sample.ts',
     text,
     hooks: opts.hooks ?? false,
-  });
+  })};
 
 describe('NamespaceTransform: functions', () => {
   test('moves a function to its class, in the import and at every use', () => {
@@ -205,7 +205,7 @@ describe('NamespaceTransform: what it leaves for the owner', () => {
       ].join('\n'),
     );
 
-    expect(result.findings.map((finding) => finding.reason)).toEqual([
+    expect(result.findings.map((finding) => {return finding.reason})).toEqual([
       expect.stringContaining('re-exported by name'),
     ]);
     // The call is still rewritten; only the re-export is left.
@@ -409,7 +409,7 @@ describe('NamespaceTransform: ISendResponse', () => {
     const result = run(text);
 
     expect(result.text).toBe(text);
-    expect(result.findings.map((finding) => finding.name)).toEqual(['ISendResponse']);
+    expect(result.findings.map((finding) => {return finding.name})).toEqual(['ISendResponse']);
   });
 });
 
@@ -501,7 +501,7 @@ describe('NamespaceTransform: removed with no replacement', () => {
       ].join('\n'),
     );
 
-    expect(result.findings.map((finding) => [finding.name, finding.line])).toEqual([
+    expect(result.findings.map((finding) => {return [finding.name, finding.line]})).toEqual([
       ['.offset', 2],
       ['.offset', 3],
     ]);
@@ -517,7 +517,7 @@ describe('NamespaceTransform: removed with no replacement', () => {
     const other =
       "import { App } from '@venizia/ardor';\nexport const a = (f: { offset: number }) => f.offset;\n";
 
-    expect(run(filter).findings.map((finding) => [finding.name, finding.line])).toEqual([
+    expect(run(filter).findings.map((finding) => {return [finding.name, finding.line]})).toEqual([
       ['.offset', 2],
       ['.offset', 3],
     ]);
@@ -534,14 +534,14 @@ describe('NamespaceTransform: removed with no replacement', () => {
     const result = run(text);
 
     expect(result.text).toBe(text);
-    expect(result.findings.map((finding) => finding.name)).toEqual([
+    expect(result.findings.map((finding) => {return finding.name})).toEqual([
       'AuthRecovery',
       'HeaderConstants',
       'isEditableTarget',
       'ISyncFC',
       'TDataCount',
     ]);
-    expect(result.findings.every((finding) => finding.reason.startsWith('removed:'))).toBe(true);
+    expect(result.findings.every((finding) => {return finding.reason.startsWith('removed:')})).toBe(true);
   });
 
   test('lists the removed hooks useSizer and useInjectableContainer at their import', () => {
@@ -554,7 +554,7 @@ describe('NamespaceTransform: removed with no replacement', () => {
     const result = run(text);
 
     expect(result.text).toBe(text);
-    expect(result.findings.map((finding) => finding.name)).toEqual([
+    expect(result.findings.map((finding) => {return finding.name})).toEqual([
       'useInjectableContainer',
       'useSizer',
     ]);
@@ -571,7 +571,7 @@ describe('NamespaceTransform: removed with no replacement', () => {
       ].join('\n'),
     );
 
-    expect(result.findings.map((finding) => [finding.name, finding.line])).toEqual([
+    expect(result.findings.map((finding) => {return [finding.name, finding.line]})).toEqual([
       ['ResponseReader.toError', 3],
       ['NetworkResponseReader.toError', 4],
     ]);
@@ -588,7 +588,7 @@ describe('NamespaceTransform: removed with no replacement', () => {
       ].join('\n'),
     );
 
-    expect(result.findings.map((finding) => [finding.name, finding.line])).toEqual([
+    expect(result.findings.map((finding) => {return [finding.name, finding.line]})).toEqual([
       ['App.DEFAULT_LOCALE', 3],
     ]);
   });
@@ -605,7 +605,7 @@ describe('NamespaceTransform: removed with no replacement', () => {
       ].join('\n'),
     );
 
-    expect(result.findings.map((finding) => [finding.name, finding.line])).toEqual([
+    expect(result.findings.map((finding) => {return [finding.name, finding.line]})).toEqual([
       ['isObject', 1],
       ['ValueUtility.isObject', 3],
       ['ValueUtility.isValidDate', 4],
@@ -616,7 +616,7 @@ describe('NamespaceTransform: removed with no replacement', () => {
     expect(result.findings[2]?.reason).toBe(
       'removed: write !Number.isNaN(new Date(value).valueOf())',
     );
-    expect(result.findings.every((finding) => !finding.reason.includes('nothing in ARDOR'))).toBe(
+    expect(result.findings.every((finding) => {return !finding.reason.includes('nothing in ARDOR')})).toBe(
       true,
     );
   });

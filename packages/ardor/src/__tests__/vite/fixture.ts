@@ -165,8 +165,8 @@ export const readChunks = (opts: { root: string }): IBuiltChunk[] => {
  * statically, at any depth. A chunk reached only by a dynamic `import()` is not in it.
  */
 export const firstLoadChunks = (opts: { root: string }): IBuiltChunk[] => {
-  const chunks = new Map(readChunks(opts).map((chunk) => [chunk.file, chunk]));
-  const main = [...chunks.values()].find((chunk) => chunk.file.startsWith('main-'));
+  const chunks = new Map(readChunks(opts).map((chunk) => {return [chunk.file, chunk]}));
+  const main = [...chunks.values()].find((chunk) => {return chunk.file.startsWith('main-')});
 
   if (!main) {
     throw getError({ message: `[firstLoadChunks] no main chunk in ${opts.root}` });

@@ -40,7 +40,7 @@ export class BuildInfoOptionsTransform {
     return {
       text: CodemodSource.apply({ text, edits }),
       renamed: edits.length,
-      findings: findings.sort((a, b) => a.line - b.line),
+      findings: findings.sort((a, b) => {return a.line - b.line}),
     };
   }
 

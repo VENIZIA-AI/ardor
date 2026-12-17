@@ -20,9 +20,9 @@ import { makeScratch, REPOSITORY_ROOT, removeScratch, writeFiles } from './vite/
 const HOOK_NAME = /^use[A-Z]/;
 
 const hooksOf = (source: object): string[] =>
-  Object.keys(source)
-    .filter((name) => HOOK_NAME.test(name))
-    .sort();
+  {return Object.keys(source)
+    .filter((name) => {return HOOK_NAME.test(name)})
+    .sort()};
 
 describe('Ardor', () => {
   test('gathers every hook the package exports, and nothing else', () => {
@@ -44,7 +44,7 @@ describe('Ardor', () => {
     const target: Record<string, unknown> = Ardor;
 
     expect(() => {
-      target.useRepository = () => undefined;
+      target.useRepository = () => {return undefined};
     }).toThrow(TypeError);
     expect(Object.isExtensible(Ardor)).toBe(false);
   });
