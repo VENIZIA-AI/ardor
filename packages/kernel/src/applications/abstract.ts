@@ -323,7 +323,7 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
   async start(): Promise<void> {
     if (this.hasStarted) {
       throw getError({
-        message: `[start] ${this.constructor.name} was already started | Create a new instance to start again`,
+        message: `[start] ${this.constructor.name} was already started | A start that failed leaves the application half bound too: create a new instance to start again`,
       });
     }
 
