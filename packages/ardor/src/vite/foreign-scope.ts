@@ -1,13 +1,14 @@
 import type { Processor } from 'postcss';
 import type { Plugin } from 'vite';
 
-import { ForeignScopeCss } from './foreign-scope-css';
+import { ForeignNames } from '../wire/foreign-names';
+import { foreignScopeCss } from './foreign-scope-css';
 
 /** The options of the `foreignScope` plugin. */
 export interface IForeignScopeOptions {
   /**
    * The remote's name: the value of the `data-foreign-scope` attribute its container carries.
-   * Starts with `a-z`, then only `a-z`, `0-9` and `-`.
+   * Starts with `a-z`, then only `a-z`, `0-9`, `_` and `-`.
    */
   name: string;
 }
@@ -23,6 +24,9 @@ const NOT_A_STYLESHEET_PATTERN = /[?&](url|raw|worker|sharedworker)(?:&|$)/;
  * pipeline (Sass, Tailwind, the project's `postcss.config`), so it works on the final CSS.
  * Needs the optional peer `postcss`, loaded on the first stylesheet.
  *
+ * A keyframes and the uses of it must be in the same file: each stylesheet is scoped on its own, so
+ * a use in another file keeps the old name and no longer finds the keyframes.
+ *
  * @example
  * ```ts
  * import { foreignScope } from '@venizia/ardor/vite';
@@ -32,14 +36,14 @@ const NOT_A_STYLESHEET_PATTERN = /[?&](url|raw|worker|sharedworker)(?:&|$)/;
  * ```
  */
 export const foreignScope = (opts: IForeignScopeOptions): Plugin => {
-  ForeignScopeCss.assertName(opts.name);
+  ForeignNames.assert({ name: opts.name, scope: 'foreignScope' });
 
   let processor: Promise<Processor> | undefined;
 
   const loadProcessor = async (): Promise<Processor> => {
     const postcss = await import('postcss');
 
-    return postcss.default([ForeignScopeCss.plugin({ name: opts.name })]);
+    return postcss.default([foreignScopeCss({ name: opts.name })]);
   };
 
   return {
@@ -52,9 +56,9 @@ export const foreignScope = (opts: IForeignScopeOptions): Plugin => {
 
       processor ??= loadProcessor();
       const current = await processor;
-      const result = await current.process(code, { from: undefined });
+      const result = await current.process(code, { from: id, map: { inline: false } });
 
-      return { code: result.css, map: null };
+      return { code: result.css, map: result.map?.toString() ?? null };
     },
   };
 };

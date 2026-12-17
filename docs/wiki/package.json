@@ -26,6 +26,7 @@
     "docs:preview": "vitepress preview site"
   },
   "devDependencies": {
+    "@module-federation/vite": "catalog:",
     "@types/bun": "catalog:",
     "@venizia/dev-configs": "catalog:",
     "eslint": "catalog:",

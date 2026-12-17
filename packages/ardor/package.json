@@ -205,7 +205,7 @@
         "@venizia/ignis-inversion",
         "reflect-metadata"
       ],
-      "limit": "2 kB"
+      "limit": "2.1 kB"
     },
     {
       "path": "dist/remote/index.js",

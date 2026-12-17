@@ -32,7 +32,7 @@ Every entry is checked when the list is read:
 
 | Field | Rule |
 |---|---|
-| `name` | Starts with a lower-case letter; then letters, digits, `_` and `-`. Names are unique. |
+| `name` | Starts with a lower-case letter; then lower-case letters, digits, `_` and `-`. Names are unique. |
 | `entry` (FEDERATION), `url` (FRAME) | An `http:` or `https:` URL |
 | `origin` (FRAME) | Equal to the origin of `url` |
 | `contractVersion` | A string, when present |
@@ -43,11 +43,15 @@ Serve `remotes.json` and each `mf-manifest.json` with `cache-control: no-cache`.
 
 ```ts
 import { ForeignRemotes } from '@venizia/ardor/host';
+import { RetryBackoffStrategies, RetryJitterModes } from '@venizia/ignis-helpers/core';
 
 const remotes = new ForeignRemotes({
   name: 'shell',
   remotes: { url: '/remotes.json' },
-  retry: { attempts: 3, delayMs: 500 },
+  retry: {
+    maxAttempts: 3,
+    backoff: { strategy: RetryBackoffStrategies.FIXED, initialDelayMs: 500, jitter: RetryJitterModes.NONE },
+  },
 });
 
 const provider = await remotes.load({ remote: 'inventory' });
@@ -61,7 +65,7 @@ const provider = await remotes.load({ remote: 'inventory' });
 | `expose` | `application` | The module the remote exposes |
 | `isFresh` | `false` | Registers the remote again with force, so a redeployed build is read |
 
-`retry.attempts` is the total number of tries, `delayMs` the wait between two. Errors carry a `normalized.code`:
+`retry` is the IGNIS retry setting: `maxAttempts` is the total number of tries, the first one included, and without `retry` a load is tried once. Errors carry a `normalized.code`:
 
 | Code | Status | When |
 |---|---|---|
@@ -84,16 +88,35 @@ export default defineConfig({
 });
 ```
 
-`name` starts with a lower-case letter and holds letters, digits and `-`. The plugin needs `postcss` (a peer you install) and runs in dev and in the build, after Vite's CSS step and before its CSS output:
+`name` starts with a lower-case letter and holds lower-case letters, digits, `_` and `-` (the same rule as in the list). The plugin needs `postcss` (a peer you install) and runs in dev and in the build, after Vite's CSS step and before its CSS output:
 
 - It wraps each stylesheet in `@scope ([data-foreign-scope="inventory"])`. A stylesheet that already holds this `@scope` is left as it is; one with another `@scope` is wrapped like any other.
 - It rewrites `:root`, `:host`, `html` and `body` to `:scope`, and folds `html body` into one `:scope`.
-- It renames each top-level `@keyframes` of the sheet to `inventory__<name>` and the uses of it in the same sheet. A keyframes defined in another file keeps its global name.
+- It renames each `@keyframes` to `inventory__<name>` and the uses of it in the same file. Keep a keyframes and the animations that use it in one file: a use in another file keeps the plain name and no longer finds the keyframes.
 - It keeps `@charset`, `@import`, `@font-face`, `@property`, `@namespace`, `@page`, `@keyframes` and `@layer a, b;` outside the block.
 
 A remote that does not use the ARDOR plugin (a Vue or React app) takes the same step as a PostCSS plugin, `foreignScopeCss({ name })` from the same entry, in its `postcss.config`.
 
-Build the remote with its CSS left as files (`cssInjection: 'manual'` in the federation plugin), a manifest (`manifest: true`) and an entry file name that changes with each build: a fixed name stays stale in browsers after a deploy. These are options of the federation plugin; the ARDOR plugin cannot set them.
+Build the remote with its CSS left as files (`cssInjection: 'manual'` on each expose), a manifest (`manifest: true`) and an entry file name that changes with each build. These are options of the federation plugin; the ARDOR plugin cannot set them. `@module-federation/vite` names the entry `remoteEntry-[hash]` when you leave `filename` out, so leave it out (read in its source, version 1.26.1; not run in a browser).
+
+```ts
+import { federation } from '@module-federation/vite';
+import { foreignScope } from '@venizia/ardor/vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  plugins: [
+    foreignScope({ name: 'inventory' }),
+    federation({
+      name: 'inventory',
+      manifest: true,
+      exposes: { './application': { import: './src/expose.ts', cssInjection: 'manual' } },
+    }),
+  ],
+});
+```
+
+All CSS of the remote sits inside `@scope`, so its own page, opened without a host, needs `data-foreign-scope="inventory"` on `<html>` (or on its root element) to be styled.
 
 `@scope` needs a browser that supports it. A second CSS set for older browsers is planned.
 

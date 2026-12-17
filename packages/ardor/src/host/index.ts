@@ -3,7 +3,6 @@ export {
   type IForeignGetOptions,
   type IForeignLoadOptions,
   type IForeignRemotesOptions,
-  type IForeignRetryOptions,
 } from './foreign-remotes';
 export {
   ForeignErrorCodes,

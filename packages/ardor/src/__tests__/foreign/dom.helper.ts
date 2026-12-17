@@ -15,16 +15,28 @@ const native = {
 
 /**
  * Registers happy-dom and gives Bun's networking back to the runtime: `Bun.serve` rejects a happy-dom
- * `Response`. With `stylesheetsLoad` a `<link rel=stylesheet>` fires `load` at once; without it, `error`.
+ * `Response`. With `stylesheetsLoad` a `<link rel=stylesheet>` fires `load` at once; with `false`, `error`;
+ * with `'never'`, neither.
  */
-export function registerDom(opts: { stylesheetsLoad: boolean }) {
+let patched: { descriptor: PropertyDescriptor | undefined } | undefined;
+
+export function registerDom(opts: { stylesheetsLoad: boolean | 'never' }) {
   GlobalRegistrator.register({
     url: 'http://localhost/',
     settings: {
       disableCSSFileLoading: true,
-      handleDisabledFileLoadingAsSuccess: opts.stylesheetsLoad,
+      handleDisabledFileLoadingAsSuccess: opts.stylesheetsLoad !== false,
     },
   });
+
+  if (opts.stylesheetsLoad === 'never') {
+    patched = {
+      descriptor: Object.getOwnPropertyDescriptor(HTMLLinkElement.prototype, 'dispatchEvent'),
+    };
+    Reflect.set(HTMLLinkElement.prototype, 'dispatchEvent', () => {
+      return false;
+    });
+  }
 
   const entries = Object.entries(native);
 
@@ -34,5 +46,15 @@ export function registerDom(opts: { stylesheetsLoad: boolean }) {
 }
 
 export async function unregisterDom() {
+  if (patched !== undefined) {
+    if (patched.descriptor === undefined) {
+      Reflect.deleteProperty(HTMLLinkElement.prototype, 'dispatchEvent');
+    } else {
+      Object.defineProperty(HTMLLinkElement.prototype, 'dispatchEvent', patched.descriptor);
+    }
+
+    patched = undefined;
+  }
+
   await GlobalRegistrator.unregister();
 }

@@ -1,28 +1,29 @@
-import { getError } from '@venizia/ignis-inversion';
-import type { AtRule, ChildNode, Helpers, PluginCreator, Root } from 'postcss';
+import type { AtRule, ChildNode, PluginCreator, Root } from 'postcss';
 
 import { ForeignAttributes } from '../wire/foreign-attributes';
+import { ForeignNames } from '../wire/foreign-names';
 
 /** The options of the PostCSS step `foreignScopeCss`. */
 export interface IForeignScopeCssOptions {
   /**
    * The remote's name: the value of the `data-foreign-scope` attribute its container carries.
-   * Starts with `a-z`, then only `a-z`, `0-9` and `-`.
+   * Starts with `a-z`, then only `a-z`, `0-9`, `_` and `-`.
    */
   name: string;
 }
 
-const NAME_PATTERN = /^[a-z][a-z0-9-]*$/;
 const KEYFRAMES_PATTERN = /keyframes$/;
 const ANIMATION_PROPERTY_PATTERN = /^(-\w+-)?animation(-name)?$/;
 const VALUE_TOKEN_PATTERN = /url\([^)]*\)|"[^"]*"|'[^']*'|[\w./-]+/g;
 const QUOTES_PATTERN = /^["']|["']$/g;
 const WHITESPACE_PATTERN = /\s+/g;
-const ELEMENT_PATTERN = /(^|[\s,>+~(])(html|body)(?![\w-])/g;
-const ROOT_PATTERN = /:root|:host(?![\w-(])/g;
-const SCOPE_RUN_PATTERN = /:scope(?:\s+:scope)+(?![\w-])/g;
+const PROTECTED_START_PATTERN = /^["'[]/;
+const ROOT_OR_ELEMENT_PATTERN =
+  /"[^"]*"|'[^']*'|\[[^\]]*\]|:root|:host(?![\w-(])|(?:^|[\s,>+~(])(?:html|body)(?![\w-])/g;
+const SCOPE_FOLD_PATTERN =
+  /"[^"]*"|'[^']*'|\[[^\]]*\]|:scope(?:\s*>\s*:scope|\s+:scope)+(?![\w-])/g;
+const ELEMENT_NAME_PATTERN = /(html|body)$/;
 const KEYFRAMES_SEPARATOR = '__';
-const ONCE_HOOK = 'Once';
 const OUTSIDE_AT_RULES = new Set([
   'charset',
   'import',
@@ -31,9 +32,10 @@ const OUTSIDE_AT_RULES = new Set([
   'font-face',
   'property',
 ]);
-const POSTCSS_MARK = true as const;
 
-const isOutside = (node: ChildNode): boolean => {
+const isOutside = (opts: { node: ChildNode }): boolean => {
+  const { node } = opts;
+
   if (node.type !== 'atrule') {
     return false;
   }
@@ -45,18 +47,30 @@ const isOutside = (node: ChildNode): boolean => {
   return node.name === 'layer' && node.nodes === undefined;
 };
 
-const toScopeSelector = (selector: string): string => {
-  return selector
-    .replace(ELEMENT_PATTERN, '$1:scope')
-    .replace(ROOT_PATTERN, ':scope')
-    .replace(SCOPE_RUN_PATTERN, ':scope');
+const toScopeSelector = (opts: { selector: string }): string => {
+  return opts.selector
+    .replace(ROOT_OR_ELEMENT_PATTERN, (match) => {
+      if (PROTECTED_START_PATTERN.test(match)) {
+        return match;
+      }
+
+      if (match.startsWith(':')) {
+        return ':scope';
+      }
+
+      return match.replace(ELEMENT_NAME_PATTERN, ':scope');
+    })
+    .replace(SCOPE_FOLD_PATTERN, (match) => {
+      return match.startsWith(':scope') ? ':scope' : match;
+    });
 };
 
-const compact = (text: string): string => {
-  return text.replace(WHITESPACE_PATTERN, '');
+const compact = (opts: { text: string }): string => {
+  return opts.text.replace(WHITESPACE_PATTERN, '');
 };
 
-const renameKeyframes = (root: Root, prefix: string): Map<string, string> => {
+const renameKeyframes = (opts: { root: Root; prefix: string }): Map<string, string> => {
+  const { root, prefix } = opts;
   const renamed = new Map<string, string>();
 
   root.walkAtRules(KEYFRAMES_PATTERN, (rule: AtRule) => {
@@ -69,7 +83,13 @@ const renameKeyframes = (root: Root, prefix: string): Map<string, string> => {
   return renamed;
 };
 
-const renameValue = (value: string, renamed: Map<string, string>, isAnimation: boolean): string => {
+const renameValue = (opts: {
+  value: string;
+  renamed: Map<string, string>;
+  isAnimation: boolean;
+}): string => {
+  const { value, renamed, isAnimation } = opts;
+
   return value.replace(VALUE_TOKEN_PATTERN, (token) => {
     const isString = token.startsWith('"') || token.startsWith("'");
 
@@ -85,7 +105,9 @@ const renameValue = (value: string, renamed: Map<string, string>, isAnimation: b
   });
 };
 
-const renameReferences = (root: Root, renamed: Map<string, string>): void => {
+const renameReferences = (opts: { root: Root; renamed: Map<string, string> }): void => {
+  const { root, renamed } = opts;
+
   root.walkDecls((decl) => {
     const isAnimation = ANIMATION_PROPERTY_PATTERN.test(decl.prop);
 
@@ -93,16 +115,17 @@ const renameReferences = (root: Root, renamed: Map<string, string>): void => {
       return;
     }
 
-    decl.value = renameValue(decl.value, renamed, isAnimation);
+    decl.value = renameValue({ value: decl.value, renamed, isAnimation });
   });
 };
 
-const wrap = (root: Root, scope: AtRule): void => {
+const wrap = (opts: { root: Root; scope: AtRule }): void => {
+  const { root, scope } = opts;
   const outside: ChildNode[] = [];
   const nodes = [...root.nodes];
 
   for (const node of nodes) {
-    if (isOutside(node)) {
+    if (isOutside({ node })) {
       outside.push(node);
     } else {
       scope.append(node);
@@ -110,7 +133,7 @@ const wrap = (root: Root, scope: AtRule): void => {
   }
 
   scope.walkRules((rule) => {
-    rule.selector = toScopeSelector(rule.selector);
+    rule.selector = toScopeSelector({ selector: rule.selector });
   });
 
   root.removeAll();
@@ -121,77 +144,58 @@ const wrap = (root: Root, scope: AtRule): void => {
   }
 };
 
-/** Static members of the PostCSS step behind `foreignScope`. */
-export class ForeignScopeCss {
-  /**
-   * Throws unless `name` starts with `a-z` and holds only `a-z`, `0-9` and `-`.
-   */
-  static readonly assertName = (name: string): void => {
-    if (NAME_PATTERN.test(name)) {
-      return;
-    }
-
-    throw getError({
-      message: `[foreignScope] name '${name}' is not valid | Use a name that starts with a-z and holds only a-z, 0-9 and '-'`,
-    });
-  };
-
-  /**
-   * PostCSS step of `foreignScope`: wraps the sheet in `@scope ([data-foreign-scope="<name>"])`,
-   * rewrites `:root`, `html`, `body` and `:host` to `:scope` and renames every `@keyframes` to
-   * `<name>__<keyframes>` with its references. `@charset`, `@import`, `@namespace`, `@page`,
-   * `@font-face`, `@property`, `@keyframes` and `@layer a, b;` stay outside the block. A sheet whose
-   * top-level `@scope` is already this remote's is left as it is. A keyframes defined in another
-   * file is not renamed.
-   *
-   * Use it directly in the `postcss.config` of a remote that does not use the ARDOR Vite plugin.
-   *
-   * @example
-   * ```ts
-   * import { foreignScopeCss } from '@venizia/ardor/vite';
-   *
-   * export default { plugins: [foreignScopeCss({ name: 'inventory' })] };
-   * ```
-   */
-  static readonly plugin: PluginCreator<IForeignScopeCssOptions> = Object.assign(
-    (opts?: IForeignScopeCssOptions) => {
-      const name = opts?.name ?? '';
-      ForeignScopeCss.assertName(name);
-
-      const prefix = `${name}${KEYFRAMES_SEPARATOR}`;
-      const params = `([${ForeignAttributes.SCOPE}="${name}"])`;
-
-      return {
-        postcssPlugin: 'ardor-foreign-scope-css',
-        [ONCE_HOOK]: (root: Root, helpers: Helpers) => {
-          const wrapped = root.nodes.some((node) => {
-            return (
-              node.type === 'atrule' &&
-              node.name === 'scope' &&
-              compact(node.params) === compact(params)
-            );
-          });
-
-          if (wrapped) {
-            return;
-          }
-
-          const renamed = renameKeyframes(root, prefix);
-
-          if (renamed.size > 0) {
-            renameReferences(root, renamed);
-          }
-
-          wrap(root, new helpers.AtRule({ name: 'scope', params }));
-        },
-      };
-    },
-    { postcss: POSTCSS_MARK },
-  );
-}
-
 /**
- * The PostCSS step of `foreignScope`, for the `postcss.config` of a remote that does not use the
- * ARDOR Vite plugin. Same as `ForeignScopeCss.plugin`.
+ * PostCSS step of `foreignScope`: wraps the sheet in `@scope ([data-foreign-scope="<name>"])`,
+ * rewrites `:root`, `html`, `body` and `:host` to `:scope` (`html > body` and `html body` become one
+ * `:scope`; text inside quotes and `[...]` is left as it is) and renames every `@keyframes` to
+ * `<name>__<keyframes>` with its references. `@charset`, `@import`, `@namespace`, `@page`,
+ * `@font-face`, `@property`, `@keyframes` and `@layer a, b;` stay outside the block. A sheet whose
+ * top-level `@scope` is already this remote's is left as it is.
+ *
+ * A keyframes is renamed with the uses of it that are in the same file; a use in another file keeps
+ * the old name and no longer finds it.
+ *
+ * Use it directly in the `postcss.config` of a remote that does not use the ARDOR Vite plugin.
+ *
+ * @example
+ * ```ts
+ * import { foreignScopeCss } from '@venizia/ardor/vite';
+ *
+ * export default { plugins: [foreignScopeCss({ name: 'inventory' })] };
+ * ```
  */
-export const foreignScopeCss = ForeignScopeCss.plugin;
+export const foreignScopeCss: PluginCreator<IForeignScopeCssOptions> = (opts) => {
+  const name = opts?.name ?? '';
+  ForeignNames.assert({ name, scope: 'foreignScope' });
+
+  const prefix = `${name}${KEYFRAMES_SEPARATOR}`;
+  const params = `([${ForeignAttributes.SCOPE}="${name}"])`;
+
+  return {
+    postcssPlugin: 'ardor-foreign-scope-css',
+    // eslint-disable-next-line @typescript-eslint/naming-convention -- PostCSS requires the hook name `Once`
+    Once: (root, helpers) => {
+      const wrapped = root.nodes.some((node) => {
+        return (
+          node.type === 'atrule' &&
+          node.name === 'scope' &&
+          compact({ text: node.params }) === compact({ text: params })
+        );
+      });
+
+      if (wrapped) {
+        return;
+      }
+
+      const renamed = renameKeyframes({ root, prefix });
+
+      if (renamed.size > 0) {
+        renameReferences({ root, renamed });
+      }
+
+      wrap({ root, scope: new helpers.AtRule({ name: 'scope', params }) });
+    },
+  };
+};
+
+foreignScopeCss.postcss = true;

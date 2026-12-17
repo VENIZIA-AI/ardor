@@ -30,23 +30,8 @@ export interface IForeignMountOptions {
   props?: Record<string, unknown>;
 }
 
-/** What a remote application does for the host: mount into a container, and unmount. */
-export interface IForeignApplication {
-  mount(opts: IForeignMountOptions): Promise<void>;
-  unmount(): Promise<void>;
-}
-
-/** The one place where ARDOR's `container` and `basePath` become the wire's `dom` and `basename`, and back. */
+/** Reads the wire's `dom` and `basename` as ARDOR's `container` and `basePath`. */
 export class ForeignWire {
-  static toRender(opts: IForeignMountOptions): IForeignRenderOptions {
-    return {
-      ...opts.props,
-      dom: opts.container,
-      moduleName: opts.moduleName,
-      basename: opts.basePath,
-    };
-  }
-
   static toMount(opts: IForeignRenderOptions): IForeignMountOptions {
     const { dom, moduleName, basename, memoryRoute, ...props } = opts;
 
@@ -55,22 +40,6 @@ export class ForeignWire {
       moduleName,
       basePath: basename ?? '/',
       props: memoryRoute ? { ...props, memoryRoute } : props,
-    };
-  }
-
-  /** A remote wraps its application into the wire; the host only ever sees this shape. */
-  static provider(opts: { create: () => IForeignApplication }): TForeignProvider {
-    return () => {
-      const application = opts.create();
-
-      return {
-        render: (render) => {
-          return application.mount(ForeignWire.toMount(render));
-        },
-        destroy: () => {
-          return application.unmount();
-        },
-      };
     };
   }
 }

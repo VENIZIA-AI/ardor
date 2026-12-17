@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 
+import {
+  type IRetryBackoffOptions,
+  RetryBackoffStrategies,
+  RetryJitterModes,
+} from '@venizia/ignis-helpers/core';
+
 import type { IForeignProvider, TForeignRemote } from '../../wire';
 
 interface IRegisterCall {
@@ -65,6 +71,14 @@ const capture = async (task: () => Promise<unknown>): Promise<unknown> => {
   }
 
   return undefined;
+};
+
+const fixedBackoff = (initialDelayMs: number): IRetryBackoffOptions => {
+  return {
+    strategy: RetryBackoffStrategies.FIXED,
+    initialDelayMs,
+    jitter: RetryJitterModes.NONE,
+  };
 };
 
 const originalFetch = globalThis.fetch;
@@ -275,7 +289,7 @@ describe('ForeignRemotes', () => {
     const remotes = new ForeignRemotes({
       name: 'host',
       remotes: [FEDERATION_REMOTE],
-      retry: { attempts: 2, delayMs: 0 },
+      retry: { maxAttempts: 2, backoff: fixedBackoff(0) },
     });
 
     const factory = await remotes.load({ remote: 'billing' });
@@ -298,7 +312,7 @@ describe('ForeignRemotes', () => {
     const remotes = new ForeignRemotes({
       name: 'host',
       remotes: [FEDERATION_REMOTE],
-      retry: { attempts: 3, delayMs: 0 },
+      retry: { maxAttempts: 3, backoff: fixedBackoff(0) },
     });
 
     const failure = await capture(() => {
@@ -321,7 +335,7 @@ describe('ForeignRemotes', () => {
     const remotes = new ForeignRemotes({
       name: 'host',
       remotes: [FEDERATION_REMOTE],
-      retry: { attempts: 3, delayMs: 0 },
+      retry: { maxAttempts: 3, backoff: fixedBackoff(0) },
     });
 
     const failure = await capture(() => {
@@ -442,7 +456,7 @@ describe('ForeignRemotes', () => {
     const remotes = new ForeignRemotes({
       name: 'host',
       remotes: [FEDERATION_REMOTE],
-      retry: { attempts: 2, delayMs: 0 },
+      retry: { maxAttempts: 2, backoff: fixedBackoff(0) },
     });
 
     await remotes.load({ remote: 'billing', isFresh: true });
@@ -462,7 +476,7 @@ describe('ForeignRemotes', () => {
     const remotes = new ForeignRemotes({
       name: 'host',
       remotes: [FEDERATION_REMOTE],
-      retry: { attempts: 2, delayMs: 1 },
+      retry: { maxAttempts: 2, backoff: fixedBackoff(1) },
     });
 
     const failure = await capture(() => {
@@ -502,6 +516,18 @@ describe('ForeignRemotes', () => {
 
     expect(capital).toMatchObject({ normalized: { code: 'foreign.list_unreadable' } });
     expect(digit).toMatchObject({ normalized: { code: 'foreign.list_unreadable' } });
+  });
+
+  test('accepts an entry name that holds an underscore', async () => {
+    const named = { ...FEDERATION_REMOTE, name: 'bill_ing' };
+    stubFetch(() => {
+      return Promise.resolve(Response.json([named]));
+    });
+    const remotes = new ForeignRemotes({ name: 'host', remotes: { url: LIST_URL } });
+
+    const result = await remotes.list();
+
+    expect(result).toEqual([named]);
   });
 
   test('refuses a FEDERATION entry that is not an http or https url', async () => {

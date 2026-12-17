@@ -1,0 +1,65 @@
+import { describe, expect, test } from 'bun:test';
+import { resolve } from 'node:path';
+
+import { findViolations, LAYER_RULES } from '../layer-boundaries';
+
+const REPO = resolve('/repo');
+
+const check = (opts: { label: string; folder: string; text: string }) => {
+  const rule = LAYER_RULES.find((candidate) => candidate.label === opts.label);
+
+  if (rule === undefined) {
+    throw new Error(`no rule named ${opts.label}`);
+  }
+
+  return findViolations({
+    repo: REPO,
+    file: resolve(REPO, opts.folder, 'file.js'),
+    text: opts.text,
+    rule,
+  });
+};
+
+describe('ardor foreign layers', () => {
+  test('a relative import that leaves host/ is reported', () => {
+    const found = check({
+      label: 'ardor/host',
+      folder: 'packages/ardor/dist/host',
+      text: "import { x } from '../remote/foreign-stylesheets.js';\n",
+    });
+
+    expect(found).toEqual([
+      "packages/ardor/dist/host/file.js imports '../remote/foreign-stylesheets.js' - forbidden in ardor/host",
+    ]);
+  });
+
+  test('a react import in remote/ is reported', () => {
+    const found = check({
+      label: 'ardor/remote',
+      folder: 'packages/ardor/dist/remote',
+      text: "import React from 'react';\nimport 'react-dom/client';\n",
+    });
+
+    expect(found).toHaveLength(2);
+    expect(found[0]).toContain("imports 'react'");
+  });
+
+  test('host and remote may import ../wire and their own folder', () => {
+    const text = "import { a } from '../wire/index.js';\nimport { b } from './local.js';\n";
+
+    expect(check({ label: 'ardor/host', folder: 'packages/ardor/dist/host', text })).toEqual([]);
+    expect(check({ label: 'ardor/remote', folder: 'packages/ardor/dist/remote', text })).toEqual(
+      [],
+    );
+  });
+
+  test('wire may import only itself', () => {
+    const found = check({
+      label: 'ardor/wire',
+      folder: 'packages/ardor/dist/wire',
+      text: "import { a } from '../host/index.js';\nimport { b } from './x.js';\n",
+    });
+
+    expect(found).toHaveLength(1);
+  });
+});

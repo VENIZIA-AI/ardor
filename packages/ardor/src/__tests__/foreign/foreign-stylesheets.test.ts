@@ -7,6 +7,10 @@ function listSheets(opts: { href: string }) {
   return document.head.querySelectorAll(`link[rel="stylesheet"][href="${opts.href}"]`);
 }
 
+function countLinks() {
+  return document.head.querySelectorAll('link').length;
+}
+
 function publish(opts: { name: string; expose: string; urls?: string[] }) {
   Reflect.set(window, `css__${opts.name}__${opts.expose}`, opts.urls);
 }
@@ -41,15 +45,12 @@ describe('ForeignStylesheets', () => {
     await second.attach({ container: document.body.appendChild(document.createElement('div')) });
 
     expect(listSheets({ href: '/shared.css' }).length).toBe(1);
-    expect(ForeignStylesheets.holders({ name: 'shared', expose: './app' })).toBe(2);
 
     first.detach();
     expect(listSheets({ href: '/shared.css' }).length).toBe(1);
-    expect(ForeignStylesheets.holders({ name: 'shared', expose: './app' })).toBe(1);
 
     second.detach();
     expect(listSheets({ href: '/shared.css' }).length).toBe(0);
-    expect(ForeignStylesheets.holders({ name: 'shared', expose: './app' })).toBe(0);
   });
 
   test('sets the scope attribute on the mount element and the portal container, not on the container', async () => {
@@ -100,15 +101,14 @@ describe('ForeignStylesheets', () => {
   });
 
   test('adds no link when the build lists no stylesheet', async () => {
-    const before = document.head.querySelectorAll('link').length;
+    const before = countLinks();
     const stylesheets = new ForeignStylesheets({ name: 'dev', expose: './app' });
 
     await stylesheets.attach({
       container: document.body.appendChild(document.createElement('div')),
     });
 
-    expect(document.head.querySelectorAll('link').length).toBe(before);
-    expect(ForeignStylesheets.holders({ name: 'dev', expose: './app' })).toBe(1);
+    expect(countLinks()).toBe(before);
 
     stylesheets.detach();
   });
@@ -126,8 +126,6 @@ describe('ForeignStylesheets', () => {
 
     expect(listSheets({ href: '/alpha.css' }).length).toBe(0);
     expect(listSheets({ href: '/beta.css' }).length).toBe(1);
-    expect(ForeignStylesheets.holders({ name: 'alpha', expose: './app' })).toBe(0);
-    expect(ForeignStylesheets.holders({ name: 'beta', expose: './app' })).toBe(1);
 
     beta.detach();
   });
@@ -141,14 +139,12 @@ describe('ForeignStylesheets', () => {
 
     first.detach();
     first.detach();
-
-    expect(ForeignStylesheets.holders({ name: 'twice', expose: './app' })).toBe(1);
     expect(listSheets({ href: '/twice.css' }).length).toBe(1);
 
     second.detach();
     second.detach();
 
-    expect(ForeignStylesheets.holders({ name: 'twice', expose: './app' })).toBe(0);
+    expect(listSheets({ href: '/twice.css' }).length).toBe(0);
   });
 
   test('refuses a second attach while attached and keeps one hold', async () => {
@@ -170,12 +166,9 @@ describe('ForeignStylesheets', () => {
 
     expect(failure).toBeInstanceOf(Error);
     expect(String(Reflect.get(Object(failure), 'message'))).toContain('already attached');
-    expect(ForeignStylesheets.holders({ name: 'again', expose: './app' })).toBe(1);
     expect(listSheets({ href: '/again.css' }).length).toBe(1);
 
     stylesheets.detach();
-
-    expect(ForeignStylesheets.holders({ name: 'again', expose: './app' })).toBe(0);
     expect(listSheets({ href: '/again.css' }).length).toBe(0);
   });
 
@@ -201,15 +194,12 @@ describe('ForeignStylesheets', () => {
     expect(container.children.length).toBe(0);
     expect(document.body.children.length).toBe(bodyChildren);
     expect(listSheets({ href: '/pending.css' }).length).toBe(0);
-    expect(ForeignStylesheets.holders({ name: 'pending', expose: './app' })).toBe(0);
   });
 
   test('detach with nothing attached is safe', () => {
     const stylesheets = new ForeignStylesheets({ name: 'nothing', expose: './app' });
 
     stylesheets.detach();
-
-    expect(ForeignStylesheets.holders({ name: 'nothing', expose: './app' })).toBe(0);
   });
 
   test('loads the own links of two exposes of one name', async () => {
@@ -223,8 +213,6 @@ describe('ForeignStylesheets', () => {
 
     expect(listSheets({ href: '/one.css' }).length).toBe(1);
     expect(listSheets({ href: '/two.css' }).length).toBe(1);
-    expect(ForeignStylesheets.holders({ name: 'multi', expose: './one' })).toBe(1);
-    expect(ForeignStylesheets.holders({ name: 'multi', expose: './two' })).toBe(1);
 
     one.detach();
 

@@ -6,7 +6,7 @@ import { describe, expect, test } from 'bun:test';
 import postcss from 'postcss';
 
 import { foreignScope } from '@/vite/foreign-scope';
-import { ForeignScopeCss, foreignScopeCss } from '@/vite/foreign-scope-css';
+import { foreignScopeCss } from '@/vite/foreign-scope-css';
 
 const run = async (css: string): Promise<string> => {
   const result = await postcss([foreignScopeCss({ name: 'inventory' })]).process(css, {
@@ -34,6 +34,20 @@ describe('foreignScopeCss', () => {
     expect(css).toContain(':scope .a');
     expect(css).not.toContain(':scope :scope');
     expect(css).not.toContain(':root');
+  });
+
+  test('folds html > body into one :scope', async () => {
+    const css = await run('html > body .a { top: 0; }');
+
+    expect(css).toContain(':scope .a');
+    expect(css).not.toContain(':scope >');
+  });
+
+  test('does not rewrite html or body inside an attribute selector or a string', async () => {
+    const css = await run('[title="a body"] body, a[href=" html"] { top: 0; }');
+
+    expect(css).toContain('[title="a body"] :scope');
+    expect(css).toContain('a[href=" html"]');
   });
 
   test('keeps a class that only starts with body or html', async () => {
@@ -80,6 +94,12 @@ describe('foreignScopeCss', () => {
 
     expect(twice).toBe(once);
     expect(once.split('@scope').length).toBe(2);
+  });
+
+  test('rejects an invalid name when the step is created', () => {
+    expect(() => {
+      return foreignScopeCss({ name: '1a' });
+    }).toThrow('[foreignScope]');
   });
 
   test('rewrites :host to :scope', async () => {
@@ -189,10 +209,8 @@ describe('foreignScope', () => {
   test('scopes the code of a .css id', async () => {
     const result = await transform('/src/app.css');
 
-    expect(result).toEqual({
-      code: expect.stringContaining(SCOPE),
-      map: null,
-    });
+    expect(result?.code).toContain(SCOPE);
+    expect(String(result?.map)).toContain('"mappings"');
   });
 
   test('scopes a stylesheet id that carries a query', async () => {
@@ -223,7 +241,7 @@ describe('foreignScope', () => {
   });
 
   test('rejects an empty name or a name with other characters', () => {
-    const invalid = ['', 'Inventory', 'a b', 'a_b', 'a"]', '1inventory', '-inventory'];
+    const invalid = ['', 'Inventory', 'a b', 'a"]', '1inventory', '-inventory', '_inventory'];
 
     for (const name of invalid) {
       expect(() => {
@@ -246,15 +264,15 @@ describe('foreignScope', () => {
     }
   });
 
-  test('assertName rejects a name that starts with a digit', () => {
+  test('rejects a name that starts with a digit', () => {
     expect(() => {
-      ForeignScopeCss.assertName('1a');
+      return foreignScope({ name: '1a' });
     }).toThrow('[foreignScope]');
   });
 
-  test('accepts a name of a-z, 0-9 and a dash', () => {
+  test('accepts a name of a-z, 0-9, an underscore and a dash', () => {
     expect(() => {
-      return foreignScope({ name: 'inventory-2' });
+      return foreignScope({ name: 'inventory_2-b' });
     }).not.toThrow();
   });
 });

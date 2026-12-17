@@ -28,6 +28,8 @@ interface IStylesheetsHold {
   key: string;
   entry: ISharedStylesheets;
   isReleased: boolean;
+  /** Set while `attach` waits; `detach` aborts it so the wait ends at once. */
+  pending?: AbortController;
 }
 
 interface IForeignStylesheetsOwned {
@@ -49,14 +51,8 @@ export class ForeignStylesheets {
 
   private owned: IForeignStylesheetsOwned | undefined;
   private hold: IStylesheetsHold | undefined;
-  private generation = 0;
 
   constructor(private readonly opts: IForeignStylesheetsOptions) {}
-
-  /** The number of holders of the stylesheets of an expose of a remote right now. */
-  static holders(opts: { name: string; expose: string }) {
-    return ForeignStylesheets.shared.get(ForeignStylesheets.keyOf(opts))?.count ?? 0;
-  }
 
   private static keyOf(opts: { name: string; expose: string }) {
     return JSON.stringify([opts.name, opts.expose]);
@@ -76,23 +72,22 @@ export class ForeignStylesheets {
       });
     }
 
-    this.generation += 1;
-    const generation = this.generation;
     const hold = this.acquire();
+    const pending = new AbortController();
+    hold.pending = pending;
     this.hold = hold;
 
     try {
-      await hold.entry.ready;
+      await Promise.race([hold.entry.ready, this.aborted({ signal: pending.signal })]);
     } catch (error) {
       this.release({ hold });
       throw error;
+    } finally {
+      hold.pending = undefined;
     }
 
-    if (generation !== this.generation) {
-      throw getError({
-        statusCode: HTTP.ResultCodes.RS_4.Conflict,
-        message: '[ForeignStylesheets] detached while attaching | attach again',
-      });
+    if (this.hold !== hold) {
+      throw this.detachedError();
     }
 
     const mountElement = this.child({ parent: opts.container });
@@ -110,7 +105,6 @@ export class ForeignStylesheets {
 
   /** Removes the elements this instance created and releases its hold; safe when nothing is attached. */
   detach() {
-    this.generation += 1;
     const owned = this.owned;
     this.owned = undefined;
 
@@ -120,9 +114,31 @@ export class ForeignStylesheets {
       owned.portalHost.remove();
     }
 
-    if (this.hold) {
-      this.release({ hold: this.hold });
+    const hold = this.hold;
+
+    if (hold) {
+      this.release({ hold });
+      hold.pending?.abort();
     }
+  }
+
+  private detachedError() {
+    return getError({
+      statusCode: HTTP.ResultCodes.RS_4.Conflict,
+      message: '[ForeignStylesheets] detached while attaching | attach again',
+    });
+  }
+
+  private aborted(opts: { signal: AbortSignal }) {
+    return new Promise<never>((_resolve, reject) => {
+      opts.signal.addEventListener(
+        'abort',
+        () => {
+          reject(this.detachedError());
+        },
+        { once: true },
+      );
+    });
   }
 
   private urls() {
