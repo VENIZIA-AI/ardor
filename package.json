@@ -38,7 +38,7 @@
     "catalog": {
       "@happy-dom/global-registrator": "^21.0.4",
       "@module-federation/runtime": "^2.9.7",
-    "@module-federation/vite": "^1.26.1",
+      "@module-federation/vite": "^1.26.1",
       "@reduxjs/toolkit": "^2.16.0",
       "@size-limit/preset-small-lib": "^14.3.0",
       "@tailwindcss/vite": "^4.3.5",

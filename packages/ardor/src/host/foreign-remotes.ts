@@ -1,6 +1,6 @@
 import { createInstance } from '@module-federation/runtime';
-import { HTTP } from '@venizia/ignis-helpers/common';
-import { type IHttpRetryOptions, NativeFetcher, RetryUtility } from '@venizia/ignis-helpers/core';
+import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { type IHttpRetryOptions, RetryUtility } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
 import {
   ForeignErrorCodes,
@@ -15,9 +15,13 @@ import {
 export interface IForeignRemotesOptions {
   /** The name of the host's own Module Federation instance. */
   name: string;
-  /** The remotes themselves, or the URL of the `remotes.json` the host serves (a `TForeignRemote[]`). Both are checked by the same rules. */
-  remotes: TForeignRemote[] | { url: string };
-  /** Tries again when a load fails, with IGNIS's retry settings (`maxAttempts` counts the first try). Without it a load is tried once. */
+  /**
+   * Returns the remote list, or a promise of it. The list is read once per `ForeignRemotes`
+   * instance and kept; a function can return a literal array or fetch it. Every entry is checked
+   * by the same rules.
+   */
+  remotes: () => TValueOrPromise<TForeignRemote[]>;
+  /** Tries again when loading a remote fails, with IGNIS's retry settings (`maxAttempts` counts the first try). The `remotes` function is never retried: retry inside it. Without this option a load is tried once. */
   retry?: IHttpRetryOptions;
 }
 
@@ -40,7 +44,6 @@ export interface IForeignLoadOptions {
 type TParsedRemote = { remote: TForeignRemote } | { problem: string };
 
 const DEFAULT_EXPOSE = 'application';
-const LIST_TIMEOUT_MS = 10_000;
 
 const toHttpUrl = (opts: { value: unknown }): URL | undefined => {
   const { value } = opts;
@@ -196,56 +199,30 @@ export class ForeignRemotes {
   private async resolveList(): Promise<TForeignRemote[]> {
     const { remotes } = this.options;
 
-    if (Array.isArray(remotes)) {
-      return this.check({ entries: remotes, source: 'given to the constructor' });
-    }
+    let entries: unknown;
 
-    const url = this.resolveUrl({ url: remotes.url });
-    const entries = await this.read({ url });
-
-    return this.check({ entries, source: `at ${url}` });
-  }
-
-  private resolveUrl(opts: { url: string }): string {
-    const base = globalThis.location?.href;
-
-    if (!URL.canParse(opts.url, base)) {
-      throw getError({
-        statusCode: HTTP.ResultCodes.RS_5.BadGateway,
-        messageCode: ForeignErrorCodes.LIST_UNREADABLE,
-        message: `[ForeignRemotes] cannot resolve the remote list URL "${opts.url}" | give an absolute URL, a relative one needs a page (globalThis.location) to resolve against`,
-      });
-    }
-
-    return new URL(opts.url, base).href;
-  }
-
-  private async read(opts: { url: string }): Promise<unknown> {
     try {
-      const fetcher = new NativeFetcher({
-        name: this.options.name,
-        defaults: { timeout: LIST_TIMEOUT_MS },
-      });
-      const response = await fetcher.get({ url: opts.url });
-      const body: unknown = await response.json();
-
-      return body;
+      const read: unknown = await remotes();
+      entries = read;
     } catch (error) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.BadGateway,
         messageCode: ForeignErrorCodes.LIST_UNREADABLE,
-        message: `[ForeignRemotes] cannot read the remote list at ${opts.url} | serve a remotes.json that holds a list of remotes`,
+        message:
+          '[ForeignRemotes] cannot read the remote list | make the remotes function return a list of remotes',
         cause: error,
       });
     }
+
+    return this.check({ entries });
   }
 
-  private check(opts: { entries: unknown; source: string }): TForeignRemote[] {
-    const { entries, source } = opts;
+  private check(opts: { entries: unknown }): TForeignRemote[] {
+    const { entries } = opts;
 
     if (!Array.isArray(entries)) {
       throw this.unreadable({
-        message: `[ForeignRemotes] the remote list ${source} is not an array | serve a JSON array of remotes`,
+        message: '[ForeignRemotes] the remote list is not an array | return an array of remotes',
       });
     }
 
@@ -259,13 +236,13 @@ export class ForeignRemotes {
 
       if ('problem' in parsed) {
         throw this.unreadable({
-          message: `[ForeignRemotes] entry ${index} of the remote list ${source} is not valid: ${parsed.problem} | fix that entry`,
+          message: `[ForeignRemotes] entry ${index} of the remote list is not valid: ${parsed.problem} | fix that entry`,
         });
       }
 
       if (names.has(parsed.remote.name)) {
         throw this.unreadable({
-          message: `[ForeignRemotes] entry ${index} of the remote list ${source} repeats the name "${parsed.remote.name}" | give every remote its own name`,
+          message: `[ForeignRemotes] entry ${index} of the remote list repeats the name "${parsed.remote.name}" | give every remote its own name`,
         });
       }
 
@@ -290,19 +267,13 @@ export class ForeignRemotes {
     expose: string;
     isFresh: boolean;
   }): Promise<unknown> {
-    const { retry } = this.options;
-
     try {
-      const exposed: unknown = await RetryUtility.executeWithRetry({
-        ...retry,
+      const exposed = await this.withRetry({
         operation: `ForeignRemotes load ${opts.name}`,
-        maxAttempts: retry?.maxAttempts ?? 1,
-        execution: async (context) => {
+        execution: async (attempt) => {
           this.federation.registerRemotes(
             [{ name: opts.name, entry: opts.entry, type: 'module' }],
-            {
-              force: opts.isFresh || context.attempt > 1,
-            },
+            { force: opts.isFresh || attempt > 1 },
           );
 
           const loaded: unknown = await this.federation.loadRemote(`${opts.name}/${opts.expose}`);
@@ -320,6 +291,26 @@ export class ForeignRemotes {
         cause: error,
       });
     }
+  }
+
+  private async withRetry(opts: {
+    operation: string;
+    execution: (attempt: number) => Promise<unknown>;
+  }): Promise<unknown> {
+    const { retry } = this.options;
+
+    const result: unknown = await RetryUtility.executeWithRetry({
+      ...retry,
+      operation: opts.operation,
+      maxAttempts: retry?.maxAttempts ?? 1,
+      execution: async (context) => {
+        const done = await opts.execution(context.attempt);
+
+        return done;
+      },
+    });
+
+    return result;
   }
 
   /** The module's default export is the provider; nothing else is accepted. */

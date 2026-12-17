@@ -16,19 +16,15 @@ This page covers the first part, which needs nothing new from IGNIS: the remote 
 | `@venizia/ardor/vite` | The build of the remote. | `vite`; `postcss` only when you use `foreignScope` |
 
 > [!WARNING]
-> A `FEDERATION` remote runs as code of the host's page: it reads the same DOM, cookies and tokens as the host. List only remotes you trust. Whoever can write `remotes.json`, or the files of a listed remote, can run code in the host. An app you do not trust belongs on the iframe path, which is not built yet.
+> A `FEDERATION` remote runs as code of the host's page: it reads the same DOM, cookies and tokens as the host. List only remotes you trust. Whoever can change the list the function returns, or the files of a listed remote, can run code in the host. An app you do not trust belongs on the iframe path, which is not built yet.
 
 ## List the remotes
 
-The host reads its remotes from a list. Each entry has a `type`: `FEDERATION` for an app loaded as code of the host's page, `FRAME` for an app shown in its own document (the frame path is not built yet). A `FEDERATION` entry points at the `mf-manifest.json` of the remote.
+The host reads its remotes from a function you give it: `remotes: () => TForeignRemote[] | Promise<TForeignRemote[]>`. The function returns a literal list or fetches one. Each entry has a `type`: `FEDERATION` for an app loaded as code of the host's page, `FRAME` for an app shown in its own document (the frame path is not built yet). A `FEDERATION` entry points at the `mf-manifest.json` of the remote.
 
-```json
-[
-  { "type": "FEDERATION", "name": "inventory", "entry": "https://inventory.example.com/mf-manifest.json" }
-]
-```
+An entry looks like this: `{ type: 'FEDERATION', name: 'inventory', entry: 'https://inventory.example.com/mf-manifest.json' }`.
 
-Every entry is checked when the list is read:
+Every entry the function returns is checked when the list is read, and a bad entry rejects with `foreign.list_unreadable`:
 
 | Field | Rule |
 |---|---|
@@ -37,7 +33,7 @@ Every entry is checked when the list is read:
 | `origin` (FRAME) | Equal to the origin of `url` |
 | `contractVersion` | A string, when present |
 
-Serve `remotes.json` and each `mf-manifest.json` with `cache-control: no-cache`. A cached manifest keeps pointing the host at the old build after a deploy. The host reads `remotes.json` once per page load: a remote removed from the file stays loadable until the page is reloaded.
+Serve each `mf-manifest.json` with `cache-control: no-cache`. A cached manifest keeps pointing the host at the old build after a deploy. The host calls the function once per `ForeignRemotes` and keeps the result: a remote removed from the list stays loadable until the page is reloaded.
 
 ## Load a remote
 
@@ -47,7 +43,11 @@ import { RetryBackoffStrategies, RetryJitterModes } from '@venizia/ignis-helpers
 
 const remotes = new ForeignRemotes({
   name: 'shell',
-  remotes: { url: '/remotes.json' },
+  remotes: async () => {
+    const response = await fetch('/api/remotes');
+
+    return response.json();
+  },
   retry: {
     maxAttempts: 3,
     backoff: { strategy: RetryBackoffStrategies.FIXED, initialDelayMs: 500, jitter: RetryJitterModes.NONE },
@@ -57,7 +57,7 @@ const remotes = new ForeignRemotes({
 const provider = await remotes.load({ remote: 'inventory' });
 ```
 
-`remotes` is the list itself or `{ url }` of the file, which may be relative to the page. A list read from a URL is read once and kept, and a failed read is tried again on the next call. Give `{ url }` of your own origin: the host loads whatever the file lists. `load()` registers the remote in the host's own Module Federation instance (one per `ForeignRemotes`), loads its `application` module, and returns the provider factory the remote exports. A provider has two functions, `render({ dom, basename })` and `destroy({ dom })`: this is the wire of the Module Federation bridge, so a remote built with the bridge loads too.
+`remotes` is called once, and a failed call is tried again on the next use; `retry` covers the loading of a remote, not this call, so retry inside your function if you need it. Fetch the list from your own origin: the host loads whatever it returns. A literal list works as well: `remotes: () => [{ type: 'FEDERATION', name: 'inventory', entry }]`. `load()` registers the remote in the host's own Module Federation instance (one per `ForeignRemotes`), loads its `application` module, and returns the provider factory the remote exports. A provider has two functions, `render({ dom, basename })` and `destroy({ dom })`: this is the wire of the Module Federation bridge, so a remote built with the bridge loads too.
 
 | Option of `load()` | Default | Meaning |
 |---|---|---|

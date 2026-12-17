@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { beforeEach, describe, expect, mock, test } from 'bun:test';
 
 import {
   type IRetryBackoffOptions,
@@ -81,36 +81,18 @@ const fixedBackoff = (initialDelayMs: number): IRetryBackoffOptions => {
   };
 };
 
-const originalFetch = globalThis.fetch;
-const originalLocation = Object.getOwnPropertyDescriptor(globalThis, 'location');
-
-const setLocation = (href: string | undefined) => {
-  Object.defineProperty(globalThis, 'location', {
-    value: href === undefined ? undefined : { href },
-    configurable: true,
-    writable: true,
-  });
+const remotesOf = (entries: TForeignRemote[]) => {
+  return () => {
+    return entries;
+  };
 };
 
-const urlOf = (input: Parameters<typeof fetch>[0]): string => {
-  return input instanceof Request ? input.url : String(input);
-};
-
-const LIST_URL = 'https://host.example/remotes.json';
-
-const stubFetch = (handler: (input: Parameters<typeof fetch>[0]) => Promise<Response>) => {
-  const stub = mock(handler);
-
-  globalThis.fetch = Object.assign(stub, { preconnect: () => {} });
-
-  return stub;
+const unchecked = (entries: unknown): TForeignRemote[] => {
+  return JSON.parse(JSON.stringify(entries));
 };
 
 const listFailure = async (entries: unknown) => {
-  stubFetch(() => {
-    return Promise.resolve(Response.json(entries));
-  });
-  const remotes = new ForeignRemotes({ name: 'host', remotes: { url: LIST_URL } });
+  const remotes = new ForeignRemotes({ name: 'host', remotes: remotesOf(unchecked(entries)) });
 
   return capture(() => {
     return remotes.list();
@@ -127,104 +109,18 @@ describe('ForeignRemotes', () => {
     };
   });
 
-  afterEach(() => {
-    globalThis.fetch = originalFetch;
-
-    if (originalLocation) {
-      Object.defineProperty(globalThis, 'location', originalLocation);
-    } else {
-      Reflect.deleteProperty(globalThis, 'location');
-    }
-  });
-
-  test('lists the remotes given as an array', async () => {
+  test('lists the remotes a function returns', async () => {
     const remotes = new ForeignRemotes({
       name: 'host',
-      remotes: [FEDERATION_REMOTE, FRAME_REMOTE],
+      remotes: remotesOf([FEDERATION_REMOTE, FRAME_REMOTE]),
     });
 
     const result = await remotes.list();
     expect(result).toEqual([FEDERATION_REMOTE, FRAME_REMOTE]);
   });
 
-  test('lists the remotes read from the url', async () => {
-    stubFetch(() => {
-      return Promise.resolve(Response.json([FEDERATION_REMOTE]));
-    });
-    const remotes = new ForeignRemotes({
-      name: 'host',
-      remotes: { url: 'https://host.example/remotes.json' },
-    });
-
-    const result2 = await remotes.list();
-    expect(result2).toEqual([FEDERATION_REMOTE]);
-  });
-
-  test('reads the list once for two loads', async () => {
-    const fetchMock = stubFetch(() => {
-      return Promise.resolve(Response.json([FEDERATION_REMOTE]));
-    });
-    const remotes = new ForeignRemotes({
-      name: 'host',
-      remotes: { url: 'https://host.example/remotes.json' },
-    });
-
-    await remotes.load({ remote: 'billing' });
-    await remotes.load({ remote: 'billing' });
-
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-  });
-
-  test('reads the list again after a failed read', async () => {
-    let calls = 0;
-    stubFetch(() => {
-      calls += 1;
-
-      if (calls === 1) {
-        return Promise.resolve(new Response('down', { status: 503 }));
-      }
-
-      return Promise.resolve(Response.json([FEDERATION_REMOTE]));
-    });
-    const remotes = new ForeignRemotes({
-      name: 'host',
-      remotes: { url: 'https://host.example/remotes.json' },
-    });
-
-    const failure = await capture(() => {
-      return remotes.list();
-    });
-
-    expect(failure).toMatchObject({
-      statusCode: 502,
-      normalized: { code: 'foreign.list_unreadable' },
-    });
-    const result3 = await remotes.list();
-    expect(result3).toEqual([FEDERATION_REMOTE]);
-    expect(calls).toBe(2);
-  });
-
-  test('refuses a file that is not a list of remotes with LIST_UNREADABLE', async () => {
-    stubFetch(() => {
-      return Promise.resolve(Response.json([{ type: 'FEDERATION', name: 'billing' }]));
-    });
-    const remotes = new ForeignRemotes({
-      name: 'host',
-      remotes: { url: 'https://host.example/remotes.json' },
-    });
-
-    const failure = await capture(() => {
-      return remotes.list();
-    });
-
-    expect(failure).toMatchObject({
-      statusCode: 502,
-      normalized: { code: 'foreign.list_unreadable' },
-    });
-  });
-
   test('answers 404 REMOTE_UNKNOWN for a remote that is not in the list', async () => {
-    const remotes = new ForeignRemotes({ name: 'host', remotes: [FEDERATION_REMOTE] });
+    const remotes = new ForeignRemotes({ name: 'host', remotes: remotesOf([FEDERATION_REMOTE]) });
 
     const failure = await capture(() => {
       return remotes.get({ remote: 'missing' });
@@ -237,7 +133,7 @@ describe('ForeignRemotes', () => {
   });
 
   test('registers the remote with force when isFresh is true', async () => {
-    const remotes = new ForeignRemotes({ name: 'host', remotes: [FEDERATION_REMOTE] });
+    const remotes = new ForeignRemotes({ name: 'host', remotes: remotesOf([FEDERATION_REMOTE]) });
 
     await remotes.load({ remote: 'billing', isFresh: true });
 
@@ -257,7 +153,7 @@ describe('ForeignRemotes', () => {
   });
 
   test('registers the remote without force on the first plain load and loads the given expose', async () => {
-    const remotes = new ForeignRemotes({ name: 'host', remotes: [FEDERATION_REMOTE] });
+    const remotes = new ForeignRemotes({ name: 'host', remotes: remotesOf([FEDERATION_REMOTE]) });
 
     await remotes.load({ remote: 'billing', expose: 'invoices' });
 
@@ -266,7 +162,7 @@ describe('ForeignRemotes', () => {
   });
 
   test('returns a provider factory that makes the remote provider', async () => {
-    const remotes = new ForeignRemotes({ name: 'host', remotes: [FEDERATION_REMOTE] });
+    const remotes = new ForeignRemotes({ name: 'host', remotes: remotesOf([FEDERATION_REMOTE]) });
 
     const factory = await remotes.load({ remote: 'billing' });
 
@@ -288,7 +184,7 @@ describe('ForeignRemotes', () => {
 
     const remotes = new ForeignRemotes({
       name: 'host',
-      remotes: [FEDERATION_REMOTE],
+      remotes: remotesOf([FEDERATION_REMOTE]),
       retry: { maxAttempts: 2, backoff: fixedBackoff(0) },
     });
 
@@ -311,7 +207,7 @@ describe('ForeignRemotes', () => {
 
     const remotes = new ForeignRemotes({
       name: 'host',
-      remotes: [FEDERATION_REMOTE],
+      remotes: remotesOf([FEDERATION_REMOTE]),
       retry: { maxAttempts: 3, backoff: fixedBackoff(0) },
     });
 
@@ -334,7 +230,7 @@ describe('ForeignRemotes', () => {
 
     const remotes = new ForeignRemotes({
       name: 'host',
-      remotes: [FEDERATION_REMOTE],
+      remotes: remotesOf([FEDERATION_REMOTE]),
       retry: { maxAttempts: 3, backoff: fixedBackoff(0) },
     });
 
@@ -358,7 +254,7 @@ describe('ForeignRemotes', () => {
       });
     };
 
-    const remotes = new ForeignRemotes({ name: 'host', remotes: [FEDERATION_REMOTE] });
+    const remotes = new ForeignRemotes({ name: 'host', remotes: remotesOf([FEDERATION_REMOTE]) });
 
     const factory = await remotes.load({ remote: 'billing' });
 
@@ -368,7 +264,7 @@ describe('ForeignRemotes', () => {
   });
 
   test('refuses to load a FRAME remote as federation', async () => {
-    const remotes = new ForeignRemotes({ name: 'host', remotes: [FRAME_REMOTE] });
+    const remotes = new ForeignRemotes({ name: 'host', remotes: remotesOf([FRAME_REMOTE]) });
 
     const failure = await capture(() => {
       return remotes.load({ remote: 'legacy' });
@@ -379,65 +275,6 @@ describe('ForeignRemotes', () => {
       normalized: { code: 'foreign.remote_not_federation' },
     });
     expect(registerCalls).toHaveLength(0);
-  });
-
-  test('resolves a relative list url against the page location', async () => {
-    setLocation('https://host.example/app/index.html');
-    const seen: string[] = [];
-    stubFetch((input) => {
-      seen.push(urlOf(input));
-
-      return Promise.resolve(Response.json([FEDERATION_REMOTE]));
-    });
-    const remotes = new ForeignRemotes({ name: 'host', remotes: { url: '/remotes.json' } });
-
-    const result = await remotes.list();
-
-    expect(result).toEqual([FEDERATION_REMOTE]);
-    expect(seen).toEqual(['https://host.example/remotes.json']);
-  });
-
-  test('refuses a relative list url when there is no page location with LIST_UNREADABLE', async () => {
-    setLocation(undefined);
-    const fetchMock = stubFetch(() => {
-      return Promise.resolve(Response.json([FEDERATION_REMOTE]));
-    });
-    const remotes = new ForeignRemotes({ name: 'host', remotes: { url: '/remotes.json' } });
-
-    const failure = await capture(() => {
-      return remotes.list();
-    });
-
-    expect(failure).toMatchObject({
-      statusCode: 502,
-      normalized: { code: 'foreign.list_unreadable' },
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(0);
-  });
-
-  test('reads an absolute list url when there is no page location', async () => {
-    setLocation(undefined);
-    stubFetch(() => {
-      return Promise.resolve(Response.json([FEDERATION_REMOTE]));
-    });
-    const remotes = new ForeignRemotes({ name: 'host', remotes: { url: LIST_URL } });
-
-    const result = await remotes.list();
-
-    expect(result).toEqual([FEDERATION_REMOTE]);
-  });
-
-  test('reads the list once for two list calls at once', async () => {
-    const fetchMock = stubFetch(() => {
-      return Promise.resolve(Response.json([FEDERATION_REMOTE]));
-    });
-    const remotes = new ForeignRemotes({ name: 'host', remotes: { url: LIST_URL } });
-
-    const results = await Promise.all([remotes.list(), remotes.list()]);
-
-    expect(results[0]).toEqual([FEDERATION_REMOTE]);
-    expect(results[1]).toEqual([FEDERATION_REMOTE]);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   test('registers with force on every try when isFresh meets a retry', async () => {
@@ -455,7 +292,7 @@ describe('ForeignRemotes', () => {
 
     const remotes = new ForeignRemotes({
       name: 'host',
-      remotes: [FEDERATION_REMOTE],
+      remotes: remotesOf([FEDERATION_REMOTE]),
       retry: { maxAttempts: 2, backoff: fixedBackoff(0) },
     });
 
@@ -475,7 +312,7 @@ describe('ForeignRemotes', () => {
 
     const remotes = new ForeignRemotes({
       name: 'host',
-      remotes: [FEDERATION_REMOTE],
+      remotes: remotesOf([FEDERATION_REMOTE]),
       retry: { maxAttempts: 2, backoff: fixedBackoff(1) },
     });
 
@@ -492,7 +329,7 @@ describe('ForeignRemotes', () => {
       return Promise.reject(new Error('network'));
     };
 
-    const remotes = new ForeignRemotes({ name: 'host', remotes: [FEDERATION_REMOTE] });
+    const remotes = new ForeignRemotes({ name: 'host', remotes: remotesOf([FEDERATION_REMOTE]) });
 
     await capture(() => {
       return remotes.load({ remote: 'billing' });
@@ -516,18 +353,6 @@ describe('ForeignRemotes', () => {
 
     expect(capital).toMatchObject({ normalized: { code: 'foreign.list_unreadable' } });
     expect(digit).toMatchObject({ normalized: { code: 'foreign.list_unreadable' } });
-  });
-
-  test('accepts an entry name that holds an underscore', async () => {
-    const named = { ...FEDERATION_REMOTE, name: 'bill_ing' };
-    stubFetch(() => {
-      return Promise.resolve(Response.json([named]));
-    });
-    const remotes = new ForeignRemotes({ name: 'host', remotes: { url: LIST_URL } });
-
-    const result = await remotes.list();
-
-    expect(result).toEqual([named]);
   });
 
   test('refuses a FEDERATION entry that is not an http or https url', async () => {
@@ -573,22 +398,77 @@ describe('ForeignRemotes', () => {
     expect(message).toContain('origin must equal');
   });
 
+  test('accepts an entry name that holds an underscore', async () => {
+    const named = { ...FEDERATION_REMOTE, name: 'bill_ing' };
+    const remotes = new ForeignRemotes({ name: 'host', remotes: remotesOf([named]) });
+
+    const result = await remotes.list();
+
+    expect(result).toEqual([named]);
+  });
+
   test('accepts a FRAME entry and a contractVersion string', async () => {
     const framed = { ...FRAME_REMOTE, contractVersion: '1' };
-    stubFetch(() => {
-      return Promise.resolve(Response.json([FEDERATION_REMOTE, framed]));
+    const remotes = new ForeignRemotes({
+      name: 'host',
+      remotes: remotesOf([FEDERATION_REMOTE, framed]),
     });
-    const remotes = new ForeignRemotes({ name: 'host', remotes: { url: LIST_URL } });
 
     const result = await remotes.list();
 
     expect(result).toEqual([FEDERATION_REMOTE, framed]);
   });
 
-  test('checks an array given to the constructor by the same rules', async () => {
+  test('refuses a list that is not an array with LIST_UNREADABLE', async () => {
+    const failure = await listFailure({ type: 'FEDERATION' });
+
+    expect(failure).toMatchObject({
+      statusCode: 502,
+      normalized: { code: 'foreign.list_unreadable' },
+    });
+  });
+
+  test('refuses two entries with the same name', async () => {
+    const failure = await listFailure([FEDERATION_REMOTE, { ...FRAME_REMOTE, name: 'billing' }]);
+
+    expect(failure).toMatchObject({ normalized: { code: 'foreign.list_unreadable' } });
+  });
+
+  test('reads the list from a function that returns an array', async () => {
     const remotes = new ForeignRemotes({
       name: 'host',
-      remotes: [{ ...FEDERATION_REMOTE, name: 'bill/ing' }],
+      remotes: () => {
+        return [FEDERATION_REMOTE];
+      },
+    });
+
+    const result = await remotes.list();
+
+    expect(result).toEqual([FEDERATION_REMOTE]);
+  });
+
+  test('reads the list from a function that returns a promise', async () => {
+    const remotes = new ForeignRemotes({
+      name: 'host',
+      remotes: async () => {
+        await Promise.resolve();
+
+        return [FEDERATION_REMOTE, FRAME_REMOTE];
+      },
+    });
+
+    const result = await remotes.list();
+
+    expect(result).toEqual([FEDERATION_REMOTE, FRAME_REMOTE]);
+  });
+
+  test('answers 502 LIST_UNREADABLE with the cause when the function throws', async () => {
+    const cause = new Error('down');
+    const remotes = new ForeignRemotes({
+      name: 'host',
+      remotes: () => {
+        throw cause;
+      },
     });
 
     const failure = await capture(() => {
@@ -598,6 +478,108 @@ describe('ForeignRemotes', () => {
     expect(failure).toMatchObject({
       statusCode: 502,
       normalized: { code: 'foreign.list_unreadable' },
+      cause,
     });
+  });
+
+  test('answers 502 LIST_UNREADABLE with the cause when the function rejects', async () => {
+    const cause = new Error('down');
+    const remotes = new ForeignRemotes({
+      name: 'host',
+      remotes: () => {
+        return Promise.reject(cause);
+      },
+    });
+
+    const failure = await capture(() => {
+      return remotes.list();
+    });
+
+    expect(failure).toMatchObject({ normalized: { code: 'foreign.list_unreadable' }, cause });
+  });
+
+  test('calls the function once for two list calls at once', async () => {
+    let calls = 0;
+    const remotes = new ForeignRemotes({
+      name: 'host',
+      remotes: async () => {
+        calls += 1;
+        await Promise.resolve();
+
+        return [FEDERATION_REMOTE];
+      },
+    });
+
+    const results = await Promise.all([remotes.list(), remotes.list()]);
+
+    expect(results[0]).toEqual([FEDERATION_REMOTE]);
+    expect(results[1]).toEqual([FEDERATION_REMOTE]);
+    expect(calls).toBe(1);
+  });
+
+  test('calls the function once for two loads', async () => {
+    let calls = 0;
+    const remotes = new ForeignRemotes({
+      name: 'host',
+      remotes: () => {
+        calls += 1;
+
+        return [FEDERATION_REMOTE];
+      },
+    });
+
+    await remotes.load({ remote: 'billing' });
+    await remotes.load({ remote: 'billing' });
+
+    expect(calls).toBe(1);
+  });
+
+  test('reads the list again on the next call after a failed read', async () => {
+    let calls = 0;
+    const remotes = new ForeignRemotes({
+      name: 'host',
+      remotes: () => {
+        calls += 1;
+
+        if (calls === 1) {
+          throw new Error('down');
+        }
+
+        return [FEDERATION_REMOTE];
+      },
+    });
+
+    const failure = await capture(() => {
+      return remotes.list();
+    });
+    const result = await remotes.list();
+
+    expect(failure).toMatchObject({ normalized: { code: 'foreign.list_unreadable' } });
+    expect(result).toEqual([FEDERATION_REMOTE]);
+    expect(calls).toBe(2);
+  });
+
+  test('does not retry the function call, even when retry is given', async () => {
+    let calls = 0;
+    const remotes = new ForeignRemotes({
+      name: 'host',
+      remotes: () => {
+        calls += 1;
+
+        throw new Error('down');
+      },
+      retry: { maxAttempts: 3, backoff: fixedBackoff(0) },
+    });
+
+    let failure: unknown;
+
+    try {
+      await remotes.list();
+    } catch (error) {
+      failure = error;
+    }
+
+    expect(failure).toMatchObject({ normalized: { code: 'foreign.list_unreadable' } });
+    expect(calls).toBe(1);
   });
 });
