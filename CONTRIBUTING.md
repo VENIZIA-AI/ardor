@@ -3,7 +3,7 @@
 Thank you for your interest in contributing to ARDOR! This guide will help you get started.
 
 The numbered project rules (write boundaries, process, build, code style) live in
-[`.agents/rules.md`](.agents/rules.md); the framework conventions are in the
+[`.agents/rules/`](.agents/rules/README.md); the framework conventions are in the
 [best practices](https://ardor.venizia.ai/best-practices/) of the docs site.
 
 ## Table of Contents
@@ -118,7 +118,7 @@ git checkout -b feature/your-feature-name
 
 **Checklist:**
 
-- ✅ Follow the code rules: the VULCAN base V-C rules and ARDOR's C-03, C-05 and C-18 in [`.agents/rules.md`](.agents/rules.md)
+- ✅ Follow the code rules: the VULCAN base V-C rules and ARDOR's C-03, C-05 and C-18 in [`.agents/rules/`](.agents/rules/README.md)
 - ✅ Follow the [best practices](https://ardor.venizia.ai/best-practices/)
 - ✅ Add tests for new features/fixes
 - ✅ Update the docs in `docs/wiki/content` if needed
@@ -179,7 +179,7 @@ make lint-all
 make lint-fix
 ```
 
-For the detailed standards, see the VULCAN base V-C rules (`node_modules/@venizia/vulcan/base/rules.md`) and ARDOR's C rules in [`.agents/rules.md`](.agents/rules.md).
+For the detailed standards, see the VULCAN base V-C rules (`node_modules/@venizia/vulcan/base/rules/`) and ARDOR's C rules in [`.agents/rules/`](.agents/rules/README.md).
 
 ---
 

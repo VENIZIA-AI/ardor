@@ -38,7 +38,7 @@ demo/
   package.json            workspaces, one catalog with every version
   Makefile  README.md  AGENTS.md  .gitignore  .dockerignore  bunfig.toml
   .configs/vulcan.config.mts
-  .agents/rules.md  .agents/knowledge/{index.md,packages/admin.md}
+  .agents/rules/  .agents/knowledge/{index.md,packages/admin.md}
   apps/admin/
     package.json  tsconfig.json  .env.example
     .configs/lints/{oxlint.config.mts,eslint.config.mjs,.ignore}  .configs/formatters/.ignore

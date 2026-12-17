@@ -30,8 +30,8 @@ make vulcan-doctor    # checks the project still follows VULCAN
 
 | Read before you touch anything | What lives there |
 |---|---|
-| **`node_modules/@venizia/vulcan/base/rules.md`** | **The VULCAN base rules** - write boundaries, security, process, build and the coding style every VENIZIA project shares. Cited `V-W-01`, `V-C-02`. |
-| **[`.agents/rules.md`](.agents/rules.md)** | **ARDOR's rules** - what ARDOR adds to the base: write boundaries (W), security (S), process (P), build (B), docs (D), code (C). Cited by bare ID. |
+| **`node_modules/@venizia/vulcan/base/rules/`** | **The VULCAN base rules** - write boundaries, security, process, build and the coding style every VENIZIA project shares. Cited `V-W-01`, `V-C-02`. |
+| **[`.agents/rules/`](.agents/rules/)** | **ARDOR's rules** - what ARDOR adds to the base: write boundaries (W), security (S), process (P), build (B), docs (D), code (C). Cited by bare ID. |
 | **[`.agents/knowledge/index.md`](.agents/knowledge/index.md)** | **THE facts** - what ARDOR is and why, the monorepo layout, design decisions, the gotchas, per-package concepts, conventions, playbooks. |
 
 All three are mandatory, for every agent, on every task. The two rules that cost the most when skipped:
@@ -66,7 +66,7 @@ Load the matching skill before you answer, even when the user does not name it.
 
 Before you write or change code, look the rules up: `bun node_modules/.bin/vulcan rules search "<2-5 words>"`, then `rules get <id>` (skill `vulz-rules`).
 
-Full text, cited by ID: `node_modules/@venizia/vulcan/base/rules/` (V-*, one file per rule) and `.agents/rules.md`.
+Full text, cited by ID: `node_modules/@venizia/vulcan/base/rules/` (V-*, one file per rule) and `.agents/rules/`.
 
 **Before you work: run `bun node_modules/.bin/vulcan project sync` (`bun install` runs it when the `package.json` has the `prepare` script; add `--agents <list>` if you do not use Claude Code). Until it has run, no guard is active.**
 
@@ -142,14 +142,14 @@ gate. The `vulz-docs` skill (shipped by VULCAN) keeps the bundle in step with th
 
 ```
 .agents/
-├── rules.md          # ARDOR's rules - W · S · P · B · D · C, cited by ID, on top of the VULCAN base
+├── rules/            # ARDOR's rules - W · S · P · B · C, cited by ID, on top of the VULCAN base
 ├── knowledge/        # THE knowledge bundle
 ├── vulcan.manifest.json # written by vulcan-sync; another project's atlas reads ARDOR through it
 └── plans/            # gitignored - saved specs and plans, local to each developer
 ```
 
-VULCAN ships the shared skills (`vulz-docs`, which applies the D rules of `rules.md`) and hooks (the rules digest,
-which also prints the minimap block of `rules.md`, and `guard-writes`); a project adds its own and never redefines a shipped one. A skill is a procedure
+VULCAN ships the shared skills (`vulz-docs`, which applies the docs rules C-22 to C-26 of `rules/`) and hooks (the rules digest,
+which also prints the minimap block of `rules/`, and `guard-writes`); a project adds its own and never redefines a shipped one. A skill is a procedure
 you follow; a concept is material you consult. Neither is duplicated in the other. Before adding a
 skill, check the task is not already covered by one here, by VULCAN or by Claude Code.
 
