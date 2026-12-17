@@ -27,3 +27,16 @@ export * as Ardor from './ardor';
 export * from '@venizia/ardor-kernel';
 export * from '@venizia/ardor-react';
 export * from '@venizia/ardor-admin';
+export {
+  BaseIPCController,
+  type IIPCComponentOptions,
+  type IIPCEventHandlerContext,
+  type IIPCRouteContext,
+  IPCBindingKeys,
+  IPCComponent,
+  IPCControllerErrorCodes,
+  IPCEventBinder,
+  IPCRouteBinder,
+  type TIPCEventRouteHandler,
+  type TIPCRouteHandler,
+} from './ipc';

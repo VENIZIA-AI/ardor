@@ -6,6 +6,7 @@
     "rootDir": "src",
     "declarationDir": "dist",
 
+    "jsx": "react-jsx",
     "verbatimModuleSyntax": true,
     "noUncheckedIndexedAccess": true,
 

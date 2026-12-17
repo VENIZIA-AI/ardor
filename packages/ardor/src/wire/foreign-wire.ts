@@ -1,9 +1,13 @@
+import type { IPCChannel } from '../ipc';
+
 /** What a Module Federation bridge provider's `render` receives. `dom` and `basename` are the bridge's own names. */
 export interface IForeignRenderOptions {
   dom: HTMLElement;
   moduleName?: string;
   basename?: string;
   memoryRoute?: { entryPath: string; initialState?: Record<string, unknown> };
+  /** The remote's end of the channel to the host. Absent when the host opens none. */
+  ipc?: IPCChannel;
   [key: string]: unknown;
 }
 
@@ -15,6 +19,8 @@ export interface IForeignDestroyOptions {
 
 /** The wire of the ecosystem: what every remote exposes, built with the bridge or not. */
 export interface IForeignProvider {
+  /** The version of the contract the remote was built against; the host compares it with the list entry. */
+  contractVersion?: string;
   render(opts: IForeignRenderOptions): Promise<void> | void;
   destroy(opts: IForeignDestroyOptions): Promise<void> | void;
 }
@@ -28,16 +34,19 @@ export interface IForeignMountOptions {
   basePath: string;
   moduleName?: string;
   props?: Record<string, unknown>;
+  /** The remote's end of the channel to the host. */
+  ipc?: IPCChannel;
 }
 
 /** Reads the wire's `dom` and `basename` as ARDOR's `container` and `basePath`. */
 export class ForeignWire {
   static toMount(opts: IForeignRenderOptions): IForeignMountOptions {
-    const { dom, moduleName, basename, memoryRoute, ...props } = opts;
+    const { dom, moduleName, basename, memoryRoute, ipc, ...props } = opts;
 
     return {
       container: dom,
       moduleName,
+      ipc,
       basePath: basename ?? '/',
       props: memoryRoute ? { ...props, memoryRoute } : props,
     };
