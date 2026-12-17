@@ -24,9 +24,14 @@ export const startShell = async (opts: { roles?: Array<string> } = {}) => {
 /** Makes every request of the test reject, so a page that fetches fails loudly; returns the undo. */
 export const blockNetwork = (): (() => void) => {
   const original = globalThis.fetch;
-  globalThis.fetch = Object.assign(() => Promise.reject(new TypeError('No network in tests')), {
-    preconnect: original.preconnect,
-  });
+  globalThis.fetch = Object.assign(
+    () => {
+      return Promise.reject(new TypeError('No network in tests'));
+    },
+    {
+      preconnect: original.preconnect,
+    },
+  );
 
   return () => {
     globalThis.fetch = original;

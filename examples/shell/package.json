@@ -17,6 +17,7 @@
     "@shell-example/catalog": "workspace:*",
     "@shell-example/orders": "workspace:*",
     "@venizia/ardor": "workspace:*",
+    "@venizia/ignis-helpers": "catalog:",
     "@venizia/ignis-inversion": "catalog:",
     "ra-core": "catalog:",
     "react": "catalog:",

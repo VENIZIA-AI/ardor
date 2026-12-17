@@ -8,6 +8,8 @@ import { Application } from '@/application';
 
 describe('Application', () => {
   test('boots, with every binding and the messages of its locales', async () => {
-    await assertArdorApplicationBoots(() => new Application());
+    await assertArdorApplicationBoots(() => {
+      return new Application();
+    });
   });
 });
