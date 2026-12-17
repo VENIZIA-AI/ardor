@@ -343,7 +343,7 @@ const signInWith = (opts: {
 
 // A sign-in response that is only a bare token string, the user id and roles inside its payload.
 const jwtOf = (payload: object): string => {
-  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const encode = (value: object) => {return Buffer.from(JSON.stringify(value)).toString('base64url')};
 
   return [encode({ alg: 'ES256' }), encode(payload), 'signature'].join('.');
 };
@@ -377,7 +377,7 @@ describe('login and the page after it', () => {
       password: 'secret-password',
     });
 
-    expect(sent.map((request) => request.resource)).toEqual(['/auth/sign-in']);
+    expect(sent.map((request) => {return request.resource})).toEqual(['/auth/sign-in']);
     expect(Reflect.get(Object(outcome), 'redirectTo')).toBe('/');
   });
 
@@ -885,7 +885,7 @@ describe('data stored by the signed-in user', () => {
 
     class ThrowingProvider extends DefaultAuthProvider {
       override value(container: Container): IAuthProvider {
-        disposers.push(() => this.dispose());
+        disposers.push(() => {return this.dispose()});
 
         return super.value(container);
       }
@@ -901,7 +901,7 @@ describe('data stored by the signed-in user', () => {
     const logged = spyOn(
       LoggerFactory.getLogger(['DefaultAuthProvider']),
       'error',
-    ).mockImplementation(() => undefined);
+    ).mockImplementation(() => {return undefined});
 
     try {
       const { authService, provider } = build(ThrowingProvider);
@@ -998,7 +998,7 @@ describe('data stored by the signed-in user', () => {
       .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
       .toProvider(DefaultAuthProvider);
 
-    expect(() => container.get({ key: CoreBindings.DEFAULT_AUTH_PROVIDER })).toThrow(
+    expect(() => {return container.get({ key: CoreBindings.DEFAULT_AUTH_PROVIDER })}).toThrow(
       "does not use the application id 'shop'",
     );
   });
@@ -1095,13 +1095,13 @@ describe('getPermissions and refreshToken', () => {
     container
       .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
       .toValue({
-        getNetworkService: () => ({
+        getNetworkService: () => {return {
           refresh: () => {
             refreshed += 1;
 
             return Promise.resolve(true);
           },
-        }),
+        }},
       });
     container
       .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
@@ -1173,7 +1173,7 @@ describe('canAccess', () => {
   test('reaches a subclass that passes only three arguments to super', async () => {
     const provider = resolveAuthProvider({
       providerClass: ThreeArgumentAuthProvider,
-      permissionProvider: { canAccess: () => Promise.resolve(false) },
+      permissionProvider: { canAccess: () => {return Promise.resolve(false)} },
     });
 
     const result = await provider.canAccess?.({ resource: 'stocks', action: 'list' });
@@ -1197,14 +1197,14 @@ describe('canAccess', () => {
         authService: DefaultAuthService,
       ) {
         super(restDataProvider, authProviderOptions, authService, {
-          canAccess: () => Promise.resolve(true),
+          canAccess: () => {return Promise.resolve(true)},
         });
       }
     }
 
     const provider = resolveAuthProvider({
       providerClass: ExplicitAuthProvider,
-      permissionProvider: { canAccess: () => Promise.resolve(false) },
+      permissionProvider: { canAccess: () => {return Promise.resolve(false)} },
     });
 
     const result = await provider.canAccess?.({ resource: 'stocks', action: 'list' });
@@ -1250,7 +1250,7 @@ describe('login hooks', () => {
       LocalStorageKeys.KEY_AUTH_TOKEN,
       LocalStorageKeys.KEY_AUTH_IDENTITY,
       LocalStorageKeys.KEY_AUTH_PERMISSION,
-    ].every((key) => localStorage.getItem(key) === null);
+    ].every((key) => {return localStorage.getItem(key) === null});
   };
 
   test('beforeSaveSession gets the session and the form params, before anything is saved', async () => {
@@ -1319,7 +1319,7 @@ describe('login hooks', () => {
 
     class SlowAuthProvider extends DefaultAuthProvider {
       protected override async beforeSaveSession() {
-        await new Promise((resolve) => setTimeout(resolve, 5));
+        await new Promise((resolve) => {return setTimeout(resolve, 5)});
         wasStoredAfterWait = !isNothingStored();
       }
     }
@@ -1420,7 +1420,7 @@ describe('paths as protected getters', () => {
     });
     await signInWith({ sent, providerClass: RenamedAuthProvider }).login({ username: 'a' });
 
-    expect(sent.map((request) => request.resource)).toEqual([
+    expect(sent.map((request) => {return request.resource})).toEqual([
       '/auth/sign-in',
       '/api/login',
       '/v2/sign-in',

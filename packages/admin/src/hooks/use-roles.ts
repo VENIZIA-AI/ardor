@@ -10,7 +10,7 @@ const noopUnsubscribe = () => {};
 const isSameSet = (opts: { left: ReadonlySet<string>; right: ReadonlySet<string> }): boolean => {
   const { left, right } = opts;
 
-  return left.size === right.size && [...left].every((role) => right.has(role));
+  return left.size === right.size && [...left].every((role) => {return right.has(role)});
 };
 
 /**
@@ -59,5 +59,5 @@ export const useRoles = (): ReadonlySet<string> => {
     return lastRoles.current;
   }, [authService]);
 
-  return React.useSyncExternalStore(subscribe, getSnapshot, () => NO_ROLES);
+  return React.useSyncExternalStore(subscribe, getSnapshot, () => {return NO_ROLES});
 };

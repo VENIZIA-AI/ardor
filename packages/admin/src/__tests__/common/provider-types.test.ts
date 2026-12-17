@@ -55,8 +55,9 @@ describe('provider types', () => {
 
   test('refreshToken answers a boolean, and getRoles answers a set of names', () => {
     // @ts-expect-error - a refresh answers true or false, not a token
-    const bad: IAuthProvider['refreshToken'] = () => Promise.resolve('token');
-    const good: IAuthProvider['refreshToken'] = () => Promise.resolve(true);
+    const bad: IAuthProvider['refreshToken'] = () => {return Promise.resolve('token')};
+
+    const good: IAuthProvider['refreshToken'] = () => {return Promise.resolve(true)};
 
     expect(typeof bad).toBe('function');
     expect(typeof good).toBe('function');
@@ -68,7 +69,7 @@ describe('provider types', () => {
       const checked = await provider.send({
         resource: 'a',
         params: { method: 'GET' },
-        schema: { parse: () => ({ name: 'x' }) },
+        schema: { parse: () => {return { name: 'x' }} },
       });
       const name: string = checked.data.name;
       // @ts-expect-error - `data` is unknown: narrow it, or pass a schema
@@ -83,7 +84,7 @@ describe('provider types', () => {
   });
 
   test('translate takes the typed keys only, and returns a string', () => {
-    const translate = (() => 'text') as TUseTranslateFn;
+    const translate = (() => {return 'text'}) as TUseTranslateFn;
     const text: string = translate('ra.action.add', { _: 'default' });
     const dynamic: string = 'pages.any.key';
     // @ts-expect-error - a key built at run time is a plain string: narrow it to TUseTranslateKeys first
@@ -94,11 +95,11 @@ describe('provider types', () => {
 });
 
 describe('the provider keys type their hooks', () => {
-  const expectSame = (actual: unknown, expected: unknown) => expect(actual).toBe(expected);
+  const expectSame = (actual: unknown, expected: unknown) => {return expect(actual).toBe(expected)};
 
-  const dataProvider = { getList: () => Promise.resolve({ data: [], total: 0 }) };
-  const authProvider = { getRoles: () => Promise.resolve(new Set<string>()) };
-  const i18nProvider = { translate: (key: string) => key };
+  const dataProvider = { getList: () => {return Promise.resolve({ data: [], total: 0 })} };
+  const authProvider = { getRoles: () => {return Promise.resolve(new Set<string>())} };
+  const i18nProvider = { translate: (key: string) => {return key} };
 
   const createContainer = () => {
     const container = new Container();
@@ -119,20 +120,20 @@ describe('the provider keys type their hooks', () => {
     const container = createContainer();
 
     return ({ children }: { children?: React.ReactNode }) =>
-      React.createElement(
+      {return React.createElement(
         ApplicationContext.Provider,
         { value: { container, logger: null } },
         children,
-      );
+      )};
   };
 
   test('useProvider({ key }) returns the provider the key holds, with no generic', () => {
     const { result } = renderHook(
-      () => ({
+      () => {return {
         data: useProvider({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }),
         auth: useProvider({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }),
         i18n: useProvider({ key: CoreBindings.DEFAULT_I18N_PROVIDER }),
-      }),
+      }},
       { wrapper: createWrapper() },
     );
 
@@ -150,7 +151,7 @@ describe('the provider keys type their hooks', () => {
 
   test('useInjectable({ key }) answers the same types', () => {
     const { result } = renderHook(
-      () => useInjectable({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }),
+      () => {return useInjectable({ key: CoreBindings.DEFAULT_AUTH_PROVIDER })},
       {
         wrapper: createWrapper(),
       },
@@ -163,7 +164,7 @@ describe('the provider keys type their hooks', () => {
 
   test('a generic that equals the mapped type still compiles', () => {
     const { result } = renderHook(
-      () => useProvider<IDataProvider>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }),
+      () => {return useProvider<IDataProvider>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })},
       { wrapper: createWrapper() },
     );
 
@@ -172,11 +173,11 @@ describe('the provider keys type their hooks', () => {
 
   test('a key that is not listed anywhere does not compile', () => {
     expect(() =>
-      renderHook(
+      {return renderHook(
         // @ts-expect-error - 'providers.Unlisted' is not a binding key of the kernel or an augmented key
-        () => useProvider({ key: 'providers.Unlisted' }),
+        () => {return useProvider({ key: 'providers.Unlisted' })},
         { wrapper: createWrapper() },
-      ),
+      )},
     ).toThrow('providers.Unlisted');
   });
 });

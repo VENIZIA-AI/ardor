@@ -27,7 +27,7 @@ describe('DefaultI18nProvider', () => {
     const container = new Container();
     const provider = new DefaultI18nProvider({});
     const i18n = provider.value(container);
-    const warn = spyOn(provider.logger, 'warn').mockImplementation(() => undefined);
+    const warn = spyOn(provider.logger, 'warn').mockImplementation(() => {return undefined});
 
     try {
       expect(i18n.translate('missing.action.key')).toBe('missing.action.key');
@@ -187,7 +187,7 @@ describe('DefaultI18nProvider hooks', () => {
       const warn = spyOn(
         LoggerFactory.getLogger(['DefaultI18nProvider']),
         'warn',
-      ).mockImplementation(() => undefined);
+      ).mockImplementation(() => {return undefined});
 
       try {
         const i18n = new DefaultI18nProvider({ i18nSources: { en: wrong } }).value(new Container());
@@ -244,14 +244,14 @@ describe('DefaultI18nProvider lazy sources', () => {
         { locale: 'vi', name: 'Tieng Viet' },
       ],
     });
-    const error = spyOn(provider.logger, 'error').mockImplementation(() => undefined);
+    const error = spyOn(provider.logger, 'error').mockImplementation(() => {return undefined});
     spies.push(error);
 
     return { provider, error, i18n: provider.value(new Container()) };
   };
 
   test('a loader is not called while the provider is built, but when its locale is used, and not again once it delivered', async () => {
-    const load = mock(() => Promise.resolve(vietnamese));
+    const load = mock(() => {return Promise.resolve(vietnamese)});
     const { i18n } = startingIn({ locale: 'en', sources: { vi: load } });
 
     expect(load).not.toHaveBeenCalled();
@@ -264,7 +264,7 @@ describe('DefaultI18nProvider lazy sources', () => {
   });
 
   test('a lazy initial locale reports itself pending, and loadMessages delivers it before the first render', async () => {
-    const load = mock(() => Promise.resolve(vietnamese));
+    const load = mock(() => {return Promise.resolve(vietnamese)});
     const { i18n } = startingIn({ locale: 'vi', sources: { vi: load } });
 
     expect(Features.hasPendingMessages({ features: [], i18nProvider: i18n })).toBe(true);
@@ -304,7 +304,7 @@ describe('DefaultI18nProvider lazy sources', () => {
   test('a failed lazy initial locale still lets the first render go ahead, in English', async () => {
     const { i18n, error } = startingIn({
       locale: 'vi',
-      sources: { vi: () => Promise.reject(new Error('offline')) },
+      sources: { vi: () => {return Promise.reject(new Error('offline'))} },
     });
 
     await Features.loadMessages({ features: [], i18nProvider: i18n });
@@ -316,7 +316,7 @@ describe('DefaultI18nProvider lazy sources', () => {
   test('a loader may resolve to an ES module whose default export is the messages', async () => {
     const { i18n, error } = startingIn({
       locale: 'en',
-      sources: { vi: () => import('./fixtures/vi-messages') },
+      sources: { vi: () => {return import('./fixtures/vi-messages')} },
     });
 
     await i18n.changeLocale('vi');
@@ -328,7 +328,7 @@ describe('DefaultI18nProvider lazy sources', () => {
   test('a loader that resolves to something that is not messages counts as a failed load', async () => {
     const { i18n, error } = startingIn({
       locale: 'en',
-      sources: { vi: () => Promise.resolve('not messages' as unknown as object) },
+      sources: { vi: () => {return Promise.resolve('not messages' as unknown as object)} },
     });
 
     await i18n.changeLocale('vi');
@@ -345,12 +345,12 @@ describe('DefaultI18nProvider lazy sources', () => {
     class FeatureProvider extends DefaultI18nProvider {}
     const provider = new FeatureProvider(
       {
-        i18nSources: { vi: () => Promise.reject(new Error('down')) },
+        i18nSources: { vi: () => {return Promise.reject(new Error('down'))} },
         languages: [{ locale: 'vi', name: 'Tieng Viet' }],
       },
       [reports],
     );
-    spies.push(spyOn(provider.logger, 'error').mockImplementation(() => undefined));
+    spies.push(spyOn(provider.logger, 'error').mockImplementation(() => {return undefined}));
     const i18n = provider.value(new Container());
 
     await i18n.changeLocale('vi');
@@ -448,7 +448,7 @@ describe('DefaultI18nProvider English fallback', () => {
 
   test('a lazy fallback locale is awaited before the first render', async () => {
     const english = { app: { title: 'Admin' } };
-    const load = mock(() => Promise.resolve(english));
+    const load = mock(() => {return Promise.resolve(english)});
     class ViProvider extends DefaultI18nProvider {
       protected override resolveInitialLocale(): string {
         return 'vi';
@@ -588,7 +588,7 @@ describe('DefaultI18nProvider initial locale detection', () => {
     setNavigator({ language: opts.browser, languages: opts.languages });
 
     return new DefaultI18nProvider({
-      languages: opts.offered.map((locale) => ({ locale, name: locale })),
+      languages: opts.offered.map((locale) => {return { locale, name: locale }}),
     })
       .value(new Container())
       .getLocale();
@@ -699,7 +699,7 @@ describe('DefaultI18nProvider failed feature messages', () => {
       { languages: opts.languages ?? languages },
       opts.features,
     );
-    const error = spyOn(provider.logger, 'error').mockImplementation(() => undefined);
+    const error = spyOn(provider.logger, 'error').mockImplementation(() => {return undefined});
     spies.push(error);
 
     return { error, i18n: provider.value(new Container()) };
@@ -732,7 +732,7 @@ describe('DefaultI18nProvider failed feature messages', () => {
     const first = Features.define({ name: 'first', messages: { vi: { shared: 'A' } } });
     const second = Features.define({ name: 'second', messages: { vi: { shared: 'B' } } });
 
-    expect(() => build({ features: [first, second] })).toThrow(
+    expect(() => {return build({ features: [first, second] })}).toThrow(
       "[features] Message 'shared' (vi) is defined by both 'first' and 'second'",
     );
   });
@@ -742,18 +742,18 @@ describe('DefaultI18nProvider failed feature messages', () => {
     const second = Features.define({ name: 'second', messages: { en: { shared: 'B' } } });
 
     expect(() =>
-      build({ features: [first, second], languages: [{ locale: 'vi', name: 'Tieng Viet' }] }),
+      {return build({ features: [first, second], languages: [{ locale: 'vi', name: 'Tieng Viet' }] })},
     ).toThrow("[features] Message 'shared' (en) is defined by both 'first' and 'second'");
   });
 
   test('a key two features define only once their lazy bundles load is logged and the switch goes ahead', async () => {
     const first = Features.define({
       name: 'first',
-      messages: { en: { first: 'F' }, vi: () => Promise.resolve({ shared: 'A' }) },
+      messages: { en: { first: 'F' }, vi: () => {return Promise.resolve({ shared: 'A' })} },
     });
     const second = Features.define({
       name: 'second',
-      messages: { vi: () => Promise.resolve({ shared: 'B' }) },
+      messages: { vi: () => {return Promise.resolve({ shared: 'B' })} },
     });
     const { i18n, error } = build({ features: [first, second] });
 
@@ -768,7 +768,7 @@ describe('DefaultI18nProvider failed feature messages', () => {
     const warn = spyOn(
       LoggerFactory.getLogger(['FeatureMessagesHelper']),
       'warn',
-    ).mockImplementation(() => undefined);
+    ).mockImplementation(() => {return undefined});
     spies.push(warn);
     const reports = Features.define({
       name: 'reports',
@@ -816,7 +816,7 @@ describe('DefaultI18nProvider missing keys', () => {
         { locale: 'vi', name: 'Tieng Viet' },
       ],
     });
-    const warn = spyOn(provider.logger, 'warn').mockImplementation(() => undefined);
+    const warn = spyOn(provider.logger, 'warn').mockImplementation(() => {return undefined});
     spies.push(warn);
 
     return { warn, i18n: provider.value(new Container()) };

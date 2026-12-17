@@ -100,7 +100,7 @@ export class ListFilterBuilder {
     }
 
     const definedColumns = Object.fromEntries(
-      Object.entries(columns).filter(([, value]) => value != null),
+      Object.entries(columns).filter(([, value]) => {return value != null}),
     );
 
     return {

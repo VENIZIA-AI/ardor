@@ -114,7 +114,7 @@ export class ErrorText {
     const args = Object.hasOwn(opts, 'messageArgs') ? opts.messageArgs : error.normalized.args;
     // `null` counts too. An `_` of the server is a text react-admin would show for a missing key.
     const isRefused =
-      Object.values(args ?? {}).some((value) => typeof value === 'object') ||
+      Object.values(args ?? {}).some((value) => {return typeof value === 'object'}) ||
       error.normalized.args?.['_'] !== undefined;
     let isGeneric = ErrorText.isHidden({ error });
 

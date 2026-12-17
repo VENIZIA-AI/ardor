@@ -18,11 +18,11 @@ const createReader = (): IClaimsReader => {
   return reader;
 };
 
-const encode = (value: string): string => btoa(value).replace(/=+$/, '');
+const encode = (value: string): string => {return btoa(value).replace(/=+$/, '')};
 
 const logsOf = (run: () => unknown): string => {
   const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
-    spyOn(console, method).mockImplementation(() => undefined),
+    {return spyOn(console, method).mockImplementation(() => {return undefined})},
   );
 
   try {
@@ -31,7 +31,7 @@ const logsOf = (run: () => unknown): string => {
     LoggerFactory.use({ level: LogLevels.DEBUG });
     run();
 
-    return JSON.stringify(spies.flatMap((spy) => spy.mock.calls));
+    return JSON.stringify(spies.flatMap((spy) => {return spy.mock.calls}));
   } finally {
     LoggerFactory.reset();
 

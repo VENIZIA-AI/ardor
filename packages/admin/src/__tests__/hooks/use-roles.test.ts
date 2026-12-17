@@ -17,11 +17,11 @@ const TOKEN = { value: 'tok', type: 'Bearer' };
 
 const createWrapper = (opts: { container: Container }) => {
   return ({ children }: { children?: React.ReactNode }) =>
-    React.createElement(
+    {return React.createElement(
       ApplicationContext.Provider,
       { value: { container: opts.container, logger: null } },
       children,
-    );
+    )};
 };
 
 const bindService = (opts: { service: DefaultAuthService }) => {
@@ -50,7 +50,7 @@ describe('useRoles', () => {
     const service = new DefaultAuthService();
     service.saveAuth({ userId: 1, token: TOKEN, roles: [Roles.ADMIN, Roles.EDITOR] });
 
-    const { result } = renderHook(() => useRoles(), {
+    const { result } = renderHook(() => {return useRoles()}, {
       wrapper: createWrapper({ container: bindService({ service }) }),
     });
 
@@ -61,7 +61,7 @@ describe('useRoles', () => {
     const service = new DefaultAuthService();
     service.saveAuth({ userId: 1, token: TOKEN, roles: [Roles.ADMIN] });
 
-    const { result } = renderHook(() => useRoles(), {
+    const { result } = renderHook(() => {return useRoles()}, {
       wrapper: createWrapper({ container: bindService({ service }) }),
     });
     expect(result.current).toEqual(new Set([Roles.ADMIN]));
@@ -76,7 +76,7 @@ describe('useRoles', () => {
   test('is empty before a sign-in, and after cleanUp', () => {
     const service = new DefaultAuthService();
 
-    const { result } = renderHook(() => useRoles(), {
+    const { result } = renderHook(() => {return useRoles()}, {
       wrapper: createWrapper({ container: bindService({ service }) }),
     });
     expect(result.current.size).toBe(0);
@@ -96,7 +96,7 @@ describe('useRoles', () => {
     const service = new DefaultAuthService();
     service.saveAuth({ userId: 1, token: TOKEN, roles: [Roles.ADMIN, Roles.EDITOR] });
 
-    const { result, rerender } = renderHook(() => useRoles(), {
+    const { result, rerender } = renderHook(() => {return useRoles()}, {
       wrapper: createWrapper({ container: bindService({ service }) }),
     });
     const first = result.current;
@@ -111,7 +111,7 @@ describe('useRoles', () => {
 
   test('stops listening to the session on unmount', () => {
     const service = new DefaultAuthService();
-    const { unmount } = renderHook(() => useRoles(), {
+    const { unmount } = renderHook(() => {return useRoles()}, {
       wrapper: createWrapper({ container: bindService({ service }) }),
     });
 
@@ -123,7 +123,7 @@ describe('useRoles', () => {
   });
 
   test('is empty when no auth service is bound', () => {
-    const { result } = renderHook(() => useRoles(), {
+    const { result } = renderHook(() => {return useRoles()}, {
       wrapper: createWrapper({ container: new Container() }),
     });
 

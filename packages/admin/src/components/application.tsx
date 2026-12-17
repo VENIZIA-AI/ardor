@@ -343,7 +343,7 @@ export const ArdorApplication: React.FC<IArdorApplicationProps> = (
 
             <CustomRoutes>
               {mounted.routes
-                .filter((route) => route.layout?.use !== false)
+                .filter((route) => {return route.layout?.use !== false})
                 .map((route) => {
                   return renderRoute({
                     route,
@@ -354,10 +354,10 @@ export const ArdorApplication: React.FC<IArdorApplicationProps> = (
             </CustomRoutes>
 
             {/* react-admin renders a route outside the layout whatever the sign-in status: a public page. */}
-            {mounted.routes.some((route) => route.layout?.use === false) ? (
+            {mounted.routes.some((route) => {return route.layout?.use === false}) ? (
               <CustomRoutes noLayout>
                 {mounted.routes
-                  .filter((route) => route.layout?.use === false)
+                  .filter((route) => {return route.layout?.use === false})
                   .map((route) => {
                     return renderRoute({
                       route,

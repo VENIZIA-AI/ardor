@@ -1,7 +1,7 @@
 import { DefaultNetworkRequestService } from '@venizia/ardor-kernel';
 import { ConstClass, HTTP, type THttpMethod } from '@venizia/ignis-helpers/common';
 
-const toWire = (method: THttpMethod) => DefaultNetworkRequestService.toWireMethod({ method });
+const toWire = (method: THttpMethod) => {return DefaultNetworkRequestService.toWireMethod({ method })};
 
 /** The methods the providers send, in the uppercase an override is handed. */
 export class WireMethods extends ConstClass {

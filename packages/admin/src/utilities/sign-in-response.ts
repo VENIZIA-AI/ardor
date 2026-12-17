@@ -63,7 +63,7 @@ export class SignInResponse {
 
     try {
       const bytes = Uint8Array.from(atob(segment.replace(/-/g, '+').replace(/_/g, '/')), (char) =>
-        char.charCodeAt(0),
+        {return char.charCodeAt(0)},
       );
       const claims: unknown = JSON.parse(new TextDecoder().decode(bytes));
 
@@ -94,7 +94,7 @@ export class SignInResponse {
       const name =
         typeof role === 'string'
           ? role
-          : [named.identifier, named.name].find((v) => typeof v === 'string');
+          : [named.identifier, named.name].find((v) => {return typeof v === 'string'});
 
       if (typeof name === 'string' && name.length > 0) {
         names.push(name);

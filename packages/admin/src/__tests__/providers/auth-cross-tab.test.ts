@@ -39,7 +39,7 @@ const fromOtherTab = (opts: { keys: Array<string | null> }) => {
   }
 };
 
-const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 5));
+const settle = (): Promise<void> => {return new Promise((resolve) => {return setTimeout(resolve, 5)})};
 
 const buildProvider = (opts: { service: DefaultAuthService }): RecordingAuthProvider => {
   const container = new Container();
@@ -120,7 +120,7 @@ describe('DefaultAuthProvider and the session of another tab', () => {
     const logged = spyOn(
       LoggerFactory.getLogger(['DefaultAuthProvider']),
       'error',
-    ).mockImplementation(() => undefined);
+    ).mockImplementation(() => {return undefined});
     const swept = spyOn(BrowserStorage, 'removeWhere').mockImplementation(() => {
       throw new Error('boom');
     });
@@ -155,7 +155,7 @@ describe('DefaultAuthProvider and the session of another tab', () => {
     await settle();
     restoreStorage();
 
-    expect(provider.started.map((call) => `${call.user.userId}|${call.token.value}`)).toEqual([
+    expect(provider.started.map((call) => {return `${call.user.userId}|${call.token.value}`})).toEqual([
       '7|jwt-7',
       '8|jwt-8',
     ]);
@@ -175,7 +175,7 @@ describe('DefaultAuthProvider and the session of another tab', () => {
     fromOtherTab({ keys: ['@app/auth/token'] });
     await settle();
 
-    expect(provider.started.map((call) => `${call.user.userId}|${call.token.value}`)).toEqual([
+    expect(provider.started.map((call) => {return `${call.user.userId}|${call.token.value}`})).toEqual([
       '7|jwt-7',
       '9|jwt-bob',
     ]);
@@ -224,7 +224,7 @@ describe('DefaultAuthProvider and the session of another tab', () => {
     otherTabSignsIn({ userId: 8, token: 'jwt-8' });
     await settle();
 
-    expect(provider.started.map((call) => call.user.userId)).toEqual([7, 8]);
+    expect(provider.started.map((call) => {return call.user.userId})).toEqual([7, 8]);
   });
 
   test('a sign-out in another tab ends the session here and removes the data of the ended session', async () => {

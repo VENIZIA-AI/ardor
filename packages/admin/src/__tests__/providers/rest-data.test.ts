@@ -378,11 +378,11 @@ describe('the record id in the path', () => {
     });
     await provider.delete({ resource: 'posts', params: { id } });
 
-    expect(recordedRequests.map((request) => request.method)).toEqual(['GET', 'PATCH', 'DELETE']);
+    expect(recordedRequests.map((request) => {return request.method})).toEqual(['GET', 'PATCH', 'DELETE']);
 
     for (const request of recordedRequests) {
       expect(request.pathname).toBe(`/posts/${segment}`);
-      expect(Object.keys(request.query).filter((key) => key !== 'filter')).toEqual([]);
+      expect(Object.keys(request.query).filter((key) => {return key !== 'filter'})).toEqual([]);
     }
   });
 
@@ -394,9 +394,9 @@ describe('the record id in the path', () => {
       provider.delete({ resource: 'posts', params: { id } }),
     ]);
 
-    expect(outcomes.map((outcome) => outcome.status)).toEqual(['rejected', 'rejected']);
+    expect(outcomes.map((outcome) => {return outcome.status})).toEqual(['rejected', 'rejected']);
     expect(
-      outcomes.map((outcome) => (outcome.status === 'rejected' ? String(outcome.reason) : '')),
+      outcomes.map((outcome) => {return (outcome.status === 'rejected' ? String(outcome.reason) : '')}),
     ).toEqual([
       expect.stringContaining('not a valid path segment'),
       expect.stringContaining('not a valid path segment'),
@@ -414,7 +414,7 @@ describe('the record id in the path', () => {
       provider.getOne({ resource: '.\t.', params: { id: '1' } }),
     ]);
 
-    expect(outcomes.map((outcome) => outcome.status)).toEqual(Array(4).fill('rejected'));
+    expect(outcomes.map((outcome) => {return outcome.status})).toEqual(Array(4).fill('rejected'));
     expect(recordedRequests).toEqual([]);
   });
 
@@ -625,7 +625,7 @@ describe('mutation operations behavior', () => {
     // UUID-shaped and deterministic: the length is what loads the request line.
     const ids = Array.from(
       { length: 2000 },
-      (_, index) => `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+      (_, index) => {return `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`},
     );
 
     await provider.updateMany({ resource: 'posts', params: { ids, data: { status: 'archived' } } });
@@ -640,7 +640,7 @@ describe('mutation operations behavior', () => {
    * a hand-written route answering `{ count }` - gives no ids to report, so none are claimed.
    */
   test('updateMany and deleteMany leave data out when the body is not a row array', async () => {
-    const counting = Bun.serve({ port: 0, fetch: () => Response.json({ count: 2 }) });
+    const counting = Bun.serve({ port: 0, fetch: () => {return Response.json({ count: 2 })} });
 
     try {
       const provider = createProvider({ baseUrl: `http://127.0.0.1:${counting.port}` });
@@ -807,12 +807,12 @@ describe('send behavior', () => {
 });
 
 describe('list extras', () => {
-  const listParams = (meta?: Record<string, unknown>) => ({
+  const listParams = (meta?: Record<string, unknown>) => {return {
     pagination: { page: 1, perPage: 10 },
     sort: { field: 'id', order: 'ASC' as const },
     filter: {},
     ...(meta ? { meta } : {}),
-  });
+  }};
 
   test('asks for meta.extra in x-request-extra and answers it in meta.extra', async () => {
     const provider = createProvider({ baseUrl });
@@ -1119,7 +1119,7 @@ describe('noAuth options', () => {
     (legacy) => {
       const options = { url: 'http://localhost', ...legacy };
 
-      expect(() => new DefaultRestDataProvider(options, applicationInfo)).toThrow(
+      expect(() => {return new DefaultRestDataProvider(options, applicationInfo)}).toThrow(
         /\[DefaultRestDataProvider\] noAuthPath\w* was replaced by noAuth: \{ paths, regex \}/,
       );
     },
@@ -1129,7 +1129,7 @@ describe('noAuth options', () => {
     class ShopRestDataProvider extends DefaultRestDataProvider {}
     const options = { url: 'http://localhost', ...{ noAuthPaths: [] } };
 
-    expect(() => new ShopRestDataProvider(options, applicationInfo)).toThrow(
+    expect(() => {return new ShopRestDataProvider(options, applicationInfo)}).toThrow(
       '[ShopRestDataProvider] noAuthPaths was replaced',
     );
   });
@@ -1140,12 +1140,13 @@ describe('noAuth options', () => {
       applicationInfo,
     );
     const service = provider.getNetworkService();
+
     const props = (resource: string) =>
-      service.getRequestProps({
+      {return service.getRequestProps({
         resource,
         restDataProviderOptions: { url: baseUrl },
         applicationInfo,
-      });
+      })};
 
     localStorage.setItem(LocalStorageKeys.scoped({}).token, JSON.stringify({ value: 't' }));
 
@@ -1195,7 +1196,7 @@ describe('the removed body options', () => {
         description: 'app',
       },
     );
-    const error = await RejectionUtility.rejectionOf({ task: (async () => provider.legacy())() });
+    const error = await RejectionUtility.rejectionOf({ task: (async () => {return provider.legacy()})() });
 
     expect(String(error)).toContain('[LegacyProvider] body was replaced');
     expect(recordedRequests).toHaveLength(0);

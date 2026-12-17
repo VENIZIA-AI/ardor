@@ -99,12 +99,12 @@ describe('useDocumentTitle', () => {
     };
 
     const Screen = () =>
-      React.createElement(
+      {return React.createElement(
         React.Fragment,
         null,
         React.createElement(Titled),
         React.createElement(Titled),
-      );
+      )};
 
     const { unmount } = render(React.createElement(Screen));
     expect(document.title).toBe('Orders · Manager');
@@ -137,7 +137,7 @@ describe('useDocumentTitle with fallback', () => {
   };
 
   const layoutWith = (screen?: React.ReactNode, appTitle = 'Manager') =>
-    React.createElement(Layout, { appTitle }, screen);
+    {return React.createElement(Layout, { appTitle }, screen)};
 
   test('shows the fallback alone, and puts back the original title on unmount', () => {
     const { unmount } = render(layoutWith());
@@ -194,11 +194,11 @@ describe('useDocumentTitle with fallback', () => {
     };
 
     const tree = (withInner: boolean) =>
-      React.createElement(
+      {return React.createElement(
         Layout,
         { appTitle: 'Outer' },
         withInner ? React.createElement(Inner) : null,
-      );
+      )};
 
     const view = render(tree(false));
     expect(document.title).toBe('Outer');

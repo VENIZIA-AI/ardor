@@ -135,7 +135,7 @@ describe('useUntypedTranslate hook', () => {
     const container = new Container();
     const defaultI18nProvider = new DefaultI18nProvider({});
     const i18nProvider = defaultI18nProvider.value(container);
-    const warn = spyOn(defaultI18nProvider.logger, 'warn').mockImplementation(() => undefined);
+    const warn = spyOn(defaultI18nProvider.logger, 'warn').mockImplementation(() => {return undefined});
     const wrapper = createWrapper({ i18nProvider });
 
     try {
@@ -162,7 +162,7 @@ describe('useUntypedTranslate hook', () => {
   test('is the implementation of useTranslate, which keeps the checked key type', () => {
     expect(useTranslate).toBe(useUntypedTranslate);
 
-    const typed = renderHook(() => useTranslate());
+    const typed = renderHook(() => {return useTranslate()});
     // @ts-expect-error a key outside the catalog is a compile error for the typed hook
     const result = typed.result.current('not.in.the.catalog');
 

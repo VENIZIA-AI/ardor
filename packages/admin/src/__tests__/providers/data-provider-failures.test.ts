@@ -93,12 +93,12 @@ describe('CountRestDataProvider list extras', () => {
     requests.length = 0;
   });
 
-  const listParams = (meta?: Record<string, unknown>) => ({
+  const listParams = (meta?: Record<string, unknown>) => {return {
     pagination: { page: 1, perPage: 10 },
     sort: { field: 'id', order: 'ASC' as const },
     filter: {},
     ...(meta ? { meta } : {}),
-  });
+  }};
 
   test('keeps the extra the list route answered as meta.extra, beside the total', async () => {
     const provider = new CountRestDataProvider(
@@ -127,8 +127,8 @@ describe('CountRestDataProvider list extras', () => {
       params: listParams({ extra: { facets: ['status'] } }),
     });
 
-    const list = requests.find((entry) => entry.pathname === '/posts');
-    const count = requests.find((entry) => entry.pathname === '/posts/count');
+    const list = requests.find((entry) => {return entry.pathname === '/posts'});
+    const count = requests.find((entry) => {return entry.pathname === '/posts/count'});
 
     expect(list?.headers.has('x-request-extra')).toBe(true);
     expect(count).toBeDefined();
@@ -145,6 +145,6 @@ describe('CountRestDataProvider list extras', () => {
 
     expect(result.total).toBe(7);
     expect(result.meta).toBeUndefined();
-    expect(requests.every((entry) => !entry.headers.has('x-request-extra'))).toBe(true);
+    expect(requests.every((entry) => {return !entry.headers.has('x-request-extra')})).toBe(true);
   });
 });

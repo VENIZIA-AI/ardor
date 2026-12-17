@@ -157,7 +157,7 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
       return undefined;
     }
 
-    return rows.map((row: { id: Identifier }) => row.id);
+    return rows.map((row: { id: Identifier }) => {return row.id});
   }
 
   /**
@@ -541,10 +541,10 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
     const texts =
       headers &&
       Object.fromEntries(
-        Object.entries(headers).map(([name, value]) => [
+        Object.entries(headers).map(([name, value]) => {return [
           name,
           typeof value === 'number' ? String(value) : value,
-        ]),
+        ]}),
       );
 
     return this.request({

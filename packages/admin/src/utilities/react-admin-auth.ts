@@ -47,14 +47,14 @@ export class ReactAdminAuthFactory {
       });
 
     return {
-      login: (params: ILoginParams) => provider.login(params),
-      logout: (params?: unknown) => provider.logout(params),
-      checkError: (error: unknown) => provider.checkError(error),
-      checkAuth: (params?: unknown) => provider.checkAuth(params),
-      getIdentity: (params?: unknown) => provider.getIdentity(params),
-      getPermissions: (params?: unknown) => provider.getPermissions(params),
-      getRoles: (params?: unknown) => provider.getRoles(params),
-      refreshToken: () => provider.refreshToken(),
+      login: (params: ILoginParams) => {return provider.login(params)},
+      logout: (params?: unknown) => {return provider.logout(params)},
+      checkError: (error: unknown) => {return provider.checkError(error)},
+      checkAuth: (params?: unknown) => {return provider.checkAuth(params)},
+      getIdentity: (params?: unknown) => {return provider.getIdentity(params)},
+      getPermissions: (params?: unknown) => {return provider.getPermissions(params)},
+      getRoles: (params?: unknown) => {return provider.getRoles(params)},
+      refreshToken: () => {return provider.refreshToken()},
       // Absent without a permission provider, so react-admin keeps allowing everything.
       ...(permissionProvider
         ? {

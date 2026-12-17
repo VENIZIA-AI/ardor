@@ -52,11 +52,11 @@ const createContainer = (opts: {
     container
       .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
       .toValue({
-        checkAuth: () => Promise.resolve(),
-        checkError: () => Promise.resolve(),
-        login: () => Promise.resolve(),
-        logout: () => Promise.resolve(),
-        getPermissions: () => Promise.resolve(),
+        checkAuth: () => {return Promise.resolve()},
+        checkError: () => {return Promise.resolve()},
+        login: () => {return Promise.resolve()},
+        logout: () => {return Promise.resolve()},
+        getPermissions: () => {return Promise.resolve()},
       });
   }
 
@@ -79,13 +79,13 @@ afterEach(() => {
 
 describe('ArdorApplication with features', () => {
   test("mounts a feature's resource once its lazy messages for the initial locale are loaded", async () => {
-    const load = mock(() => Promise.resolve({ reports: { title: 'Monthly reports' } }));
+    const load = mock(() => {return Promise.resolve({ reports: { title: 'Monthly reports' } })});
 
     render(
       <MemoryRouter>
         <ArdorApplication
           container={createContainer({ load })}
-          reduxStore={configureStore({ reducer: () => ({}) })}
+          reduxStore={configureStore({ reducer: () => {return {}} })}
           suspense={<span>loading</span>}
         />
       </MemoryRouter>,
@@ -99,13 +99,13 @@ describe('ArdorApplication with features', () => {
 
   // No sign-in is a configuration, not a defect: leave the auth provider unbound.
   test('renders without an auth provider bound', async () => {
-    const load = mock(() => Promise.resolve({ reports: { title: 'Monthly reports' } }));
+    const load = mock(() => {return Promise.resolve({ reports: { title: 'Monthly reports' } })});
 
     render(
       <MemoryRouter>
         <ArdorApplication
           container={createContainer({ load, withAuthProvider: false })}
-          reduxStore={configureStore({ reducer: () => ({}) })}
+          reduxStore={configureStore({ reducer: () => {return {}} })}
           suspense={<span>loading</span>}
         />
       </MemoryRouter>,
@@ -116,16 +116,16 @@ describe('ArdorApplication with features', () => {
   });
 
   test("mounts once the application's lazy messages of the initial locale are loaded", async () => {
-    const loadSource = mock(() => Promise.resolve({ ra: { action: { add: 'Add it' } } }));
+    const loadSource = mock(() => {return Promise.resolve({ ra: { action: { add: 'Add it' } } })});
 
     render(
       <MemoryRouter>
         <ArdorApplication
           container={createContainer({
-            load: () => Promise.resolve({ reports: { title: 'Monthly reports' } }),
+            load: () => {return Promise.resolve({ reports: { title: 'Monthly reports' } })},
             i18nSources: { en: loadSource },
           })}
-          reduxStore={configureStore({ reducer: () => ({}) })}
+          reduxStore={configureStore({ reducer: () => {return {}} })}
           suspense={<span>loading</span>}
         />
       </MemoryRouter>,
@@ -137,24 +137,24 @@ describe('ArdorApplication with features', () => {
   });
 
   test("mounts in English when the application's lazy messages fail to load", async () => {
-    const error = spyOn(console, 'error').mockImplementation(() => undefined);
+    const error = spyOn(console, 'error').mockImplementation(() => {return undefined});
 
     try {
       render(
         <MemoryRouter>
           <ArdorApplication
             container={createContainer({
-              load: () => Promise.resolve({ reports: { title: 'Monthly reports' } }),
-              i18nSources: { en: () => Promise.reject(new Error('remote file is down')) },
+              load: () => {return Promise.resolve({ reports: { title: 'Monthly reports' } })},
+              i18nSources: { en: () => {return Promise.reject(new Error('remote file is down'))} },
             })}
-            reduxStore={configureStore({ reducer: () => ({}) })}
+            reduxStore={configureStore({ reducer: () => {return {}} })}
             suspense={<span>loading</span>}
           />
         </MemoryRouter>,
       );
 
       await ActScreen.findByText('Monthly reports');
-      expect(error.mock.calls.some((call) => String(call[0]).includes('failed to load'))).toBe(
+      expect(error.mock.calls.some((call) => {return String(call[0]).includes('failed to load')})).toBe(
         true,
       );
     } finally {
@@ -163,12 +163,12 @@ describe('ArdorApplication with features', () => {
   });
 
   test('resolves the providers once per container, however often it renders', async () => {
-    const load = mock(() => Promise.resolve({ reports: { title: 'Monthly reports' } }));
+    const load = mock(() => {return Promise.resolve({ reports: { title: 'Monthly reports' } })});
     const container = createContainer({ load });
     const getSpy = spyOn(container, 'get');
-    const reduxStore = configureStore({ reducer: () => ({}) });
+    const reduxStore = configureStore({ reducer: () => {return {}} });
 
-    const tree = (title: string) => (
+    const tree = (title: string) => {return (
       <MemoryRouter>
         <ArdorApplication
           container={container}
@@ -177,7 +177,7 @@ describe('ArdorApplication with features', () => {
           title={title}
         />
       </MemoryRouter>
-    );
+    )};
 
     const { rerender } = render(tree('one'));
     const result = await ActScreen.findByText('Monthly reports');
@@ -186,7 +186,7 @@ describe('ArdorApplication with features', () => {
     rerender(tree('three'));
 
     const resolved = (key: string) => {
-      return getSpy.mock.calls.filter(([opts]) => (opts as { key: string }).key === key).length;
+      return getSpy.mock.calls.filter(([opts]) => {return (opts as { key: string }).key === key}).length;
     };
 
     expect(resolved(CoreBindings.DEFAULT_REST_DATA_PROVIDER)).toBe(1);
@@ -195,9 +195,9 @@ describe('ArdorApplication with features', () => {
   });
 });
 
-const InvoiceList = () => <h1>Open invoices</h1>;
+const InvoiceList = () => {return <h1>Open invoices</h1>};
 
-const InvoiceReminders = () => <h1>Reminders</h1>;
+const InvoiceReminders = () => {return <h1>Reminders</h1>};
 
 const invoices = Features.define({
   name: 'invoices',
@@ -232,7 +232,7 @@ describe('ArdorApplication features prop', () => {
       <MemoryRouter initialEntries={[opts.path]}>
         <ArdorApplication
           container={createFeatureContainer()}
-          reduxStore={configureStore({ reducer: () => ({}) })}
+          reduxStore={configureStore({ reducer: () => {return {}} })}
           suspense={<span>loading</span>}
           {...(opts.features ? { features: opts.features } : {})}
         />
@@ -287,7 +287,7 @@ describe('ArdorApplication features prop', () => {
     const MountedNames = () => {
       const features = useFeatures();
 
-      return <p>{`mounted: ${features.map((feature) => feature.name).join(',')}`}</p>;
+      return <p>{`mounted: ${features.map((feature) => {return feature.name}).join(',')}`}</p>;
     };
 
     const names = Features.define({
@@ -328,8 +328,8 @@ describe('ArdorApplication logger', () => {
   };
 
   const mountAndRead = async (opts: { level: typeof LogLevels.DEBUG | typeof LogLevels.INFO }) => {
-    const debug = spyOn(console, 'debug').mockImplementation(() => undefined);
-    const info = spyOn(console, 'log').mockImplementation(() => undefined);
+    const debug = spyOn(console, 'debug').mockImplementation(() => {return undefined});
+    const info = spyOn(console, 'log').mockImplementation(() => {return undefined});
 
     try {
       // oxlint-disable-next-line react-hooks/rules-of-hooks -- LoggerFactory.use sets a level; it is not a React hook
@@ -339,10 +339,10 @@ describe('ArdorApplication logger', () => {
         <MemoryRouter>
           <ArdorApplication
             container={createContainer({
-              load: () => Promise.resolve({ reports: { title: 'Monthly reports' } }),
+              load: () => {return Promise.resolve({ reports: { title: 'Monthly reports' } })},
               list: LoggingList,
             })}
-            reduxStore={configureStore({ reducer: () => ({}) })}
+            reduxStore={configureStore({ reducer: () => {return {}} })}
             suspense={<span>loading</span>}
           />
         </MemoryRouter>,
@@ -379,7 +379,7 @@ describe('ArdorApplication logger', () => {
       <MemoryRouter>
         <ArdorApplication
           container={createContainer({
-            load: () => Promise.resolve({ reports: { title: 'Monthly reports' } }),
+            load: () => {return Promise.resolve({ reports: { title: 'Monthly reports' } })},
             list: Page,
           })}
           logger={opts.logger}
@@ -400,7 +400,7 @@ describe('ArdorApplication logger', () => {
 
     expect(loading.length).toBeGreaterThan(0);
     expect(mounted.length).toBeGreaterThan(0);
-    expect([...loading, ...mounted].every((read) => read === logger)).toBe(true);
+    expect([...loading, ...mounted].every((read) => {return read === logger})).toBe(true);
   });
 
   test('builds its default logger once, for the loading fallback and the mounted pages', async () => {
@@ -409,11 +409,11 @@ describe('ArdorApplication logger', () => {
     try {
       const { loading, mounted } = await readLoggers({});
       const reads = [...loading, ...mounted];
-      const built = build.mock.calls.filter(([scopes]) => scopes.includes('ArdorApplication'));
+      const built = build.mock.calls.filter(([scopes]) => {return scopes.includes('ArdorApplication')});
 
       expect(loading.length).toBeGreaterThan(0);
       expect(mounted.length).toBeGreaterThan(0);
-      expect(reads.every((read) => read === reads[0])).toBe(true);
+      expect(reads.every((read) => {return read === reads[0]})).toBe(true);
       expect(built).toHaveLength(1);
     } finally {
       build.mockRestore();
@@ -441,7 +441,7 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
 
   const renderWithSession = () => {
     const authService = new DefaultAuthService();
-    const container = createContainer({ load: () => Promise.resolve({ reports: { title: 'R' } }) });
+    const container = createContainer({ load: () => {return Promise.resolve({ reports: { title: 'R' } })} });
     container
       .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
       .toValue(authService);
@@ -452,7 +452,7 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
       <MemoryRouter>
         <ArdorApplication
           container={container}
-          reduxStore={configureStore({ reducer: () => ({}) })}
+          reduxStore={configureStore({ reducer: () => {return {}} })}
           suspense={<span>loading</span>}
           queryClient={queryClient}
         />
@@ -462,11 +462,11 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
     return { authService, queryClient };
   };
 
-  const settle = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 20)));
+  const settle = () => {return act(() => {return new Promise<void>((resolve) => {return setTimeout(resolve, 20)})})};
 
   test('a page that is open shows the data of the user signed in now, not the one that left', async () => {
     const authService = new DefaultAuthService();
-    const container = createContainer({ load: () => Promise.resolve({ reports: { title: 'R' } }) });
+    const container = createContainer({ load: () => {return Promise.resolve({ reports: { title: 'R' } })} });
     container
       .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
       .toValue(authService);
@@ -479,7 +479,7 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
     const Probe = () => {
       const { data } = useQuery({
         queryKey: ['probe'],
-        queryFn: () => Promise.resolve(authService.getAuth()?.value ?? 'nobody'),
+        queryFn: () => {return Promise.resolve(authService.getAuth()?.value ?? 'nobody')},
       });
 
       return <p>{`data: ${data}`}</p>;
@@ -489,7 +489,7 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
       <MemoryRouter initialEntries={['/probe']}>
         <ArdorApplication
           container={container}
-          reduxStore={configureStore({ reducer: () => ({}) })}
+          reduxStore={configureStore({ reducer: () => {return {}} })}
           suspense={<span>loading</span>}
           routes={[{ path: '/probe', element: <Probe /> }]}
         />
@@ -626,7 +626,7 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
   test('is emptied when another user signs in over a session that was stored before the page loaded', async () => {
     const authService = new DefaultAuthService();
     authService.saveAuth({ userId: 7, token: { value: 'jwt', type: 'Bearer' } });
-    const container = createContainer({ load: () => Promise.resolve({ reports: { title: 'R' } }) });
+    const container = createContainer({ load: () => {return Promise.resolve({ reports: { title: 'R' } })} });
     container
       .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
       .toValue(authService);
@@ -636,7 +636,7 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
       <MemoryRouter>
         <ArdorApplication
           container={container}
-          reduxStore={configureStore({ reducer: () => ({}) })}
+          reduxStore={configureStore({ reducer: () => {return {}} })}
           suspense={<span>loading</span>}
           queryClient={queryClient}
         />
@@ -789,14 +789,14 @@ describe('ArdorApplication reduxStore', () => {
   const { useAppSelector } = SelectorHooks.create<{ greeting: string }>();
 
   const Greeting = () => {
-    return <p>{useAppSelector((state) => state.greeting)}</p>;
+    return <p>{useAppSelector((state) => {return state.greeting})}</p>;
   };
 
   const renderApplication = (opts: { reduxStore?: Store; element: React.ReactElement }) => {
     return render(
       <MemoryRouter initialEntries={['/greeting']}>
         <ArdorApplication
-          container={createContainer({ load: () => Promise.resolve({}), withAuthProvider: false })}
+          container={createContainer({ load: () => {return Promise.resolve({})}, withAuthProvider: false })}
           suspense={<span>loading</span>}
           routes={[{ path: '/greeting', element: opts.element }]}
           {...(opts.reduxStore ? { reduxStore: opts.reduxStore } : {})}
@@ -814,7 +814,7 @@ describe('ArdorApplication reduxStore', () => {
 
   test('is provided to the routes when passed', async () => {
     renderApplication({
-      reduxStore: configureStore({ reducer: () => ({ greeting: 'Hello from the store' }) }),
+      reduxStore: configureStore({ reducer: () => {return { greeting: 'Hello from the store' }} }),
       element: <Greeting />,
     });
 
@@ -826,7 +826,7 @@ describe('ArdorApplication reduxStore', () => {
 // react-admin does not check a custom route: `checkAuth` and `canAccess` run only for a route that
 // declares `access`.
 describe('ArdorApplication route access', () => {
-  const AdminPage = () => <h1>Admin only</h1>;
+  const AdminPage = () => {return <h1>Admin only</h1>};
 
   const createGuardedContainer = (opts: {
     checkAuth: () => Promise<void>;
@@ -849,10 +849,10 @@ describe('ArdorApplication route access', () => {
       .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
       .toValue({
         checkAuth: opts.checkAuth,
-        checkError: () => Promise.resolve(),
-        login: () => Promise.resolve(),
-        logout: opts.logout ?? (() => Promise.resolve()),
-        getPermissions: () => Promise.resolve(),
+        checkError: () => {return Promise.resolve()},
+        login: () => {return Promise.resolve()},
+        logout: opts.logout ?? (() => {return Promise.resolve()}),
+        getPermissions: () => {return Promise.resolve()},
         canAccess: opts.canAccess,
       });
     container
@@ -872,7 +872,7 @@ describe('ArdorApplication route access', () => {
       <MemoryRouter initialEntries={[opts.path ?? '/admin-only']}>
         <ArdorApplication
           container={opts.container}
-          reduxStore={configureStore({ reducer: () => ({}) })}
+          reduxStore={configureStore({ reducer: () => {return {}} })}
           suspense={<span>loading</span>}
           {...(opts.routes ? { routes: opts.routes } : {})}
           {...(opts.authProvider ? { authProvider: opts.authProvider } : {})}
@@ -881,12 +881,13 @@ describe('ArdorApplication route access', () => {
     );
   };
 
-  const denied = () => Promise.resolve(false);
-  const allowed = () => Promise.resolve(true);
+  const denied = () => {return Promise.resolve(false)};
+
+  const allowed = () => {return Promise.resolve(true)};
 
   test('a route without access renders for a user who is signed out and denied everything', async () => {
     const canAccess = mock(denied);
-    const checkAuth = mock(() => Promise.reject(new Error('signed out')));
+    const checkAuth = mock(() => {return Promise.reject(new Error('signed out'))});
 
     renderRoute({
       container: createGuardedContainer({ checkAuth, canAccess }),
@@ -899,10 +900,10 @@ describe('ArdorApplication route access', () => {
   });
 
   test('a route with access does not render when canAccess says no, and asks for its resource and action', async () => {
-    const canAccess = mock((_params: { resource: string; action: string }) => denied());
+    const canAccess = mock((_params: { resource: string; action: string }) => {return denied()});
 
     renderRoute({
-      container: createGuardedContainer({ checkAuth: () => Promise.resolve(), canAccess }),
+      container: createGuardedContainer({ checkAuth: () => {return Promise.resolve()}, canAccess }),
       routes: [
         {
           path: '/admin-only',
@@ -912,7 +913,7 @@ describe('ArdorApplication route access', () => {
       ],
     });
 
-    await ActScreen.until(() => canAccess.mock.calls.length >= 1);
+    await ActScreen.until(() => {return canAccess.mock.calls.length >= 1});
     expect(canAccess).toHaveBeenCalledTimes(1);
     await ActScreen.settle();
 
@@ -926,7 +927,7 @@ describe('ArdorApplication route access', () => {
   test('a route with access renders when canAccess says yes', async () => {
     renderRoute({
       container: createGuardedContainer({
-        checkAuth: () => Promise.resolve(),
+        checkAuth: () => {return Promise.resolve()},
         canAccess: allowed,
       }),
       routes: [
@@ -944,11 +945,11 @@ describe('ArdorApplication route access', () => {
 
   test('a route with access does not render, and asks nothing, while checkAuth rejects', async () => {
     const canAccess = mock(allowed);
-    const logout = mock(() => Promise.resolve());
+    const logout = mock(() => {return Promise.resolve()});
 
     renderRoute({
       container: createGuardedContainer({
-        checkAuth: () => Promise.reject(new Error('signed out')),
+        checkAuth: () => {return Promise.reject(new Error('signed out'))},
         canAccess,
         logout,
       }),
@@ -962,7 +963,7 @@ describe('ArdorApplication route access', () => {
     });
 
     // react-admin logs the user out, then redirects on a timer: the turn after the call applies it.
-    await ActScreen.until(() => logout.mock.calls.length > 0);
+    await ActScreen.until(() => {return logout.mock.calls.length > 0});
 
     expect(logout).toHaveBeenCalled();
     expect(screen.queryByText('Admin only')).toBeNull();
@@ -971,8 +972,8 @@ describe('ArdorApplication route access', () => {
 
   test('a route with access fails at mount when sign-in is off, naming the route', () => {
     expect(() =>
-      renderRoute({
-        container: createContainer({ load: () => Promise.resolve({}), withAuthProvider: false }),
+      {return renderRoute({
+        container: createContainer({ load: () => {return Promise.resolve({})}, withAuthProvider: false }),
         routes: [
           {
             path: '/admin-only',
@@ -980,14 +981,14 @@ describe('ArdorApplication route access', () => {
             access: { resource: 'settings', action: 'edit' },
           },
         ],
-      }),
+      })},
     ).toThrow(/'\/admin-only'.*sign-in/);
   });
 
   test('a route with access fails at mount when no permission provider is bound, naming the route', () => {
     expect(() =>
-      renderRoute({
-        container: createContainer({ load: () => Promise.resolve({}) }),
+      {return renderRoute({
+        container: createContainer({ load: () => {return Promise.resolve({})} }),
         routes: [
           {
             path: '/admin-only',
@@ -995,7 +996,7 @@ describe('ArdorApplication route access', () => {
             access: { resource: 'settings', action: 'edit' },
           },
         ],
-      }),
+      })},
     ).toThrow(/'\/admin-only'.*PERMISSION_PROVIDER/);
   });
 
@@ -1009,45 +1010,45 @@ describe('ArdorApplication route access', () => {
 
   const propProvider = (opts: { canAccess?: AuthProvider['canAccess'] }): AuthProvider => {
     return {
-      checkAuth: () => Promise.resolve(),
-      checkError: () => Promise.resolve(),
-      login: () => Promise.resolve(),
-      logout: () => Promise.resolve(),
-      getPermissions: () => Promise.resolve(),
+      checkAuth: () => {return Promise.resolve()},
+      checkError: () => {return Promise.resolve()},
+      login: () => {return Promise.resolve()},
+      logout: () => {return Promise.resolve()},
+      getPermissions: () => {return Promise.resolve()},
       ...(opts.canAccess ? { canAccess: opts.canAccess } : {}),
     };
   };
 
   test('the check reads the authProvider prop of the shell: a prop without canAccess fails at mount although the container provider has one', () => {
     expect(() =>
-      renderRoute({
+      {return renderRoute({
         container: createGuardedContainer({
-          checkAuth: () => Promise.resolve(),
+          checkAuth: () => {return Promise.resolve()},
           canAccess: denied,
         }),
         authProvider: propProvider({}),
         routes: guardedRoutes,
-      }),
+      })},
     ).toThrow(/'\/admin-only'.*PERMISSION_PROVIDER/);
   });
 
   test('the check reads the authProvider prop of the shell: a prop with canAccess mounts although sign-in is off in the container, and is asked', async () => {
-    const canAccess = mock((_params: { resource: string; action: string }) => denied());
+    const canAccess = mock((_params: { resource: string; action: string }) => {return denied()});
 
     renderRoute({
-      container: createContainer({ load: () => Promise.resolve({}), withAuthProvider: false }),
+      container: createContainer({ load: () => {return Promise.resolve({})}, withAuthProvider: false }),
       authProvider: propProvider({ canAccess }),
       routes: guardedRoutes,
     });
 
-    await ActScreen.until(() => canAccess.mock.calls.length >= 1);
+    await ActScreen.until(() => {return canAccess.mock.calls.length >= 1});
     expect(canAccess).toHaveBeenCalledTimes(1);
     await ActScreen.settle();
     expect(screen.queryByText('Admin only')).toBeNull();
   });
 
   test('guards a route that gives a Component, and a route of a feature', async () => {
-    const canAccess = mock((_params: { resource: string; action: string }) => denied());
+    const canAccess = mock((_params: { resource: string; action: string }) => {return denied()});
     const access = { resource: 'settings', action: 'edit' };
     const feature = Features.define({
       name: 'settings',
@@ -1057,14 +1058,14 @@ describe('ArdorApplication route access', () => {
     renderRoute({
       path: '/from-component',
       container: createGuardedContainer({
-        checkAuth: () => Promise.resolve(),
+        checkAuth: () => {return Promise.resolve()},
         canAccess,
         features: [feature],
       }),
       routes: [{ path: '/from-component', Component: AdminPage, access }],
     });
 
-    await ActScreen.until(() => canAccess.mock.calls.length >= 1);
+    await ActScreen.until(() => {return canAccess.mock.calls.length >= 1});
     expect(canAccess).toHaveBeenCalledTimes(1);
     await ActScreen.settle();
     expect(screen.queryByText('Admin only')).toBeNull();
@@ -1073,13 +1074,13 @@ describe('ArdorApplication route access', () => {
     renderRoute({
       path: '/from-feature',
       container: createGuardedContainer({
-        checkAuth: () => Promise.resolve(),
+        checkAuth: () => {return Promise.resolve()},
         canAccess,
         features: [feature],
       }),
     });
 
-    await ActScreen.until(() => canAccess.mock.calls.length >= 2);
+    await ActScreen.until(() => {return canAccess.mock.calls.length >= 2});
     expect(canAccess).toHaveBeenCalledTimes(2);
     await ActScreen.settle();
     expect(screen.queryByText('Admin only')).toBeNull();
@@ -1087,14 +1088,14 @@ describe('ArdorApplication route access', () => {
 });
 
 describe('ArdorApplication route toggles', () => {
-  const Page = (props: { text: string }) => <h1>{props.text}</h1>;
+  const Page = (props: { text: string }) => {return <h1>{props.text}</h1>};
 
-  const TestLayout = (props: { children?: React.ReactNode }) => (
+  const TestLayout = (props: { children?: React.ReactNode }) => {return (
     <div>
       <nav>the layout</nav>
       {props.children}
     </div>
-  );
+  )};
 
   const createToggleContainer = (opts: {
     checkAuth: () => Promise<void>;
@@ -1112,10 +1113,10 @@ describe('ArdorApplication route toggles', () => {
       .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
       .toValue({
         checkAuth: opts.checkAuth,
-        checkError: () => Promise.resolve(),
-        login: () => Promise.resolve(),
-        logout: () => Promise.resolve(),
-        getPermissions: () => Promise.resolve(),
+        checkError: () => {return Promise.resolve()},
+        login: () => {return Promise.resolve()},
+        logout: () => {return Promise.resolve()},
+        getPermissions: () => {return Promise.resolve()},
         ...(opts.canAccess ? { canAccess: opts.canAccess } : {}),
       });
     container
@@ -1152,7 +1153,7 @@ describe('ArdorApplication route toggles', () => {
   };
 
   test('a route outside the layout with auth: { use: false } renders without the layout and without sign-in, also under requireAuth', async () => {
-    const checkAuth = mock(() => Promise.reject(new Error('signed out')));
+    const checkAuth = mock(() => {return Promise.reject(new Error('signed out'))});
 
     renderAt({
       path: '/accept-invite',
@@ -1177,7 +1178,7 @@ describe('ArdorApplication route toggles', () => {
     renderAt({
       path: '/print/invoice',
       container: createToggleContainer({
-        checkAuth: () => Promise.reject(new Error('signed out')),
+        checkAuth: () => {return Promise.reject(new Error('signed out'))},
       }),
       requireAuth: true,
       routes: [
@@ -1195,7 +1196,7 @@ describe('ArdorApplication route toggles', () => {
     renderAt({
       path: '/print/invoice',
       container: createToggleContainer({
-        checkAuth: () => Promise.reject(new Error('signed out')),
+        checkAuth: () => {return Promise.reject(new Error('signed out'))},
       }),
       routes: [
         { path: '/print/invoice', element: <Page text="Invoice" />, layout: { use: false } },
@@ -1209,7 +1210,7 @@ describe('ArdorApplication route toggles', () => {
   test('a route inside the layout renders inside it', async () => {
     renderAt({
       path: '/inside',
-      container: createToggleContainer({ checkAuth: () => Promise.resolve() }),
+      container: createToggleContainer({ checkAuth: () => {return Promise.resolve()} }),
       routes: [{ path: '/inside', element: <Page text="Inside" /> }],
     });
 
@@ -1219,12 +1220,12 @@ describe('ArdorApplication route toggles', () => {
   });
 
   test('auth: { use: true } redirects to the login page when checkAuth rejects, and asks no permission', async () => {
-    const canAccess = mock(() => Promise.resolve(true));
+    const canAccess = mock(() => {return Promise.resolve(true)});
 
     renderAt({
       path: '/profile',
       container: createToggleContainer({
-        checkAuth: () => Promise.reject(new Error('signed out')),
+        checkAuth: () => {return Promise.reject(new Error('signed out'))},
         canAccess,
       }),
       routes: [
@@ -1240,11 +1241,11 @@ describe('ArdorApplication route toggles', () => {
   });
 
   test('auth: { use: true } renders for a signed-in user, with no permission check', async () => {
-    const canAccess = mock(() => Promise.resolve(false));
+    const canAccess = mock(() => {return Promise.resolve(false)});
 
     renderAt({
       path: '/profile',
-      container: createToggleContainer({ checkAuth: () => Promise.resolve(), canAccess }),
+      container: createToggleContainer({ checkAuth: () => {return Promise.resolve()}, canAccess }),
       routes: [{ path: '/profile', element: <Page text="My profile" />, auth: { use: true } }],
     });
 
@@ -1257,7 +1258,7 @@ describe('ArdorApplication route toggles', () => {
     renderAt({
       path: '/kiosk',
       container: createToggleContainer({
-        checkAuth: () => Promise.reject(new Error('signed out')),
+        checkAuth: () => {return Promise.reject(new Error('signed out'))},
       }),
       routes: [
         {
@@ -1276,7 +1277,7 @@ describe('ArdorApplication route toggles', () => {
   });
 
   test('auth: { use: false } renders for a signed-out user, and checkAuth is not called', async () => {
-    const checkAuth = mock(() => Promise.reject(new Error('signed out')));
+    const checkAuth = mock(() => {return Promise.reject(new Error('signed out'))});
 
     renderAt({
       path: '/status',
@@ -1290,17 +1291,18 @@ describe('ArdorApplication route toggles', () => {
   });
 
   test('a lazy page shows the fallback inside the layout, and the layout stays mounted', async () => {
-    let resolvePage: (value: { default: React.ComponentType }) => void = () => undefined;
+    let resolvePage: (value: { default: React.ComponentType }) => void = () => {return undefined};
+
     const LazyPage = React.lazy(
       () =>
-        new Promise<{ default: React.ComponentType }>((resolve) => {
+        {return new Promise<{ default: React.ComponentType }>((resolve) => {
           resolvePage = resolve;
-        }),
+        })},
     );
 
     renderAt({
       path: '/lazy',
-      container: createToggleContainer({ checkAuth: () => Promise.resolve() }),
+      container: createToggleContainer({ checkAuth: () => {return Promise.resolve()} }),
       routes: [{ path: '/lazy', element: <LazyPage /> }],
     });
 
@@ -1309,7 +1311,7 @@ describe('ArdorApplication route toggles', () => {
     expect(screen.getByText('the layout')).toBeDefined();
 
     await act(async () => {
-      resolvePage({ default: () => <Page text="Lazy page" /> });
+      resolvePage({ default: () => {return <Page text="Lazy page" />} });
     });
 
     const result = await ActScreen.findByText('Lazy page');
@@ -1318,16 +1320,16 @@ describe('ArdorApplication route toggles', () => {
   });
 
   test('throws when a route of the application has the path of a feature route', () => {
-    const error = spyOn(console, 'error').mockImplementation(() => undefined);
+    const error = spyOn(console, 'error').mockImplementation(() => {return undefined});
     const reminders = Features.define({
       name: 'reminders',
       routes: [{ path: '/reminders', element: null }],
     });
-    const container = createToggleContainer({ checkAuth: () => Promise.resolve() });
+    const container = createToggleContainer({ checkAuth: () => {return Promise.resolve()} });
 
     try {
       expect(() =>
-        render(
+        {return render(
           <MemoryRouter initialEntries={['/']}>
             <ArdorApplication
               container={container}
@@ -1336,7 +1338,7 @@ describe('ArdorApplication route toggles', () => {
               routes={[{ path: '/reminders', element: null }]}
             />
           </MemoryRouter>,
-        ),
+        )},
       ).toThrow("Route '/reminders' is mounted by both 'the application' and 'reminders'");
     } finally {
       error.mockRestore();
@@ -1374,7 +1376,7 @@ describe('ArdorApplication access-denied page', () => {
   });
 
   test('mounts the accessDenied the application passes instead', async () => {
-    const OwnPage = () => <h1>Ask your administrator</h1>;
+    const OwnPage = () => {return <h1>Ask your administrator</h1>};
 
     render(
       <MemoryRouter initialEntries={['/access-denied']}>
@@ -1393,14 +1395,14 @@ describe('ArdorApplication access-denied page', () => {
 });
 
 describe('ArdorApplication show and edit pages of a resource', () => {
-  const OrderList = () => <h1>Orders list</h1>;
+  const OrderList = () => {return <h1>Orders list</h1>};
 
   interface IPageCounters {
     shown: number;
     edited: number;
   }
 
-  const createCounters = (): IPageCounters => ({ shown: 0, edited: 0 });
+  const createCounters = (): IPageCounters => {return { shown: 0, edited: 0 }};
 
   const createPages = (counters: IPageCounters) => {
     const OrderShow = () => {
@@ -1439,14 +1441,14 @@ describe('ArdorApplication show and edit pages of a resource', () => {
       .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
       .toValue({
         getOne: opts.getOne,
-        getList: () => Promise.resolve({ data: [], total: 0 }),
-        getMany: () => Promise.resolve({ data: [] }),
-        getManyReference: () => Promise.resolve({ data: [], total: 0 }),
-        create: () => Promise.resolve({ data: { id: '1' } }),
-        update: () => Promise.resolve({ data: { id: '1' } }),
-        updateMany: () => Promise.resolve({ data: [] }),
-        delete: () => Promise.resolve({ data: { id: '1' } }),
-        deleteMany: () => Promise.resolve({ data: [] }),
+        getList: () => {return Promise.resolve({ data: [], total: 0 })},
+        getMany: () => {return Promise.resolve({ data: [] })},
+        getManyReference: () => {return Promise.resolve({ data: [], total: 0 })},
+        create: () => {return Promise.resolve({ data: { id: '1' } })},
+        update: () => {return Promise.resolve({ data: { id: '1' } })},
+        updateMany: () => {return Promise.resolve({ data: [] })},
+        delete: () => {return Promise.resolve({ data: { id: '1' } })},
+        deleteMany: () => {return Promise.resolve({ data: [] })},
       });
     container
       .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
@@ -1454,11 +1456,11 @@ describe('ArdorApplication show and edit pages of a resource', () => {
     container
       .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
       .toValue({
-        checkAuth: () => Promise.resolve(),
-        checkError: () => Promise.resolve(),
-        login: () => Promise.resolve(),
-        logout: () => Promise.resolve(),
-        getPermissions: () => Promise.resolve(),
+        checkAuth: () => {return Promise.resolve()},
+        checkError: () => {return Promise.resolve()},
+        login: () => {return Promise.resolve()},
+        logout: () => {return Promise.resolve()},
+        getPermissions: () => {return Promise.resolve()},
         ...(opts.canAccess ? { canAccess: opts.canAccess } : {}),
       });
     container
@@ -1475,7 +1477,7 @@ describe('ArdorApplication show and edit pages of a resource', () => {
       <MemoryRouter initialEntries={[opts.path]}>
         <ArdorApplication
           container={opts.container}
-          reduxStore={configureStore({ reducer: () => ({}) })}
+          reduxStore={configureStore({ reducer: () => {return {}} })}
           suspense={<span>loading</span>}
           resources={resources}
         />
@@ -1485,10 +1487,13 @@ describe('ArdorApplication show and edit pages of a resource', () => {
     return { ...render(tree), tree };
   };
 
-  const refused = () => Promise.reject(new Error('connection refused'));
-  const found = () => Promise.resolve({ data: { id: '1' } });
-  const denied = () => Promise.resolve(false);
-  const allowed = () => Promise.resolve(true);
+  const refused = () => {return Promise.reject(new Error('connection refused'))};
+
+  const found = () => {return Promise.resolve({ data: { id: '1' } })};
+
+  const denied = () => {return Promise.resolve(false)};
+
+  const allowed = () => {return Promise.resolve(true)};
 
   test.each([
     ['show', '/orders/1/show'],
@@ -1579,8 +1584,9 @@ describe('ArdorApplication show and edit pages of a resource', () => {
     const counters = createCounters();
     const { OrderShow, OrderEdit } = createPages(counters);
     const container = createOrdersContainer({ getOne, canAccess: allowed });
-    const reduxStore = configureStore({ reducer: () => ({}) });
-    const App = () => (
+    const reduxStore = configureStore({ reducer: () => {return {}} });
+
+    const App = () => {return (
       <MemoryRouter initialEntries={['/orders/1']}>
         <ArdorApplication
           container={container}
@@ -1589,7 +1595,8 @@ describe('ArdorApplication show and edit pages of a resource', () => {
           resources={[{ name: 'orders', list: OrderList, show: OrderShow, edit: OrderEdit }]}
         />
       </MemoryRouter>
-    );
+    )};
+
     const { rerender } = render(<App />);
 
     await ActScreen.findByText('Editing 1');

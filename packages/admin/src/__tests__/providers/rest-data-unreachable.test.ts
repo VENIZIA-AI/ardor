@@ -42,7 +42,7 @@ beforeAll(async () => {
       },
     },
   });
-  const dead = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => new Response() });
+  const dead = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: () => {return new Response()} });
   deadUrl = `http://127.0.0.1:${dead.port}`;
   await dead.stop(true);
 });
@@ -56,7 +56,7 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-const create = (url: string = deadUrl) => new DefaultRestDataProvider({ url, noAuth }, info);
+const create = (url: string = deadUrl) => {return new DefaultRestDataProvider({ url, noAuth }, info)};
 
 const send = (opts: { provider?: DefaultRestDataProvider; signal?: AbortSignal }) => {
   const { provider = create(), signal } = opts;
@@ -122,7 +122,7 @@ describe('a data provider request that gets no answer', () => {
   test('a TypeError that is the abort reason of the caller is kept', async () => {
     const reason = new TypeError('left the page');
     const controller = new AbortController();
-    setTimeout(() => controller.abort(reason), 20);
+    setTimeout(() => {return controller.abort(reason)}, 20);
 
     const error = await send({
       provider: create(`http://127.0.0.1:${slow.port}`),
@@ -134,7 +134,7 @@ describe('a data provider request that gets no answer', () => {
 
   test('an abort keeps its AbortError', async () => {
     const controller = new AbortController();
-    setTimeout(() => controller.abort(), 20);
+    setTimeout(() => {return controller.abort()}, 20);
 
     const error = await send({
       provider: create(`http://127.0.0.1:${slow.port}`),

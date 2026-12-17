@@ -19,7 +19,7 @@ const commerce = Features.define({
   name: 'commerce',
   messages: {
     en: { commerce: { title: 'Orders' } },
-    vi: () => Promise.resolve({ commerce: { title: 'Don hang' } }),
+    vi: () => {return Promise.resolve({ commerce: { title: 'Don hang' } })},
   },
 });
 
@@ -48,13 +48,13 @@ describe('FeatureMessagesHelper', () => {
         "[features] Message 'inventory.title' (en) is defined by both 'inventory' and 'shadow'",
       ),
     });
-    expect(() => messages.readNow({ locale: 'en' })).toThrow(
+    expect(() => {return messages.readNow({ locale: 'en' })}).toThrow(
       "[features] Message 'inventory.title' (en) is defined by both 'inventory' and 'shadow'",
     );
   });
 
   test('loads a lazy bundle once, and readNow leaves it out until then', async () => {
-    const loader = mock(() => Promise.resolve({ commerce: { title: 'Don hang' } }));
+    const loader = mock(() => {return Promise.resolve({ commerce: { title: 'Don hang' } })});
     const messages = new FeatureMessagesHelper({
       features: [Features.define({ name: 'commerce', messages: { vi: loader } })],
     });
@@ -120,7 +120,7 @@ describe('DefaultI18nProvider with features', () => {
 describe('a feature loader that resolves to an ES module', () => {
   const orders = Features.define({
     name: 'orders',
-    messages: { vi: () => import('../features/fixtures/orders-vi') },
+    messages: { vi: () => {return import('../features/fixtures/orders-vi')} },
   });
 
   test('gives the keys of its default export, unprefixed', async () => {
@@ -143,7 +143,7 @@ describe('a feature loader that resolves to an ES module', () => {
   test('a loader that resolves to something that is not messages is a failed load', async () => {
     const broken = Features.define({
       name: 'broken',
-      messages: { vi: () => import('../features/fixtures/not-messages') },
+      messages: { vi: () => {return import('../features/fixtures/not-messages')} },
     });
     const messages = new FeatureMessagesHelper({ features: [broken] });
 
@@ -166,7 +166,7 @@ describe('loaders that are called while another call is still waiting', () => {
 
   test('two reads of a feature locale before the loader settles call it once', async () => {
     const { promise, open } = gate();
-    const loader = mock(() => promise);
+    const loader = mock(() => {return promise});
     const messages = new FeatureMessagesHelper({
       features: [Features.define({ name: 'commerce', messages: { vi: loader } })],
     });
@@ -183,7 +183,7 @@ describe('loaders that are called while another call is still waiting', () => {
   });
 
   test('a loader that failed is called again, and one that delivered is not', async () => {
-    const delivered = mock(() => Promise.resolve({ a: 'A' }));
+    const delivered = mock(() => {return Promise.resolve({ a: 'A' })});
     const flaky = mock<() => Promise<object>>()
       .mockRejectedValueOnce(new Error('down'))
       .mockResolvedValueOnce({ b: 'B' });
@@ -205,7 +205,7 @@ describe('loaders that are called while another call is still waiting', () => {
 
   test('two changeLocale calls before an application loader settles call it once', async () => {
     const { promise, open } = gate();
-    const load = mock(() => promise);
+    const load = mock(() => {return promise});
     const i18n = new DefaultI18nProvider({
       i18nSources: { vi: load },
       languages: [
