@@ -46,12 +46,17 @@ const AMBIENT: Record<string, string> = {
 
 const preludeFor = (code: string): string => {
   const lines = Object.entries(AMBIENT)
-    .filter(([name]) => new RegExp(`\\b${name}\\b`).test(code))
-    .filter(
-      ([name]) =>
-        !new RegExp(`\\b(class|const|let|function|interface|type|enum)\\s+${name}\\b`).test(code),
-    )
-    .map(([, declaration]) => declaration);
+    .filter(([name]) => {
+      return new RegExp(`\\b${name}\\b`).test(code);
+    })
+    .filter(([name]) => {
+      return !new RegExp(`\\b(class|const|let|function|interface|type|enum)\\s+${name}\\b`).test(
+        code,
+      );
+    })
+    .map(([, declaration]) => {
+      return declaration;
+    });
 
   return `${lines.join('\n')}\nexport {};\n`;
 };
@@ -61,14 +66,18 @@ type TSnippet = { file: string; line: number; code: string; lang: string; noChec
 const collect = async (): Promise<TSnippet[]> => {
   const snippets: TSnippet[] = [];
 
-  for await (const file of new Glob('**/*.md').scan(CONTENT)) {
+  const files = new Glob('**/*.md').scan(CONTENT);
+
+  for await (const file of files) {
     if (DATED_CHANGELOG.test(file)) {
       continue;
     }
 
     const text = await Bun.file(join(CONTENT, file)).text();
 
-    for (const match of text.matchAll(FENCE)) {
+    const matches = text.matchAll(FENCE);
+
+    for (const match of matches) {
       const line = text.slice(0, match.index).split('\n').length;
       snippets.push({
         file,
@@ -116,7 +125,9 @@ const isExcerpt = (code: string): boolean => {
     }
 
     if (ts.isClassDeclaration(statement)) {
-      return statement.members.every((member) => !('body' in member) || member.body === undefined);
+      return statement.members.every((member) => {
+        return !('body' in member) || member.body === undefined;
+      });
     }
 
     if (ts.isFunctionDeclaration(statement)) {
@@ -124,28 +135,38 @@ const isExcerpt = (code: string): boolean => {
     }
 
     if (ts.isVariableStatement(statement)) {
-      return statement.declarationList.declarations.every(
-        (declaration) => declaration.type !== undefined && declaration.initializer === undefined,
-      );
+      return statement.declarationList.declarations.every((declaration) => {
+        return declaration.type !== undefined && declaration.initializer === undefined;
+      });
     }
 
     return false;
   });
 };
 
-const abused = snippets.filter((snippet) => snippet.noCheck && !isExcerpt(snippet.code));
+const abused = snippets.filter((snippet) => {
+  return snippet.noCheck && !isExcerpt(snippet.code);
+});
 
 if (abused.length > 0) {
   console.error(
-    `snippet check FAILED - ${abused.length} runnable snippet(s) marked no-check (only excerpts with \`...\` or declaration bodies may opt out):\n  ${abused.map((snippet) => `${snippet.file}:${snippet.line}`).join('\n  ')}`,
+    `snippet check FAILED - ${abused.length} runnable snippet(s) marked no-check (only excerpts with \`...\` or declaration bodies may opt out):\n  ${abused
+      .map((snippet) => {
+        return `${snippet.file}:${snippet.line}`;
+      })
+      .join('\n  ')}`,
   );
   process.exit(1);
 }
 
-const checked = snippets.filter((snippet) => !snippet.noCheck);
+const checked = snippets.filter((snippet) => {
+  return !snippet.noCheck;
+});
 const dir = makeScratch({ prefix: 'ardor-docs-snippets-' });
 // removed on every exit, so a crash or a failing snippet leaves nothing in .agents/local/tmp
-process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
+process.on('exit', () => {
+  return rmSync(dir, { recursive: true, force: true });
+});
 // third-party types resolve from the admin package, which depends on everything the docs show
 Bun.spawnSync(['ln', '-s', join(REPO, 'packages/admin/node_modules'), join(dir, 'node_modules')]);
 
@@ -200,14 +221,18 @@ for (const [page, pageSnippets] of byPage) {
   });
 
   const program = ts.createProgram(
-    files.map((file) => file.name),
+    files.map((file) => {
+      return file.name;
+    }),
     compilerOptions,
     undefined,
     previous,
   );
   previous = program;
 
-  for (const diagnostic of ts.getPreEmitDiagnostics(program)) {
+  const diagnostics = ts.getPreEmitDiagnostics(program);
+
+  for (const diagnostic of diagnostics) {
     const file = diagnostic.file;
 
     if (!file) {
@@ -215,7 +240,9 @@ for (const [page, pageSnippets] of byPage) {
       continue;
     }
 
-    const owner = files.find((entry) => entry.name === file.fileName);
+    const owner = files.find((entry) => {
+      return entry.name === file.fileName;
+    });
     const { line } = file.getLineAndCharacterOfPosition(diagnostic.start ?? 0);
     const preludeLines = owner ? preludeFor(owner.snippet.code).split('\n').length : 0;
     const pageLine = owner ? owner.snippet.line + line + 1 - preludeLines : line + 1;

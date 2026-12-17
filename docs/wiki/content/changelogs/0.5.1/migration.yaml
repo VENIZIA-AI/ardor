@@ -1,4 +1,3 @@
-
 registration-on-ignis:
   symbols:
     [
@@ -24,8 +23,8 @@ registration-on-ignis:
       - 'A `@provide` method on any other stereotype is no longer bound. Move it into a `@configuration()` or `@component()` class.'
       - '`bindContext()` can register an unrelated class on the key of another class. This is a fake standing in for a service. `start()` now throws here. Two different classes on one key are refused, unless one extends the other.'
       - 'Swap a class in one of two ways.'
-      - 'First way: write `class FakeEmail extends EmailService`. Then write `this.service(FakeEmail, { binding: { namespace: ''services'', key: ''EmailService'' } })`.'
-      - 'Second way: write `this.bind({ key: BindingKeys.build<unknown>({ key: ''services.EmailService'' }) }).toClass(FakeEmail)`. This takes any class.'
+      - "First way: write `class FakeEmail extends EmailService`. Then write `this.service(FakeEmail, { binding: { namespace: 'services', key: 'EmailService' } })`."
+      - "Second way: write `this.bind({ key: BindingKeys.build<unknown>({ key: 'services.EmailService' }) }).toClass(FakeEmail)`. This takes any class."
     before: |-
       this.service(AuditService, { scope: BindingScopes.TRANSIENT });
       this.repository(PlainOrders);
