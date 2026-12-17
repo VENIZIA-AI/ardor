@@ -184,21 +184,23 @@ const dataProvider = application.get<IDataProvider>({
   key: CoreBindings.DEFAULT_REST_DATA_PROVIDER,
 });
 
-const list = await dataProvider.send({
-  resource: 'products',
-  params: { method: HTTP.Methods.GET },
-  schema: schemaOf({ name: 'drink list', isValid: isDrinkList }),
-});
-const one = await dataProvider.send({
-  resource: 'products',
-  params: { method: HTTP.Methods.GET, query: { id: 2 } },
-  schema: schemaOf({ name: 'drink', isValid: isDrink }),
-});
-const login = await dataProvider.send({
-  resource: 'auth/login',
-  params: { method: HTTP.Methods.POST, payload: { data: { username: 'barista' } } },
-  schema: schemaOf({ name: 'session', isValid: isSession }),
-});
+const [list, one, login] = await Promise.all([
+  dataProvider.send({
+    resource: 'products',
+    params: { method: HTTP.Methods.GET },
+    schema: schemaOf({ name: 'drink list', isValid: isDrinkList }),
+  }),
+  dataProvider.send({
+    resource: 'products',
+    params: { method: HTTP.Methods.GET, query: { id: 2 } },
+    schema: schemaOf({ name: 'drink', isValid: isDrink }),
+  }),
+  dataProvider.send({
+    resource: 'auth/login',
+    params: { method: HTTP.Methods.POST, payload: { data: { username: 'barista' } } },
+    schema: schemaOf({ name: 'session', isValid: isSession }),
+  }),
+]);
 
 console.log(
   `[ipc] ${list.data.length} products over IPC; product #2 is ${one.data.name}; login -> userId ${login.data.userId}`,
