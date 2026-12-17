@@ -473,6 +473,33 @@ generated:
 - `ValueOptionalExcept` type
 - `vietnameseMessages` const
 
+### `@venizia/ardor/host` (11)
+
+- `ForeignErrorCodes` class
+- `ForeignRemotes` class
+- `ForeignRemoteTypes` class
+- `IForeignFederationRemote` interface
+- `IForeignFrameRemote` interface
+- `IForeignGetOptions` interface
+- `IForeignLoadOptions` interface
+- `IForeignProvider` interface
+- `IForeignRemotesOptions` interface
+- `TForeignProvider` type
+- `TForeignRemote` type
+
+### `@venizia/ardor/remote` (10)
+
+- `ForeignErrorCodes` class
+- `ForeignStylesheets` class
+- `ForeignWire` class
+- `IForeignDestroyOptions` interface
+- `IForeignMountOptions` interface
+- `IForeignProvider` interface
+- `IForeignRenderOptions` interface
+- `IForeignStylesheetsAttachment` interface
+- `IForeignStylesheetsOptions` interface
+- `TForeignProvider` type
+
 ### `@venizia/ardor/repository` (19)
 
 - `HttpDataSource` class
@@ -506,8 +533,12 @@ generated:
 - `IAssertArdorApplicationBootsOptions` interface
 - `TBootSkip` type
 
-### `@venizia/ardor/vite` (2)
+### `@venizia/ardor/vite` (6)
 
 - `buildInfoFile` const
+- `foreignScope` const
+- `foreignScopeCss` const
 - `IBuildInfoFileOptions` interface
+- `IForeignScopeCssOptions` interface
+- `IForeignScopeOptions` interface
 

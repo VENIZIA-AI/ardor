@@ -187,6 +187,11 @@ const compilerOptions: ts.CompilerOptions = {
   // would fail with TS2307 while the import resolves perfectly at runtime.
   paths: {
     '@venizia/ardor': [join(REPO, 'packages/ardor/dist/index.d.ts')],
+    '@module-federation/vite': [
+      join(REPO, 'docs/wiki/node_modules/@module-federation/vite/lib/index.d.ts'),
+    ],
+    '@venizia/ardor/host': [join(REPO, 'packages/ardor/dist/host/index.d.ts')],
+    '@venizia/ardor/remote': [join(REPO, 'packages/ardor/dist/remote/index.d.ts')],
     '@venizia/ardor/repository': [join(REPO, 'packages/ardor/dist/repository/index.d.ts')],
     '@venizia/ardor/testing': [join(REPO, 'packages/ardor/dist/testing/index.d.ts')],
     '@venizia/ardor/vite': [join(REPO, 'packages/ardor/dist/vite/index.d.ts')],

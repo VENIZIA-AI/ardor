@@ -54,6 +54,16 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./host": {
+      "types": "./dist/host/index.d.ts",
+      "import": "./dist/host/index.js",
+      "default": "./dist/host/index.js"
+    },
+    "./remote": {
+      "types": "./dist/remote/index.d.ts",
+      "import": "./dist/remote/index.js",
+      "default": "./dist/remote/index.js"
+    },
     "./repository": {
       "types": "./dist/repository/index.d.ts",
       "import": "./dist/repository/index.js",
@@ -83,6 +93,8 @@
     "@venizia/ardor-react": "workspace:*"
   },
   "devDependencies": {
+    "@happy-dom/global-registrator": "catalog:",
+    "@module-federation/runtime": "catalog:",
     "@size-limit/preset-small-lib": "catalog:",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
@@ -96,12 +108,14 @@
     "eslint": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
+    "postcss": "catalog:",
     "size-limit": "catalog:",
     "tsc-alias": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"
   },
   "peerDependencies": {
+    "@module-federation/runtime": ">=2.9.7",
     "@reduxjs/toolkit": ">=2.13.0",
     "@tanstack/react-query": ">=5.104.5",
     "@venizia/ignis-boot": "^0.5.1-0",
@@ -110,6 +124,7 @@
     "@venizia/ignis-helpers": "^0.5.1-0",
     "@venizia/ignis-inversion": "^0.5.1-0",
     "@venizia/ignis-kernel": "^0.5.1-0",
+    "postcss": ">=8.5.0",
     "ra-core": ">=5.15.7",
     "ra-i18n-polyglot": ">=5.15.7",
     "react": ">=19.3.1",
@@ -121,6 +136,12 @@
     "vite": ">=8.3.7"
   },
   "peerDependenciesMeta": {
+    "@module-federation/runtime": {
+      "optional": true
+    },
+    "postcss": {
+      "optional": true
+    },
     "@venizia/ignis-boot": {
       "optional": true
     },
@@ -174,6 +195,27 @@
         "reflect-metadata"
       ],
       "limit": "1170 B"
+    },
+    {
+      "path": "dist/host/index.js",
+      "import": "*",
+      "ignore": [
+        "@module-federation/runtime",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-inversion",
+        "reflect-metadata"
+      ],
+      "limit": "1.9 kB"
+    },
+    {
+      "path": "dist/remote/index.js",
+      "import": "*",
+      "ignore": [
+        "@venizia/ignis-filter",
+        "@venizia/ignis-inversion",
+        "reflect-metadata"
+      ],
+      "limit": "1.7 kB"
     }
   ],
   "engines": {
