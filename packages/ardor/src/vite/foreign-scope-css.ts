@@ -190,4 +190,8 @@ export class ForeignScopeCss {
   );
 }
 
+/**
+ * The PostCSS step of `foreignScope`, for the `postcss.config` of a remote that does not use the
+ * ARDOR Vite plugin. Same as `ForeignScopeCss.plugin`.
+ */
 export const foreignScopeCss = ForeignScopeCss.plugin;

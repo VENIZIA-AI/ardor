@@ -1,5 +1,6 @@
 import { BindingKeys } from '@venizia/ignis-inversion';
 
+/** The container keys a remote application reads. */
 export class ForeignBindings {
   /** Where the UI kit portals render: handed to every dialog, popover and menu of the remote. */
   static readonly PORTAL_CONTAINER = BindingKeys.build<HTMLElement>({

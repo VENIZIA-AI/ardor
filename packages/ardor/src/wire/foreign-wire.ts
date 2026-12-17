@@ -7,6 +7,7 @@ export interface IForeignRenderOptions {
   [key: string]: unknown;
 }
 
+/** What the host passes to `destroy`. */
 export interface IForeignDestroyOptions {
   dom: HTMLElement;
   moduleName?: string;
@@ -18,6 +19,7 @@ export interface IForeignProvider {
   destroy(opts: IForeignDestroyOptions): Promise<void> | void;
 }
 
+/** What a remote exports: a function that makes the provider. */
 export type TForeignProvider = () => IForeignProvider;
 
 /** ARDOR's own names for the same fields. */
@@ -28,6 +30,7 @@ export interface IForeignMountOptions {
   props?: Record<string, unknown>;
 }
 
+/** What a remote application does for the host: mount into a container, and unmount. */
 export interface IForeignApplication {
   mount(opts: IForeignMountOptions): Promise<void>;
   unmount(): Promise<void>;

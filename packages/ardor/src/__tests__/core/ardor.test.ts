@@ -15,7 +15,7 @@ import {
   type IAuthProvider,
   type IDataProvider,
 } from '@/index';
-import { makeScratch, REPOSITORY_ROOT, removeScratch, writeFiles } from './vite/fixture';
+import { makeScratch, REPOSITORY_ROOT, removeScratch, writeFiles } from '../vite/fixture';
 
 const HOOK_NAME = /^use[A-Z]/;
 

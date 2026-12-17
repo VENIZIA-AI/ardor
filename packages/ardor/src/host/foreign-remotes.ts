@@ -10,6 +10,7 @@ import {
   type TForeignRemote,
 } from '../wire';
 
+/** How `ForeignRemotes` tries again when a load fails. */
 export interface IForeignRetryOptions {
   /** The total number of tries, the first one included: 1 means no retry. A value below 1 counts as 1. */
   attempts: number;
@@ -17,19 +18,25 @@ export interface IForeignRetryOptions {
   delayMs: number;
 }
 
+/** Options of `ForeignRemotes`. */
 export interface IForeignRemotesOptions {
   /** The name of the host's own Module Federation instance. */
   name: string;
   /** The remotes themselves, or the URL of the `remotes.json` the host serves (a `TForeignRemote[]`). Both are checked by the same rules. */
   remotes: TForeignRemote[] | { url: string };
+  /** Tries again when a load fails. Without it a load is tried once. */
   retry?: IForeignRetryOptions;
 }
 
+/** Which remote `get()` returns. */
 export interface IForeignGetOptions {
+  /** The `name` of a list entry. */
   remote: string;
 }
 
+/** Which remote `load()` loads, and how. */
 export interface IForeignLoadOptions {
+  /** The `name` of a list entry. */
   remote: string;
   /** The module the remote exposes. */
   expose?: string;

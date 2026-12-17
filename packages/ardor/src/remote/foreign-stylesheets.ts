@@ -2,12 +2,15 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 import { ForeignAttributes, ForeignErrorCodes } from '../wire';
 
+/** What a remote tells `ForeignStylesheets` about itself. */
 export interface IForeignStylesheetsOptions {
   /** The federation name of the remote build: the build lists the stylesheets of an expose under it. */
   name: string;
+  /** The expose key of the module that is mounted, as the build lists it. */
   expose: string;
 }
 
+/** The two elements `attach()` makes. */
 export interface IForeignStylesheetsAttachment {
   /** Where the application renders. */
   mountElement: HTMLElement;

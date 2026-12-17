@@ -17,4 +17,5 @@ export interface IForeignFrameRemote {
   contractVersion?: string;
 }
 
+/** One entry of the remote list, told apart by its `type`. */
 export type TForeignRemote = IForeignFederationRemote | IForeignFrameRemote;
