@@ -385,7 +385,7 @@ export class LoggerTransform {
         ts.isImportDeclaration(statement) &&
         ts.isStringLiteral(statement.moduleSpecifier) &&
         statement.moduleSpecifier.text === LoggerRenames.CORE_MODULE &&
-        !statement.importClause?.isTypeOnly &&
+        !CodemodSource.isTypeOnlyClause({ ts, clause: statement.importClause }) &&
         statement.importClause?.namedBindings !== undefined &&
         ts.isNamedImports(statement.importClause.namedBindings)
       );

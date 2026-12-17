@@ -329,7 +329,7 @@ describe('useCopyToClipboard', () => {
 
 describe('useBeforeUnload', () => {
   test('calls preventDefault on beforeunload event by default and when enabled is true', () => {
-    const options: IUseBeforeUnloadOptions = { enabled: true, message: 'Unsaved progress' };
+    const options: IUseBeforeUnloadOptions = { enabled: true };
     const hook = renderHook(() => {
       return useBeforeUnload(options);
     });
@@ -343,7 +343,7 @@ describe('useBeforeUnload', () => {
 
   test('defaults enabled to true when omitted', () => {
     const hook = renderHook(() => {
-      return useBeforeUnload({ message: 'Unsaved progress' });
+      return useBeforeUnload({});
     });
 
     const event = new Event('beforeunload', { cancelable: true });

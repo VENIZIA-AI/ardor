@@ -140,7 +140,7 @@ export class HttpMethodsTransform {
         continue;
       }
 
-      const isTypeOnly = statement.importClause?.isTypeOnly === true;
+      const isTypeOnly = CodemodSource.isTypeOnlyClause({ ts, clause: statement.importClause });
 
       if (module === HttpMethodNames.MODULE && !isTypeOnly) {
         target ??= named;

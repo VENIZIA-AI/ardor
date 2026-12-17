@@ -660,14 +660,14 @@ import { Ardor } from '@venizia/ardor';
 
 export function EditFormGuard() {
   const [dirty, setDirty] = React.useState(false);
-  Ardor.useBeforeUnload({ enabled: dirty, message: 'You have unsaved changes.' });
+  Ardor.useBeforeUnload({ enabled: dirty });
   return <input onChange={() => setDirty(true)} />;
 }
 ```
 
-- **Parameters**: `opts: IUseBeforeUnloadOptions` - optional `enabled` (default `true`), optional `message`.
+- **Parameters**: `opts: IUseBeforeUnloadOptions` - optional `enabled` (default `true`). There is no `message` option.
 - **Return value**: `void`.
-- **Gotcha**: Modern browsers display a generic browser-defined confirmation prompt rather than custom `message` text, but assigning `message` populates `event.returnValue` as required by the specification. Defined in `packages/react/src/hooks/use-before-unload.ts`.
+- **Gotcha**: The hook calls `event.preventDefault()` on `beforeunload`, which is how current browsers decide to ask. They show their own generic text, so the hook sets none. Defined in `packages/react/src/hooks/use-before-unload.ts`.
 
 ### useElementSize
 

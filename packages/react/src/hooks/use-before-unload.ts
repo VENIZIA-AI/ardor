@@ -1,18 +1,16 @@
 import React from 'react';
 
-/** When `useBeforeUnload` asks, and the text it sets. */
+/** When `useBeforeUnload` asks. */
 export interface IUseBeforeUnloadOptions {
   /** @default true */
   enabled?: boolean;
-  /** Set as the `returnValue` of the event; browsers may show their own text instead. */
-  message?: string;
 }
 
 /**
  * While `enabled`, asks the browser to confirm before the page is left or reloaded.
  */
 export const useBeforeUnload = (opts: IUseBeforeUnloadOptions) => {
-  const { enabled = true, message } = opts;
+  const { enabled = true } = opts;
 
   const handleBeforeUnload = React.useCallback(
     (event: BeforeUnloadEvent) => {
@@ -21,14 +19,8 @@ export const useBeforeUnload = (opts: IUseBeforeUnloadOptions) => {
       }
 
       event.preventDefault();
-
-      if (message) {
-        event.returnValue = message;
-      }
-
-      return message;
     },
-    [enabled, message],
+    [enabled],
   );
 
   React.useEffect(() => {
