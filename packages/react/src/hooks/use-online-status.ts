@@ -16,7 +16,11 @@ const subscribe = (listener: () => void) => {
 export const useOnlineStatus = (): boolean => {
   return React.useSyncExternalStore(
     subscribe,
-    () => navigator.onLine,
-    () => true,
+    () => {
+      return navigator.onLine;
+    },
+    () => {
+      return true;
+    },
   );
 };

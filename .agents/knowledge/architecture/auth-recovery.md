@@ -2,11 +2,11 @@
 type: Concept
 title: Auth recovery
 description: How ARDOR's network layer recovers from a 401 by refreshing the auth token once and retrying the failed request, through the refreshToken and onAuthFailure hooks of the network service, and how DefaultAuthProvider/DefaultAuthService fit around it.
-resource: packages/kernel/src/base/services/network-request.ts
+resource: packages/kernel/src/services/network-request.ts
 tags: [architecture, auth, network, recovery, kernel]
 ---
 
-Auth recovery is the retry-on-401 logic built into `DefaultNetworkRequestService` (packages/kernel/src/base/services/network-request.ts). It lets a request that fails with 401 attempt a single token refresh and one retry, instead of forcing every caller to hand-roll refresh logic.
+Auth recovery is the retry-on-401 logic built into `DefaultNetworkRequestService` (packages/kernel/src/services/network-request.ts). It lets a request that fails with 401 attempt a single token refresh and one retry, instead of forcing every caller to hand-roll refresh logic.
 
 The options hold data: `authRecovery.refreshTokenPath`. The behaviour is two protected hooks of the service, each overridden in a subclass: `refreshToken(): Promise<boolean>` (resolve `true` once the token is refreshed, `false` when there is nothing to refresh - the default without a `refreshTokenPath` or an auth service - or when the session changed while the request was in flight (another user signed in, the user signed out or another tab refreshed: the new token is not saved), and throw when the refresh failed). With a path and the auth service (`DefaultRestDataProvider.value(container)` hands it over from `CoreBindings.DEFAULT_AUTH_SERVICE`), the default POSTs to the path with no body and saves the new token with the stored `userId` through `saveAuth` (a refresh keeps the same user; the answer's own user id is not read), re-passing the stored `username`, `referenceId` and `provider` because `saveAuth` blanks what it is not given, and never passing roles; `readRefreshedToken({ data })` reads only the token and throws without one and `onAuthFailure(): Promise<void>` (runs once when `refreshToken` threw; a no-op by default).
 
@@ -34,7 +34,7 @@ This whole scheme sits below the [data provider pipeline](/architecture/data-pro
 
 Pinned by the `getDataSourceAuth` block in `network-request.test.ts` (session headers set after construction, channel and tracing id, no token on a no-auth path, none with `noAuth: { regex: /./ }`, no refresh on a no-auth 401, the code under `error`) and one in admin `rest-data.test.ts`.
 
-It only holds if every consumer resolves the same network service. Declare the data provider with `@provide` in a `@configuration()` class, so `registerArtifacts()` binds it as a singleton; a bare `bind().toProvider(DefaultRestDataProvider)` is transient. See [DI in the browser](/architecture/di-in-the-browser.md).
+It only holds if every consumer resolves the same network service. Declare the data provider with `@provide` in a `@configuration()` class, so `registerDiscoveredArtifacts()` binds it as a singleton; a bare `bind().toProvider(DefaultRestDataProvider)` is transient. See [DI in the browser](/architecture/di-in-the-browser.md).
 
 ## Headers and auth token
 

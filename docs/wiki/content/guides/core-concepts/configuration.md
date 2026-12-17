@@ -103,12 +103,12 @@ The `version` the preset writes into `getAppInfo()` is the placeholder `'0.0.0'`
 
 ## The bind order
 
-During `application.start()`, `preConfigure()` in `packages/kernel/src/base/applications/abstract.ts` executes in exact order:
+During `application.start()`, `preConfigure()` in `packages/kernel/src/applications/abstract.ts` executes in exact order:
 
 1. `this.bind({ key: CoreBindings.APPLICATION_INSTANCE }).toValue(this)` - Binds the application container instance itself. Bound directly by `preConfigure()`.
 2. `CoreBindings.APPLICATION_INFO` - Calls `getAppInfo()`, waits for it when it returns a promise, checks the result, and binds it: `start()` rejects an empty `name`, a `version` that is not a string and an invalid `id`. Bound directly by `preConfigure()`.
 3. `this.bindDefaults()` - Empty in the kernel. `BaseArdorApplication` binds the default providers and `DefaultAuthService` here, each a singleton.
-4. `this.registerArtifacts()` - Discovers all stereotyped classes (`@configuration()`, `@service()`, `@repository()`, `@datasource()`, `@component()`). Leaves out a class whose `when` returns `false`. Asserts that no two of the rest derive colliding binding keys. Binds each class under its derived key in the scope its stereotype declares (`SINGLETON` when none). Binds each method decorated with `@provide({ key })` or `@provide({ key })` as a lazy provider (singleton by default).
+4. `this.registerDiscoveredArtifacts()` - Discovers all stereotyped classes (`@configuration()`, `@service()`, `@repository()`, `@datasource()`, `@component()`). Leaves out a class whose `when` returns `false`. Asserts that no two of the rest derive colliding binding keys. Binds each class under its derived key in the scope its stereotype declares (`SINGLETON` when none). Binds each method decorated with `@provide({ key })` of a `@configuration()` or `@component()` class as a lazy provider (singleton by default).
 5. `this.registerFeatures({ features: this.features() })` - Validates that feature names are unique and that all configuration classes listed by features were discovered. Binds `this.bind({ key: CoreBindings.FEATURES }).toValue(features)`. Bound directly by `preConfigure()`.
 6. `this.bindingList()` - Binds each class from the dictionary returned by `this.bindingList()` under its literal key as a singleton.
 7. `this.bindContext()` - Calls the application subclass's `bindContext()` method and returns its result.
@@ -201,7 +201,7 @@ export class CustomManualApplication extends BaseArdorApplication {
 - `this.component(Target)` - binds under the `components` namespace
 - `this.bind({ key }).toValue(...)` - binds an arbitrary value or instance directly
 
-Each helper takes the key from its `binding` option, else from the class's stereotype, else `<namespace>.<Target.name>`, and the scope from its `scope` option, else the class's, else a singleton. For domain classes, stereotype decorators (`@service()`, `@repository()`, `@datasource()`, `@component()`) register automatically during `registerArtifacts()`; see [Dependency injection](./dependency-injection).
+Each helper takes the key from its `binding` option, else from the class's stereotype, else `<namespace>.<Target.name>`, and the scope from the class (its stereotype's `scope`), else a singleton. For domain classes, stereotype decorators (`@service()`, `@repository()`, `@datasource()`, `@component()`) register automatically during `registerDiscoveredArtifacts()`; see [Dependency injection](./dependency-injection).
 
 ## Multiple configuration classes and duplicate keys
 
@@ -233,5 +233,5 @@ export class AuthConfiguration {
 }
 ```
 
-- **Configuration class collisions**: Each configuration class is registered under a derived key in the `configurations` namespace (such as `configurations.ApiConfiguration`). `ArtifactBindingKeys.assertNoDerivedCollision()` checks that no two classes derive the exact same binding key. These only collide when two classes share a name, which a minifier can cause. If two classes derive the same key, `registerArtifacts()` throws an error at startup.
+- **Configuration class collisions**: Each configuration class is registered under a derived key in the `configurations` namespace (such as `configurations.ApiConfiguration`). `ArtifactBindingKeys.assertNoDerivedCollision()` checks that no two classes derive the exact same binding key. These only collide when two classes share a name, which a minifier can cause. If two classes derive the same key, `registerDiscoveredArtifacts()` throws an error at startup.
 - **Provided key collisions**: If two configuration classes provide the same binding key, classes are registered in the order the registry discovered them, which is the order their modules were evaluated, and the last bind of a key wins. Binding a key again replaces the earlier binding. Do not rely on this order; no collision error is thrown for `@provide()` and `@provide()` keys. Use `bindContext()` for deterministic overrides.

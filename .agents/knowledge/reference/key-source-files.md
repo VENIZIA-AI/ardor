@@ -9,33 +9,33 @@ tags: [reference, source-map, navigation]
 Use this as the fast-lookup index before grepping the whole repo. It groups files by concern, not by package, so an agent chasing a behavior knows exactly where to look first.
 
 ## Application lifecycle and bootstrap
-- `packages/kernel/src/base/applications/abstract.ts` - the abstract application base class, the core of [Application lifecycle](/architecture/application-lifecycle.md).
-- `packages/kernel/src/base/applications/index.ts` - application exports.
+- `packages/kernel/src/applications/abstract.ts` - the abstract application base class, the core of [Application lifecycle](/architecture/application-lifecycle.md).
+- `packages/kernel/src/applications/index.ts` - application exports.
 - `packages/react/src/contexts/application.ts` and `packages/react/src/hooks/use-application-context.ts` - how React consumes the running application instance, see [Hooks and context](/architecture/hooks-and-context.md).
 - `packages/admin/src/components/application.tsx` - `ArdorApplication`, the `CoreAdmin` root that resolves the data, auth and i18n providers from the container and renders the UI.
 
 ## Dependency injection
-- `packages/kernel/src/base/metadata/index.ts` - the artifact stereotypes (`@service`, `@component`, `@injectable`, `inject`, `BindingNamespaces`, ...) re-exported export by export from `@venizia/ignis-kernel/metadata`; ARDOR defines none of its own. Core to [DI in the browser](/architecture/di-in-the-browser.md).
-- `packages/kernel/src/base/applications/abstract.ts` - `bindDefaults()`, `registerArtifacts()`, `bindingList()` and `service()`, where the application binds classes; `packages/admin/src/applications/base.ts` binds the default providers, see [Binding key namespaces](/conventions/binding-key-namespaces.md).
+- `packages/kernel/src/metadata/index.ts` - the artifact stereotypes (`@service`, `@component`, `@injectable`, `inject`, `BindingNamespaces`, ...) re-exported export by export from `@venizia/ignis-kernel/metadata`; ARDOR defines none of its own. Core to [DI in the browser](/architecture/di-in-the-browser.md).
+- `packages/kernel/src/applications/abstract.ts` - `bindDefaults()`, `preConfigure()` (which calls IGNIS's `registerDiscoveredArtifacts()`), `bindingList()` and `service()`, where the application binds classes; `packages/admin/src/applications/base.ts` binds the default providers, see [Binding key namespaces](/conventions/binding-key-namespaces.md).
 - `packages/kernel/src/common/keys.ts` - the binding key constants, see [Binding keys](/reference/binding-keys.md) and [Binding key namespaces](/conventions/binding-key-namespaces.md).
 - `packages/react/src/hooks/use-injectable.ts` - the hook that resolves bindings inside React components.
 - `packages/react/src/hooks/use-artifact.ts` - the per-stereotype resolution hooks `useService`, `useProvider`, `useComponent`, `useConfiguration`.
 
 ## Providers and data flow
-- `packages/kernel/src/base/providers/base.ts` and `packages/kernel/src/base/providers/index.ts` - base provider contracts.
+- `packages/kernel/src/providers/base.ts` and `packages/kernel/src/providers/index.ts` - base provider contracts.
 - `packages/admin/src/providers/rest-data.ts`, `packages/admin/src/providers/count-rest-data.ts` (react-admin object in `src/utilities/react-admin-data.ts`) - the data provider pipeline implementations, see [Data provider pipeline](/architecture/data-provider-pipeline.md).
 - `packages/admin/src/providers/auth.ts` (types in `auth-types.ts`; its sign-in readers in `src/utilities/sign-in-response.ts`, session checks in `session-check.ts`, react-admin object in `react-admin-auth.ts`, session-hook queue in `src/utilities/session-hook-queue.ts`) - the auth provider, tied to [Auth recovery](/architecture/auth-recovery.md) and [No-auth paths](/architecture/no-auth-paths.md).
 - `packages/admin/src/providers/i18n.ts` - the i18n provider, see [i18n](/architecture/i18n.md).
 - `packages/admin/src/providers/index.ts` - provider exports.
 
 ## Services
-- `packages/kernel/src/base/services/base.ts`, `auth.ts`, `network-request.ts`, `network-request-base.ts` - the kernel service layer: base service class, auth service, network request wrapper and its base class (no-auth paths, token, headers, body).
+- `packages/kernel/src/services/base.ts`, `auth.ts`, `network-request.ts`, `network-request-base.ts` - the kernel service layer: base service class, auth service, network request wrapper and its base class (no-auth paths, token, headers, body).
 - See [Public surface](/reference/public-surface.md) for the full inventory.
 
 ## Networking
 
 ## Error handling
-- `packages/kernel/src/base/decorators/api.ts` - the `@api()` method decorator that logs a failing service call and rethrows it unchanged.
+- `packages/kernel/src/decorators/api.ts` - the `@api()` method decorator that logs a failing service call and rethrows it unchanged.
 - `packages/admin/src/hooks/use-notify-error.ts` - the hook surfacing errors to the UI, see [Error flow](/architecture/error-flow.md) and [Error handling](/conventions/error-handling.md).
 
 ## Auth-adjacent hooks

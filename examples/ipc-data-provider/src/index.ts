@@ -25,8 +25,11 @@ import {
 type TCommand = (params: ISendParams) => unknown;
 
 // `ISendParams.payload.data` is `unknown`: read the one field this command needs.
-const usernameOf = (data: unknown): string =>
-  typeof data === 'object' && data !== null && 'username' in data ? String(data.username) : '';
+const usernameOf = (data: unknown): string => {
+  return typeof data === 'object' && data !== null && 'username' in data
+    ? String(data.username)
+    : '';
+};
 
 const COMMANDS: Record<string, TCommand> = {
   products: (params) => {
@@ -37,19 +40,28 @@ const COMMANDS: Record<string, TCommand> = {
     ];
     const id = params.query?.id;
 
-    return id === undefined ? rows : rows.find((row) => row.id === Number(id));
+    return id === undefined
+      ? rows
+      : rows.find((row) => {
+          return row.id === Number(id);
+        });
   },
-  'auth/login': (params) => ({
-    userId: 7,
-    token: { value: `ipc-${usernameOf(params.payload?.data)}`, type: 'Bearer' },
-  }),
+  'auth/login': (params) => {
+    return {
+      userId: 7,
+      token: { value: `ipc-${usernameOf(params.payload?.data)}`, type: 'Bearer' },
+    };
+  },
 };
 
 const invoke = (opts: { command: string; params: ISendParams }): Promise<INetworkResponse> => {
   const handler = COMMANDS[opts.command];
 
   if (!handler) {
-    return Promise.reject({ message: `[ipc] unknown command ${opts.command}`, statusCode: 404 });
+    return Promise.reject({
+      message: `[ipc] unknown command ${opts.command}`,
+      statusCode: HTTP.ResultCodes.RS_4.NotFound,
+    });
   }
 
   return Promise.resolve({ data: handler(opts.params) });
@@ -61,35 +73,44 @@ interface IDrink {
   name: string;
 }
 
-const isDrink = (value: unknown): value is IDrink =>
-  typeof value === 'object' &&
-  value !== null &&
-  'id' in value &&
-  typeof value.id === 'number' &&
-  'name' in value &&
-  typeof value.name === 'string';
+const isDrink = (value: unknown): value is IDrink => {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'id' in value &&
+    typeof value.id === 'number' &&
+    'name' in value &&
+    typeof value.name === 'string'
+  );
+};
 
-const isDrinkList = (value: unknown): value is IDrink[] =>
-  Array.isArray(value) && value.every(isDrink);
+const isDrinkList = (value: unknown): value is IDrink[] => {
+  return Array.isArray(value) && value.every(isDrink);
+};
 
-const isSession = (value: unknown): value is { userId: number } =>
-  typeof value === 'object' &&
-  value !== null &&
-  'userId' in value &&
-  typeof value.userId === 'number';
+const isSession = (value: unknown): value is { userId: number } => {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'userId' in value &&
+    typeof value.userId === 'number'
+  );
+};
 
 const schemaOf = <TValue>(opts: {
   name: string;
   isValid: (value: unknown) => value is TValue;
-}): IResponseSchema<TValue> => ({
-  parse: (data) => {
-    if (!opts.isValid(data)) {
-      throw getError({ message: `[ipc] the answer is not a ${opts.name}` });
-    }
+}): IResponseSchema<TValue> => {
+  return {
+    parse: (data) => {
+      if (!opts.isValid(data)) {
+        throw getError({ message: `[ipc] the answer is not a ${opts.name}` });
+      }
 
-    return data;
-  },
-});
+      return data;
+    },
+  };
+};
 
 // --- the provider: only `send` changes; the react-admin methods, the filter mapping and `value()`
 // come from the base class. A shell with no HTTP at all overrides those too, in the same shape.
@@ -121,7 +142,9 @@ export class IpcDataProvider extends DefaultRestDataProvider {
       return answered;
     }
 
-    return answered.then((response) => NetworkResponseReader.checkData({ response, schema }));
+    return answered.then((response) => {
+      return NetworkResponseReader.checkData({ response, schema });
+    });
   }
 }
 

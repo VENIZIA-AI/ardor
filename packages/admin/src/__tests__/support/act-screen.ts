@@ -10,7 +10,9 @@ const TURN_MS = 5;
 export class ActScreen {
   /** One turn: the updates that are due are applied. */
   static settle(): Promise<void> {
-    return act(() => Bun.sleep(TURN_MS));
+    return act(() => {
+      return Bun.sleep(TURN_MS);
+    });
   }
 
   /** Waits until `isDone`, or for the last turn, and then one turn more. The caller asserts. */
@@ -23,13 +25,17 @@ export class ActScreen {
   }
 
   static async findByText(text: string): Promise<HTMLElement> {
-    await ActScreen.until(() => screen.queryAllByText(text).length > 0);
+    await ActScreen.until(() => {
+      return screen.queryAllByText(text).length > 0;
+    });
 
     return screen.getByText(text);
   }
 
   static async findByRole(role: string, options: ByRoleOptions): Promise<HTMLElement> {
-    await ActScreen.until(() => screen.queryAllByRole(role, options).length > 0);
+    await ActScreen.until(() => {
+      return screen.queryAllByRole(role, options).length > 0;
+    });
 
     return screen.getByRole(role, options);
   }

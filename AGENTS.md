@@ -30,8 +30,8 @@ make vulcan-doctor    # checks the project still follows VULCAN
 
 | Read before you touch anything | What lives there |
 |---|---|
-| **`node_modules/@venizia/vulcan/base/rules.md`** | **The VULCAN base rules** - write boundaries, security, process, build and the coding style every VENIZIA project shares. Cited `V-W-01`, `V-C-02`. |
-| **[`.agents/rules.md`](.agents/rules.md)** | **ARDOR's rules** - what ARDOR adds to the base: write boundaries (W), security (S), process (P), build (B), docs (D), code (C). Cited by bare ID. |
+| **`node_modules/@venizia/vulcan/base/rules/`** | **The VULCAN base rules** - write boundaries, security, process, build and the coding style every VENIZIA project shares. Cited `V-W-01`, `V-C-02`. |
+| **[`.agents/rules/`](.agents/rules/)** | **ARDOR's rules** - what ARDOR adds to the base: write boundaries (W), security (S), process (P), build (B), docs (D), code (C). Cited by bare ID. |
 | **[`.agents/knowledge/index.md`](.agents/knowledge/index.md)** | **THE facts** - what ARDOR is and why, the monorepo layout, design decisions, the gotchas, per-package concepts, conventions, playbooks. |
 
 All three are mandatory, for every agent, on every task. The two rules that cost the most when skipped:
@@ -54,6 +54,7 @@ Load the matching skill before you answer, even when the user does not name it.
 | asked to research, compare or survey something outside this project                                            | `vulz-research`  |
 | asked for a retro, after a failure, or when the same mistake repeats                                           | `vulz-retro`     |
 | asked to review a branch, pull request or diff, or to judge which reviewer comments are valid                  | `vulz-review`    |
+| about to write code, a script, a command or a commit, or before you say a rule allows something                | `vulz-rules`     |
 | about to commit, push, open a pull request, release or publish                                                 | `vulz-ship`      |
 | asked to draw how something works, or for a page, diagram, chart or slides to present something visually       | `vulz-visualize` |
 
@@ -63,15 +64,17 @@ Load the matching skill before you answer, even when the user does not name it.
 
 ## Rules that must not be skipped
 
-Full text, cited by ID: `node_modules/@venizia/vulcan/base/rules.md` (V-*) and `.agents/rules.md`.
+Before you write or change code, look the rules up: `bun node_modules/.bin/vulcan rules search "<2-5 words>"`, then `rules get <id>` (skill `vulz-rules`).
+
+Full text, cited by ID: `node_modules/@venizia/vulcan/base/rules/` (V-*, one file per rule) and `.agents/rules/`.
 
 **Before you work: run `bun node_modules/.bin/vulcan project sync` (`bun install` runs it when the `package.json` has the `prepare` script; add `--agents <list>` if you do not use Claude Code). Until it has run, no guard is active.**
 
 - V-W-01: this project: `on-user-word` - Git writes happen only on the user's word, in this conversation.
-- Pack `venizia` (`node_modules/@venizia/vulcan/base/packs/venizia.md`): this project follows it - V-B-05, V-B-09, V-C-07, V-C-08, V-C-20, V-C-21, V-P-14.
+- Pack `venizia` (`node_modules/@venizia/vulcan/base/rules`): this project follows it - V-B-05, V-B-09, V-B-12, V-C-07, V-C-08, V-C-20, V-C-21, V-C-22, V-C-23, V-C-24, V-C-25, V-C-26, V-C-27, V-C-29, V-C-30, V-C-32, V-C-34, V-C-49, V-C-51, V-C-52, V-P-14, V-P-15, V-P-16, V-P-17.
 - V-W-02: Never write to a database. Write the migration file, hand over.
 - V-W-03: Never deploy or hot-apply (kubectl apply, docker compose up, restarts).
-- V-W-06: Approval has a card. Shared writes follow four action classes.
+- V-W-06: Approval has a card. Shared writes follow four action classes, A to D.
 - V-B-08: Scratch and temporary files go in `.agents/tmp`, never /tmp or the scratchpad folder a tool offers. Claude Code sets `TMPDIR` to it; elsewhere `export TMPDIR="$PWD/.agents/tmp"` from the project root.
 - V-C-11: SIMPLE FIRST is the top priority of all work, second only to correctness and safety: simplest design, least code, highest performance, reuse first (V-P-08).
 - V-P-08: Reuse before you write. Ask first: does it need to exist at all?
@@ -139,14 +142,14 @@ gate. The `vulz-docs` skill (shipped by VULCAN) keeps the bundle in step with th
 
 ```
 .agents/
-├── rules.md          # ARDOR's rules - W · S · P · B · D · C, cited by ID, on top of the VULCAN base
+├── rules/            # ARDOR's rules - W · S · P · B · C, cited by ID, on top of the VULCAN base
 ├── knowledge/        # THE knowledge bundle
 ├── vulcan.manifest.json # written by vulcan-sync; another project's atlas reads ARDOR through it
 └── plans/            # gitignored - saved specs and plans, local to each developer
 ```
 
-VULCAN ships the shared skills (`vulz-docs`, which applies the D rules of `rules.md`) and hooks (the rules digest,
-which also prints the minimap block of `rules.md`, and `guard-writes`); a project adds its own and never redefines a shipped one. A skill is a procedure
+VULCAN ships the shared skills (`vulz-docs`, which applies the docs rules C-22 to C-26 of `rules/`) and hooks (the rules digest,
+which also prints the minimap block of `rules/`, and `guard-writes`); a project adds its own and never redefines a shipped one. A skill is a procedure
 you follow; a concept is material you consult. Neither is duplicated in the other. Before adding a
 skill, check the task is not already covered by one here, by VULCAN or by Claude Code.
 

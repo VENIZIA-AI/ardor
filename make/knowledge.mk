@@ -7,7 +7,7 @@
 split-report:
 	@$(DEVZ) check split-report --dist dist
 
-# Fails when an export reachable from a published package has no TSDoc (D-06). Needs `make build-all` first.
+# Fails when an export reachable from a published package has no TSDoc (V-C-52). Needs `make build-all` first.
 api-undocumented:
 	@$(VULCAN) atlas api undocumented
 

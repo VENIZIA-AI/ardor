@@ -52,9 +52,9 @@
       "default": "./dist/index.js"
     },
     "./repository": {
-      "types": "./dist/base/repositories/index.d.ts",
-      "import": "./dist/base/repositories/index.js",
-      "default": "./dist/base/repositories/index.js"
+      "types": "./dist/repositories/index.d.ts",
+      "import": "./dist/repositories/index.js",
+      "default": "./dist/repositories/index.js"
     },
     "./testing": {
       "types": "./dist/testing/index.d.ts",
@@ -87,11 +87,11 @@
     "typescript": "catalog:"
   },
   "peerDependencies": {
-    "@venizia/ignis-connectors": "^0.5.0",
-    "@venizia/ignis-filter": "^0.5.0",
-    "@venizia/ignis-helpers": "^0.5.0",
-    "@venizia/ignis-inversion": "^0.5.0",
-    "@venizia/ignis-kernel": "^0.5.0",
+    "@venizia/ignis-connectors": "^0.5.1-0",
+    "@venizia/ignis-filter": "^0.5.1-0",
+    "@venizia/ignis-helpers": "^0.5.1-0",
+    "@venizia/ignis-inversion": "^0.5.1-0",
+    "@venizia/ignis-kernel": "^0.5.1-0",
     "reflect-metadata": ">=0.2.2"
   },
   "peerDependenciesMeta": {

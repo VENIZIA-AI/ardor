@@ -54,7 +54,9 @@ export class ProvideScan {
 
     const visit = (node: TS.Node): void => {
       if (ts.isMethodDeclaration(node)) {
-        for (const decorator of ts.getDecorators(node) ?? []) {
+        const decorators = ts.getDecorators(node) ?? [];
+
+        for (const decorator of decorators) {
           const call = decorator.expression;
 
           if (!ts.isCallExpression(call) || !ts.isIdentifier(call.expression)) {

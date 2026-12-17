@@ -236,9 +236,9 @@ describe('useCopyToClipboard', () => {
   const originalClipboard: Clipboard | undefined = navigator.clipboard;
 
   const watchWarn = () => {
-    return spyOn(LoggerFactory.getLogger(['useCopyToClipboard']), 'warn').mockImplementation(
-      () => undefined,
-    );
+    return spyOn(LoggerFactory.getLogger(['useCopyToClipboard']), 'warn').mockImplementation(() => {
+      return undefined;
+    });
   };
 
   let warn: ReturnType<typeof watchWarn>;

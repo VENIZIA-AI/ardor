@@ -73,7 +73,9 @@ const createDataProvider = (opts: { timeout?: IRestDataProviderOptions['timeout'
 
 const abortSoon = (): AbortSignal => {
   const controller = new AbortController();
-  setTimeout(() => controller.abort(), 20);
+  setTimeout(() => {
+    return controller.abort();
+  }, 20);
 
   return controller.signal;
 };
@@ -105,29 +107,35 @@ describe('DefaultRestDataProvider, abort', () => {
   test.each([
     {
       name: 'getOne',
-      run: (signal: AbortSignal) => createDataProvider().getOne('slow', { id: 1, signal }),
+      run: (signal: AbortSignal) => {
+        return createDataProvider().getOne('slow', { id: 1, signal });
+      },
     },
     {
       name: 'getMany',
-      run: (signal: AbortSignal) => createDataProvider().getMany('slow', { ids: [1], signal }),
+      run: (signal: AbortSignal) => {
+        return createDataProvider().getMany('slow', { ids: [1], signal });
+      },
     },
     {
       name: 'getManyReference',
-      run: (signal: AbortSignal) =>
-        createDataProvider().getManyReference('slow', {
+      run: (signal: AbortSignal) => {
+        return createDataProvider().getManyReference('slow', {
           ...listParams,
           target: 'authorId',
           id: 1,
           signal,
-        }),
+        });
+      },
     },
     {
       name: 'send',
-      run: (signal: AbortSignal) =>
-        createDataProvider().send({
+      run: (signal: AbortSignal) => {
+        return createDataProvider().send({
           resource: 'slow',
           params: { method: HTTP.Methods.GET, signal },
-        }),
+        });
+      },
     },
   ])('$name rejects with the abort too', async ({ run }) => {
     const startedAt = performance.now();
@@ -215,12 +223,11 @@ describe('DefaultRestDataProvider, timeout', () => {
   });
 
   test('an invalid milliseconds throws when the provider is built', () => {
-    expect(
-      () =>
-        new DefaultRestDataProvider(
-          { url: baseUrl, timeout: { use: true, milliseconds: 0 } },
-          applicationInfo,
-        ),
-    ).toThrow('milliseconds');
+    expect(() => {
+      return new DefaultRestDataProvider(
+        { url: baseUrl, timeout: { use: true, milliseconds: 0 } },
+        applicationInfo,
+      );
+    }).toThrow('milliseconds');
   });
 });

@@ -63,10 +63,12 @@ const issuesOf = (opts: { error: unknown }): IFetchSchemaIssue[] => {
     return [{ path: [], code: 'custom' }];
   }
 
-  return named.map(({ path, code }) => ({
-    path: toIssuePath({ path }),
-    code: typeof code === 'string' ? code : 'custom',
-  }));
+  return named.map(({ path, code }) => {
+    return {
+      path: toIssuePath({ path }),
+      code: typeof code === 'string' ? code : 'custom',
+    };
+  });
 };
 
 /**
@@ -216,7 +218,7 @@ export class NetworkResponseReader {
   ): Promise<INetworkResponse> {
     const { response, type, requestCountData, json } = opts;
 
-    if (response.status === 204) {
+    if (response.status === HTTP.ResultCodes.RS_2.NoContent) {
       return { data: {} };
     }
 

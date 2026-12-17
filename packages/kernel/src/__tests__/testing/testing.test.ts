@@ -30,7 +30,9 @@ describe('FakeResizeObserver', () => {
     const restore = FakeResizeObserver.install();
     const element = targetOf();
     const received: Array<ResizeObserverEntry> = [];
-    new ResizeObserver((entries) => received.push(...entries)).observe(element);
+    new ResizeObserver((entries) => {
+      return received.push(...entries);
+    }).observe(element);
 
     FakeResizeObserver.flush({ element, width: 120, height: 40 });
 
@@ -49,8 +51,12 @@ describe('FakeResizeObserver', () => {
     const watched = targetOf();
     const other = targetOf();
     const calls: Array<string> = [];
-    const first = new ResizeObserver(() => calls.push('first'));
-    const second = new ResizeObserver(() => calls.push('second'));
+    const first = new ResizeObserver(() => {
+      return calls.push('first');
+    });
+    const second = new ResizeObserver(() => {
+      return calls.push('second');
+    });
     first.observe(watched);
     first.unobserve(watched);
     second.observe(watched);
@@ -67,8 +73,12 @@ describe('FakeResizeObserver', () => {
     const restore = FakeResizeObserver.install();
     const element = targetOf();
     const calls: Array<string> = [];
-    new ResizeObserver(() => calls.push('a')).observe(element);
-    new ResizeObserver(() => calls.push('b')).observe(element);
+    new ResizeObserver(() => {
+      return calls.push('a');
+    }).observe(element);
+    new ResizeObserver(() => {
+      return calls.push('b');
+    }).observe(element);
 
     FakeResizeObserver.flush({ element, width: 5, height: 5 });
 
@@ -80,7 +90,9 @@ describe('FakeResizeObserver', () => {
     const restore = FakeResizeObserver.install();
     const element = targetOf();
     const calls: Array<string> = [];
-    const observer = new ResizeObserver(() => calls.push('a'));
+    const observer = new ResizeObserver(() => {
+      return calls.push('a');
+    });
 
     observer.observe(element, { box: 'border-box' });
     observer.observe(element);
@@ -96,7 +108,9 @@ describe('FakeResizeObserver', () => {
     const restoreFirst = FakeResizeObserver.install();
     const element = targetOf();
     const calls: Array<string> = [];
-    new ResizeObserver(() => calls.push('stale')).observe(element);
+    new ResizeObserver(() => {
+      return calls.push('stale');
+    }).observe(element);
     restoreFirst();
 
     const restore = FakeResizeObserver.install();
@@ -172,15 +186,21 @@ describe('FakeIntersectionObserver', () => {
     const element = targetOf();
     const other = targetOf();
     const received: Array<IntersectionObserverEntry> = [];
-    new IntersectionObserver((entries) => received.push(...entries)).observe(element);
-    new IntersectionObserver((entries) => received.push(...entries)).observe(other);
+    new IntersectionObserver((entries) => {
+      return received.push(...entries);
+    }).observe(element);
+    new IntersectionObserver((entries) => {
+      return received.push(...entries);
+    }).observe(other);
 
     FakeIntersectionObserver.flush({ element, isIntersecting: true });
     FakeIntersectionObserver.flush({ element, isIntersecting: false });
     FakeIntersectionObserver.flush({ element, isIntersecting: true, ratio: 0.4 });
 
     expect(
-      received.map((entry) => [entry.target, entry.isIntersecting, entry.intersectionRatio]),
+      received.map((entry) => {
+        return [entry.target, entry.isIntersecting, entry.intersectionRatio];
+      }),
     ).toEqual([
       [element, true, 1],
       [element, false, 0],
@@ -293,8 +313,12 @@ describe('FakeMatchMedia', () => {
     const restore = FakeMatchMedia.install();
     const matchMedia = Reflect.get(globalThis, 'matchMedia');
     const seen: Array<string> = [];
-    matchMedia('(a)').addEventListener('change', () => seen.push('a'));
-    matchMedia('(b)').addEventListener('change', () => seen.push('b'));
+    matchMedia('(a)').addEventListener('change', () => {
+      return seen.push('a');
+    });
+    matchMedia('(b)').addEventListener('change', () => {
+      return seen.push('b');
+    });
 
     FakeMatchMedia.set({ query: '(a)', matches: true });
 
@@ -377,16 +401,18 @@ describe('FakeStorage', () => {
       'failReads',
       'failWrites',
     ]) {
-      expect(() => storage.setItem(key, 'x')).toThrow(TypeError);
+      expect(() => {
+        return storage.setItem(key, 'x');
+      }).toThrow(TypeError);
     }
 
     storage.setItem('hasOwnProperty', 'y');
     storage.setItem('toString', 'z');
     storage.failWrites = true;
     expect(storage.getItem('hasOwnProperty')).toBe('y');
-    expect(() => storage.setItem('c', '1')).toThrow(
-      expect.objectContaining({ name: 'QuotaExceededError' }),
-    );
+    expect(() => {
+      return storage.setItem('c', '1');
+    }).toThrow(expect.objectContaining({ name: 'QuotaExceededError' }));
     expect(storage.writes).toEqual(['y', 'z']);
   });
 
@@ -395,13 +421,15 @@ describe('FakeStorage', () => {
     storage.setItem('a', '1');
     storage.failWrites = true;
 
-    expect(() => storage.setItem('b', '2')).toThrow(
-      expect.objectContaining({ name: 'QuotaExceededError' }),
-    );
-    expect(() => storage.removeItem('a')).toThrow(
-      expect.objectContaining({ name: 'SecurityError' }),
-    );
-    expect(() => storage.clear()).toThrow(expect.objectContaining({ name: 'QuotaExceededError' }));
+    expect(() => {
+      return storage.setItem('b', '2');
+    }).toThrow(expect.objectContaining({ name: 'QuotaExceededError' }));
+    expect(() => {
+      return storage.removeItem('a');
+    }).toThrow(expect.objectContaining({ name: 'SecurityError' }));
+    expect(() => {
+      return storage.clear();
+    }).toThrow(expect.objectContaining({ name: 'QuotaExceededError' }));
     expect(storage.getItem('a')).toBe('1');
     expect(storage.writes).toEqual(['1']);
 
@@ -415,7 +443,9 @@ describe('FakeStorage', () => {
     storage.setItem('a', '1');
     storage.failReads = true;
 
-    expect(() => storage.getItem('a')).toThrow(expect.objectContaining({ name: 'SecurityError' }));
+    expect(() => {
+      return storage.getItem('a');
+    }).toThrow(expect.objectContaining({ name: 'SecurityError' }));
     expect(storage.key(0)).toBe('a');
     expect(storage.length).toBe(1);
     storage.setItem('b', '2');
@@ -428,8 +458,12 @@ describe('FakeStorage', () => {
     storage.setItem('a', '1');
     storage.failListing = true;
 
-    expect(() => storage.key(0)).toThrow(expect.objectContaining({ name: 'SecurityError' }));
-    expect(() => storage.length).toThrow(expect.objectContaining({ name: 'SecurityError' }));
+    expect(() => {
+      return storage.key(0);
+    }).toThrow(expect.objectContaining({ name: 'SecurityError' }));
+    expect(() => {
+      return storage.length;
+    }).toThrow(expect.objectContaining({ name: 'SecurityError' }));
     expect(storage.getItem('a')).toBe('1');
     storage.removeItem('a');
     storage.clear();
@@ -490,7 +524,9 @@ describe('install on window as well as on the global', () => {
 
       expect((host.matchMedia as (query: string) => FakeMatchMedia)('(a)').media).toBe('(a)');
 
-      for (const restore of restores.toReversed()) {
+      const reversedRestores = restores.toReversed();
+
+      for (const restore of reversedRestores) {
         restore();
       }
 
@@ -544,9 +580,15 @@ describe('FakeClipboard', () => {
 
     const outcomes = await Promise.allSettled([clipboard.writeText('x'), clipboard.readText()]);
 
-    expect(outcomes.map((outcome) => outcome.status)).toEqual(['rejected', 'rejected']);
     expect(
-      outcomes.map((outcome) => (outcome.status === 'rejected' ? outcome.reason.name : '')),
+      outcomes.map((outcome) => {
+        return outcome.status;
+      }),
+    ).toEqual(['rejected', 'rejected']);
+    expect(
+      outcomes.map((outcome) => {
+        return outcome.status === 'rejected' ? outcome.reason.name : '';
+      }),
     ).toEqual(['NotAllowedError', 'NotAllowedError']);
     expect(clipboard.written).toEqual([]);
   });

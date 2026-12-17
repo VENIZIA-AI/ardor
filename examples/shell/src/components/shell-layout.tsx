@@ -19,20 +19,32 @@ export const ShellLayout = (props: { children?: ReactNode }) => {
         <span data-testid={ShellTestIds.ROLES}>
           {translate('shell.roles')}: {[...roles].join(', ')}
         </span>{' '}
-        <button type="button" onClick={() => setLocale(nextLocale)}>
+        <button
+          type="button"
+          onClick={() => {
+            return setLocale(nextLocale);
+          }}
+        >
           {translate('shell.language')}
         </button>{' '}
-        <button type="button" onClick={() => logout()}>
+        <button
+          type="button"
+          onClick={() => {
+            return logout();
+          }}
+        >
           {translate('shell.signOut')}
         </button>
       </header>
       <nav>
         <ul data-testid={ShellTestIds.MENU}>
-          {entries.map((entry) => (
-            <li key={entry.to}>
-              <LinkBase to={entry.to}>{translateLabel(entry.label)}</LinkBase>
-            </li>
-          ))}
+          {entries.map((entry) => {
+            return (
+              <li key={entry.to}>
+                <LinkBase to={entry.to}>{translateLabel(entry.label)}</LinkBase>
+              </li>
+            );
+          })}
         </ul>
       </nav>
       {props.children}

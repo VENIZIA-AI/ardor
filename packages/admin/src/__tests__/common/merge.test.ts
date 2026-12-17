@@ -5,7 +5,9 @@ import { mergeMessages } from '@/common/merge';
 
 const merge = (...sources: object[]) => {
   const target: StringMap = {};
-  const skipped = sources.flatMap((source) => mergeMessages({ target, source }));
+  const skipped = sources.flatMap((source) => {
+    return mergeMessages({ target, source });
+  });
 
   return { target, skipped };
 };

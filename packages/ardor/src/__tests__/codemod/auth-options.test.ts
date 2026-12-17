@@ -6,13 +6,15 @@ import { CoreBindings } from '@venizia/ardor-kernel';
 import { AuthOptionsTransform } from '@/codemod/auth-options';
 import { readUpgradeBlock } from './migration-block';
 
-const run = (text: string) =>
-  AuthOptionsTransform.run({ ts, fileName: 'sample.ts', text, hooks: false });
+const run = (text: string) => {
+  return AuthOptionsTransform.run({ ts, fileName: 'sample.ts', text, hooks: false });
+};
 
 const IMPORT = "import { configuration, CoreBindings, provide } from '@venizia/ardor';\n\n";
 
-const configuration = (body: string): string =>
-  `${IMPORT}@configuration()\nexport class AuthConfiguration {\n${body}\n}\n`;
+const configuration = (body: string): string => {
+  return `${IMPORT}@configuration()\nexport class AuthConfiguration {\n${body}\n}\n`;
+};
 
 describe('AuthOptionsTransform: a @provide method', () => {
   test('puts use: true first in a one-line literal', () => {
@@ -28,7 +30,11 @@ describe('AuthOptionsTransform: a @provide method', () => {
 
     expect(result.text).toBe(before.replace('return { paths:', 'return { use: true, paths:'));
     expect(result.renamed).toBe(1);
-    expect(result.findings.map((finding) => finding.level)).toEqual(['note']);
+    expect(
+      result.findings.map((finding) => {
+        return finding.level;
+      }),
+    ).toEqual(['note']);
   });
 
   test('puts use: true on its own line, with the indent of the first property, in a multi-line literal', () => {
@@ -244,8 +250,8 @@ describe('AuthOptionsTransform: a @provide method', () => {
 });
 
 describe('AuthOptionsTransform: the type of the options', () => {
-  const typed = (opts: { returnType: string; value: string; importName?: string }): string =>
-    [
+  const typed = (opts: { returnType: string; value: string; importName?: string }): string => {
+    return [
       `import { configuration, CoreBindings, ${opts.importName ?? 'IAuthProviderOptions'}, provide } from '@venizia/ardor';`,
       '',
       '@configuration()',
@@ -257,6 +263,7 @@ describe('AuthOptionsTransform: the type of the options', () => {
       '}',
       '',
     ].join('\n');
+  };
 
   test('adds use: true and lists a return type of IAuthProviderOptions, which has no use', () => {
     const result = run(typed({ returnType: ': IAuthProviderOptions', value: '{ paths: {} }' }));
@@ -264,7 +271,11 @@ describe('AuthOptionsTransform: the type of the options', () => {
     expect(result.text).toBe(
       typed({ returnType: ': IAuthProviderOptions', value: '{ use: true, paths: {} }' }),
     );
-    expect(result.findings.filter((finding) => finding.level === undefined)).toEqual([
+    expect(
+      result.findings.filter((finding) => {
+        return finding.level === undefined;
+      }),
+    ).toEqual([
       {
         line: 6,
         name: 'IAuthProviderOptions',
@@ -281,7 +292,11 @@ describe('AuthOptionsTransform: the type of the options', () => {
       const result = run(typed({ returnType: '', value }));
 
       expect(result.renamed).toBe(1);
-      expect(result.findings.filter((finding) => finding.level === undefined)).toHaveLength(1);
+      expect(
+        result.findings.filter((finding) => {
+          return finding.level === undefined;
+        }),
+      ).toHaveLength(1);
     }
 
     const aliased = run(
@@ -292,7 +307,11 @@ describe('AuthOptionsTransform: the type of the options', () => {
       }),
     );
 
-    expect(aliased.findings.filter((finding) => finding.level === undefined)).toHaveLength(1);
+    expect(
+      aliased.findings.filter((finding) => {
+        return finding.level === undefined;
+      }),
+    ).toHaveLength(1);
   });
 
   test('lists the IAuthProviderOptions written as the type argument of bind', () => {
@@ -310,7 +329,11 @@ describe('AuthOptionsTransform: the type of the options', () => {
     const result = run(text);
 
     expect(result.renamed).toBe(1);
-    expect(result.findings.filter((finding) => finding.level === undefined)).toEqual([
+    expect(
+      result.findings.filter((finding) => {
+        return finding.level === undefined;
+      }),
+    ).toEqual([
       {
         line: 5,
         name: 'IAuthProviderOptions',
@@ -328,14 +351,18 @@ describe('AuthOptionsTransform: the type of the options', () => {
       }),
     );
 
-    expect(result.findings.filter((finding) => finding.level === undefined)).toEqual([]);
+    expect(
+      result.findings.filter((finding) => {
+        return finding.level === undefined;
+      }),
+    ).toEqual([]);
     expect(result.renamed).toBe(1);
   });
 });
 
 describe('AuthOptionsTransform: bind().toValue()', () => {
-  const bind = (value: string) =>
-    [
+  const bind = (value: string) => {
+    return [
       "import { CoreBindings } from '@venizia/ardor';",
       '',
       'export class App {',
@@ -345,6 +372,7 @@ describe('AuthOptionsTransform: bind().toValue()', () => {
       '}',
       '',
     ].join('\n');
+  };
 
   test('puts use: true first in the literal', () => {
     const result = run(bind("{ paths: { afterLogin: '/x' } }"));
@@ -380,8 +408,8 @@ describe('AuthOptionsTransform: bind().toValue()', () => {
   });
 
   test('lists nothing for a const that already has use, and keeps listing any other variable', () => {
-    const app = (declaration: string, parameter = '') =>
-      [
+    const app = (declaration: string, parameter = '') => {
+      return [
         "import { CoreBindings, type TAuthProviderOptions } from '@venizia/ardor';",
         '',
         `const makeProvider = (${parameter}) => {`,
@@ -390,18 +418,22 @@ describe('AuthOptionsTransform: bind().toValue()', () => {
         '};',
         '',
       ].join('\n');
+    };
+
     const done = app(
       "const options: TAuthProviderOptions = { use: true, paths: { signIn: '/in' } };",
     );
 
     expect(run(done)).toEqual({ text: done, renamed: 0, findings: [] });
 
-    for (const listed of [
+    const listings = [
       app("const options = { paths: { signIn: '/in' } };"),
       app('let options = { use: true };'),
       app('', 'options: unknown'),
       `${done}const other = (options: unknown) => options;\n`,
-    ]) {
+    ];
+
+    for (const listed of listings) {
       expect(run(listed).text).toBe(listed);
       expect(run(listed).findings).toHaveLength(1);
     }
@@ -445,7 +477,10 @@ describe('AuthOptionsTransform: the key', () => {
 describe('the auth-provider-toggle block of the 0.4.8 migration', () => {
   test('the codemod turns the before snippet into the after snippet', () => {
     const { before, after, codemod } = readUpgradeBlock({ id: 'auth-provider-toggle' });
-    const wrap = (snippet: string): string => `class A {\n${snippet}\n}\n`;
+
+    const wrap = (snippet: string): string => {
+      return `class A {\n${snippet}\n}\n`;
+    };
 
     expect(codemod).toBe('auth-options');
     expect(run(wrap(before)).text).toBe(wrap(after));

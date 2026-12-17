@@ -13,8 +13,12 @@ const ProductRows = () => {
 
   useEffect(() => {
     products.count({ where: {} }).then(
-      (result) => setCount(result.count),
-      () => setCount(undefined),
+      (result) => {
+        return setCount(result.count);
+      },
+      () => {
+        return setCount(undefined);
+      },
     );
   }, [products]);
 
@@ -25,18 +29,22 @@ const ProductRows = () => {
         {translate('catalog.list.count')}: {count ?? '-'}
       </p>
       <ul>
-        {(data ?? []).map((product) => (
-          <li key={product.id}>
-            {product.name} - {product.price}
-          </li>
-        ))}
+        {(data ?? []).map((product) => {
+          return (
+            <li key={product.id}>
+              {product.name} - {product.price}
+            </li>
+          );
+        })}
       </ul>
     </main>
   );
 };
 
-export const ProductListPage = () => (
-  <ListBase resource={CatalogAccess.RESOURCE} perPage={10}>
-    <ProductRows />
-  </ListBase>
-);
+export const ProductListPage = () => {
+  return (
+    <ListBase resource={CatalogAccess.RESOURCE} perPage={10}>
+      <ProductRows />
+    </ListBase>
+  );
+};

@@ -23,7 +23,9 @@ export const ordersFeature = Features.define({
   routes: [
     {
       path: OrdersPaths.SUMMARY,
-      Component: lazy(() => import('./pages/order-summary')),
+      Component: lazy(() => {
+        return import('./pages/order-summary');
+      }),
       access: { resource: OrdersAccess.RESOURCE, action: OrdersAccess.SUMMARY },
     },
   ],
@@ -39,7 +41,12 @@ export const ordersFeature = Features.define({
       access: { resource: OrdersAccess.RESOURCE, action: OrdersAccess.SUMMARY },
     },
   ],
-  messages: { en: ordersEnglish, vi: () => import('./messages/vi') },
+  messages: {
+    en: ordersEnglish,
+    vi: () => {
+      return import('./messages/vi');
+    },
+  },
   artifacts: {
     dataSources: [OrdersDataSource],
     repositories: [OrderRepository],

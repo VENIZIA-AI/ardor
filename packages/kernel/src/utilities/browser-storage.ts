@@ -123,7 +123,12 @@ export class BrowserStorage {
 
   /** Removes the key; `false` when it is under `LocalStorageKeys.PREFIX_AUTH`, when there is no such area, or when storage throws. */
   static remove(opts: { key: string; storage?: TStorageArea }): boolean {
-    return BrowserStorage.write({ ...opts, run: (area) => area.removeItem(opts.key) });
+    return BrowserStorage.write({
+      ...opts,
+      run: (area) => {
+        return area.removeItem(opts.key);
+      },
+    });
   }
 
   /**
@@ -151,9 +156,13 @@ export class BrowserStorage {
           return [];
         }
 
-        const keys = Array.from({ length: area.length }, (_, index) => area.key(index));
+        const keys = Array.from({ length: area.length }, (_, index) => {
+          return area.key(index);
+        });
 
-        return keys.filter((key): key is string => !!key?.startsWith(prefix));
+        return keys.filter((key): key is string => {
+          return !!key?.startsWith(prefix);
+        });
       },
       fallback: [],
     });
@@ -180,7 +189,9 @@ export class BrowserStorage {
     BrowserStorage.assertPrefix({ prefix, method: 'removeWhere' });
     const keys = BrowserStorage.keys({ storage, prefix });
 
-    const removed = keys.filter((key) => BrowserStorage.remove({ key, storage })).length;
+    const removed = keys.filter((key) => {
+      return BrowserStorage.remove({ key, storage });
+    }).length;
 
     // A key not stored yet, with a write waiting for it, is under the prefix too: tell its subscribers.
     BrowserStorage.notify({
@@ -261,7 +272,9 @@ export class BrowserStorage {
         opts.area === BrowserStorage.area({ storage })
       ) {
         BrowserStorage.safe<void>({
-          run: () => listener({ isExternal: opts.isExternal }),
+          run: () => {
+            return listener({ isExternal: opts.isExternal });
+          },
           fallback: undefined,
         });
       }

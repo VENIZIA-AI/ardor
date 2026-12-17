@@ -17,7 +17,9 @@ export const ProductList = () => {
   useEffect(() => {
     products
       .countExpensive({ minimumPrice: 5000 })
-      .then(({ count }) => setExpensive(count))
+      .then(({ count }) => {
+        return setExpensive(count);
+      })
       .catch((error: unknown) => {
         logger.error('[ProductList] countExpensive failed | error: %o', error);
       });
@@ -32,15 +34,22 @@ export const ProductList = () => {
       <h1>
         {translate('quickstart.title')} <small data-testid="total">({total} total)</small>
       </h1>
-      <button type="button" onClick={() => logout()}>
+      <button
+        type="button"
+        onClick={() => {
+          return logout();
+        }}
+      >
         Log out
       </button>
       <ul data-testid="products">
-        {(data ?? []).map((product) => (
-          <li key={product.id}>
-            {product.name} - {product.price}
-          </li>
-        ))}
+        {(data ?? []).map((product) => {
+          return (
+            <li key={product.id}>
+              {product.name} - {product.price}
+            </li>
+          );
+        })}
       </ul>
       <h2>{translate('quickstart.expensive')}</h2>
       <p data-testid="expensive">{expensive}</p>

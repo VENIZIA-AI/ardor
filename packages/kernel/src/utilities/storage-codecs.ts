@@ -13,7 +13,12 @@ export class StorageCodecs {
     const { allowed } = opts;
 
     const isAllowed = (text: string): text is TText => {
-      return !allowed || allowed.some((item) => item === text);
+      return (
+        !allowed ||
+        allowed.some((item) => {
+          return item === text;
+        })
+      );
     };
 
     const check = (text: string): TText => {

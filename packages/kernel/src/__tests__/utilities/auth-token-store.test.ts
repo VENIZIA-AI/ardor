@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { DefaultAuthService } from '@/base/services/auth';
-import { DefaultNetworkRequestService } from '@/base/services/network-request';
+import { DefaultAuthService } from '@/services/auth';
+import { DefaultNetworkRequestService } from '@/services/network-request';
 import { LocalStorageKeys } from '@/common';
 import { AuthTokenStore } from '@/utilities/auth-token-store';
 
-const logger = () => AuthTokenStore['logger'];
+const logger = () => {
+  return AuthTokenStore['logger'];
+};
 
 describe('AuthTokenStore', () => {
   beforeEach(() => {
@@ -66,9 +68,9 @@ describe('AuthTokenStore', () => {
 
     test('read answers undefined, and write throws a clear error', () => {
       expect(AuthTokenStore.read()).toBeUndefined();
-      expect(() =>
-        AuthTokenStore.write({ token: { value: 'tok', type: 'Bearer' }, provider: '' }),
-      ).toThrow('localStorage is not available');
+      expect(() => {
+        return AuthTokenStore.write({ token: { value: 'tok', type: 'Bearer' }, provider: '' });
+      }).toThrow('localStorage is not available');
     });
   });
 

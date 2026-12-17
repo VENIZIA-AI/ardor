@@ -44,7 +44,9 @@ export class BrowserClipboard {
   /** The text on the clipboard, or `undefined`: reading needs a permission and a gesture, and some browsers do not offer it. */
   static readText(): Promise<string | undefined> {
     return BrowserClipboard.safe<string | undefined>({
-      run: () => globalThis.navigator.clipboard.readText(),
+      run: () => {
+        return globalThis.navigator.clipboard.readText();
+      },
       fallback: undefined,
     });
   }

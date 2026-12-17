@@ -125,7 +125,10 @@ export const assertArdorApplicationBoots = async <Application extends AbstractAr
     const { i18nProvider } = ApplicationProviders.resolve({ container: target });
     const features = Features.read({ container: target });
     Features.mount({ features });
-    const offered = i18nProvider.getLocales?.().map((language) => language.locale) ?? [];
+    const offered =
+      i18nProvider.getLocales?.().map((language) => {
+        return language.locale;
+      }) ?? [];
     const i18nOptions = target.get<II18nProviderOptions>({
       key: CoreBindings.I18N_PROVIDER_OPTIONS,
       isOptional: true,

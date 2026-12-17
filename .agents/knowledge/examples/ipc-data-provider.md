@@ -122,7 +122,7 @@ class Application extends BaseArdorApplication {
 }
 ```
 
-`registerArtifacts()` binds each `@provide` method under its key, lazy and singleton, following
+`registerDiscoveredArtifacts()` binds each `@provide` method under its key, lazy and singleton, following
 [Binding key namespaces](/conventions/binding-key-namespaces.md) conventions for `CoreBindings`.
 `BaseArdorApplication` binds the default providers itself; the one line in `bindContext()` replaces the data provider with the IPC one.
 `noAuth: { regex: /./ }` opts out of the auth pipeline entirely (every path is no-auth) -

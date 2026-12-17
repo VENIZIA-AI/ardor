@@ -41,13 +41,48 @@ export class ArdorCli {
     string,
     (opts: { root: string; args: string[] }) => Promise<number>
   >([
-    [NamespaceCommand.NAME, (opts) => NamespaceCommand.run(opts)],
-    [AuthOptionsCommand.NAME, (opts) => AuthOptionsCommand.run(opts)],
-    [BaseApplicationImportCommand.NAME, (opts) => BaseApplicationImportCommand.run(opts)],
-    [BuildInfoOptionsCommand.NAME, (opts) => BuildInfoOptionsCommand.run(opts)],
-    [DefaultProvidersCommand.NAME, (opts) => DefaultProvidersCommand.run(opts)],
-    [NoAuthCommand.NAME, (opts) => NoAuthCommand.run(opts)],
-    [HttpMethodsCommand.NAME, (opts) => HttpMethodsCommand.run(opts)],
+    [
+      NamespaceCommand.NAME,
+      (opts) => {
+        return NamespaceCommand.run(opts);
+      },
+    ],
+    [
+      AuthOptionsCommand.NAME,
+      (opts) => {
+        return AuthOptionsCommand.run(opts);
+      },
+    ],
+    [
+      BaseApplicationImportCommand.NAME,
+      (opts) => {
+        return BaseApplicationImportCommand.run(opts);
+      },
+    ],
+    [
+      BuildInfoOptionsCommand.NAME,
+      (opts) => {
+        return BuildInfoOptionsCommand.run(opts);
+      },
+    ],
+    [
+      DefaultProvidersCommand.NAME,
+      (opts) => {
+        return DefaultProvidersCommand.run(opts);
+      },
+    ],
+    [
+      NoAuthCommand.NAME,
+      (opts) => {
+        return NoAuthCommand.run(opts);
+      },
+    ],
+    [
+      HttpMethodsCommand.NAME,
+      (opts) => {
+        return HttpMethodsCommand.run(opts);
+      },
+    ],
   ]);
 
   /** Runs the command and returns the exit code; prints to the console. */
@@ -61,7 +96,9 @@ export class ArdorCli {
     }
 
     if (command === CliWords.CODEMOD && name === CliWords.LIST && rest.length === 0) {
-      for (const codemodName of this.CODEMODS.keys()) {
+      const codemodNames = this.CODEMODS.keys();
+
+      for (const codemodName of codemodNames) {
         console.log(codemodName);
       }
 

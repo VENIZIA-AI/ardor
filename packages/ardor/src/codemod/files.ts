@@ -47,10 +47,20 @@ export class CodemodFiles {
 
     return output
       .split('\0')
-      .filter((path) => path !== '' && CodemodFiles.isSource({ name: path }))
-      .filter((path) => !path.split('/').some((segment) => SKIPPED_DIRECTORIES.has(segment)))
-      .map((path) => join(target, path))
-      .filter((path) => lstatSync(path, { throwIfNoEntry: false })?.isFile() === true);
+      .filter((path) => {
+        return path !== '' && CodemodFiles.isSource({ name: path });
+      })
+      .filter((path) => {
+        return !path.split('/').some((segment) => {
+          return SKIPPED_DIRECTORIES.has(segment);
+        });
+      })
+      .map((path) => {
+        return join(target, path);
+      })
+      .filter((path) => {
+        return lstatSync(path, { throwIfNoEntry: false })?.isFile() === true;
+      });
   }
 
   /** What `git` printed, or `undefined` when it cannot be started or exits with an error. */
@@ -68,7 +78,9 @@ export class CodemodFiles {
   private static fromWalk(opts: { target: string }): string[] {
     const files: string[] = [];
 
-    for (const entry of readdirSync(opts.target, { withFileTypes: true })) {
+    const entries = readdirSync(opts.target, { withFileTypes: true });
+
+    for (const entry of entries) {
       const path = join(opts.target, entry.name);
 
       if (entry.isDirectory()) {
@@ -103,7 +115,9 @@ export class CodemodFiles {
         return undefined;
       }
 
-      for (const path of output.split('\0')) {
+      const outputPaths = output.split('\0');
+
+      for (const path of outputPaths) {
         if (path !== '') {
           paths.add(join(cwd, path));
         }

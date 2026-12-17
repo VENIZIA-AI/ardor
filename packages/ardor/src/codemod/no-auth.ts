@@ -125,19 +125,22 @@ export class NoAuthTransform {
     return {
       text: CodemodSource.apply({ text, edits }),
       renamed,
-      findings: findings.sort((a, b) => a.line - b.line),
+      findings: findings.sort((a, b) => {
+        return a.line - b.line;
+      }),
     };
   }
 
   private static importsArdor(opts: { ts: TTypeScript; sourceFile: TS.SourceFile }): boolean {
     const { ts, sourceFile } = opts;
 
-    return sourceFile.statements.some(
-      (statement) =>
+    return sourceFile.statements.some((statement) => {
+      return (
         ts.isImportDeclaration(statement) &&
         ts.isStringLiteral(statement.moduleSpecifier) &&
-        statement.moduleSpecifier.text.startsWith('@venizia/ardor'),
-    );
+        statement.moduleSpecifier.text.startsWith('@venizia/ardor')
+      );
+    });
   }
 
   /** The name of a property, a computed string included. */
@@ -179,7 +182,9 @@ export class NoAuthTransform {
     const visit = (node: TS.Node): void => {
       if (ts.isObjectLiteralExpression(node)) {
         const names = new Set(
-          NoAuthTransform.membersOf({ ts, literal: node }).map(({ name }) => name),
+          NoAuthTransform.membersOf({ ts, literal: node }).map(({ name }) => {
+            return name;
+          }),
         );
         const hasGroup = NoAuthTransform.hasGroup({ ts, literal: node });
 
@@ -241,9 +246,9 @@ export class NoAuthTransform {
   private static hasGroup(opts: { ts: TTypeScript; literal: TS.ObjectLiteralExpression }): boolean {
     const { ts, literal } = opts;
 
-    return literal.properties.some(
-      (property) => NoAuthTransform.keyOf({ ts, name: property.name }) === GROUP,
-    );
+    return literal.properties.some((property) => {
+      return NoAuthTransform.keyOf({ ts, name: property.name }) === GROUP;
+    });
   }
 
   /** Why a literal holding a removed option cannot be rewritten; `undefined` when it can. */
@@ -256,11 +261,12 @@ export class NoAuthTransform {
     objects: IHolder[];
   }): string | undefined {
     const { ts, sourceFile, literal, members, isArdorFile, objects } = opts;
-    const hasDefault = members.some(
-      ({ property }) =>
+    const hasDefault = members.some(({ property }) => {
+      return (
         ts.isShorthandPropertyAssignment(property) &&
-        property.objectAssignmentInitializer !== undefined,
-    );
+        property.objectAssignmentInitializer !== undefined
+      );
+    });
 
     if (hasDefault || NoAuthTransform.isPattern({ ts, node: literal })) {
       return PATTERN;
@@ -274,7 +280,11 @@ export class NoAuthTransform {
       return OLD_TYPE;
     }
 
-    if (literal.properties.some((property) => ts.isSpreadAssignment(property))) {
+    if (
+      literal.properties.some((property) => {
+        return ts.isSpreadAssignment(property);
+      })
+    ) {
       return SPREAD;
     }
 
@@ -286,36 +296,46 @@ export class NoAuthTransform {
       return HAS_GROUP;
     }
 
-    const names = new Set(members.map(({ name }) => name));
+    const names = new Set(
+      members.map(({ name }) => {
+        return name;
+      }),
+    );
 
     // A `noAuth` elsewhere would replace this one whole, and so would the other half of a lone option:
     // nothing shows whether the objects are merged.
-    const isSplit = objects.some(
-      (other) =>
+    const isSplit = objects.some((other) => {
+      return (
         other.node !== literal &&
-        (other.hasGroup || (names.size === 1 && [...other.names].some((name) => !names.has(name)))),
-    );
+        (other.hasGroup ||
+          (names.size === 1 &&
+            [...other.names].some((name) => {
+              return !names.has(name);
+            })))
+      );
+    });
 
     if (isSplit) {
       return SPLIT;
     }
 
-    const isPlain = members.every(
-      ({ property }) =>
+    const isPlain = members.every(({ property }) => {
+      return (
         (ts.isPropertyAssignment(property) && !ts.isComputedPropertyName(property.name)) ||
-        ts.isShorthandPropertyAssignment(property),
-    );
-    const isNested = members.some(({ property }) =>
-      NoAuthTransform.holdsMember({ ts, node: property }),
-    );
+        ts.isShorthandPropertyAssignment(property)
+      );
+    });
+    const isNested = members.some(({ property }) => {
+      return NoAuthTransform.holdsMember({ ts, node: property });
+    });
 
     if (!isPlain || isNested || names.size !== members.length) {
       return NOT_VALUE;
     }
 
-    return members.some(({ property }, index) =>
-      NoAuthTransform.hasComment({ ts, sourceFile, node: property, isRemoved: index > 0 }),
-    )
+    return members.some(({ property }, index) => {
+      return NoAuthTransform.hasComment({ ts, sourceFile, node: property, isRemoved: index > 0 });
+    })
       ? COMMENT
       : undefined;
   }
@@ -425,13 +445,13 @@ export class NoAuthTransform {
     const { ts, node } = opts;
 
     return (
-      ts.forEachChild(node, (child) =>
-        (ts.isObjectLiteralExpression(child) &&
+      ts.forEachChild(node, (child) => {
+        return (ts.isObjectLiteralExpression(child) &&
           NoAuthTransform.membersOf({ ts, literal: child }).length > 0) ||
-        NoAuthTransform.holdsMember({ ts, node: child })
+          NoAuthTransform.holdsMember({ ts, node: child })
           ? true
-          : undefined,
-      ) ?? false
+          : undefined;
+      }) ?? false
     );
   }
 
@@ -448,17 +468,22 @@ export class NoAuthTransform {
   }): boolean {
     const { ts, sourceFile, node, isRemoved } = opts;
     const { text } = sourceFile;
-    const inside = (child: TS.Node): boolean =>
-      (child.pos !== node.pos && ts.getLeadingCommentRanges(text, child.pos) !== undefined) ||
-      ts.getTrailingCommentRanges(text, child.end) !== undefined ||
-      child.getChildren(sourceFile).some(inside);
+
+    const inside = (child: TS.Node): boolean => {
+      return (
+        (child.pos !== node.pos && ts.getLeadingCommentRanges(text, child.pos) !== undefined) ||
+        ts.getTrailingCommentRanges(text, child.end) !== undefined ||
+        child.getChildren(sourceFile).some(inside)
+      );
+    };
 
     // TypeScript reads a block comment between a comma and a property of the same line as trailing.
-    const isBeside = (ts.getTrailingCommentRanges(text, node.pos) ?? []).some(
-      (range) =>
+    const isBeside = (ts.getTrailingCommentRanges(text, node.pos) ?? []).some((range) => {
+      return (
         range.kind === ts.SyntaxKind.MultiLineCommentTrivia &&
-        !text.slice(range.end, node.getStart(sourceFile)).includes('\n'),
-    );
+        !text.slice(range.end, node.getStart(sourceFile)).includes('\n')
+      );
+    });
     const isAround =
       isRemoved &&
       (isBeside ||
@@ -484,7 +509,9 @@ export class NoAuthTransform {
 
       return value === undefined ? [] : [`${member}: ${value.getText(sourceFile)}`];
     });
-    const [first, second] = members.map(({ property }) => property);
+    const [first, second] = members.map(({ property }) => {
+      return property;
+    });
 
     if (first === undefined) {
       return [];
@@ -582,9 +609,9 @@ export class NoAuthTransform {
       const name = NoAuthTransform.keyOf({ ts, name: node.name });
       const isOptions =
         name !== 'noAuthPaths' ||
-        (node.parent.heritageClauses?.some(
-          (clause) => clause.token === ts.SyntaxKind.ImplementsKeyword,
-        ) ??
+        (node.parent.heritageClauses?.some((clause) => {
+          return clause.token === ts.SyntaxKind.ImplementsKeyword;
+        }) ??
           false);
 
       return isOptions ? found(name, TYPE_MEMBER) : undefined;

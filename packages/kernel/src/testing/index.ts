@@ -88,7 +88,12 @@ export class FakeResizeObserver implements ResizeObserver {
     const size = [{ inlineSize: width, blockSize: height }];
     const entry: ResizeObserverEntry = {
       target: element,
-      contentRect: { ...box, toJSON: () => box },
+      contentRect: {
+        ...box,
+        toJSON: () => {
+          return box;
+        },
+      },
       contentBoxSize: size,
       borderBoxSize: size,
       devicePixelContentBoxSize: [],
@@ -125,7 +130,12 @@ const intersectionEntryOf = (opts: {
   ratio: number;
 }): IntersectionObserverEntry => {
   const box = { x: 0, y: 0, width: 10, height: 10, top: 0, left: 0, right: 10, bottom: 10 };
-  const rect = { ...box, toJSON: () => box };
+  const rect = {
+    ...box,
+    toJSON: () => {
+      return box;
+    },
+  };
 
   return {
     target: opts.element,
@@ -153,7 +163,9 @@ export class FakeIntersectionObserver implements IntersectionObserver {
 
   /** The observers created since the last `install` that are not disconnected. */
   static live(): Array<FakeIntersectionObserver> {
-    return FakeIntersectionObserver.all.filter((observer) => !observer.isDisconnected);
+    return FakeIntersectionObserver.all.filter((observer) => {
+      return !observer.isDisconnected;
+    });
   }
 
   /** The targets this observer has reported on: a browser reports each newly observed target once, at first. */
@@ -202,9 +214,13 @@ export class FakeIntersectionObserver implements IntersectionObserver {
   static settle(opts: { isIntersecting?: boolean; ratio?: number } = {}): void {
     const { isIntersecting = false, ratio = isIntersecting ? 1 : 0 } = opts;
 
-    for (const observer of FakeIntersectionObserver.live()) {
+    const liveObservers = FakeIntersectionObserver.live();
+
+    for (const observer of liveObservers) {
       const entries = observer.targets
-        .filter((element) => !observer.#reported.has(element))
+        .filter((element) => {
+          return !observer.#reported.has(element);
+        })
         .map((element) => {
           observer.#reported.add(element);
 
@@ -289,7 +305,9 @@ export class FakeMatchMedia extends EventTarget {
 
     return swap({
       name: 'matchMedia',
-      value: (query: string): FakeMatchMedia => FakeMatchMedia.of(query),
+      value: (query: string): FakeMatchMedia => {
+        return FakeMatchMedia.of(query);
+      },
     });
   }
 
@@ -399,7 +417,9 @@ export class FakeStorage implements Storage {
   clear(): void {
     this.#assertWritable('The quota has been exceeded', 'QuotaExceededError');
 
-    for (const key of Object.keys(this)) {
+    const keys = Object.keys(this);
+
+    for (const key of keys) {
       Reflect.deleteProperty(this, key);
     }
   }

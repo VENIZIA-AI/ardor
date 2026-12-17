@@ -34,8 +34,12 @@ export class LoggerTransform {
 
     LoggerTransform.findEnableDebugProp({ ts, sourceFile, imports, findings });
 
-    const moved = imports.filter((entry) => LoggerRenames.MOVED.has(entry.imported));
-    const logger = imports.find((entry) => entry.imported === 'Logger');
+    const moved = imports.filter((entry) => {
+      return LoggerRenames.MOVED.has(entry.imported);
+    });
+    const logger = imports.find((entry) => {
+      return entry.imported === 'Logger';
+    });
 
     if (moved.length === 0 && !logger) {
       return { text, renamed: 0, findings };
@@ -43,7 +47,11 @@ export class LoggerTransform {
 
     const edits: ISourceEdit[] = [];
     const additions: string[] = [];
-    const removed = new Set<TS.ImportSpecifier>(moved.map((entry) => entry.specifier));
+    const removed = new Set<TS.ImportSpecifier>(
+      moved.map((entry) => {
+        return entry.specifier;
+      }),
+    );
     const taken = LoggerTransform.takenNames({ ts, sourceFile, moved: removed });
     let renamed = moved.length;
 
@@ -100,7 +108,9 @@ export class LoggerTransform {
     findings: IFinding[];
   }): void {
     const { ts, sourceFile, imports, findings } = opts;
-    const application = imports.find((entry) => entry.imported === 'ArdorApplication');
+    const application = imports.find((entry) => {
+      return entry.imported === 'ArdorApplication';
+    });
 
     if (!application) {
       return;
@@ -112,18 +122,19 @@ export class LoggerTransform {
           ts.isIdentifier(node.tagName) && node.tagName.text === application.local;
 
         if (isApplication) {
-          for (const attribute of node.attributes.properties) {
-            if (
-              ts.isJsxAttribute(attribute) &&
-              attribute.name.getText(sourceFile) === 'enableDebug'
-            ) {
-              findings.push({
-                line: CodemodSource.lineOf({ sourceFile, node: attribute }),
-                name: 'enableDebug',
-                reason:
-                  'removed: debug lines are off by default now (a browser, or `DEBUG` unset); turn them on with `LoggerFactory.use({ level: LogLevels.DEBUG })` at startup, or pass `logger={...}` to ArdorApplication',
-              });
-            }
+          const debugAttributes = node.attributes.properties.filter((attribute) => {
+            return (
+              ts.isJsxAttribute(attribute) && attribute.name.getText(sourceFile) === 'enableDebug'
+            );
+          });
+
+          for (const attribute of debugAttributes) {
+            findings.push({
+              line: CodemodSource.lineOf({ sourceFile, node: attribute }),
+              name: 'enableDebug',
+              reason:
+                'removed: debug lines are off by default now (a browser, or `DEBUG` unset); turn them on with `LoggerFactory.use({ level: LogLevels.DEBUG })` at startup, or pass `logger={...}` to ArdorApplication',
+            });
           }
         }
       }
@@ -149,13 +160,18 @@ export class LoggerTransform {
     // A file can already own the name (a project keeps its own LoggerFactory or BaseHelper): then IGNIS's is imported under an alias.
     const factory = LoggerTransform.freeName({ taken, name: LoggerRenames.FACTORY });
     const type = LoggerTransform.freeName({ taken, name: LoggerRenames.TYPE });
-    const importOf = (name: string, local: string): string =>
-      local === name ? name : `${name} as ${local}`;
+
+    const importOf = (name: string, local: string): string => {
+      return local === name ? name : `${name} as ${local}`;
+    };
+
     let renamed = 0;
     let isFullyMoved = true;
     const handled = new Set<TS.Node>();
 
-    const lineOf = (node: TS.Node): number => CodemodSource.lineOf({ sourceFile, node });
+    const lineOf = (node: TS.Node): number => {
+      return CodemodSource.lineOf({ sourceFile, node });
+    };
 
     const leave = (node: TS.Node, reason: string): void => {
       isFullyMoved = false;
@@ -303,18 +319,26 @@ export class LoggerTransform {
 
         if (named && ts.isNamespaceImport(named)) {
           taken.add(named.name.text);
-        } else if (named) {
-          for (const element of named.elements) {
-            if (!moved.has(element)) {
-              taken.add(element.name.text);
-            }
-          }
+        }
+
+        const namedElements: readonly TS.ImportSpecifier[] =
+          named && ts.isNamedImports(named) ? named.elements : [];
+        const unmovedElements = namedElements.filter((element) => {
+          return !moved.has(element);
+        });
+
+        for (const element of unmovedElements) {
+          taken.add(element.name.text);
         }
       } else if (ts.isVariableStatement(statement)) {
-        for (const declaration of statement.declarationList.declarations) {
-          if (ts.isIdentifier(declaration.name)) {
-            taken.add(declaration.name.text);
-          }
+        const declaredNames = statement.declarationList.declarations
+          .map((declaration) => {
+            return declaration.name;
+          })
+          .filter(ts.isIdentifier);
+
+        for (const declaredName of declaredNames) {
+          taken.add(declaredName.text);
         }
       } else if (
         (ts.isClassDeclaration(statement) ||
@@ -345,22 +369,27 @@ export class LoggerTransform {
   }): ISourceEdit[] {
     const { ts, sourceFile, removed, additions } = opts;
     const edits: ISourceEdit[] = [];
-    const nameOf = (addition: string): string =>
-      addition
-        .replace(/^type\s+/, '')
-        .split(/\s+as\s+/)
-        .pop() ?? addition;
+
+    const nameOf = (addition: string): string => {
+      return (
+        addition
+          .replace(/^type\s+/, '')
+          .split(/\s+as\s+/)
+          .pop() ?? addition
+      );
+    };
 
     // Which core import to add to, if the file has one with braces.
-    const core = sourceFile.statements.find(
-      (statement): statement is TS.ImportDeclaration =>
+    const core = sourceFile.statements.find((statement): statement is TS.ImportDeclaration => {
+      return (
         ts.isImportDeclaration(statement) &&
         ts.isStringLiteral(statement.moduleSpecifier) &&
         statement.moduleSpecifier.text === LoggerRenames.CORE_MODULE &&
         !statement.importClause?.isTypeOnly &&
         statement.importClause?.namedBindings !== undefined &&
-        ts.isNamedImports(statement.importClause.namedBindings),
-    );
+        ts.isNamedImports(statement.importClause.namedBindings)
+      );
+    });
     const present = new Set<string>();
 
     if (core?.importClause?.namedBindings && ts.isNamedImports(core.importClause.namedBindings)) {
@@ -369,11 +398,13 @@ export class LoggerTransform {
       }
     }
 
-    const fresh = additions.filter((addition) => !present.has(nameOf(addition)));
+    const fresh = additions.filter((addition) => {
+      return !present.has(nameOf(addition));
+    });
     // A name already imported as a value covers the same name needed as a type.
-    const names = fresh.filter(
-      (addition) => !(addition.startsWith('type ') && fresh.includes(nameOf(addition))),
-    );
+    const names = fresh.filter((addition) => {
+      return !(addition.startsWith('type ') && fresh.includes(nameOf(addition)));
+    });
     let insertion = '';
 
     if (
@@ -382,7 +413,9 @@ export class LoggerTransform {
       ts.isNamedImports(core.importClause.namedBindings)
     ) {
       const named = core.importClause.namedBindings;
-      const existing = named.elements.map((element) => element.getText(sourceFile));
+      const existing = named.elements.map((element) => {
+        return element.getText(sourceFile);
+      });
 
       edits.push({
         start: named.getStart(sourceFile),
@@ -407,15 +440,21 @@ export class LoggerTransform {
         continue;
       }
 
-      const dropped = named.elements.filter((element) => removed.has(element));
+      const dropped = named.elements.filter((element) => {
+        return removed.has(element);
+      });
 
       if (dropped.length === 0) {
         continue;
       }
 
       const kept = named.elements
-        .filter((element) => !removed.has(element))
-        .map((element) => element.getText(sourceFile));
+        .filter((element) => {
+          return !removed.has(element);
+        })
+        .map((element) => {
+          return element.getText(sourceFile);
+        });
       const lead = inserted ? '' : insertion;
 
       inserted = true;
@@ -433,7 +472,11 @@ export class LoggerTransform {
           start: named.getStart(sourceFile),
           end: named.getEnd(),
           text: named.getText(sourceFile).includes('\n')
-            ? `{\n${kept.map((name) => `  ${name},`).join('\n')}\n}`
+            ? `{\n${kept
+                .map((name) => {
+                  return `  ${name},`;
+                })
+                .join('\n')}\n}`
             : `{ ${kept.join(', ')} }`,
         });
       } else if (clause.name) {

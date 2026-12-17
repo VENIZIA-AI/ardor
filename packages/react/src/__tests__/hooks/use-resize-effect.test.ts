@@ -21,7 +21,9 @@ afterEach(() => {
   restoreObserverStubs();
 });
 
-const refOf = (element: Element | null) => ({ current: element });
+const refOf = (element: Element | null) => {
+  return { current: element };
+};
 
 const recorder = () => {
   const calls: Array<Array<ResizeObserverEntry>> = [];
@@ -40,7 +42,9 @@ describe('useResizeEffect', () => {
     const second = document.createElement('div');
     const { onResize } = recorder();
 
-    renderHook(() => useResizeEffect({ targets: [refOf(first), refOf(second)], onResize }));
+    renderHook(() => {
+      return useResizeEffect({ targets: [refOf(first), refOf(second)], onResize });
+    });
 
     expect(FakeResizeObserver.all).toHaveLength(1);
     expect(observerAt(0).targets).toEqual([first, second]);
@@ -51,7 +55,9 @@ describe('useResizeEffect', () => {
     const element = document.createElement('div');
     const { onResize } = recorder();
 
-    renderHook(() => useResizeEffect({ targets: [refOf(element)], onResize, box: 'border-box' }));
+    renderHook(() => {
+      return useResizeEffect({ targets: [refOf(element)], onResize, box: 'border-box' });
+    });
 
     expect(observerAt(0).options).toEqual([{ box: 'border-box' }]);
   });
@@ -79,7 +85,9 @@ describe('useResizeEffect', () => {
   test('several resizes of one element inside a frame give one call with the latest entry', () => {
     const element = document.createElement('div');
     const { calls, onResize } = recorder();
-    renderHook(() => useResizeEffect({ targets: [refOf(element)], onResize }));
+    renderHook(() => {
+      return useResizeEffect({ targets: [refOf(element)], onResize });
+    });
     const latest = entryOf({ width: 100, height: 50, target: element });
 
     fire({
@@ -97,7 +105,9 @@ describe('useResizeEffect', () => {
   test('an entry delivered when observing starts is passed on like any other', () => {
     const element = document.createElement('div');
     const { calls, onResize } = recorder();
-    renderHook(() => useResizeEffect({ targets: [refOf(element)], onResize }));
+    renderHook(() => {
+      return useResizeEffect({ targets: [refOf(element)], onResize });
+    });
     const first = entryOf({ width: 30, height: 20, target: element });
 
     fire({ observer: observerAt(0), entries: [first] });
@@ -110,7 +120,9 @@ describe('useResizeEffect', () => {
     const first = document.createElement('div');
     const second = document.createElement('div');
     const { calls, onResize } = recorder();
-    renderHook(() => useResizeEffect({ targets: [refOf(first), refOf(second)], onResize }));
+    renderHook(() => {
+      return useResizeEffect({ targets: [refOf(first), refOf(second)], onResize });
+    });
     const early = entryOf({ width: 10, height: 10, target: first });
     const late = entryOf({ width: 20, height: 20, target: second });
 
@@ -235,7 +247,9 @@ describe('useResizeEffect', () => {
     const second = document.createElement('div');
     const ref = refOf(first);
     const { onResize } = recorder();
-    const { rerender } = renderHook(() => useResizeEffect({ targets: [ref], onResize }));
+    const { rerender } = renderHook(() => {
+      return useResizeEffect({ targets: [ref], onResize });
+    });
 
     ref.current = second;
     rerender();
@@ -286,7 +300,9 @@ describe('useResizeEffect', () => {
     const element = document.createElement('div');
     const { onResize } = recorder();
 
-    renderHook(() => useResizeEffect({ targets: [null, refOf(null), refOf(element)], onResize }));
+    renderHook(() => {
+      return useResizeEffect({ targets: [null, refOf(null), refOf(element)], onResize });
+    });
 
     expect(FakeResizeObserver.all).toHaveLength(1);
     expect(observerAt(0).targets).toEqual([element]);
@@ -295,8 +311,12 @@ describe('useResizeEffect', () => {
   test('an empty list, and targets that all resolve to null, create no observer', () => {
     const { onResize } = recorder();
 
-    const empty = renderHook(() => useResizeEffect({ targets: [], onResize }));
-    const nulls = renderHook(() => useResizeEffect({ targets: [null, refOf(null)], onResize }));
+    const empty = renderHook(() => {
+      return useResizeEffect({ targets: [], onResize });
+    });
+    const nulls = renderHook(() => {
+      return useResizeEffect({ targets: [null, refOf(null)], onResize });
+    });
     empty.rerender();
     nulls.unmount();
     empty.unmount();
@@ -308,8 +328,9 @@ describe('useResizeEffect', () => {
     const element = document.createElement('div');
     const { onResize } = recorder();
     const { rerender } = renderHook(
-      (props: { targets: Array<Element | null> }) =>
-        useResizeEffect({ targets: props.targets, onResize }),
+      (props: { targets: Array<Element | null> }) => {
+        return useResizeEffect({ targets: props.targets, onResize });
+      },
       { initialProps: { targets: [] as Array<Element | null> } },
     );
 
@@ -330,7 +351,9 @@ describe('useResizeEffect', () => {
   test('unmount disconnects and cancels a pending frame, so a late resize calls nothing', () => {
     const element = document.createElement('div');
     const { calls, onResize } = recorder();
-    const { unmount } = renderHook(() => useResizeEffect({ targets: [refOf(element)], onResize }));
+    const { unmount } = renderHook(() => {
+      return useResizeEffect({ targets: [refOf(element)], onResize });
+    });
     fire({ observer: observerAt(0), entries: [entryOf({ width: 5, height: 5, target: element })] });
     const pending = [...frames.keys()];
 
@@ -360,7 +383,9 @@ describe('useResizeEffect with beforePaint', () => {
   test('onResize runs inside the observer callback, with no animation frame requested', () => {
     const element = document.createElement('div');
     const { calls, onResize } = recorder();
-    renderHook(() => useResizeEffect({ targets: [refOf(element)], onResize, beforePaint: true }));
+    renderHook(() => {
+      return useResizeEffect({ targets: [refOf(element)], onResize, beforePaint: true });
+    });
     const entry = entryOf({ width: 40, height: 30, target: element });
 
     fire({ observer: observerAt(0), entries: [entry] });
@@ -389,7 +414,9 @@ describe('useResizeEffect with beforePaint', () => {
   test('without the option the same resize waits for the animation frame', () => {
     const element = document.createElement('div');
     const { calls, onResize } = recorder();
-    renderHook(() => useResizeEffect({ targets: [refOf(element)], onResize }));
+    renderHook(() => {
+      return useResizeEffect({ targets: [refOf(element)], onResize });
+    });
 
     fire({
       observer: observerAt(0),
@@ -421,7 +448,9 @@ describe('useResizeEffect with beforePaint', () => {
 describe('useResizeEffect with children', () => {
   const waitForMutations = async () => {
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve) => {
+        return setTimeout(resolve, 0);
+      });
     });
   };
 
@@ -440,7 +469,9 @@ describe('useResizeEffect with children', () => {
     const { parent, first, second } = treeOf();
     const { onResize } = recorder();
 
-    renderHook(() => useResizeEffect({ targets: [refOf(parent)], onResize, children: true }));
+    renderHook(() => {
+      return useResizeEffect({ targets: [refOf(parent)], onResize, children: true });
+    });
 
     expect(FakeResizeObserver.all).toHaveLength(1);
     expect(observerAt(0).targets).toEqual([parent, first, second]);
@@ -450,7 +481,9 @@ describe('useResizeEffect with children', () => {
     const { parent } = treeOf();
     const { onResize } = recorder();
 
-    renderHook(() => useResizeEffect({ targets: [refOf(parent)], onResize }));
+    renderHook(() => {
+      return useResizeEffect({ targets: [refOf(parent)], onResize });
+    });
 
     expect(observerAt(0).targets).toEqual([parent]);
   });
@@ -458,7 +491,9 @@ describe('useResizeEffect with children', () => {
   test('a resize of a child calls onResize with the entry of that child', () => {
     const { parent, second } = treeOf();
     const { calls, onResize } = recorder();
-    renderHook(() => useResizeEffect({ targets: [refOf(parent)], onResize, children: true }));
+    renderHook(() => {
+      return useResizeEffect({ targets: [refOf(parent)], onResize, children: true });
+    });
     const entry = entryOf({ width: 8, height: 8, target: second });
 
     fire({ observer: observerAt(0), entries: [entry] });
@@ -471,7 +506,9 @@ describe('useResizeEffect with children', () => {
     const { parent, first, second } = treeOf();
     const added = document.createElement('div');
     const { onResize } = recorder();
-    renderHook(() => useResizeEffect({ targets: [refOf(parent)], onResize, children: true }));
+    renderHook(() => {
+      return useResizeEffect({ targets: [refOf(parent)], onResize, children: true });
+    });
 
     parent.append(added);
     parent.removeChild(first);
@@ -485,7 +522,9 @@ describe('useResizeEffect with children', () => {
   test('a resize of a removed child that is still pending is dropped', async () => {
     const { parent, first } = treeOf();
     const { calls, onResize } = recorder();
-    renderHook(() => useResizeEffect({ targets: [refOf(parent)], onResize, children: true }));
+    renderHook(() => {
+      return useResizeEffect({ targets: [refOf(parent)], onResize, children: true });
+    });
     fire({ observer: observerAt(0), entries: [entryOf({ width: 1, height: 1, target: first })] });
 
     parent.removeChild(first);
@@ -557,10 +596,14 @@ describe('useResizeEffect with children', () => {
     const { onResize } = recorder();
 
     try {
-      renderHook(() => useResizeEffect({ targets: [refOf(parent)], onResize }));
+      renderHook(() => {
+        return useResizeEffect({ targets: [refOf(parent)], onResize });
+      });
       expect(created).toHaveLength(0);
 
-      renderHook(() => useResizeEffect({ targets: [], onResize, children: true }));
+      renderHook(() => {
+        return useResizeEffect({ targets: [], onResize, children: true });
+      });
       expect(created).toHaveLength(0);
 
       const { unmount } = renderHook(() => {

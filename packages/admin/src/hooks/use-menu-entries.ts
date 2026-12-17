@@ -25,7 +25,9 @@ export const useMenuEntries = (): Array<TFeatureMenuEntry> => {
 
   const entries = React.useMemo(() => {
     return features.flatMap((feature) => {
-      return (feature.menu ?? []).map((entry) => ({ ...entry, feature: feature.name }));
+      return (feature.menu ?? []).map((entry) => {
+        return { ...entry, feature: feature.name };
+      });
     });
   }, [features]);
 
@@ -45,27 +47,33 @@ export const useMenuEntries = (): Array<TFeatureMenuEntry> => {
   const supportAbortSignal = authProvider?.supportAbortSignal === true;
 
   const answers = useQueries({
-    queries: checks.map(([, access]) => ({
-      queryKey: ['auth', 'canAccess', { action: access.action, resource: access.resource }],
-      queryFn: ({ signal }: { signal: AbortSignal }) => {
-        if (!authProvider?.canAccess) {
-          return Promise.resolve(true);
-        }
+    queries: checks.map(([, access]) => {
+      return {
+        queryKey: ['auth', 'canAccess', { action: access.action, resource: access.resource }],
+        queryFn: ({ signal }: { signal: AbortSignal }) => {
+          if (!authProvider?.canAccess) {
+            return Promise.resolve(true);
+          }
 
-        return authProvider.canAccess({
-          resource: access.resource,
-          action: access.action,
-          signal: supportAbortSignal ? signal : undefined,
-        });
-      },
-      enabled: hasCanAccess,
-      retry: false,
-    })),
+          return authProvider.canAccess({
+            resource: access.resource,
+            action: access.action,
+            signal: supportAbortSignal ? signal : undefined,
+          });
+        },
+        enabled: hasCanAccess,
+        retry: false,
+      };
+    }),
   });
 
   const allowed = checks
-    .filter((_check, position) => answers[position]?.data === true)
-    .map(([key]) => key)
+    .filter((_check, position) => {
+      return answers[position]?.data === true;
+    })
+    .map(([key]) => {
+      return key;
+    })
     .join('\n');
 
   return React.useMemo(() => {

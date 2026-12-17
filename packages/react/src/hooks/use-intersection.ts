@@ -28,7 +28,9 @@ const resolveScope = (
   const rootElement = root === undefined ? null : ElementTargets.resolve({ target: root });
 
   return {
-    elements: targets.map((item) => ElementTargets.resolve({ target: item })),
+    elements: targets.map((item) => {
+      return ElementTargets.resolve({ target: item });
+    }),
     root: rootElement,
     isRootPending: rootElement === null && root !== undefined && root !== null,
   };
@@ -66,7 +68,9 @@ export function useIntersection(opts: IUseIntersectionOptions): TEntry | TEntry[
   const count = isList ? target.length : 1;
   // A number list is compared by value, so a list made anew in each render observes nothing again.
   const thresholdKey = threshold === undefined ? undefined : JSON.stringify(threshold);
-  const [store] = React.useState(() => new IntersectionStore());
+  const [store] = React.useState(() => {
+    return new IntersectionStore();
+  });
   const { scope, entries } = React.useSyncExternalStore(
     store.subscribe,
     store.getSnapshot,
@@ -79,7 +83,11 @@ export function useIntersection(opts: IUseIntersectionOptions): TEntry | TEntry[
     store.sync({ scope: resolveScope({ target, root }), rootMargin, thresholdKey });
   });
 
-  React.useEffect(() => () => store.disconnect(), [store]);
+  React.useEffect(() => {
+    return () => {
+      return store.disconnect();
+    };
+  }, [store]);
 
   return React.useMemo(() => {
     const read = Array.from({ length: count }, (_, index): TEntry => {

@@ -3,7 +3,9 @@ import React from 'react';
 const subscribe = (listener: () => void) => {
   document.addEventListener('visibilitychange', listener);
 
-  return () => document.removeEventListener('visibilitychange', listener);
+  return () => {
+    return document.removeEventListener('visibilitychange', listener);
+  };
 };
 
 /**
@@ -12,7 +14,11 @@ const subscribe = (listener: () => void) => {
 export const useDocumentVisibility = (): DocumentVisibilityState => {
   return React.useSyncExternalStore(
     subscribe,
-    () => document.visibilityState,
-    () => 'visible',
+    () => {
+      return document.visibilityState;
+    },
+    () => {
+      return 'visible';
+    },
   );
 };

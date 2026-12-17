@@ -10,6 +10,8 @@ import { Application } from '#src/application';
 // provider, a lazy locale that cannot load. No browser and no request: `fetch` is blocked for the run.
 describe('Application', () => {
   test('boots', async () => {
-    await assertArdorApplicationBoots(() => new Application());
+    await assertArdorApplicationBoots(() => {
+      return new Application();
+    });
   });
 });

@@ -167,8 +167,18 @@ export class Features {
     }
 
     return {
-      resources: [...resources, ...features.flatMap((feature) => feature.resources ?? [])],
-      routes: [...routes, ...features.flatMap((feature) => feature.routes ?? [])],
+      resources: [
+        ...resources,
+        ...features.flatMap((feature) => {
+          return feature.resources ?? [];
+        }),
+      ],
+      routes: [
+        ...routes,
+        ...features.flatMap((feature) => {
+          return feature.routes ?? [];
+        }),
+      ],
     };
   }
 
@@ -246,6 +256,10 @@ export class Features {
   }): Promise<void> {
     const messages = new FeatureMessagesHelper({ features: opts.features });
 
-    await Promise.all(opts.locales.map((locale) => messages.read({ locale })));
+    await Promise.all(
+      opts.locales.map((locale) => {
+        return messages.read({ locale });
+      }),
+    );
   }
 }

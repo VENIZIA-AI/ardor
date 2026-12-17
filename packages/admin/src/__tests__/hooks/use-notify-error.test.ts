@@ -371,7 +371,9 @@ describe('useNotifyError with a message catalogue', () => {
     const logged = spyOn(
       LoggerFactory.getLogger(['DefaultI18nProvider']),
       'warn',
-    ).mockImplementation(() => undefined);
+    ).mockImplementation(() => {
+      return undefined;
+    });
 
     try {
       const i18nProvider = buildI18n();
@@ -387,9 +389,15 @@ describe('useNotifyError with a message catalogue', () => {
 
   test('a provider that answers the key for a missing one gives the generic message', () => {
     const i18nProvider: I18nProvider = {
-      translate: (key: string) => key,
-      changeLocale: () => Promise.resolve(),
-      getLocale: () => 'en',
+      translate: (key: string) => {
+        return key;
+      },
+      changeLocale: () => {
+        return Promise.resolve();
+      },
+      getLocale: () => {
+        return 'en';
+      },
     };
     const error = failure({ statusCode: 500, code: 'server.closed' });
 
@@ -398,14 +406,19 @@ describe('useNotifyError with a message catalogue', () => {
 
   test('a provider object built on each render answers a new function on each render', () => {
     const provider = buildI18n();
-    const { result, rerender } = renderHook(() => useNotifyError(), {
-      wrapper: ({ children }: IWrapperProps) => {
-        return React.createElement(I18nContextProvider, {
-          value: { ...provider },
-          children: React.createElement(NotificationContextProvider, null, children),
-        });
+    const { result, rerender } = renderHook(
+      () => {
+        return useNotifyError();
       },
-    });
+      {
+        wrapper: ({ children }: IWrapperProps) => {
+          return React.createElement(I18nContextProvider, {
+            value: { ...provider },
+            children: React.createElement(NotificationContextProvider, null, children),
+          });
+        },
+      },
+    );
     const first = result.current;
 
     rerender();
@@ -456,10 +469,12 @@ describe('useNotifyError with a failure that is no ApplicationError', () => {
       Reflect.apply(result.current.notifyError, undefined, [opts.thrown, opts.options]);
     });
 
-    const notifications = result.current.notificationContext.notifications.map((item) => ({
-      message: item.message,
-      type: item.type,
-    }));
+    const notifications = result.current.notificationContext.notifications.map((item) => {
+      return {
+        message: item.message,
+        type: item.type,
+      };
+    });
     unmount();
 
     return notifications;

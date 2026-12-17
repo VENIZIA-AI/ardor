@@ -9,7 +9,9 @@ const OrderSummaryPage = () => {
   const [summary, setSummary] = useState<IOrderSummary>();
 
   useEffect(() => {
-    orders.summarize().then(setSummary, () => setSummary(undefined));
+    orders.summarize().then(setSummary, () => {
+      return setSummary(undefined);
+    });
   }, [orders]);
 
   return (

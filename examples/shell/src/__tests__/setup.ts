@@ -18,7 +18,9 @@ const native = {
 
 GlobalRegistrator.register();
 
-for (const [name, value] of Object.entries(native)) {
+const entries = Object.entries(native);
+
+for (const [name, value] of entries) {
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 }
 

@@ -11,11 +11,13 @@ import { ProductList } from '@/pages/product-list';
 const application = new Application();
 
 // `resource.list` is what react-admin renders for `/products`; `ListBase` runs the data provider.
-const ProductsPage = () => (
-  <ListBase resource="products" perPage={10}>
-    <ProductList />
-  </ListBase>
-);
+const ProductsPage = () => {
+  return (
+    <ListBase resource="products" perPage={10}>
+      <ProductList />
+    </ListBase>
+  );
+};
 
 await application.start();
 

@@ -15,8 +15,10 @@ const OrderDetails = () => {
   );
 };
 
-export const OrderShowPage = () => (
-  <ShowBase resource={OrdersAccess.RESOURCE}>
-    <OrderDetails />
-  </ShowBase>
-);
+export const OrderShowPage = () => {
+  return (
+    <ShowBase resource={OrdersAccess.RESOURCE}>
+      <OrderDetails />
+    </ShowBase>
+  );
+};

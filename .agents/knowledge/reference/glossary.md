@@ -2,7 +2,7 @@
 type: Glossary
 title: Glossary
 description: Definitions of the recurring terms used across the ARDOR knowledge bundle.
-resource: packages/kernel/src/base
+resource: packages/kernel/src
 tags: [reference, glossary, terminology]
 ---
 
@@ -27,7 +27,7 @@ different value (`'@app/instance'`). See [Binding key namespaces](/conventions/b
 
 **Stereotype** - a class decorator from `@venizia/ignis-kernel/metadata`, re-exported by ARDOR
 (`service`, `component`, `configuration` and the rest). At import time it records the binding key
-on the class and appends the class to a process-global discovery list, which `registerArtifacts()`
+on the class and appends the class to a process-global discovery list, which IGNIS's `registerDiscoveredArtifacts()`
 binds during `preConfigure()`, after the defaults of `BaseArdorApplication` and before the features, so
 a `bindingList()` entry under the same key overrides it, and a `bindContext()` binding overrides both - except that a class declared
 `allowOverride: false` is replaced by `bindContext()` alone. See

@@ -319,6 +319,16 @@ const downloadTagged = async (opts: {
   return path;
 };
 
+/** The IGNIS line the repository's catalog sits on: a prerelease range is the `next` tag, a stable one is `latest`. */
+const catalogTag = (): string => {
+  const manifest: { workspaces?: { catalog?: Record<string, string> } } = JSON.parse(
+    readFileSync(join(ROOT, 'package.json'), 'utf8'),
+  );
+  const pinned = manifest.workspaces?.catalog?.['@venizia/ignis-kernel'] ?? '';
+
+  return pinned.includes('-') ? 'next' : 'latest';
+};
+
 /** The VULCAN the repository pins: the smoke runs what the repository runs, never the newest release. */
 const pinnedVulcan = (): string => {
   const manifest: { devDependencies?: Record<string, string> } = JSON.parse(
@@ -1784,7 +1794,7 @@ const main = async () => {
         const result10 = await downloadTagged({
           name: '@venizia/ignis',
           // The line the catalog was refreshed to: IGNIS stable beside an ARDOR prerelease is two copies.
-          tag: process.env.CATALOG_TAG ?? 'latest',
+          tag: process.env.CATALOG_TAG ?? catalogTag(),
           destination: join(tempFolder, 'ignis-tgz'),
         });
         ignisTarball = result10;

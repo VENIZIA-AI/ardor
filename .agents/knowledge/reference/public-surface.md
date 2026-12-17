@@ -12,16 +12,18 @@ generated:
 
 ## kernel
 
-### `@venizia/ardor-kernel` (101)
+### `@venizia/ardor-kernel` (102)
 
 - `AbstractArdorApplication` class
 - `api` const
 - `App` class
+- `ArtifactApplication` class
 - `ArtifactBindingKeys` class
 - `ArtifactNamespaces` class
 - `ArtifactTypes` class
 - `AuthRecoveryHelper` class
 - `AuthTokenStore` class
+- `BaseComponent` class
 - `BaseProvider` class
 - `BaseService` class
 - `BindingKeys` class
@@ -40,7 +42,6 @@ generated:
 - `IArdorApplication` interface
 - `IArdorArtifactIndex` interface
 - `IArtifactMetadata` interface
-- `IArtifactRegistration` interface
 - `IArtifactRegistrationOptions` interface
 - `IAuthChange` interface
 - `IAuthProviderOptions` interface
@@ -262,7 +263,7 @@ generated:
 
 ## ardor
 
-### `@venizia/ardor` (206)
+### `@venizia/ardor` (207)
 
 - `AbstractArdorApplication` class
 - `AccessDeniedPage` const
@@ -272,12 +273,14 @@ generated:
 - `ApplicationProviders` class
 - `Ardor` namespace
 - `ArdorApplication` const
+- `ArtifactApplication` class
 - `ArtifactBindingKeys` class
 - `ArtifactNamespaces` class
 - `ArtifactTypes` class
 - `AuthRecoveryHelper` class
 - `AuthTokenStore` class
 - `BaseArdorApplication` class
+- `BaseComponent` class
 - `BaseProvider` class
 - `BaseService` class
 - `BindingKeys` class
@@ -308,7 +311,6 @@ generated:
 - `IArdorApplicationProps` interface
 - `IArdorArtifactIndex` interface
 - `IArtifactMetadata` interface
-- `IArtifactRegistration` interface
 - `IArtifactRegistrationOptions` interface
 - `IAuthChange` interface
 - `IAuthProvider` interface

@@ -1,8 +1,8 @@
 ---
 type: Concept
 title: Artifact registration
-description: How a class gets from a stereotype decorator to a React component - declared with @service() and the rest, discovered at import time, bound by registerArtifacts() before bindingList() and bindContext(), resolved by useInjectable and the per-stereotype hooks.
-resource: packages/kernel/src/base/applications/abstract.ts
+description: How a class gets from a stereotype decorator to a React component - declared with @service() and the rest, discovered at import time, bound by registerDiscoveredArtifacts() before bindingList() and bindContext(), resolved by useInjectable and the per-stereotype hooks.
+resource: packages/kernel/src/applications/abstract.ts
 tags: [architecture, dependency-injection, stereotypes, registration, hooks, ignis]
 ---
 
@@ -21,13 +21,13 @@ tags: [architecture, dependency-injection, stereotypes, registration, hooks, ign
 
 A class reaches a component in four steps, and each step lives in a different place: the stereotype
 **declares** it (IGNIS, `@venizia/ignis-kernel/metadata`), the import **discovers** it, the
-application **binds** it (`packages/kernel/src/base/applications/abstract.ts`), and a hook
+application **binds** it (`packages/kernel/src/applications/abstract.ts`), and a hook
 **resolves** it (`packages/react/src/hooks/use-injectable.ts` and `use-artifact.ts`). The container
 itself - what a binding is, scopes, `@inject` - is in [DI in the browser](/architecture/di-in-the-browser.md).
 
 ## Declare
 
-`packages/kernel/src/base/metadata/index.ts` re-exports, name by name, from
+`packages/kernel/src/metadata/index.ts` re-exports, name by name, from
 `@venizia/ignis-kernel/metadata`: the class stereotypes `service`, `component`, `configuration`,
 `model`, `repository`, `datasource` and the root `injectable({ type })` they all call; the `provide`
 method decorator and `inject`; the constants `BindingNamespaces`, `ArtifactNamespaces`,
@@ -74,9 +74,9 @@ An application can hold its classes by value instead of by side-effect import: `
 the indexes `ignis-artifacts generate` (`@venizia/ignis-boot`) emits, typed `IArdorArtifactIndex` in
 `packages/kernel/src/common/types.ts` - one class list per kind, the same six fields as IGNIS's
 index. The index adds no binding; discovery still binds every stereotyped class.
-`registerArtifacts()` first throws `[artifacts] '<kind>' lists <Class>, which was never
+`preConfigure()` first throws `[artifacts] '<kind>' lists <Class>, which was never
 discovered` for a listed class with no stereotype, a stale index or a decorator lost upstream - the
-same check `features()` runs on its configurations. The check reads the six kinds by name, never every key. An entry that is not a function throws `[artifacts] '<kind>' lists an entry that is not a class (position N)` (IGNIS words its own check the same way) first: a module cycle (a decorated class in the module that imports `AutoArtifacts`) leaves `undefined` in the eager browser list. An IGNIS artifact group (`isArtifactGroup === true`, `@venizia/ignis-boot/auto`) is not an index: its kind fields are getters that throw on read, so the check reads only a flat index. A group with `content` (inlined by a bundler plugin) is checked as that index and not resolved. In a Vite build the group comes from `IgnisArtifactsVitePlugin` (`@venizia/ignis-boot/vite`, ignis-boot 0.2.1-10): the same eager `content`, the listed classes' names pinned with an injected `static { Object.defineProperty(this, 'name', ...) }` (binding keys are `Class.name`; 0.2.1-10 used `output.keepNames` for the whole build, which cost about 105 KB), Node-safe. From 0.2.1-12 it also scans the `src` of every package that defines a group the app can borrow (a shared kit), so borrowed classes are pinned too; a kit imports `ArtifactGroup` from `@venizia/ignis-kernel/metadata` (0.2.2-16), the browser-safe entry, never the kernel root. The scan runs once at dev-server start: adding or removing a decorated class or a group needs a `vite dev` restart. The group `IgnisArtifactsPlugin` builds for `AutoArtifacts` depends on the target (ignis-boot 0.2.1-6, `lazyIndex`): a server build carries only a `resolve` over the bundle's own imports and takes the resolve path; a browser build imports the list eagerly and carries it as `content`, so it takes the content path. `start()` awaits `resolve()` of every group without `content` before `preConfigure()`: resolving imports the group's modules, which decorates and discovers their classes, and the flat index it returns is checked like any other. `registerArtifacts()` itself stays synchronous and reads what `start()` resolved; called without `start()`, it falls back to `artifacts()` and skips an unresolved group. A group with neither `content` nor an own `resolve` function (what `ArtifactGroup.define()` and `application()` build) resolves in IGNIS only through a resolver ignis-boot installs in IGNIS's realm; ARDOR cannot call it (`ArtifactGroup` is exported only from the root of `@venizia/ignis-kernel`, which this package imports for types only, to stay browser-safe), so `start()` throws and names `AutoArtifacts` and `IgnisArtifactsPlugin` instead of binding none of its classes. `IArdorArtifactIndex` takes its field names and `custom` from IGNIS's `IArtifactIndex`
+same check `features()` runs on its configurations. The check reads the six kinds by name, never every key. An entry that is not a function throws `[artifacts] '<kind>' lists an entry that is not a class (position N)` (IGNIS words its own check the same way) first: a module cycle (a decorated class in the module that imports `AutoArtifacts`) leaves `undefined` in the eager browser list. An IGNIS artifact group (`isArtifactGroup === true`, `@venizia/ignis-boot/auto`) is not an index: its kind fields are getters that throw on read, so the check reads only a flat index. A group with `content` (inlined by a bundler plugin) is checked as that index and not resolved. In a Vite build the group comes from `IgnisArtifactsVitePlugin` (`@venizia/ignis-boot/vite`, ignis-boot 0.2.1-10): the same eager `content`, the listed classes' names pinned with an injected `static { Object.defineProperty(this, 'name', ...) }` (binding keys are `Class.name`; 0.2.1-10 used `output.keepNames` for the whole build, which cost about 105 KB), Node-safe. From 0.2.1-12 it also scans the `src` of every package that defines a group the app can borrow (a shared kit), so borrowed classes are pinned too; a kit imports `ArtifactGroup` from `@venizia/ignis-kernel/metadata` (0.2.2-16), the browser-safe entry, never the kernel root. The scan runs once at dev-server start: adding or removing a decorated class or a group needs a `vite dev` restart. The group `IgnisArtifactsPlugin` builds for `AutoArtifacts` depends on the target (ignis-boot 0.2.1-6, `lazyIndex`): a server build carries only a `resolve` over the bundle's own imports and takes the resolve path; a browser build imports the list eagerly and carries it as `content`, so it takes the content path. `start()` awaits `resolve()` of every group without `content` before `preConfigure()`: resolving imports the group's modules, which decorates and discovers their classes, and the flat index it returns is checked like any other. `preConfigure()` reads what `start()` resolved, then calls IGNIS's `registerDiscoveredArtifacts()`; called without `start()`, it falls back to `artifacts()` and skips an unresolved group. A group with neither `content` nor an own `resolve` function (what `ArtifactGroup.define()` and `application()` build) resolves in IGNIS only through a resolver ignis-boot installs in IGNIS's realm; ARDOR cannot call it (`ArtifactGroup` is exported only from the root of `@venizia/ignis-kernel`, which this package imports for types only, to stay browser-safe), so `start()` throws and names `AutoArtifacts` and `IgnisArtifactsPlugin` instead of binding none of its classes. `IArdorArtifactIndex` takes its field names and `custom` from IGNIS's `IArtifactIndex`
 (a type-only import) and accepts any class in a list, where IGNIS's asks for its own base classes. The
 generator matches stereotypes by the module they are imported from, so a browser project passes
 `--source-module @venizia/ardor` (and `@venizia/ardor-kernel`); without it the index is empty.
@@ -94,7 +94,7 @@ the stereotype wrote but has no discovery list, which is why the application bas
 explicit to most explicit - a later `bind` on the same key replaces the earlier one:
 
 ```
-bindDefaults()  ->  registerArtifacts()  ->  features  ->  bindingList()  ->  bindContext()
+bindDefaults()  ->  registerDiscoveredArtifacts()  ->  features  ->  bindingList()  ->  bindContext()
 ```
 
 `bindDefaults()` is empty in the kernel; the admin `BaseArdorApplication` binds the default data,
@@ -104,33 +104,30 @@ a decorator would be ignored with nothing to show it. A class declared `allowOve
 stereotype or by a by-hand method) is the exception: `bindingList()` throws
 `[bindingList] '<key>' is held by <Class> with allowOverride false` instead of replacing it, and only
 `bindContext()` replaces it, on purpose. Two classes that end on one key, where at least one pinned it
-with `binding`, throw at `start()` too: `[registerArtifacts] The key '<key>' is claimed by both <A> and
-<B>`. Two pinned classes with one name are not counted: a hot reload evaluates the module again and
+with `binding`, throw at `start()` too, unless one extends the other. Two pinned classes with one name are not counted: a hot reload evaluates the module again and
 declares a new class of the same name, and the registry holds nothing to tell it from a real duplicate
 (a same-named pair in two files that pins one key is therefore not caught). A subclass that pins its
 parent's key is a duplicate like any other. The full boot sequence is [application lifecycle](/architecture/application-lifecycle.md).
 
-`registerArtifacts()` first asks each discovered class's `when`, checks the classes left for keys they
+IGNIS's `registerDiscoveredArtifacts()` first asks each discovered class's `when`, checks the classes left for keys they
 share, then reads the key of each,
 skips a class with none, and binds the rest `toClass()` under the scope the stereotype declares, else the
 scope of its type's `ArtifactTypes.define` definition (`ArtifactTypes.definitionOf`), else
 `BindingScopes.SINGLETON`. `assertIndexed` also walks `IArdorArtifactIndex.custom` (classes by defined-type
-name) with the same cycle and never-discovered checks as the six built-in kinds. It is not IGNIS's boot sequence. From
-`IArtifactRegistrationOptions` it honours **the key, the scope, `when` and `allowOverride`**; `order` and `after` are
-ignored, because every binding is lazy and registration order changes nothing. `allowOverride: false`
-is honoured against `bindingList()` and by the by-hand methods. `when` is called once per class, with `{ application }`, and must return a
-boolean synchronously: `false` leaves the class and its `@provide` methods unbound (and out of the
-key collision check), a promise or any other value throws `[registerArtifacts] The 'when' of <Class>
-must return a boolean synchronously`, and a `when` that throws fails `start()` naming the class. A
+name) with the same cycle and never-discovered checks as the six built-in kinds. It runs inside ARDOR's `preConfigure()`, before the IGNIS sweeps. From
+`IArtifactRegistrationOptions` it honours **the key, the scope, `when`, `order`, `after` and `allowOverride`**: IGNIS orders the classes of each kind. `allowOverride: false`
+is honoured against `bindingList()`, by the by-hand methods and by any other class that registers the key (a subclass included); only `bindContext()` (through `this.bind`) replaces it. Registering the same class again is allowed. `when` is called once per class, with `{ application }`, by IGNIS's discovery, and may return a
+boolean or a promise of one (`start()` awaits it): `false` leaves the class and its `@provide` methods unbound (and out of the
+key collision check), and a `when` that throws fails `start()` with `[ArtifactIndexHelper] the when of <Class> threw | <reason>`. A
 class left out is still discovered, so an index may list it; the key it recorded at decoration stays
 on the class, so `{ target }` for it throws not bound, as for any key nobody bound. A by-hand
 `service(X)` binds the class whatever its `when` says. Each `@provide({ key })` method of a
-discovered class is also bound, under the key the decorator names, as a lazy provider with
+discovered `@configuration()` or `@component()` class is also bound, under the key the decorator names, as a lazy provider with
 SINGLETON default and `scope` honoured - the same as IGNIS's `bindProvidedKeys`. That is how the
 framework keys in a `@configuration()` class get bound. For a transient, a conditional binding or
 anything else a decorator cannot express, bind by hand in `bindContext()`.
 
-`artifacts()` and an `ArtifactGroup` do not scope registration: `registerArtifacts()` binds every
+`artifacts()` and an `ArtifactGroup` do not scope registration: `registerDiscoveredArtifacts()` binds every
 discovered class that passes `when`, whichever index lists it (the index only imports modules and is
 checked by `assertIndexed`). Bindings are lazy, so an unused class costs nothing. A kit class that
 needs a binding only some applications provide is gated with `when` (reading the application config)
@@ -138,7 +135,7 @@ or injects it with `@inject({ ..., isOptional: true })`. `assertArdorApplication
 binding, so such a class that is neither fails that test where the binding is missing.
 
 The list is read once, inside `preConfigure()`. A class whose module is first imported after
-`start()` - a lazy route chunk - is never bound. Calling `registerArtifacts()` again is not the fix:
+`start()` - a lazy route chunk - is never bound. Calling `registerDiscoveredArtifacts()` again is not the fix:
 it replaces every discovered binding, so the next resolve of each builds a second instance, and it
 overrides any `bindingList()` or `bindContext()` binding on the same key. Import the class before
 `start()`, or bind it by hand.

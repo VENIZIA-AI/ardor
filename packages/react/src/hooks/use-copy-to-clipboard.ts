@@ -52,7 +52,9 @@ export const useCopyToClipboard = (
   const timerRef = React.useRef<ReturnType<typeof setTimeout>>(undefined);
 
   React.useEffect(() => {
-    return () => clearTimeout(timerRef.current);
+    return () => {
+      return clearTimeout(timerRef.current);
+    };
   }, []);
 
   const copy = React.useCallback(
@@ -62,7 +64,9 @@ export const useCopyToClipboard = (
         setCopied(isDone);
 
         if (isDone && resetMs > 0) {
-          timerRef.current = setTimeout(() => setCopied(false), resetMs);
+          timerRef.current = setTimeout(() => {
+            return setCopied(false);
+          }, resetMs);
         }
 
         return isDone;

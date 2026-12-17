@@ -85,13 +85,17 @@ export class DefaultI18nProvider extends BaseProvider<I18nProvider> {
     // A runtime with a `navigator` may lack `language` or `languages` (Bun, a test DOM).
     const tags = (
       typeof navigator === 'undefined' ? [] : [navigator.language, ...(navigator.languages ?? [])]
-    ).filter((tag): tag is string => typeof tag === 'string');
+    ).filter((tag): tag is string => {
+      return typeof tag === 'string';
+    });
 
     for (const tag of tags) {
-      for (const candidate of [tag, tag.split('-')[0]]) {
-        const match = opts.locales.find(
-          (locale) => locale.toLowerCase() === candidate.toLowerCase(),
-        );
+      const candidates = [tag, tag.split('-')[0]];
+
+      for (const candidate of candidates) {
+        const match = opts.locales.find((locale) => {
+          return locale.toLowerCase() === candidate.toLowerCase();
+        });
 
         if (match) {
           return match;
@@ -150,7 +154,9 @@ export class DefaultI18nProvider extends BaseProvider<I18nProvider> {
   override value(container: Container): I18nProvider {
     const { languages = [{ locale: 'en', name: 'English' }] } = this.i18nProviderOptions;
     const { fallbackLocale } = this;
-    const locales = languages.map(({ locale }) => locale);
+    const locales = languages.map(({ locale }) => {
+      return locale;
+    });
 
     const id = container.get<IApplicationInfo>({
       key: CoreBindings.APPLICATION_INFO,
@@ -191,7 +197,9 @@ export class DefaultI18nProvider extends BaseProvider<I18nProvider> {
     };
 
     // The locales a read of `locale` needs: the fallback's messages are layered under its own.
-    const readSet = (locale: string) => [...new Set([fallbackLocale, locale])];
+    const readSet = (locale: string) => {
+      return [...new Set([fallbackLocale, locale])];
+    };
 
     const isPending = (locale: string) => {
       return readSet(locale).some((item) => {
@@ -225,13 +233,17 @@ export class DefaultI18nProvider extends BaseProvider<I18nProvider> {
         // A failed load is logged and adds nothing, so the switch always goes ahead and the next one
         // tries again.
         return Promise.all(
-          readSet(locale).flatMap((item) => [
-            featureMessages.read({ locale: item }).catch((error: unknown) => {
-              logFailure({ locale: item, error });
-            }),
-            this.localeSources.read({ locale: item }),
-          ]),
-        ).then(() => composeNow(locale));
+          readSet(locale).flatMap((item) => {
+            return [
+              featureMessages.read({ locale: item }).catch((error: unknown) => {
+                logFailure({ locale: item, error });
+              }),
+              this.localeSources.read({ locale: item }),
+            ];
+          }),
+        ).then(() => {
+          return composeNow(locale);
+        });
       },
       initialLocale,
       languages,
@@ -282,7 +294,9 @@ export class DefaultI18nProvider extends BaseProvider<I18nProvider> {
 
     LazyLocales.register({
       provider: i18nProvider,
-      isPending: (opts) => isPending(opts.locale),
+      isPending: (opts) => {
+        return isPending(opts.locale);
+      },
     });
 
     return i18nProvider;

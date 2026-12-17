@@ -8,12 +8,18 @@ import { MediaQueryStore } from './media-query-store';
 export const useMediaQuery = (opts: { query: string }): boolean => {
   const { query } = opts;
   const subscribe = React.useMemo(() => {
-    return (listener: () => void) => MediaQueryStore.subscribe({ queries: [query], listener });
+    return (listener: () => void) => {
+      return MediaQueryStore.subscribe({ queries: [query], listener });
+    };
   }, [query]);
 
   return React.useSyncExternalStore(
     subscribe,
-    () => MediaQueryStore.matches({ query }),
-    () => false,
+    () => {
+      return MediaQueryStore.matches({ query });
+    },
+    () => {
+      return false;
+    },
   );
 };

@@ -73,24 +73,34 @@ export class NamespaceTransform {
 
     const bindings = NamespaceTransform.collectBindings({ ts, sourceFile });
     const accepted = NamespaceTransform.accept({ renames, bindings, sourceFile, findings });
-    const byLocal = new Map(accepted.map((rename) => [rename.local, rename]));
+    const byLocal = new Map(
+      accepted.map((rename) => {
+        return [rename.local, rename];
+      }),
+    );
 
     NamespaceTransform.collectReferences({ ts, sourceFile, byLocal, findings });
 
-    const used = accepted.filter((rename) => rename.references.length > 0);
-    const edits: ISourceEdit[] = used.flatMap((rename) =>
-      rename.references.map((reference) => ({
-        start: reference.start,
-        end: reference.end,
-        text: reference.text,
-      })),
-    );
+    const used = accepted.filter((rename) => {
+      return rename.references.length > 0;
+    });
+    const edits: ISourceEdit[] = used.flatMap((rename) => {
+      return rename.references.map((reference) => {
+        return {
+          start: reference.start,
+          end: reference.end,
+          text: reference.text,
+        };
+      });
+    });
 
     edits.push(...NamespaceTransform.importEdits({ ts, sourceFile, used, bindings }));
 
     return {
       text: CodemodSource.apply({ text, edits }),
-      renamed: used.reduce((sum, rename) => sum + rename.references.length, 0),
+      renamed: used.reduce((sum, rename) => {
+        return sum + rename.references.length;
+      }, 0),
       findings,
     };
   }
@@ -105,7 +115,9 @@ export class NamespaceTransform {
     const { ts, sourceFile, hooks, findings } = opts;
     const renames: IRename[] = [];
 
-    for (const entry of CodemodSource.ardorImports({ ts, sourceFile })) {
+    const ardorImports = CodemodSource.ardorImports({ ts, sourceFile });
+
+    for (const entry of ardorImports) {
       const { declaration, specifier, module, imported } = entry;
       const removed = RemovedNames.findExport({ name: imported });
 
@@ -413,7 +425,11 @@ export class NamespaceTransform {
     const { ts, sourceFile, used, bindings } = opts;
     const edits: ISourceEdit[] = [];
     const added = new Set<string>();
-    const declarations = new Set(used.map((rename) => rename.declaration));
+    const declarations = new Set(
+      used.map((rename) => {
+        return rename.declaration;
+      }),
+    );
 
     for (const declaration of declarations) {
       const clause = declaration.importClause;
@@ -425,20 +441,36 @@ export class NamespaceTransform {
 
       const renamed = new Set(
         used
-          .filter((rename) => rename.declaration === declaration)
-          .map((rename) => rename.specifier),
+          .filter((rename) => {
+            return rename.declaration === declaration;
+          })
+          .map((rename) => {
+            return rename.specifier;
+          }),
       );
       const kept = named.elements
-        .filter((element) => !renamed.has(element))
-        .map((element) => element.getText(sourceFile));
+        .filter((element) => {
+          return !renamed.has(element);
+        })
+        .map((element) => {
+          return element.getText(sourceFile);
+        });
       const owners = [
         ...new Set(
           used
-            .filter((rename) => rename.declaration === declaration)
-            .map((rename) => rename.target?.owner)
-            .filter((owner): owner is string => owner !== undefined),
+            .filter((rename) => {
+              return rename.declaration === declaration;
+            })
+            .map((rename) => {
+              return rename.target?.owner;
+            })
+            .filter((owner): owner is string => {
+              return owner !== undefined;
+            }),
         ),
-      ].filter((owner) => !bindings.imported.has(owner) && !added.has(owner));
+      ].filter((owner) => {
+        return !bindings.imported.has(owner) && !added.has(owner);
+      });
 
       for (const owner of owners) {
         added.add(owner);
@@ -501,7 +533,11 @@ export class NamespaceTransform {
       ? (/^\s*/.exec(lineStart(first.getStart(sourceFile)))?.[0] ?? '  ')
       : `${closing}  `;
 
-    return `{\n${names.map((name) => `${indent}${name},`).join('\n')}\n${closing}}`;
+    return `{\n${names
+      .map((name) => {
+        return `${indent}${name},`;
+      })
+      .join('\n')}\n${closing}}`;
   }
 
   static removeImport(opts: {

@@ -8,7 +8,9 @@ describe('ardor', () => {
   let errors: string[] = [];
   const spies: Array<{ mockRestore: () => void }> = [];
 
-  const run = (argv: string[]) => ArdorCli.run({ root: process.cwd(), argv });
+  const run = (argv: string[]) => {
+    return ArdorCli.run({ root: process.cwd(), argv });
+  };
 
   beforeEach(() => {
     output = [];
@@ -24,7 +26,9 @@ describe('ardor', () => {
   });
 
   afterEach(() => {
-    for (const spy of spies.splice(0)) {
+    const spiesToRestore = spies.splice(0);
+
+    for (const spy of spiesToRestore) {
       spy.mockRestore();
     }
   });
@@ -58,7 +62,9 @@ describe('ardor', () => {
     });
 
     test('lists only names that codemod <name> runs', async () => {
-      for (const name of ArdorCli.CODEMODS.keys()) {
+      const codemodNames = ArdorCli.CODEMODS.keys();
+
+      for (const name of codemodNames) {
         output = [];
         const code = await run(['codemod', name, '--help']);
         expect(code).toBe(0);
@@ -94,7 +100,9 @@ describe('ardor', () => {
     });
 
     test('exits 2 for --reverse, which no codemod takes', async () => {
-      for (const name of ArdorCli.CODEMODS.keys()) {
+      const codemodNames = ArdorCli.CODEMODS.keys();
+
+      for (const name of codemodNames) {
         errors = [];
         const code = await run(['codemod', name, '--reverse']);
         expect(code).toBe(2);
@@ -121,7 +129,9 @@ describe('ardor', () => {
         expect(output[0]).toContain('Usage: ardor <command>');
         expect(output[0]).toContain('codemod --list');
 
-        for (const name of ArdorCli.CODEMODS.keys()) {
+        const codemodNames = ArdorCli.CODEMODS.keys();
+
+        for (const name of codemodNames) {
           expect(output[0]).toContain(`codemod ${name}`);
         }
 

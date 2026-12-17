@@ -7,8 +7,9 @@ import { REPOSITORY_ROOT } from '../vite/fixture';
 
 const MIGRATION_FILE = 'docs/wiki/content/changelogs/0.4.8/migration.yaml';
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, unknown> => {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+};
 
 /** The `before` and `after` snippets of the upgrade of one block of the 0.4.8 migration file, and its codemod name. */
 export const readUpgradeBlock = (opts: {
