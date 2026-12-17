@@ -1,25 +1,7 @@
 import { ControllerTransports, controller } from '@venizia/ignis-kernel/metadata';
 
-import { BaseIPCController, IPCContracts } from '../../ipc';
-import { TestContract } from './ipc.fixture';
-import { schemaOf } from './ipc.helper';
-
-const isBoolean = (value: unknown): value is boolean => {
-  return typeof value === 'boolean';
-};
-
-/** A contract whose only command may be called by `billing` alone. */
-export const GuardedContract = IPCContracts.define({
-  version: '1',
-  commands: {
-    SECRET: {
-      command: 'guarded.secret',
-      authorize: { remotes: ['billing'] },
-      response: { schema: schemaOf({ check: isBoolean }) },
-    },
-  },
-  events: {},
-});
+import { BaseIPCController } from '../../ipc-controllers';
+import { GuardedContract, TestContract } from '../ipc/ipc.fixture';
 
 /** What the event handlers of the fixtures saw: the remote, then the data. */
 export const received: unknown[] = [];
@@ -69,7 +51,7 @@ export class GuardedController extends BaseIPCController {
   override bindEvents(): void {}
 }
 
-@controller({ transport: ControllerTransports.IPC, contract: TestContract })
+/** Binds PING twice; undecorated, so no application discovers it. */
 export class DuplicateController extends BaseIPCController {
   override bindRoutes(): void {
     this.bindRoute({ configs: TestContract.commands.PING }).to({

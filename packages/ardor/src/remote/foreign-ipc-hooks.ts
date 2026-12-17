@@ -1,5 +1,9 @@
-import type { IDuration } from '@venizia/ignis-helpers/common';
-import { ConstClass, HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import {
+  ConstClass,
+  HTTP,
+  type IDuration,
+  type TValueOrPromise,
+} from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 import {
   createContext,
@@ -11,7 +15,7 @@ import {
 } from 'react';
 import {
   type IIPCContract,
-  type IIPCListenOptions,
+  type IIPCEmitOptions,
   type IPCChannel,
   IPCErrorCodes,
   IPCErrors,
@@ -47,12 +51,6 @@ export type TIPCInvokeOptions<T extends IIPCContract, N extends TIPCCommandNames
   timeout?: IDuration;
 } & TArgsOption<TCommandOf<T, N>['args']>;
 
-/** Options of `emit` on a handle. */
-export interface IIPCHandleEmitOptions<S extends IIPCContract, N extends TIPCEventNames<S>> {
-  event: N;
-  data: TEventOf<S, N>['data'];
-}
-
 /** Options of `listen` on a handle. */
 export interface IIPCHandleListenOptions<T extends IIPCContract, N extends TIPCEventNames<T>> {
   event: N;
@@ -61,15 +59,20 @@ export interface IIPCHandleListenOptions<T extends IIPCContract, N extends TIPCE
 
 /** Options of `IPCChannelHandle`. */
 export interface IIPCChannelHandleOptions {
-  channel: IPCChannel;
+  /** The remote's end of the channel; absent when the host opened none. */
+  channel?: IPCChannel;
 }
+
+const NO_OP = (): void => {};
 
 /**
  * The channel to the host, typed by two contracts: `target` is the host's, whose commands this side calls and
- * whose events it listens to; `source` is this remote's own, whose events it emits.
+ * whose events it listens to; `source` is this remote's own, whose events it emits. Without a channel (a plain
+ * Module Federation host, or the remote's own page) `invoke` rejects with `503 ipc.channel_closed`, `emit`
+ * drops the event and `listen` does nothing.
  */
 export class IPCChannelHandle<S extends IIPCContract, T extends IIPCContract> {
-  readonly channel: IPCChannel;
+  private readonly channel: IPCChannel | undefined;
 
   constructor(opts: IIPCChannelHandleOptions) {
     this.channel = opts.channel;
@@ -79,7 +82,19 @@ export class IPCChannelHandle<S extends IIPCContract, T extends IIPCContract> {
   invoke<N extends TIPCCommandNames<T>>(
     opts: TIPCInvokeOptions<T, N>,
   ): Promise<TCommandOf<T, N>['result']> {
-    return this.channel.invoke<TCommandOf<T, N>['result']>({
+    const { channel } = this;
+
+    if (!channel) {
+      return Promise.reject(
+        IPCErrors.create({
+          code: IPCErrorCodes.CHANNEL_CLOSED,
+          message:
+            '[IPCChannelHandle] the host opened no channel | render the remote from an ARDOR host that passes ipc',
+        }),
+      );
+    }
+
+    return channel.invoke<TCommandOf<T, N>['result']>({
       command: opts.command,
       args: opts.args,
       signal: opts.signal,
@@ -87,53 +102,68 @@ export class IPCChannelHandle<S extends IIPCContract, T extends IIPCContract> {
     });
   }
 
-  /** Sends an event of the source contract. */
-  emit<N extends TIPCEventNames<S>>(opts: IIPCHandleEmitOptions<S, N>): void {
-    this.channel.emit({ event: opts.event, data: opts.data });
+  /** Sends an event of the source contract, given as its entry (`InventoryContract.events.X`); dropped when there is no channel. */
+  emit<E extends S['events'][keyof S['events']]>(opts: IIPCEmitOptions<E>): void {
+    this.channel?.emit(opts);
   }
 
-  /** Listens to an event of the target contract; answers the function that removes the handler. */
-  listen<N extends TIPCEventNames<T>>(opts: IIPCHandleListenOptions<T, N>): () => void;
-  listen(opts: IIPCListenOptions): () => void {
-    return this.channel.listen(opts);
+  /**
+   * Listens to an event of the target contract; answers the function that removes the handler. `data` is typed
+   * by the target contract but not checked here: only the host validates, so a remote trusts what its host
+   * sends.
+   */
+  listen<N extends TIPCEventNames<T>>(opts: IIPCHandleListenOptions<T, N>): () => void {
+    const { channel } = this;
+
+    if (!channel) {
+      return NO_OP;
+    }
+
+    return channel.listen({ event: opts.event, handler: opts.handler });
   }
 }
 
-/** What `IPCChannelHooks.create` makes; read it as `const { provider: ChannelProvider, useChannel } = hooks`. */
-export interface IIPCChannelHooks<S extends IIPCContract, T extends IIPCContract> {
-  /** Holds the channel the host gave the remote's `render`; absent when the host opens none. */
-  provider: (props: { channel?: IPCChannel; children?: ReactNode }) => ReactElement;
-  /** The typed channel; throws outside `provider`, and `503 ipc.channel_closed` when the host opened no channel. */
-  useChannel: () => IPCChannelHandle<S, T>;
+/** Props of `IPCChannelProvider`. */
+export interface IIPCChannelProviderProps {
+  /** The channel the host gave the remote's `render` (`ipc`); absent when the host opened none. */
+  channel?: IPCChannel;
+  children?: ReactNode;
 }
 
 interface IChannelContextValue {
   channel: IPCChannel | undefined;
 }
 
-/** Makes the React hooks of a remote's channel to the host. */
+const IPCChannelContext = createContext<IChannelContextValue | undefined>(undefined);
+
+/** Holds the remote's channel to the host for every hook `IPCChannelHooks.create` makes. */
+export const IPCChannelProvider = (props: IIPCChannelProviderProps): ReactElement => {
+  const { channel, children } = props;
+
+  const value = useMemo((): IChannelContextValue => {
+    return { channel };
+  }, [channel]);
+
+  return createElement(IPCChannelContext.Provider, { value }, children);
+};
+
+/** Makes the React hook of a remote's channel to the host. */
 export class IPCChannelHooks {
-  /** `useInventoryToShellChannel = IPCChannelHooks.create<{ source: InventoryContract; target: ShellContract }>()`. */
-  static create<P extends { source: IIPCContract; target: IIPCContract }>(): IIPCChannelHooks<
+  /**
+   * `useInventoryToShellChannel = IPCChannelHooks.create<{ source: InventoryContract; target: ShellContract }>()`.
+   * The hook answers the typed handle of the channel `IPCChannelProvider` holds; it throws only outside that
+   * provider.
+   */
+  static create<P extends { source: IIPCContract; target: IIPCContract }>(): () => IPCChannelHandle<
     P['source'],
     P['target']
   > {
-    const Context = createContext<IChannelContextValue | undefined>(undefined);
-
-    const Provider = (props: { channel?: IPCChannel; children?: ReactNode }): ReactElement => {
-      const value = useMemo(() => {
-        return { channel: props.channel };
-      }, [props.channel]);
-
-      return createElement(Context.Provider, { value }, props.children);
-    };
-
     const useChannel = (): IPCChannelHandle<P['source'], P['target']> => {
-      const value = useContext(Context);
+      const value = useContext(IPCChannelContext);
       const channel = value?.channel;
 
       const handle = useMemo(() => {
-        return channel ? new IPCChannelHandle<P['source'], P['target']>({ channel }) : undefined;
+        return new IPCChannelHandle<P['source'], P['target']>({ channel });
       }, [channel]);
 
       if (!value) {
@@ -141,21 +171,13 @@ export class IPCChannelHooks {
           statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
           messageCode: IPCHookErrorCodes.PROVIDER_MISSING,
           message:
-            '[IPCChannelHooks] useChannel runs outside its Provider | wrap the tree in the Provider',
-        });
-      }
-
-      if (!handle) {
-        throw IPCErrors.create({
-          code: IPCErrorCodes.CHANNEL_CLOSED,
-          message:
-            '[IPCChannelHooks] the host opened no channel | the host must pass ipc to render',
+            '[IPCChannelHooks] the channel hook runs outside IPCChannelProvider | wrap the tree in IPCChannelProvider',
         });
       }
 
       return handle;
     };
 
-    return { provider: Provider, useChannel };
+    return useChannel;
   }
 }

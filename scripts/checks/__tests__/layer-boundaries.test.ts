@@ -44,6 +44,21 @@ describe('ardor foreign layers', () => {
     expect(found[0]).toContain("imports 'ra-core'");
   });
 
+  test('the ignis kernel is forbidden in host, remote, ipc and wire', () => {
+    const text = "import { BaseComponent } from '@venizia/ignis-kernel/component';\n";
+    const folders = ['host', 'remote', 'ipc', 'wire'];
+
+    for (const folder of folders) {
+      const found = check({
+        label: `ardor/${folder}`,
+        folder: `packages/ardor/dist/${folder}`,
+        text,
+      });
+
+      expect(found).toHaveLength(1);
+    }
+  });
+
   test('host and remote may import ../wire and their own folder', () => {
     const text =
       "import { a } from '../wire/index.js';\nimport { c } from '../ipc/index.js';\nimport { b } from './local.js';\n";

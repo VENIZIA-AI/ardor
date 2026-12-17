@@ -5,7 +5,6 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import {
   DirectIPCCarrier,
   IPCChannel,
-  IPCChannelSides,
   IPCChannelStatuses,
   IPCCloseReasons,
   IPCErrorCodes,
@@ -15,17 +14,15 @@ import {
   type IIPCHandlerSource,
 } from '../../ipc';
 import { TestCommands, TestContract, TestEvents } from './ipc.fixture';
+
+const THEME_CHANGED = TestContract.events.THEME_CHANGED;
 import { expectIPCError, flush, rejectionOf } from './ipc.helper';
 
 const opened: IPCChannel[] = [];
 const servers: IPCServer[] = [];
 
 const remoteEnd = (opts: { carrier: DirectIPCCarrier }): IPCChannel => {
-  const channel = new IPCChannel({
-    remote: 'host',
-    side: IPCChannelSides.CHILD,
-    carrier: opts.carrier,
-  });
+  const channel = new IPCChannel({ remote: 'host', carrier: opts.carrier });
 
   opened.push(channel);
 
@@ -82,12 +79,11 @@ describe('IPCServer', () => {
       args: { scope: 'read' },
     });
 
-    remote.emit({ event: TestEvents.THEME_CHANGED, data: { mode: 'dark' } });
+    remote.emit({ configs: THEME_CHANGED, data: { mode: 'dark' } });
     await flush();
 
     expect(result).toEqual({ token: 'billing' });
     expect(events).toEqual(['billing', { mode: 'dark' }]);
-    expect(channel.side).toBe(IPCChannelSides.PARENT);
     expect(server.channel({ remote: 'billing' })).toBe(channel);
   });
 
@@ -127,17 +123,30 @@ describe('IPCServer', () => {
     expect(result).toBe(true);
   });
 
-  test('connecting the same remote with replace closes the old channel with REPLACED', () => {
+  test('a second connect of the same remote adds a channel and leaves the first connected', () => {
     const server = makeServer();
     const first = DirectIPCCarrier.pair();
     const second = DirectIPCCarrier.pair();
     const old = server.connect({ remote: 'billing', carrier: first.parent });
-    const fresh = server.connect({ remote: 'billing', carrier: second.parent, replace: true });
+    const fresh = server.connect({ remote: 'billing', carrier: second.parent });
 
-    expect(old.status).toBe(IPCChannelStatuses.CLOSED);
-    expect(old.reason).toBe(IPCCloseReasons.REPLACED);
+    expect(old.status).toBe(IPCChannelStatuses.CONNECTED);
     expect(fresh.status).toBe(IPCChannelStatuses.CONNECTED);
-    expect(server.channels).toEqual([fresh]);
+    expect(server.channels).toEqual([old, fresh]);
+  });
+
+  test('a channel whose remote end closes leaves the server, with PEER_CLOSED', () => {
+    const server = makeServer();
+    const { parent, child } = DirectIPCCarrier.pair();
+    const channel = server.connect({ remote: 'billing', carrier: parent });
+    const remote = remoteEnd({ carrier: child });
+
+    remote.close({ reason: IPCCloseReasons.HOST_CLOSED });
+
+    expect(channel.status).toBe(IPCChannelStatuses.CLOSED);
+    expect(channel.reason).toBe(IPCCloseReasons.PEER_CLOSED);
+    expect(server.channels).toEqual([]);
+    expect(server.channel({ remote: 'billing' })).toBeUndefined();
   });
 
   test('broadcast reaches every open channel', async () => {
@@ -151,14 +160,14 @@ describe('IPCServer', () => {
 
     for (const carrier of [billing.child, crm.child]) {
       remoteEnd({ carrier }).listen({
-        event: TestEvents.THEME_CHANGED,
+        event: THEME_CHANGED.event,
         handler: ({ data }) => {
           received.push(data);
         },
       });
     }
 
-    server.broadcast({ event: TestEvents.THEME_CHANGED, data: { mode: 'dark' } });
+    server.broadcast({ configs: THEME_CHANGED, data: { mode: 'dark' } });
     await flush();
 
     expect(received).toEqual([{ mode: 'dark' }, { mode: 'dark' }]);
@@ -200,7 +209,7 @@ describe('IPCServer', () => {
 
     for (const remote of [firstRemote, secondRemote]) {
       remote.listen({
-        event: TestEvents.THEME_CHANGED,
+        event: THEME_CHANGED.event,
         handler: ({ data }) => {
           received.push(data);
         },
@@ -212,7 +221,7 @@ describe('IPCServer', () => {
       secondRemote.invoke({ command: TestCommands.GET_TOKEN, args: { scope: 'read' } }),
     ]);
 
-    server.broadcast({ event: TestEvents.THEME_CHANGED, data: { mode: 'dark' } });
+    server.broadcast({ configs: THEME_CHANGED, data: { mode: 'dark' } });
     await flush();
 
     expect(answers).toEqual([{ token: 'shop' }, { token: 'shop' }]);
@@ -276,6 +285,35 @@ describe('IPCServer', () => {
   });
 });
 
+describe('IPCServer onError', () => {
+  test('the server hands onError to its channels: a failed command is answered 500 and reported', async () => {
+    const errors: unknown[] = [];
+    const fail: IIPCCommandBinding = {
+      command: TestCommands.PING,
+      handler: () => {
+        throw new Error('broken');
+      },
+    };
+    const server = new IPCServer({
+      sources: [{ commands: new Map([[fail.command, fail]]), events: new Map() }],
+      onError: ({ remote, command }) => {
+        errors.push(remote, command);
+      },
+    });
+    const { parent, child } = DirectIPCCarrier.pair();
+
+    servers.push(server);
+    server.connect({ remote: 'billing', carrier: parent });
+
+    await expectIPCError({
+      task: remoteEnd({ carrier: child }).invoke({ command: TestCommands.PING }),
+      statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+      code: IPCErrorCodes.HANDLER_FAILED,
+    });
+    expect(errors).toEqual(['billing', TestCommands.PING]);
+  });
+});
+
 describe('IPCServer closes the child end', () => {
   const pendingOnChild = (): {
     server: IPCServer;
@@ -298,7 +336,7 @@ describe('IPCServer closes the child end', () => {
     server.disconnect({ remote: 'billing' });
 
     expect(remote.status).toBe(IPCChannelStatuses.CLOSED);
-    expect(remote.reason).toBe(IPCCloseReasons.HOST_CLOSED);
+    expect(remote.reason).toBe(IPCCloseReasons.PEER_CLOSED);
     await expectIPCError({
       task,
       statusCode: HTTP.ResultCodes.RS_5.ServiceUnavailable,
@@ -306,17 +344,20 @@ describe('IPCServer closes the child end', () => {
     });
   });
 
-  test('after REPLACED the old child is CLOSED and its waiting call rejects with 503', async () => {
-    const { server, remote, task } = pendingOnChild();
+  test('a second connect of the same remote leaves the first child connected (C9)', async () => {
+    const { server, channel, remote, task } = pendingOnChild();
+    const settled = rejectionOf({ task });
 
-    server.connect({ remote: 'billing', carrier: DirectIPCCarrier.pair().parent, replace: true });
+    server.connect({ remote: 'billing', carrier: DirectIPCCarrier.pair().parent });
 
-    expect(remote.status).toBe(IPCChannelStatuses.CLOSED);
-    await expectIPCError({
-      task,
-      statusCode: HTTP.ResultCodes.RS_5.ServiceUnavailable,
-      code: IPCErrorCodes.CHANNEL_CLOSED,
-    });
+    expect(remote.status).toBe(IPCChannelStatuses.CONNECTED);
+    expect(channel.status).toBe(IPCChannelStatuses.CONNECTED);
+
+    server.disconnect({ remote: 'billing', channel });
+
+    const error = await settled;
+
+    expect(error).toMatchObject({ normalized: { code: IPCErrorCodes.CHANNEL_CLOSED } });
   });
 
   test('after server.close the child is CLOSED and its waiting call rejects with 503', async () => {
@@ -341,7 +382,7 @@ describe('IPCServer closes the child end', () => {
     channel.close({ reason: IPCCloseReasons.HOST_CLOSED });
 
     expect(channel.status).toBe(IPCChannelStatuses.CLOSED);
-    expect(channel.reason).toBe(IPCCloseReasons.HOST_CLOSED);
+    expect(channel.reason).toBe(IPCCloseReasons.PEER_CLOSED);
     const result = await settled;
     expect(result).toMatchObject({ normalized: { code: IPCErrorCodes.CHANNEL_CLOSED } });
   });

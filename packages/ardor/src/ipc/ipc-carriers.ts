@@ -74,7 +74,11 @@ export abstract class AbstractIPCCarrier implements IIPCCarrier {
   }
 }
 
-/** The carrier of one page (FEDERATION): messages pass by reference to the other end, each in a microtask. */
+/**
+ * The carrier of one page (FEDERATION): messages pass by reference to the other end, each in a microtask.
+ * Nothing is cloned: args, results and event data cross as the same objects, so a mutation on one side is
+ * seen on the other.
+ */
 export class DirectIPCCarrier extends AbstractIPCCarrier {
   private peer: DirectIPCCarrier | undefined;
 

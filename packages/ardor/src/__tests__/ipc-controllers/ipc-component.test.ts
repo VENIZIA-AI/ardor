@@ -1,31 +1,44 @@
+import 'reflect-metadata';
+
 import { afterEach, describe, expect, test } from 'bun:test';
 
+import {
+  AbstractArdorApplication,
+  CoreBindings,
+  type IApplicationInfo,
+} from '@venizia/ardor-kernel';
 import type { TClass } from '@venizia/ignis-helpers/common';
-import { ArtifactApplication } from '@venizia/ignis-kernel/application';
+import { type IArtifactMetadata, MetadataRegistry } from '@venizia/ignis-kernel/metadata';
 
+import { DirectIPCCarrier, IPCChannel, IPCCloseReasons, type IPCServer } from '../../ipc';
+import { IPCBindingKeys, IPCComponent } from '../../ipc-controllers';
+import { GuardedContract, LooseThemeChanged, TestCommands, TestContract } from '../ipc/ipc.fixture';
+import { expectIPCError, flush } from '../ipc/ipc.helper';
 import {
-  DirectIPCCarrier,
-  IPCBindingKeys,
-  IPCChannel,
-  IPCChannelSides,
-  IPCCloseReasons,
-  IPCComponent,
-  type IPCServer,
-} from '../../ipc';
-import { TestCommands, TestEvents } from './ipc.fixture';
-import {
-  GuardedContract,
   GuardedController,
   PingController,
   received,
   RestStubController,
   TokenController,
 } from './ipc-controller.fixture';
-import { expectIPCError, flush } from './ipc.helper';
 
-class TestApplication extends ArtifactApplication {
-  constructor() {
-    super({ scope: TestApplication.name });
+/** Wires by hand, without `start()`: no discovery, only the controllers a test names. */
+class TestApplication extends AbstractArdorApplication {
+  getAppInfo(): IApplicationInfo {
+    return { name: 'ipc-test', version: '1.0.0', description: 'IPC component wiring' };
+  }
+
+  bindContext(): void {}
+}
+
+/** Started for real: discovery binds the controllers and `start()` runs the component. */
+class StartedApplication extends AbstractArdorApplication {
+  getAppInfo(): IApplicationInfo {
+    return { name: 'ipc-started', version: '1.0.0', description: 'IPC component on start' };
+  }
+
+  bindContext(): void {
+    this.component(IPCComponent);
   }
 }
 
@@ -35,7 +48,7 @@ const servers: IPCServer[] = [];
 const boot = async (opts: { controllers: Array<TClass<unknown>> }): Promise<IPCServer> => {
   const application = new TestApplication();
 
-  application.bind({ key: IPCBindingKeys.APPLICATION_INSTANCE }).toValue(application);
+  application.bind({ key: CoreBindings.APPLICATION_INSTANCE }).toValue(application);
 
   for (const controller of opts.controllers) {
     application.controller(controller);
@@ -53,11 +66,7 @@ const boot = async (opts: { controllers: Array<TClass<unknown>> }): Promise<IPCS
 
 const connect = (opts: { server: IPCServer; remote: string }): IPCChannel => {
   const { parent, child } = DirectIPCCarrier.pair();
-  const channel = new IPCChannel({
-    remote: 'host',
-    side: IPCChannelSides.CHILD,
-    carrier: child,
-  });
+  const channel = new IPCChannel({ remote: 'host', carrier: child });
 
   opts.server.connect({ remote: opts.remote, carrier: parent });
   channels.push(channel);
@@ -90,7 +99,7 @@ describe('IPCComponent', () => {
       args: { scope: 'write' },
     });
 
-    remote.emit({ event: TestEvents.THEME_CHANGED, data: { mode: 'light' } });
+    remote.emit({ configs: TestContract.events.THEME_CHANGED, data: { mode: 'light' } });
     await flush();
 
     expect(result).toEqual({ token: 'billing:write' });
@@ -147,7 +156,7 @@ describe('IPCComponent', () => {
     const server = await boot({ controllers: [TokenController] });
     const remote = connect({ server, remote: 'billing' });
 
-    remote.emit({ event: TestEvents.THEME_CHANGED, data: { mode: 1 } });
+    remote.emit({ configs: LooseThemeChanged, data: { mode: 1 } });
     await flush();
 
     expect(received).toEqual([]);
@@ -162,5 +171,57 @@ describe('IPCComponent', () => {
       statusCode: 422,
       code: 'ipc.invalid',
     });
+  });
+});
+
+describe('IPCComponent on a started ARDOR application', () => {
+  const { artifacts } = MetadataRegistry.getInstance();
+  let saved: Array<{ target: object; metadata: IArtifactMetadata }> = [];
+
+  /** Leaves only `targets` discoverable, so the controllers other suites decorate stay out of this start. */
+  const discoverOnly = (opts: { targets: object[] }): void => {
+    saved = artifacts.list().flatMap((target) => {
+      const metadata = artifacts.get({ target });
+
+      return metadata ? [{ target, metadata }] : [];
+    });
+    artifacts.reset();
+
+    for (const entry of saved) {
+      if (opts.targets.includes(entry.target)) {
+        artifacts.register(entry);
+      }
+    }
+  };
+
+  afterEach(() => {
+    artifacts.reset();
+
+    for (const entry of saved) {
+      artifacts.register(entry);
+    }
+
+    saved = [];
+  });
+
+  test('start() serves a controller bound with bindRoute through the server under IPCBindingKeys.SERVER', async () => {
+    discoverOnly({ targets: [TokenController] });
+
+    const application = new StartedApplication();
+
+    await application.start();
+
+    const server = application.get({ key: IPCBindingKeys.SERVER });
+
+    servers.push(server);
+
+    const remote = connect({ server, remote: 'billing' });
+    const result = await remote.invoke({
+      command: TestCommands.GET_TOKEN,
+      args: { scope: 'read' },
+    });
+
+    expect(result).toEqual({ token: 'billing:read' });
+    expect(application.get({ key: CoreBindings.APPLICATION_INSTANCE })).toBe(application);
   });
 });

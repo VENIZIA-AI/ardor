@@ -10,6 +10,8 @@ export class IPCErrorCodes extends ConstClass {
   static readonly TIMEOUT = 'ipc.timeout';
   static readonly CANCELLED = 'ipc.cancelled';
   static readonly INVALID = 'ipc.invalid';
+  /** Raised while handlers are wired, never on the wire: two sources serve one command. */
+  static readonly COMMAND_DUPLICATE = 'ipc.command_duplicate';
 }
 
 /** One of the IPC error codes. */
@@ -43,6 +45,7 @@ export class IPCErrors {
     [IPCErrorCodes.TIMEOUT]: HTTP.ResultCodes.RS_5.GatewayTimeout,
     [IPCErrorCodes.CANCELLED]: IPCErrors.CLIENT_CLOSED_REQUEST,
     [IPCErrorCodes.INVALID]: HTTP.ResultCodes.RS_4.UnprocessableEntity,
+    [IPCErrorCodes.COMMAND_DUPLICATE]: HTTP.ResultCodes.RS_5.InternalServerError,
   };
 
   static readonly MESSAGES: Readonly<Record<TIPCErrorCode, string>> = {
@@ -58,6 +61,8 @@ export class IPCErrors {
       '[IPC] the command got no answer in time | raise the timeout or answer sooner',
     [IPCErrorCodes.CANCELLED]: '[IPC] the call was cancelled by its signal',
     [IPCErrorCodes.INVALID]: '[IPC] a value does not match its schema',
+    [IPCErrorCodes.COMMAND_DUPLICATE]:
+      '[IPC] a command is served twice | serve each command from one handler',
   };
 
   /** Builds the error of an IPC code, with its status and its code as `messageCode`. */

@@ -263,7 +263,7 @@ generated:
 
 ## ardor
 
-### `@venizia/ardor` (218)
+### `@venizia/ardor` (226)
 
 - `AbstractArdorApplication` class
 - `AccessDeniedPage` const
@@ -291,6 +291,8 @@ generated:
 - `BrowserStorage` class
 - `component` const
 - `configuration` const
+- `controller` const
+- `ControllerTransports` class
 - `CoreBindings` class
 - `CountRestDataProvider` class
 - `datasource` const
@@ -306,6 +308,9 @@ generated:
 - `Environments` class
 - `ErrorText` class
 - `Features` class
+- `ForeignComponent` class
+- `ForeignComponentBindings` class
+- `ForeignShellProvider` const
 - `IApplicationContextValue` interface
 - `IApplicationInfo` interface
 - `IArdorApplication` interface
@@ -330,10 +335,13 @@ generated:
 - `IdType` type
 - `IEncodedBody` interface
 - `IFeatureBase` interface
+- `IForeignComponentOptions` interface
+- `IForeignShellProviderProps` interface
 - `IGetRequestPropsParams` interface
 - `IGetRequestPropsResult` interface
 - `II18nProviderOptions` interface
 - `IIPCComponentOptions` interface
+- `IIPCControllerMetadata` interface
 - `IIPCEventHandlerContext` interface
 - `IIPCRouteContext` interface
 - `IListFilter` interface
@@ -484,12 +492,10 @@ generated:
 - `ValueOptionalExcept` type
 - `vietnameseMessages` const
 
-### `@venizia/ardor/host` (65)
+### `@venizia/ardor/host` (62)
 
 - `ArdorHost` class
-- `DirectIPCCarrier` class
 - `ForeignErrorCodes` class
-- `ForeignHostContext` const
 - `ForeignHostProvider` const
 - `ForeignMount` class
 - `ForeignOutlet` const
@@ -550,7 +556,6 @@ generated:
 - `TIPCEventData` type
 - `TIPCEventHandler` type
 - `TIPCSchemaOutput` type
-- `useForeignHost` const
 
 ### `@venizia/ardor/remote` (72)
 
@@ -578,8 +583,8 @@ generated:
 - `IIPCAuthorize` interface
 - `IIPCCarrier` interface
 - `IIPCChannelHandleOptions` interface
-- `IIPCChannelHooks` interface
 - `IIPCChannelOptions` interface
+- `IIPCChannelProviderProps` interface
 - `IIPCCommand` interface
 - `IIPCCommandBinding` interface
 - `IIPCCommandContext` interface
@@ -588,7 +593,6 @@ generated:
 - `IIPCEvent` interface
 - `IIPCEventBinding` interface
 - `IIPCEventContext` interface
-- `IIPCHandleEmitOptions` interface
 - `IIPCHandleListenOptions` interface
 - `IIPCHandleOptions` interface
 - `IIPCHandlerSource` interface
@@ -602,6 +606,7 @@ generated:
 - `IPCChannel` class
 - `IPCChannelHandle` class
 - `IPCChannelHooks` class
+- `IPCChannelProvider` const
 - `IPCChannelSides` class
 - `IPCChannelStatuses` class
 - `IPCCloseReasons` class

@@ -1,4 +1,5 @@
 import { HTTP, type IDuration } from '@venizia/ignis-helpers/common';
+import { CoreBindings } from '@venizia/ardor-kernel';
 import { getError, type Binding } from '@venizia/ignis-inversion';
 import type { ArtifactApplication } from '@venizia/ignis-kernel/application';
 import { BaseComponent } from '@venizia/ignis-kernel/component';
@@ -8,14 +9,16 @@ import {
   inject,
   MetadataRegistry,
 } from '@venizia/ignis-kernel/metadata';
+import { IPCServer, type TIPCErrorHandler } from '../ipc';
 import { BaseIPCController } from './base-ipc-controller';
 import { IPCBindingKeys, IPCControllerErrorCodes } from './ipc-bindings';
-import { IPCServer } from './ipc-server';
 
 /** Options of `IPCComponent`. */
 export interface IIPCComponentOptions {
   /** The default `invoke` timeout of every channel of the server. */
   timeout?: IDuration;
+  /** Handed to the server and every channel: hears the errors no caller sees (see `TIPCErrorHandler`). */
+  onError?: TIPCErrorHandler;
 }
 
 /**
@@ -27,7 +30,7 @@ export class IPCComponent extends BaseComponent<IIPCComponentOptions> {
   private readonly application: ArtifactApplication;
 
   constructor(
-    @inject({ key: IPCBindingKeys.APPLICATION_INSTANCE }) application: ArtifactApplication,
+    @inject({ key: CoreBindings.APPLICATION_INSTANCE }) application: ArtifactApplication,
   ) {
     super({ scope: IPCComponent.name });
     this.application = application;
@@ -56,7 +59,7 @@ export class IPCComponent extends BaseComponent<IIPCComponentOptions> {
 
     const options =
       this.options ?? this.application.get({ key: IPCBindingKeys.OPTIONS, isOptional: true });
-    const server = new IPCServer({ timeout: options?.timeout });
+    const server = new IPCServer({ timeout: options?.timeout, onError: options?.onError });
 
     this.application.bind({ key: IPCBindingKeys.SERVER }).toValue(server);
 

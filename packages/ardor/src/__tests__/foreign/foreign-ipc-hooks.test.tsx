@@ -4,10 +4,10 @@ import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { act } from 'react';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { DirectIPCCarrier, IPCChannel, IPCChannelSides, IPCErrorCodes } from '../../ipc';
-import { IPCChannelHooks, type IPCChannelHandle } from '../../remote';
+import { DirectIPCCarrier, IPCChannel, IPCErrorCodes } from '../../ipc';
+import { IPCChannelHooks, type IPCChannelHandle, IPCChannelProvider } from '../../remote';
 import { TestCommands, TestContract, TestEvents } from '../ipc/ipc.fixture';
-import { flush } from '../ipc/ipc.helper';
+import { expectIPCError, flush } from '../ipc/ipc.helper';
 import { registerDom, unregisterDom } from './dom.helper';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
@@ -17,7 +17,7 @@ const InventoryContract = TestContract;
 
 type TShellHandle = IPCChannelHandle<typeof InventoryContract, typeof ShellContract>;
 
-const hooks = IPCChannelHooks.create<{
+const useShellChannel = IPCChannelHooks.create<{
   source: typeof InventoryContract;
   target: typeof ShellContract;
 }>();
@@ -26,12 +26,10 @@ const pair = () => {
   const carriers = DirectIPCCarrier.pair();
   const host = new IPCChannel({
     remote: 'inventory',
-    side: IPCChannelSides.PARENT,
     carrier: carriers.parent,
   });
   const remote = new IPCChannel({
     remote: 'shell',
-    side: IPCChannelSides.CHILD,
     carrier: carriers.child,
   });
 
@@ -39,7 +37,7 @@ const pair = () => {
 };
 
 const Probe = (props: { onHandle: (handle: TShellHandle) => void }): ReactElement => {
-  props.onHandle(hooks.useChannel());
+  props.onHandle(useShellChannel());
 
   return createElement('span', null, 'ok');
 };
@@ -92,7 +90,7 @@ describe('IPCChannelHooks', () => {
     let handle: TShellHandle | undefined;
     const { root } = await mountTree({
       element: createElement(
-        hooks.provider,
+        IPCChannelProvider,
         { channel: remote },
         createElement(Probe, {
           onHandle: (value) => {
@@ -130,7 +128,7 @@ describe('IPCChannelHooks', () => {
 
     await mountTree({
       element: createElement(
-        hooks.provider,
+        IPCChannelProvider,
         { channel: remote },
         createElement(Probe, {
           onHandle: (value) => {
@@ -147,8 +145,8 @@ describe('IPCChannelHooks', () => {
       },
     });
 
-    handle?.emit({ event: TestEvents.THEME_CHANGED, data: { mode: 'dark' } });
-    host.emit({ event: TestEvents.THEME_CHANGED, data: { mode: 'light' } });
+    handle?.emit({ configs: InventoryContract.events.THEME_CHANGED, data: { mode: 'dark' } });
+    host.emit({ configs: ShellContract.events.THEME_CHANGED, data: { mode: 'light' } });
     await flush();
     await flush();
 
@@ -158,7 +156,76 @@ describe('IPCChannelHooks', () => {
     stop?.();
   });
 
-  test('useChannel throws a clear error outside the provider and without a channel', () => {
+  test('without a channel the hook renders: invoke rejects with 503, emit drops, listen is a no-op', async () => {
+    let handle: TShellHandle | undefined;
+    const { container, root } = await mountTree({
+      element: createElement(
+        IPCChannelProvider,
+        {},
+        createElement(Probe, {
+          onHandle: (value) => {
+            handle = value;
+          },
+        }),
+      ),
+    });
+
+    expect(container.textContent).toBe('ok');
+
+    await expectIPCError({
+      task: handle?.invoke({ command: TestCommands.PING }) ?? Promise.resolve(),
+      statusCode: HTTP.ResultCodes.RS_5.ServiceUnavailable,
+      code: IPCErrorCodes.CHANNEL_CLOSED,
+    });
+
+    const stop = handle?.listen({
+      event: TestEvents.THEME_CHANGED,
+      handler: () => {
+        return undefined;
+      },
+    });
+
+    expect(() => {
+      handle?.emit({ configs: InventoryContract.events.THEME_CHANGED, data: { mode: 'dark' } });
+      stop?.();
+    }).not.toThrow();
+    expect(typeof stop).toBe('function');
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  test('the hook keeps one handle across renders', async () => {
+    const handles: TShellHandle[] = [];
+
+    const tree = (): ReactElement => {
+      return createElement(
+        IPCChannelProvider,
+        {},
+        createElement(Probe, {
+          onHandle: (value) => {
+            handles.push(value);
+          },
+        }),
+      );
+    };
+
+    const { root } = await mountTree({ element: tree() });
+
+    await act(async () => {
+      root.render(tree());
+    });
+
+    expect(handles.length).toBeGreaterThan(1);
+    expect(new Set(handles).size).toBe(1);
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  test('the hook throws a clear error outside IPCChannelProvider', () => {
     const outside = errorOf({
       element: createElement(Probe, {
         onHandle: () => {
@@ -168,23 +235,6 @@ describe('IPCChannelHooks', () => {
     });
 
     expect(outside).toMatchObject({ normalized: { code: 'ipc.provider_missing' } });
-
-    const without = errorOf({
-      element: createElement(
-        hooks.provider,
-        {},
-        createElement(Probe, {
-          onHandle: () => {
-            return undefined;
-          },
-        }),
-      ),
-    });
-
-    expect(without).toMatchObject({
-      statusCode: HTTP.ResultCodes.RS_5.ServiceUnavailable,
-      normalized: { code: IPCErrorCodes.CHANNEL_CLOSED },
-    });
   });
 
   test('invoke is typed by the target contract', () => {

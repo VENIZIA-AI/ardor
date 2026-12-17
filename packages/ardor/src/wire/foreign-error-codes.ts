@@ -18,4 +18,6 @@ export class ForeignErrorCodes extends ConstClass {
   static readonly APPLICATION_NOT_MOUNTED = 'foreign.application_not_mounted';
   /** The host rendered a remote into a container that already holds it. */
   static readonly CONTAINER_TAKEN = 'foreign.container_taken';
+  /** `ForeignComponent` was read with no options: none at registration and none under its options key. */
+  static readonly COMPONENT_UNCONFIGURED = 'foreign.component_unconfigured';
 }

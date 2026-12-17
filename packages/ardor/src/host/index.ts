@@ -13,12 +13,11 @@ export {
   type TForeignProvider,
   type TForeignRemote,
 } from '../wire';
-export * from './foreign-host';
+export { ArdorHost, ForeignHostProvider } from './foreign-host';
 export type * from './foreign-host-types';
 export { ForeignMount, type IForeignHostMountOptions, type IForeignMounted } from './foreign-mount';
 export { ForeignOutlet } from './foreign-outlet';
 export {
-  DirectIPCCarrier,
   type IIPCCarrier,
   type IIPCChannelOptions,
   type IIPCCommand,
@@ -39,7 +38,7 @@ export {
   type IIPCServerOptions,
   type IIPCAuthorize,
   type IIPCWireError,
-  IPCChannel,
+  type IPCChannel,
   IPCChannelSides,
   IPCChannelStatuses,
   IPCCloseReasons,

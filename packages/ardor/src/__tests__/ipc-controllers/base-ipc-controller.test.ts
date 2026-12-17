@@ -1,32 +1,21 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import {
-  DirectIPCCarrier,
-  IPCChannel,
-  IPCChannelSides,
-  IPCCloseReasons,
-  IPCServer,
-} from '../../ipc';
-import { TestCommands, TestEvents } from './ipc.fixture';
+import { DirectIPCCarrier, IPCChannel, IPCCloseReasons, IPCServer } from '../../ipc';
+import { GuardedContract, TestCommands, TestContract } from '../ipc/ipc.fixture';
+import { expectIPCError, flush } from '../ipc/ipc.helper';
 import {
   DuplicateController,
-  GuardedContract,
   GuardedController,
   received,
   TokenController,
 } from './ipc-controller.fixture';
-import { expectIPCError, flush } from './ipc.helper';
 
 const channels: IPCChannel[] = [];
 const servers: IPCServer[] = [];
 
 const connect = (opts: { server: IPCServer; remote: string }): IPCChannel => {
   const { parent, child } = DirectIPCCarrier.pair();
-  const channel = new IPCChannel({
-    remote: 'host',
-    side: IPCChannelSides.CHILD,
-    carrier: child,
-  });
+  const channel = new IPCChannel({ remote: 'host', carrier: child });
 
   opts.server.connect({ remote: opts.remote, carrier: parent });
   channels.push(channel);
@@ -77,7 +66,7 @@ describe('BaseIPCController', () => {
     const server = serve({ controllers: [new TokenController()] });
     const remote = connect({ server, remote: 'billing' });
 
-    remote.emit({ event: TestEvents.THEME_CHANGED, data: { mode: 'dark' } });
+    remote.emit({ configs: TestContract.events.THEME_CHANGED, data: { mode: 'dark' } });
     await flush();
 
     expect(received).toEqual(['billing', 'dark']);
@@ -110,11 +99,20 @@ describe('BaseIPCController', () => {
     });
   });
 
-  test('binds the same command twice: binding() throws', () => {
+  test('binds the same command twice: binding() throws 500 ipc.command_duplicate', () => {
     const controller = new DuplicateController();
+    let thrown: unknown;
 
-    expect(() => {
+    try {
       controller.binding();
-    }).toThrow(/bound twice/);
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toMatchObject({
+      statusCode: 500,
+      normalized: { code: 'ipc.command_duplicate' },
+    });
+    expect(thrown instanceof Error ? thrown.message : '').toContain('bound twice');
   });
 });

@@ -11,8 +11,9 @@ This page covers what is built: the remote list and loader of the host, the comp
 
 | Entry | For | Needs |
 |---|---|---|
-| `@venizia/ardor/host` | The app that loads others. It imports no ARDOR core and no react-admin. It exports the channel and contract pieces. | `@module-federation/runtime`, `react` |
-| `@venizia/ardor/remote` | The app that is loaded. | `react` for the channel hooks |
+| `@venizia/ardor` | An ARDOR app: IPC controllers, `IPCComponent`, `ForeignComponent`. They need the IGNIS kernel. | `react` for `ForeignComponent` |
+| `@venizia/ardor/host` | The app that loads others. No ARDOR core, no react-admin, no IGNIS kernel. | `@module-federation/runtime`, `react` |
+| `@venizia/ardor/remote` | The app that is loaded. It exports the channel hooks and the channel types. | `react` for the channel hooks |
 | `@venizia/ardor/vite` | The build of the remote. | `vite`; `postcss` only when you use `foreignScope` |
 
 > [!WARNING]
@@ -235,13 +236,18 @@ An event entry has `event` (the name) and `schema`. Put an event in the contract
 
 ## Serve commands in the host
 
-A host serves a contract with a controller. Extend `BaseIPCController`, bind each command in `bindRoutes()` with `bindRoute` and each event in `bindEvents()` with `bindEvent`, then mark the class with `@controller({ transport: ControllerTransports.IPC, contract })`. The handler of a command gets the caller's name, the args as the schema parsed them, and a signal that aborts when the channel closes. `BaseIPCController`, `IPCComponent`, `IPCBindingKeys` and `IPCControllerErrorCodes` bind to the IGNIS kernel, so they come from `@venizia/ardor`; `@venizia/ardor/host` and `@venizia/ardor/remote` export only the pieces that carry no kernel import (`IPCServer`, `IPCChannel`, `IPCContracts`, `IPCErrorCodes`, the carriers and the types).
+A host serves a contract with a controller. Extend `BaseIPCController`, bind each command in `bindRoutes()` with `bindRoute` and each event in `bindEvents()` with `bindEvent`, then mark the class with `@controller({ transport: ControllerTransports.IPC, contract })`. The handler of a command gets the caller's name, the args as the schema parsed them, and a signal that aborts when the channel closes. `BaseIPCController`, `IPCComponent`, `IPCBindingKeys`, `IPCControllerErrorCodes`, `controller` and `ControllerTransports` all come from `@venizia/ardor`, so an app imports nothing from `@venizia/ignis-kernel/metadata`. `@venizia/ardor/host` and `@venizia/ardor/remote` carry no IGNIS kernel: they export only `IPCServer`, `IPCContracts`, `IPCErrorCodes`, the contract types and the channel and carrier types (`IPCChannel`, the statuses and the carriers as types only).
 
 ```ts
-import { BaseIPCController, IPCBindingKeys, IPCComponent } from '@venizia/ardor';
+import {
+  BaseIPCController,
+  controller,
+  ControllerTransports,
+  IPCBindingKeys,
+  IPCComponent,
+} from '@venizia/ardor';
 import { IPCContracts } from '@venizia/ardor/host';
 import { ConstClass, DurationUnits } from '@venizia/ignis-helpers/common';
-import { controller, ControllerTransports } from '@venizia/ignis-kernel/metadata';
 
 function schema<T>(check: (value: unknown) => value is T) {
   const typed = (): { input: T; output: T } | undefined => {
@@ -348,7 +354,12 @@ const application = new Application();
 application.controller(ShellController);
 application.controller(InventoryController);
 application.component(IPCComponent, {
-  options: { timeout: { unit: DurationUnits.SECOND, value: 5 } },
+  options: {
+    timeout: { unit: DurationUnits.SECOND, value: 5 },
+    onError: ({ remote, error }) => {
+      reportError(new Error('channel of ' + remote + ' failed', { cause: error }));
+    },
+  },
 });
 
 await application.start();
@@ -356,14 +367,14 @@ await application.start();
 export const server = application.get({ key: IPCBindingKeys.SERVER });
 ```
 
-`IPCComponent` finds every controller whose metadata names the IPC transport and ignores the others. It builds one `IPCServer`, binds it under `IPCBindingKeys.SERVER` and gives it each controller. The option `timeout` sets the default call timeout of every channel.
+`IPCComponent` finds every controller whose metadata names the IPC transport and ignores the others. It builds one `IPCServer`, binds it under `IPCBindingKeys.SERVER` and gives it each controller. The option `timeout` sets the default call timeout of every channel. The option `onError` is described under the errors of the channel below. The `contract` in `@controller` is not read by `IPCComponent`: the controller's own `bindRoute` and `bindEvent` entries carry the schemas, and the result of a command the host invokes is validated only when you bind an `IPCServer` that has a contract.
 
 | Rule | Detail |
 |---|---|
 | One handler per command | Binding a command twice throws `ipc.command_duplicate` |
 | Many handlers per event | Each `bindEvent` adds one |
 | A class that is not a `BaseIPCController` | Throws `ipc.controller_invalid` when the component starts |
-| A handler that throws | The remote gets `500 ipc.handler_failed` with a fixed text, never the text of your error |
+| A handler that throws | The remote gets `500 ipc.handler_failed` with a fixed text, never the text of your error; `onError` hears the error |
 | `authorize.remotes` | Checked before the handler runs |
 
 ## Show a remote
@@ -424,7 +435,7 @@ export const Page = (props: { tenantId: string; userId: string }) => {
 
 A prop that is `undefined` leaves the context's value in place; it does not wipe it. The outlet remounts the remote when `remote`, the tenant or the user changes, because its key is `remote:tenantId:userId`. The identity only forms that key: it is not passed to the remote. A change of `expose`, `basePath` or `isFresh` loads it again. A change of `props` or `ipc` does not remount. The `retry` of the error fallback loads the remote again with `isFresh`. `onError({ remote, error })` on the provider hears every failure. An outlet outside a provider throws `foreign.host_missing`.
 
-Read the provider's value in your own component with `ArdorHost.useForeignHost()`.
+Read the provider's value in your own component with `ArdorHost.useForeignHost()`. The host entry exports no bare `useForeignHost` and no context.
 
 ```tsx
 import { ArdorHost } from '@venizia/ardor/host';
@@ -433,6 +444,39 @@ export const Who = () => {
   const host = ArdorHost.useForeignHost();
 
   return <span>{host.identity.userId ?? 'anonymous'}</span>;
+};
+```
+
+### Fill the provider from the application
+
+An ARDOR shell can leave the provider props out. Register `ForeignComponent` with the options every outlet shares and wrap the outlets in `ForeignShellProvider`, both from `@venizia/ardor`. The options are `remotes` (a `ForeignRemotes` built from `@venizia/ardor/host`) and, when you want them, `identity`, `fallback` and `onError`. `ForeignShellProvider` reads them, and the channel server `IPCComponent` binds, so the shell writes no provider props. A prop of `ForeignShellProvider` beats the same option. The `identity` in the options is fixed for the life of the application; when the tenant or the user can change, pass the `identity` prop to `ForeignShellProvider` instead. Render the provider inside the application's React context. A `ForeignComponent` registered without options throws `500 foreign.component_unconfigured` when the provider reads it.
+
+```tsx
+import { ForeignComponent, ForeignShellProvider, IPCComponent } from '@venizia/ardor';
+import { ForeignOutlet, ForeignRemotes } from '@venizia/ardor/host';
+
+const remotes = new ForeignRemotes({
+  name: 'shell',
+  remotes: () => {
+    return [
+      { type: 'FEDERATION', name: 'inventory', entry: 'https://inventory.example.com/mf-manifest.json' },
+    ];
+  },
+});
+
+const application = new Application();
+
+application.component(IPCComponent);
+application.component(ForeignComponent, {
+  options: { remotes, fallback: { loading: <p>Loading</p> } },
+});
+
+export const Page = (props: { tenantId: string; userId: string }) => {
+  return (
+    <ForeignShellProvider identity={{ tenantId: props.tenantId, userId: props.userId }}>
+      <ForeignOutlet remote="inventory" basePath="/inventory" />
+    </ForeignShellProvider>
+  );
 };
 ```
 
@@ -469,12 +513,17 @@ When a list entry has a `contractVersion`, the remote must report the same one (
 
 ## Write the remote application
 
-A remote exposes a module whose default export is a provider. `ForeignApplications.fromArdor` makes one for a remote that is an ARDOR application: it starts the application, calls your `render`, and stops the application on destroy. `render` gets the container, the portal container, the base path, the props and `ipc`, the remote's end of the channel, which is absent when the host opens none. It answers the function that removes what it rendered. `IPCChannelHooks.create` makes a provider and a `useChannel` hook typed by two contracts: `target` is the host's, whose commands it calls and whose events it listens to, and `source` is its own, whose events it emits.
+A remote exposes a module whose default export is a provider. `ForeignApplications.fromArdor` makes one for a remote that is an ARDOR application: it starts the application, calls your `render`, and stops the application on destroy. `render` gets the container, the portal container, the base path, the props and `ipc`, the remote's end of the channel, which is absent when the host opens none. It answers the function that removes what it rendered. `IPCChannelHooks.create` returns the React hook itself, typed by two contracts: `target` is the host's, whose commands it calls and whose events it listens to, and `source` is its own, whose events it emits. `IPCChannelProvider` is one component for every hook: give it the `ipc` that `render` received.
 
-The remote validates nothing: the host checks args, events and results. The remote needs the contract only for its types. The example below repeats the contracts so it runs alone. In a project both sides import them from one package. `renderReact` stands for your own function that renders into the container.
+The remote validates nothing: the host checks args, events and results, so the data a remote's `listen` handler gets is trusted as the host sent it. The remote needs the contract only for its types. The example below repeats the contracts so it runs alone. In a project both sides import them from one package. `renderReact` stands for your own function that renders into the container.
 
 ```tsx
-import { ForeignApplications, IPCChannelHooks, IPCContracts } from '@venizia/ardor/remote';
+import {
+  ForeignApplications,
+  IPCChannelHooks,
+  IPCChannelProvider,
+  IPCContracts,
+} from '@venizia/ardor/remote';
 import { ConstClass, DurationUnits } from '@venizia/ignis-helpers/common';
 import { type ReactElement, useEffect, useState } from 'react';
 
@@ -552,13 +601,13 @@ export const InventoryContract = IPCContracts.define({
   },
 });
 
-const { provider: ChannelProvider, useChannel } = IPCChannelHooks.create<{
+const useShellChannel = IPCChannelHooks.create<{
   source: typeof InventoryContract;
   target: typeof ShellContract;
 }>();
 
 const Picker = () => {
-  const channel = useChannel();
+  const channel = useShellChannel();
   const [token, setToken] = useState('');
 
   useEffect(() => {
@@ -578,7 +627,7 @@ const Picker = () => {
     });
 
     setToken(result.token);
-    channel.emit({ event: InventoryEvents.ITEM_SELECTED, data: { sku: 'A-100' } });
+    channel.emit({ configs: InventoryContract.events.ITEM_SELECTED, data: { sku: 'A-100' } });
   };
 
   return (
@@ -603,16 +652,16 @@ export default ForeignApplications.fromArdor({
     return renderReact({
       container,
       element: (
-        <ChannelProvider channel={ipc}>
+        <IPCChannelProvider channel={ipc}>
           <Picker />
-        </ChannelProvider>
+        </IPCChannelProvider>
       ),
     });
   },
 });
 ```
 
-`IPCChannelHooks.create` answers `{ provider, useChannel }`; rename the provider as the example does, because a component name starts with a capital letter. `useChannel()` returns a handle with `invoke`, `emit` and `listen`. `listen` answers the function that removes the handler. The hook throws `ipc.provider_missing` outside its provider, and 503 `ipc.channel_closed` when the host opened no channel.
+The hook returns a handle with `invoke`, `emit` and `listen`. `emit` takes the event entry of the contract and its data (`{ configs, data }`), so the data is typed by the entry. `listen` answers the function that removes the handler. When there is no channel (a plain Module Federation host, or the remote's own page opened alone) `invoke` rejects with 503 `ipc.channel_closed`, `emit` drops the event and `listen` does nothing. The hook throws `ipc.provider_missing` only outside `IPCChannelProvider`.
 
 A remote that is not an ARDOR application extends `AbstractForeignApplication` and uses `ForeignApplications.from`. `mount` attaches the stylesheets, then calls your `doMount` with the mount element and the portal container. `unmount` calls `doUnmount`, then detaches. `this.ipc` is the channel while mounted.
 
@@ -686,12 +735,16 @@ Errors carry a `normalized.code`. They cross the channel with their code and tex
 
 The host validates args, events and results against the schemas. The error names the paths that failed and never the data. The remote validates nothing.
 
+The host opens one channel for each mount, so one remote can have several channels at once (two outlets of the same remote), and a second mount never closes the first. A channel is `CONNECTED` or `CLOSED`. It closes with a reason: `HOST_CLOSED` when this end closed it, `PEER_CLOSED` when the other end did. When one end closes, the other end closes at once, and every call still waiting gets 503 `ipc.channel_closed`. `DirectIPCCarrier`, which moves the messages inside one page, passes them by reference: a mutation of args, a result or event data on one side shows on the other.
+
+Some errors have no caller to answer, so the channel hands them to an `onError` option, which `IPCServer` and `IPCComponent` take and pass to every channel. It is called with `{ remote, error, event?, command? }` for event data that fails its schema, for an event handler that throws, and for a command handler that throws (the caller still gets 500 `ipc.handler_failed`). Without `onError` these errors are dropped. ARDOR logs nothing itself here: log or report them in your function.
+
 A timeout or an abort only stops the caller from waiting: the handler on the other side keeps running, and no cancel message is sent yet. The remote's end of a channel names the other side `'host'`, so a handler there receives `remote = 'host'`; a handler on the host receives the remote's name from the list.
 
 ## What is not built
 
 - `ForeignApplications.fromBridge`.
 - The plain CSS set for browsers without `@scope`.
-- The iframe path for untrusted apps (`FRAME` entries), and its handshake.
-- Rate limits and heartbeats on the channel.
-- Controllers on the remote side that answer commands from the host, and the `CHECK_LEAVE` command.
+- The iframe path for untrusted apps (`FRAME` entries).
+- The handshake of the channel, heartbeats and rate limits.
+- Child controllers on the remote side that answer commands the host invokes, and the `CHECK_LEAVE` command.

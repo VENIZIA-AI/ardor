@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { DirectIPCCarrier, IPCChannel, IPCChannelSides } from '../../ipc';
+import { DirectIPCCarrier, IPCChannel } from '../../ipc';
 import {
   AbstractForeignApplication,
   ForeignApplications,
@@ -165,7 +165,7 @@ describe('AbstractForeignApplication', () => {
 
   test('the ipc channel of the host reaches the subclass', async () => {
     const { child } = DirectIPCCarrier.pair();
-    const channel = new IPCChannel({ remote: NAME, side: IPCChannelSides.CHILD, carrier: child });
+    const channel = new IPCChannel({ remote: NAME, carrier: child });
     const application = new RecordingApplication({ name: NAME, expose: EXPOSE });
 
     await application.mount({ container: newContainer(), basePath: '/', ipc: channel });
@@ -363,7 +363,7 @@ describe('ForeignApplications', () => {
       },
     };
     const { child } = DirectIPCCarrier.pair();
-    const channel = new IPCChannel({ remote: NAME, side: IPCChannelSides.CHILD, carrier: child });
+    const channel = new IPCChannel({ remote: NAME, carrier: child });
     let seen: { basePath: string; ipc: IPCChannel | undefined; inside: boolean } | undefined;
     const dom = newContainer();
     const provider = ForeignApplications.fromArdor({

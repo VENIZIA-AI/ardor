@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 
 import type {
+  IPCChannel,
+  IPCServer,
   IIPCContract,
   TIPCCommandArgs,
   TIPCCommandResult,
@@ -66,3 +68,11 @@ describe('IPCContracts.define types', () => {
     expect([args, data]).toHaveLength(2);
   });
 });
+
+/** Never called: `bun check` proves a host cannot send data its contract's event refuses. */
+export const refusesWrongEventData = (opts: { server: IPCServer; channel: IPCChannel }): void => {
+  // @ts-expect-error mode is a string in THEME_CHANGED
+  opts.server.broadcast({ configs: TestContract.events.THEME_CHANGED, data: { mode: 1 } });
+  // @ts-expect-error mode is a string in THEME_CHANGED
+  opts.channel.emit({ configs: TestContract.events.THEME_CHANGED, data: { mode: 1 } });
+};

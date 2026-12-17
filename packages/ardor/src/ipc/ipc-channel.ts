@@ -4,10 +4,8 @@ import {
   type IDuration,
   type TConstValue,
 } from '@venizia/ignis-helpers/common';
-import { Execution } from '@venizia/ignis-helpers/core';
-import type { ApplicationError } from '@venizia/ignis-inversion';
 import type { IIPCCarrier } from './ipc-carriers';
-import type { IIPCCommand, IIPCContract, IIPCEvent } from './ipc-contracts';
+import type { IIPCCommand, IIPCContract, IIPCEvent, TIPCEventData } from './ipc-contracts';
 import { IPCErrorCodes, IPCErrors } from './ipc-error-codes';
 import {
   type IIPCEmitMessage,
@@ -17,7 +15,7 @@ import {
   IPCMessageTypes,
   type TIPCMessage,
 } from './ipc-messages';
-import { IPCSchemas, type TIPCSchemaResult } from './ipc-schema';
+import { IPCSchemas } from './ipc-schema';
 import type {
   IIPCAuthorize,
   IIPCCommandBinding,
@@ -28,11 +26,7 @@ import type {
 
 /** Where a channel stands. */
 export class IPCChannelStatuses extends ConstClass {
-  /** The carrier is handed over, the other side has not answered yet. */
-  static readonly CONNECTING = 'CONNECTING';
   static readonly CONNECTED = 'CONNECTED';
-  /** The handshake failed; `channel.error` says why. */
-  static readonly ERROR = 'ERROR';
   /** Closed; `channel.reason` says why. */
   static readonly CLOSED = 'CLOSED';
 }
@@ -42,10 +36,10 @@ export type TIPCChannelStatus = TConstValue<typeof IPCChannelStatuses>;
 
 /** Why a channel was closed. */
 export class IPCCloseReasons extends ConstClass {
+  /** This side closed the channel itself. */
   static readonly HOST_CLOSED = 'HOST_CLOSED';
-  /** A new channel of the same remote took its place. */
-  static readonly REPLACED = 'REPLACED';
-  static readonly PING_TIMEOUT = 'PING_TIMEOUT';
+  /** The other end, or its carrier, closed. */
+  static readonly PEER_CLOSED = 'PEER_CLOSED';
 }
 
 /** One of the close reasons. */
@@ -60,11 +54,26 @@ export class IPCChannelSides extends ConstClass {
 /** One of the channel sides. */
 export type TIPCChannelSide = TConstValue<typeof IPCChannelSides>;
 
+/** What `onError` receives: the other side, the error, and the event or command it came from. */
+export interface IIPCErrorContext {
+  remote: string;
+  error: unknown;
+  event?: string;
+  command?: string;
+}
+
+/**
+ * Hears the errors no caller sees: event data that fails its schema (the `422 ipc.invalid` naming the paths,
+ * never the data), an event handler that throws or rejects, and a command handler that throws something
+ * other than an IPC error (the caller still gets `500 ipc.handler_failed`). A throw from the handler itself is
+ * not reported again.
+ */
+export type TIPCErrorHandler = (opts: IIPCErrorContext) => void;
+
 /** Options of `IPCChannel`. */
 export interface IIPCChannelOptions {
   /** The name of the other side. */
   remote: string;
-  side: TIPCChannelSide;
   carrier: IIPCCarrier;
   /** Where the channel finds the schemas, by command and event name. */
   contract?: IIPCContract;
@@ -77,6 +86,8 @@ export interface IIPCChannelOptions {
   isValidating?: boolean;
   /** Handlers served from the start. */
   commands?: IIPCHandlerSource;
+  /** Without it, those errors are dropped; a failed command is still answered. */
+  onError?: TIPCErrorHandler;
 }
 
 /** Options of `IPCChannel.invoke`. */
@@ -96,10 +107,10 @@ export interface IIPCHandleOptions {
   authorize?: IIPCAuthorize;
 }
 
-/** Options of `IPCChannel.emit`. */
-export interface IIPCEmitOptions {
-  event: string;
-  data?: unknown;
+/** Options of `IPCChannel.emit` and `IPCServer.broadcast`: an event entry of a contract and its data. */
+export interface IIPCEmitOptions<E extends IIPCEvent = IIPCEvent> {
+  configs: E;
+  data: TIPCEventData<E>;
 }
 
 /** Options of `IPCChannel.listen`. */
@@ -117,16 +128,14 @@ interface IPendingCall {
 
 const DEFAULT_TIMEOUT_MS = 10 * DurationMultipliers.SECOND;
 
-const LOG_SCOPE = 'IPCChannel';
-
 /** One typed channel between two sides: commands with an answer, and events. */
 export class IPCChannel {
   readonly remote: string;
-  readonly side: TIPCChannelSide;
 
   private readonly carrier: IIPCCarrier;
   private readonly timeoutMs: number;
   private readonly isValidating: boolean;
+  private readonly onError: TIPCErrorHandler | undefined;
   private readonly commandEntries = new Map<string, IIPCCommand>();
   private readonly eventEntries = new Map<string, IIPCEvent>();
   private readonly commands = new Map<string, IIPCCommandBinding>();
@@ -138,17 +147,16 @@ export class IPCChannel {
   private events: Promise<void> = Promise.resolve();
   private currentStatus: TIPCChannelStatus = IPCChannelStatuses.CONNECTED;
   private closeReason: TIPCCloseReason | undefined;
-  private failure: ApplicationError | undefined;
 
   constructor(opts: IIPCChannelOptions) {
     this.remote = opts.remote;
-    this.side = opts.side;
     this.carrier = opts.carrier;
     this.timeoutMs = IPCChannel.toMilliseconds({
       timeout: opts.timeout,
       fallback: DEFAULT_TIMEOUT_MS,
     });
     this.isValidating = opts.isValidating === true;
+    this.onError = opts.onError;
 
     const commandEntries = Object.values(opts.contract?.commands ?? {});
     const eventEntries = Object.values(opts.contract?.events ?? {});
@@ -178,7 +186,7 @@ export class IPCChannel {
       this.receive({ message });
     });
     const stopClose = this.carrier.onClose(() => {
-      this.close({ reason: IPCCloseReasons.HOST_CLOSED });
+      this.close({ reason: IPCCloseReasons.PEER_CLOSED });
     });
 
     this.unsubscribe = () => {
@@ -194,11 +202,6 @@ export class IPCChannel {
   /** Why the channel was closed; `undefined` while it is open. */
   get reason(): TIPCCloseReason | undefined {
     return this.closeReason;
-  }
-
-  /** Why the handshake failed; `undefined` unless the status is `ERROR`. */
-  get error(): ApplicationError | undefined {
-    return this.failure;
   }
 
   /**
@@ -256,15 +259,15 @@ export class IPCChannel {
     this.commands.set(opts.command, opts);
   }
 
-  /** Sends an event; fire and forget, dropped when the channel is not connected. */
-  emit(opts: IIPCEmitOptions): void {
+  /** Sends an event of the contract, its data typed by the entry; fire and forget, dropped when the channel is closed. */
+  emit<E extends IIPCEvent>(opts: IIPCEmitOptions<E>): void {
     if (this.currentStatus !== IPCChannelStatuses.CONNECTED) {
       return;
     }
 
     const message: IIPCEmitMessage = {
       type: IPCMessageTypes.EMIT,
-      event: opts.event,
+      event: opts.configs.event,
       data: opts.data,
     };
 
@@ -281,12 +284,16 @@ export class IPCChannel {
 
     return () => {
       handlers.delete(handler);
+
+      if (handlers.size === 0 && this.listeners.get(event) === handlers) {
+        this.listeners.delete(event);
+      }
     };
   }
 
   /**
    * Closes the channel and its carrier; every call still waiting rejects with `503 ipc.channel_closed`. When
-   * the carrier closes from the other end, the channel closes with `HOST_CLOSED`.
+   * the carrier closes from the other end, the channel closes with `PEER_CLOSED`.
    */
   close(opts: { reason: TIPCCloseReason }): void {
     if (this.currentStatus === IPCChannelStatuses.CLOSED) {
@@ -338,12 +345,14 @@ export class IPCChannel {
 
     switch (message.type) {
       case IPCMessageTypes.INVOKE: {
-        Execution.fireAndForget({ scope: LOG_SCOPE, execution: this.serve({ message }) });
+        this.serve({ message }).catch((error: unknown) => {
+          this.report({ error, command: message.command });
+        });
 
         return;
       }
       case IPCMessageTypes.RESULT: {
-        Execution.fireAndForget({ scope: LOG_SCOPE, execution: this.complete({ message }) });
+        this.complete({ message });
 
         return;
       }
@@ -353,19 +362,11 @@ export class IPCChannel {
         return;
       }
       case IPCMessageTypes.EMIT: {
-        const task = this.events.then(() => {
+        const run = (): Promise<void> => {
           return this.dispatch({ message });
-        });
+        };
 
-        Execution.fireAndForget({ scope: LOG_SCOPE, execution: task });
-        this.events = task.then(
-          () => {
-            return undefined;
-          },
-          () => {
-            return undefined;
-          },
-        );
+        this.events = this.events.then(run, run);
 
         return;
       }
@@ -396,7 +397,7 @@ export class IPCChannel {
       this.carrier.send(reply);
 
       if (!IPCErrors.isIPCError({ error })) {
-        throw error;
+        this.report({ error, command });
       }
     } finally {
       this.serving.delete(controller);
@@ -452,10 +453,11 @@ export class IPCChannel {
     });
   }
 
+  /** Answers the checked data, or `undefined` once a failure went to `onError`. */
   private async checkEvent(opts: {
     event: string;
     data: unknown;
-  }): Promise<TIPCSchemaResult<unknown>> {
+  }): Promise<{ value: unknown } | undefined> {
     const { event, data } = opts;
     const schema = this.isValidating ? this.eventEntries.get(event)?.schema : undefined;
 
@@ -463,12 +465,26 @@ export class IPCChannel {
       return { value: data };
     }
 
-    const result = await schema['~standard'].validate(data);
+    try {
+      const value = await IPCSchemas.validate({
+        schema,
+        value: data,
+        subject: `data of event '${event}'`,
+      });
 
-    return result;
+      return { value };
+    } catch (error) {
+      this.report({ error, event });
+
+      return undefined;
+    }
   }
 
-  private async complete(opts: { message: IIPCResultMessage }): Promise<void> {
+  private report(opts: { error: unknown; event?: string; command?: string }): void {
+    this.onError?.({ remote: this.remote, ...opts });
+  }
+
+  private complete(opts: { message: IIPCResultMessage }): void {
     const { id, result } = opts.message;
     const call = this.take({ id });
 
@@ -486,17 +502,18 @@ export class IPCChannel {
       return;
     }
 
-    try {
-      const value = await IPCSchemas.validate({
-        schema,
-        value: result,
-        subject: `result of command '${call.command}'`,
-      });
-
-      call.resolve(value);
-    } catch (error) {
-      call.reject(error);
-    }
+    IPCSchemas.validate({
+      schema,
+      value: result,
+      subject: `result of command '${call.command}'`,
+    }).then(
+      (value) => {
+        call.resolve(value);
+      },
+      (error: unknown) => {
+        call.reject(error);
+      },
+    );
   }
 
   private fail(opts: { message: IIPCErrorMessage }): void {
@@ -515,18 +532,20 @@ export class IPCChannel {
 
     const checked = await this.checkEvent({ event, data });
 
-    if (checked.issues !== undefined) {
+    if (!checked) {
       return;
     }
 
     const targets = [...handlers];
 
     for (const handler of targets) {
-      const execution = Promise.resolve().then(() => {
-        return handler({ remote: this.remote, data: checked.value });
-      });
-
-      Execution.fireAndForget({ scope: LOG_SCOPE, execution });
+      Promise.resolve()
+        .then(() => {
+          return handler({ remote: this.remote, data: checked.value });
+        })
+        .catch((error: unknown) => {
+          this.report({ error, event });
+        });
     }
   }
 }

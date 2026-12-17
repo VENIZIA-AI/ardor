@@ -1,6 +1,6 @@
 import { ConstClass } from '@venizia/ignis-helpers/common';
 
-import { IPCContracts } from '../../ipc';
+import { type IIPCEvent, IPCContracts } from '../../ipc';
 import { schemaOf } from './ipc.helper';
 
 export class TestCommands extends ConstClass {
@@ -68,4 +68,20 @@ export const TestContract = IPCContracts.define({
       schema: schemaOf({ check: isTheme, path: ['mode'] }),
     },
   },
+});
+
+/** THEME_CHANGED with its data widened to `unknown`, so a test can send data the host's schema refuses. */
+export const LooseThemeChanged: IIPCEvent = TestContract.events.THEME_CHANGED;
+
+/** A contract whose only command may be called by `billing` alone. */
+export const GuardedContract = IPCContracts.define({
+  version: '1',
+  commands: {
+    SECRET: {
+      command: 'guarded.secret',
+      authorize: { remotes: ['billing'] },
+      response: { schema: schemaOf({ check: isBoolean }) },
+    },
+  },
+  events: {},
 });

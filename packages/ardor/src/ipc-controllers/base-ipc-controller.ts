@@ -1,20 +1,18 @@
-import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-inversion';
-import { IPCControllerErrorCodes } from './ipc-bindings';
-import type {
-  IIPCCommand,
-  IIPCEvent,
-  TIPCCommandArgs,
-  TIPCCommandResult,
-  TIPCEventData,
-} from './ipc-contracts';
-import type {
-  IIPCCommandBinding,
-  IIPCEventBinding,
-  IIPCHandlerSource,
-  TIPCCommandHandler,
-  TIPCEventHandler,
-} from './ipc-server';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import {
+  type IIPCCommand,
+  type IIPCCommandBinding,
+  type IIPCEvent,
+  type IIPCEventBinding,
+  type IIPCHandlerSource,
+  IPCErrorCodes,
+  IPCErrors,
+  type TIPCCommandArgs,
+  type TIPCCommandHandler,
+  type TIPCCommandResult,
+  type TIPCEventData,
+  type TIPCEventHandler,
+} from '../ipc';
 
 /** What the handler of a command receives: the caller, the args as the schema parsed them, and the abort signal of the channel. */
 export interface IIPCRouteContext<C extends IIPCCommand> {
@@ -49,7 +47,11 @@ export class IPCRouteBinder<C extends IIPCCommand> {
     this.register = opts.register;
   }
 
-  /** The handler is typed from the command's schemas; the channel has already validated the args it receives. */
+  /**
+   * The handler is typed from the command's schemas; the channel has already validated the args it receives.
+   * The second signature stores it as a plain handler: TypeScript cannot narrow wire `unknown` to the deferred
+   * `TIPCCommandArgs<C>`, and the channel's validation with the same entry is what makes the narrowing true.
+   */
   to(opts: { handler: TIPCRouteHandler<C> }): void;
   to(opts: { handler: TIPCCommandHandler }): void {
     const { configs } = this;
@@ -75,7 +77,10 @@ export class IPCEventBinder<E extends IIPCEvent> {
     this.register = opts.register;
   }
 
-  /** The handler is typed from the event's schema; the channel has already validated the data it receives. */
+  /**
+   * The handler is typed from the event's schema; the channel has already validated the data it receives with
+   * the same entry, which is what makes the narrower signature true.
+   */
   to(opts: { handler: TIPCEventRouteHandler<E> }): void;
   to(opts: { handler: TIPCEventHandler }): void {
     const { configs } = this;
@@ -120,9 +125,8 @@ export abstract class BaseIPCController implements IIPCHandlerSource {
       configs: opts.configs,
       register: ({ binding }) => {
         if (this.commandBindings.has(binding.command)) {
-          throw getError({
-            statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-            messageCode: IPCControllerErrorCodes.COMMAND_DUPLICATE,
+          throw IPCErrors.create({
+            code: IPCErrorCodes.COMMAND_DUPLICATE,
             message: `[${this.constructor.name}] command '${binding.command}' is bound twice | bind one handler per command`,
           });
         }

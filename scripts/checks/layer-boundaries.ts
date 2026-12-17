@@ -2,7 +2,8 @@
  * The layering rule of the framework, read from the BUILT output so it measures what a consumer
  * installs: the kernel is isomorphic (no React, no react-admin) and the React bindings never reach
  * react-admin; the foreign host, remote, ipc and wire folders of `ardor` import no redux, no
- * react-admin and nothing outside their allowed folders (host and remote may import React); `admin`
+ * react-admin, no IGNIS kernel (components and metadata live in the main entry only) and nothing
+ * outside their allowed folders (host and remote may import React); `admin`
  * is not checked here. `make purity` answers "is it browser-pure";
  * this answers "is it in the right layer". Exit 1 on the first violation, with file and specifier.
  *
@@ -41,6 +42,7 @@ const ARDOR_FORBIDDEN = [
   '@venizia/ardor-kernel',
   '@venizia/ardor-react',
   '@venizia/ardor-admin',
+  '@venizia/ignis-kernel',
 ];
 
 export const LAYER_RULES: ILayerRule[] = [

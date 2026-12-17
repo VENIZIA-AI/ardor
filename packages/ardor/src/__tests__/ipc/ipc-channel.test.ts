@@ -4,32 +4,42 @@ import { DurationUnits, HTTP, type IDuration } from '@venizia/ignis-helpers/comm
 
 import {
   DirectIPCCarrier,
+  type IIPCErrorContext,
   IPCChannel,
-  IPCChannelSides,
   IPCChannelStatuses,
   IPCCloseReasons,
   IPCErrorCodes,
   IPCErrors,
 } from '../../ipc';
-import { GuardedContract } from './ipc-controller.fixture';
-import { isTokenArgs, TestCommands, TestContract, TestEvents } from './ipc.fixture';
+import {
+  GuardedContract,
+  isTokenArgs,
+  LooseThemeChanged,
+  TestCommands,
+  TestContract,
+} from './ipc.fixture';
 import { expectIPCError, flush, rejectionOf } from './ipc.helper';
 
 const opened: IPCChannel[] = [];
 
-/** The host validates, the remote validates nothing. */
-const open = (): { host: IPCChannel; remote: IPCChannel } => {
+const THEME_CHANGED = TestContract.events.THEME_CHANGED;
+
+/** The host validates, the remote validates nothing; `errors` collects what the host's `onError` hears. */
+const open = (
+  opts: { errors?: IIPCErrorContext[] } = {},
+): { host: IPCChannel; remote: IPCChannel } => {
   const { parent, child } = DirectIPCCarrier.pair();
   const host = new IPCChannel({
     remote: 'billing',
-    side: IPCChannelSides.PARENT,
     carrier: parent,
     contract: TestContract,
     isValidating: true,
+    onError: (context) => {
+      opts.errors?.push(context);
+    },
   });
   const remote = new IPCChannel({
     remote: 'host',
-    side: IPCChannelSides.CHILD,
     carrier: child,
     contract: TestContract,
   });
@@ -144,8 +154,9 @@ describe('IPCChannel commands', () => {
     expect(result).toBe(true);
   });
 
-  test('a handler that throws gives 500 ipc.handler_failed without its text', async () => {
-    const { host, remote } = open();
+  test('a handler that throws gives 500 ipc.handler_failed without its text, and onError hears it', async () => {
+    const errors: IIPCErrorContext[] = [];
+    const { host, remote } = open({ errors });
 
     host.handle({
       command: TestCommands.PING,
@@ -161,6 +172,28 @@ describe('IPCChannel commands', () => {
       normalized: { code: IPCErrorCodes.HANDLER_FAILED },
     });
     expect(String(error instanceof Error ? error.message : error)).not.toContain('hunter2');
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatchObject({ remote: 'billing', command: TestCommands.PING });
+    expect(errors[0]?.error instanceof Error ? errors[0].error.message : '').toContain('hunter2');
+  });
+
+  test('an IPC error a handler throws crosses as it is and is not reported', async () => {
+    const errors: IIPCErrorContext[] = [];
+    const { host, remote } = open({ errors });
+
+    host.handle({
+      command: TestCommands.PING,
+      handler: () => {
+        throw IPCErrors.create({ code: IPCErrorCodes.COMMAND_FORBIDDEN });
+      },
+    });
+
+    await expectIPCError({
+      task: remote.invoke({ command: TestCommands.PING }),
+      statusCode: HTTP.ResultCodes.RS_4.Forbidden,
+      code: IPCErrorCodes.COMMAND_FORBIDDEN,
+    });
+    expect(errors).toEqual([]);
   });
 });
 
@@ -304,10 +337,10 @@ describe('IPCChannel close', () => {
   test('a closed channel rejects at once with 503 and keeps its reason', async () => {
     const { remote } = open();
 
-    remote.close({ reason: IPCCloseReasons.REPLACED });
+    remote.close({ reason: IPCCloseReasons.HOST_CLOSED });
 
     expect(remote.status).toBe(IPCChannelStatuses.CLOSED);
-    expect(remote.reason).toBe(IPCCloseReasons.REPLACED);
+    expect(remote.reason).toBe(IPCCloseReasons.HOST_CLOSED);
 
     await expectIPCError({
       task: remote.invoke({ command: TestCommands.PING }),
@@ -338,6 +371,16 @@ describe('IPCChannel close', () => {
         normalized: { code: IPCErrorCodes.CHANNEL_CLOSED },
       },
     ]);
+  });
+
+  test('the other end closes with PEER_CLOSED when this end closes', () => {
+    const { host, remote } = open();
+
+    host.close({ reason: IPCCloseReasons.HOST_CLOSED });
+
+    expect(host.reason).toBe(IPCCloseReasons.HOST_CLOSED);
+    expect(remote.status).toBe(IPCChannelStatuses.CLOSED);
+    expect(remote.reason).toBe(IPCCloseReasons.PEER_CLOSED);
   });
 
   test('close aborts the signal of a handler still running', async () => {
@@ -375,40 +418,106 @@ describe('IPCChannel events', () => {
     const { host, remote } = open();
     const received: unknown[] = [];
     const unsubscribe = remote.listen({
-      event: TestEvents.THEME_CHANGED,
+      event: THEME_CHANGED.event,
       handler: ({ data, remote: sender }) => {
         received.push(data, sender);
       },
     });
 
-    host.emit({ event: TestEvents.THEME_CHANGED, data: { mode: 'dark' } });
+    host.emit({ configs: THEME_CHANGED, data: { mode: 'dark' } });
     await flush();
 
     expect(received).toEqual([{ mode: 'dark' }, 'host']);
 
     unsubscribe();
-    host.emit({ event: TestEvents.THEME_CHANGED, data: { mode: 'light' } });
+    host.emit({ configs: THEME_CHANGED, data: { mode: 'light' } });
     await flush();
 
     expect(received).toHaveLength(2);
   });
 
-  test('the host drops an event whose data breaks the schema; a valid one passes', async () => {
-    const { host, remote } = open();
+  test('the host drops an event whose data breaks the schema and tells onError; a valid one passes', async () => {
+    const errors: IIPCErrorContext[] = [];
+    const { host, remote } = open({ errors });
     const received: unknown[] = [];
 
     host.listen({
-      event: TestEvents.THEME_CHANGED,
+      event: THEME_CHANGED.event,
       handler: ({ data }) => {
         received.push(data);
       },
     });
 
-    remote.emit({ event: TestEvents.THEME_CHANGED, data: { mode: 1 } });
-    remote.emit({ event: TestEvents.THEME_CHANGED, data: { mode: 'dark' } });
+    remote.emit({ configs: LooseThemeChanged, data: { mode: 1 } });
+    remote.emit({ configs: THEME_CHANGED, data: { mode: 'dark' } });
     await flush();
 
     expect(received).toEqual([{ mode: 'dark' }]);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatchObject({
+      remote: 'billing',
+      event: THEME_CHANGED.event,
+      error: { statusCode: HTTP.ResultCodes.RS_4.UnprocessableEntity },
+    });
+    expect(errors[0]?.error instanceof Error ? errors[0].error.message : '').toContain('mode');
+  });
+
+  test('an event handler that throws or rejects goes to onError; the other handlers still run', async () => {
+    const errors: IIPCErrorContext[] = [];
+    const { host, remote } = open({ errors });
+    const received: unknown[] = [];
+
+    host.listen({
+      event: THEME_CHANGED.event,
+      handler: () => {
+        throw new Error('sync failure');
+      },
+    });
+    host.listen({
+      event: THEME_CHANGED.event,
+      handler: () => {
+        return Promise.reject(new Error('async failure'));
+      },
+    });
+    host.listen({
+      event: THEME_CHANGED.event,
+      handler: ({ data }) => {
+        received.push(data);
+      },
+    });
+
+    remote.emit({ configs: THEME_CHANGED, data: { mode: 'dark' } });
+    await flush();
+
+    expect(received).toEqual([{ mode: 'dark' }]);
+    expect(
+      errors.map((context) => {
+        return context.error instanceof Error ? context.error.message : '';
+      }),
+    ).toEqual(['sync failure', 'async failure']);
+  });
+
+  test('an event handler that throws with no onError is dropped', async () => {
+    const { parent, child } = DirectIPCCarrier.pair();
+    const host = new IPCChannel({ remote: 'billing', carrier: parent });
+    const remote = new IPCChannel({ remote: 'host', carrier: child });
+    const received: unknown[] = [];
+
+    opened.push(host, remote);
+    host.listen({
+      event: THEME_CHANGED.event,
+      handler: ({ data }) => {
+        received.push(data);
+
+        throw new Error('nobody hears this');
+      },
+    });
+
+    remote.emit({ configs: THEME_CHANGED, data: { mode: 'dark' } });
+    remote.emit({ configs: THEME_CHANGED, data: { mode: 'light' } });
+    await flush();
+
+    expect(received).toEqual([{ mode: 'dark' }, { mode: 'light' }]);
   });
 
   test('an event emitted on a closed channel is dropped', async () => {
@@ -416,14 +525,14 @@ describe('IPCChannel events', () => {
     const received: unknown[] = [];
 
     remote.listen({
-      event: TestEvents.THEME_CHANGED,
+      event: THEME_CHANGED.event,
       handler: ({ data }) => {
         received.push(data);
       },
     });
 
     host.close({ reason: IPCCloseReasons.HOST_CLOSED });
-    host.emit({ event: TestEvents.THEME_CHANGED, data: { mode: 'dark' } });
+    host.emit({ configs: THEME_CHANGED, data: { mode: 'dark' } });
     await flush();
 
     expect(received).toEqual([]);
@@ -435,12 +544,11 @@ describe('IPCChannel authorize', () => {
     const { parent, child } = DirectIPCCarrier.pair();
     const host = new IPCChannel({
       remote: 'reports',
-      side: IPCChannelSides.PARENT,
       carrier: parent,
       contract: GuardedContract,
       isValidating: true,
     });
-    const remote = new IPCChannel({ remote: 'host', side: IPCChannelSides.CHILD, carrier: child });
+    const remote = new IPCChannel({ remote: 'host', carrier: child });
     let calls = 0;
 
     opened.push(host, remote);

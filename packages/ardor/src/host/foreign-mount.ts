@@ -1,13 +1,7 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
-import {
-  DirectIPCCarrier,
-  IPCChannel,
-  IPCChannelSides,
-  IPCCloseReasons,
-  type IPCServer,
-} from '../ipc';
+import { DirectIPCCarrier, IPCChannel, IPCCloseReasons, type IPCServer } from '../ipc';
 import { ForeignErrorCodes, type IForeignProvider } from '../wire';
 import type { IForeignRemotesLike } from './foreign-host-types';
 
@@ -50,9 +44,11 @@ export class ForeignMount {
   static async mount(opts: IForeignHostMountOptions): Promise<IForeignMounted> {
     const { remotes, remote, expose, container, basePath, isFresh, props, ipc } = opts;
 
-    const make = await remotes.load({ remote, expose, isFresh });
+    const [make, entry] = await Promise.all([
+      remotes.load({ remote, expose, isFresh }),
+      remotes.get({ remote }),
+    ]);
     const provider = make();
-    const entry = await remotes.get({ remote });
 
     ForeignMount.checkContract({ provider, remote, expected: entry.contractVersion });
 
@@ -116,7 +112,6 @@ export class ForeignMount {
     const parentEnd = server.connect({ remote, carrier: parent });
     const childEnd = new IPCChannel({
       remote: HOST_NAME,
-      side: IPCChannelSides.CHILD,
       carrier: child,
     });
 
