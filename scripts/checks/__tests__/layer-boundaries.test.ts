@@ -33,19 +33,20 @@ describe('ardor foreign layers', () => {
     ]);
   });
 
-  test('a react import in remote/ is reported', () => {
+  test('a react-admin import in remote/ is reported, and react is allowed', () => {
     const found = check({
       label: 'ardor/remote',
       folder: 'packages/ardor/dist/remote',
-      text: "import React from 'react';\nimport 'react-dom/client';\n",
+      text: "import React from 'react';\nimport 'react-dom/client';\nimport { x } from 'ra-core';\n",
     });
 
-    expect(found).toHaveLength(2);
-    expect(found[0]).toContain("imports 'react'");
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain("imports 'ra-core'");
   });
 
   test('host and remote may import ../wire and their own folder', () => {
-    const text = "import { a } from '../wire/index.js';\nimport { b } from './local.js';\n";
+    const text =
+      "import { a } from '../wire/index.js';\nimport { c } from '../ipc/index.js';\nimport { b } from './local.js';\n";
 
     expect(check({ label: 'ardor/host', folder: 'packages/ardor/dist/host', text })).toEqual([]);
     expect(check({ label: 'ardor/remote', folder: 'packages/ardor/dist/remote', text })).toEqual(

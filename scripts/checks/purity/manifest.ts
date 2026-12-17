@@ -52,8 +52,8 @@ export const PURITY_CLAIMS: IPurityClaim[] = [
     subpaths: ['.', './host', './remote', './repository', './testing'],
     external: {
       '.': ARDOR_EXTERNAL,
-      './host': ['@module-federation/runtime'],
-      './remote': [],
+      './host': ['@module-federation/runtime', 'react', 'react-dom'],
+      './remote': ['react', 'react-dom'],
       './testing': ARDOR_EXTERNAL,
     },
   },

@@ -1,18 +1,18 @@
 ---
 title: Foreign applications
-description: Load an app built by another team or framework into an ARDOR host as a remote, with its CSS scoped at build time. What the host and remote entries hold today, and what is not built yet.
+description: Load an app built by another team or framework into an ARDOR host as a remote, show it with ForeignOutlet, and let host and remote talk over one typed channel of commands and events. What is built and what is not.
 ---
 
 # Foreign applications
 
 A foreign application is an app that is built and deployed on its own and loaded into a host at run time through Module Federation. It can be an ARDOR app or any other app. The host keeps one list of remotes and loads the one a user opens; the remote keeps its own build, its own release and its own CSS.
 
-This page covers the first part, which needs nothing new from IGNIS: the remote list and loader of the host (`@venizia/ardor/host`), the stylesheet side of the remote (`@venizia/ardor/remote`), and the Vite plugin that scopes a remote's CSS (`@venizia/ardor/vite`). The component that mounts a remote, the IPC channel between host and remote, and the iframe path for untrusted apps come in later releases.
+This page covers what is built: the remote list and loader of the host, the component that shows a remote, the typed channel between host and remote (commands with an answer, and events), the helpers a remote uses to start, the stylesheet side of the remote, and the Vite plugin that scopes a remote's CSS. The iframe path for untrusted apps is not built yet.
 
 | Entry | For | Needs |
 |---|---|---|
-| `@venizia/ardor/host` | The app that loads others. It imports no ARDOR core, no React and no react-admin. | `@module-federation/runtime` |
-| `@venizia/ardor/remote` | The app that is loaded. | nothing beyond ARDOR's own dependencies |
+| `@venizia/ardor/host` | The app that loads others. It imports no ARDOR core and no react-admin. It exports the channel and contract pieces. | `@module-federation/runtime`, `react` |
+| `@venizia/ardor/remote` | The app that is loaded. | `react` for the channel hooks |
 | `@venizia/ardor/vite` | The build of the remote. | `vite`; `postcss` only when you use `foreignScope` |
 
 > [!WARNING]
@@ -137,6 +137,561 @@ export const mount = async (opts: { container: HTMLElement }) => {
 
 `attach()` creates a mount element inside the container and a portal container at the end of `<body>`, gives both the `data-foreign-scope` attribute, and copies the `class` and `data-*` attributes of `<html>` onto them, so `:root.dark`, `html.dark` and `.dark` rules keep matching. Render menus, dialogs and tooltips into `portalContainer`. A second `attach()` on the same instance, or a `detach()` while `attach()` is waiting, rejects with a 409 error and leaves nothing behind. A stylesheet that cannot be loaded rejects with `foreign.stylesheet_unreadable` (502) and leaves no `<link>`.
 
-## Not built yet
+## Describe the contract
 
-The host component that mounts a remote (`ForeignOutlet`), the IPC channel for commands and events between host and remote, the `fromBridge` and `fromArdor` wrappers, the plain CSS set, and the iframe path are later slices of the same plan.
+Host and remote share one contract. It is a value: a version, the commands one side answers, and the events one side sends. Names live in `ConstClass` classes. Each command has an `args` schema (leave out `request` when it takes none) and a `response` schema. An event has one schema.
+
+A schema is any object in the Standard Schema shape, so zod, valibot and arktype work as they are. ARDOR depends on none of them. The first example writes a schema by hand: `schema()` turns a type guard into one, and `types` only carries the type to TypeScript.
+
+```ts
+import { IPCContracts, type TIPCContract } from '@venizia/ardor/host';
+import { ConstClass } from '@venizia/ignis-helpers/common';
+
+function schema<T>(check: (value: unknown) => value is T) {
+  const typed = (): { input: T; output: T } | undefined => {
+    return undefined;
+  };
+
+  return {
+    '~standard': {
+      version: 1 as const,
+      vendor: 'hand-written',
+      validate: (value: unknown) => {
+        return check(value) ? { value } : { issues: [{ message: 'does not match' }] };
+      },
+      types: typed(),
+    },
+  };
+};
+
+const hasString = (value: unknown, key: string): boolean => {
+  return typeof value === 'object' && value !== null && typeof Reflect.get(value, key) === 'string';
+};
+
+const isTokenArgs = (value: unknown): value is { scope: string } => {
+  return hasString(value, 'scope');
+};
+
+const isToken = (value: unknown): value is { token: string } => {
+  return hasString(value, 'token');
+};
+
+const isTheme = (value: unknown): value is { mode: string } => {
+  return hasString(value, 'mode');
+};
+
+const isItem = (value: unknown): value is { sku: string } => {
+  return hasString(value, 'sku');
+};
+
+class ShellCommands extends ConstClass {
+  static readonly GET_TOKEN = 'shell.get_token';
+}
+
+class ShellEvents extends ConstClass {
+  static readonly THEME_CHANGED = 'shell.theme_changed';
+}
+
+class InventoryEvents extends ConstClass {
+  static readonly ITEM_SELECTED = 'inventory.item_selected';
+}
+
+export const ShellContract = IPCContracts.define({
+  version: '1',
+  commands: {
+    GET_TOKEN: {
+      command: ShellCommands.GET_TOKEN,
+      request: { args: schema(isTokenArgs) },
+      response: { schema: schema(isToken) },
+      authorize: { remotes: ['inventory'] },
+    },
+  },
+  events: {
+    THEME_CHANGED: { event: ShellEvents.THEME_CHANGED, schema: schema(isTheme) },
+  },
+});
+
+export const InventoryContract = IPCContracts.define({
+  version: '1',
+  commands: {},
+  events: {
+    ITEM_SELECTED: { event: InventoryEvents.ITEM_SELECTED, schema: schema(isItem) },
+  },
+});
+
+export type TShellContract = TIPCContract<typeof ShellContract>;
+```
+
+`IPCContracts.define` returns the value with its literal names, so the types are inferred. `TIPCContract<typeof ShellContract>` gives, for each command, its `args` and `result`, and for each event its `data`.
+
+| Entry of a command | Meaning |
+|---|---|
+| `command` | The name that crosses the channel |
+| `request.args` | Schema of the args; leave it out when the command takes none |
+| `response.schema` | Schema of the result |
+| `authorize.remotes` | The remotes that may call it; any other remote gets `403 ipc.command_forbidden`. Every remote may call it when absent |
+
+An event entry has `event` (the name) and `schema`. Put an event in the contract of the side that sends it. Here the host sends `THEME_CHANGED` and the remote sends `ITEM_SELECTED`. Change a contract only by adding to it, and raise `version` when you do (see the version check below).
+
+## Serve commands in the host
+
+A host serves a contract with a controller. Extend `BaseIPCController`, bind each command in `bindRoutes()` with `bindRoute` and each event in `bindEvents()` with `bindEvent`, then mark the class with `@controller({ transport: ControllerTransports.IPC, contract })`. The handler of a command gets the caller's name, the args as the schema parsed them, and a signal that aborts when the channel closes. `BaseIPCController`, `IPCComponent`, `IPCBindingKeys` and `IPCControllerErrorCodes` bind to the IGNIS kernel, so they come from `@venizia/ardor`; `@venizia/ardor/host` and `@venizia/ardor/remote` export only the pieces that carry no kernel import (`IPCServer`, `IPCChannel`, `IPCContracts`, `IPCErrorCodes`, the carriers and the types).
+
+```ts
+import { BaseIPCController, IPCBindingKeys, IPCComponent } from '@venizia/ardor';
+import { IPCContracts } from '@venizia/ardor/host';
+import { ConstClass, DurationUnits } from '@venizia/ignis-helpers/common';
+import { controller, ControllerTransports } from '@venizia/ignis-kernel/metadata';
+
+function schema<T>(check: (value: unknown) => value is T) {
+  const typed = (): { input: T; output: T } | undefined => {
+    return undefined;
+  };
+
+  return {
+    '~standard': {
+      version: 1 as const,
+      vendor: 'hand-written',
+      validate: (value: unknown) => {
+        return check(value) ? { value } : { issues: [{ message: 'does not match' }] };
+      },
+      types: typed(),
+    },
+  };
+};
+
+const hasString = (value: unknown, key: string): boolean => {
+  return typeof value === 'object' && value !== null && typeof Reflect.get(value, key) === 'string';
+};
+
+const isTokenArgs = (value: unknown): value is { scope: string } => {
+  return hasString(value, 'scope');
+};
+
+const isToken = (value: unknown): value is { token: string } => {
+  return hasString(value, 'token');
+};
+
+const isTheme = (value: unknown): value is { mode: string } => {
+  return hasString(value, 'mode');
+};
+
+const isItem = (value: unknown): value is { sku: string } => {
+  return hasString(value, 'sku');
+};
+
+class ShellCommands extends ConstClass {
+  static readonly GET_TOKEN = 'shell.get_token';
+}
+
+class ShellEvents extends ConstClass {
+  static readonly THEME_CHANGED = 'shell.theme_changed';
+}
+
+class InventoryEvents extends ConstClass {
+  static readonly ITEM_SELECTED = 'inventory.item_selected';
+}
+
+export const ShellContract = IPCContracts.define({
+  version: '1',
+  commands: {
+    GET_TOKEN: {
+      command: ShellCommands.GET_TOKEN,
+      request: { args: schema(isTokenArgs) },
+      response: { schema: schema(isToken) },
+      authorize: { remotes: ['inventory'] },
+    },
+  },
+  events: {
+    THEME_CHANGED: { event: ShellEvents.THEME_CHANGED, schema: schema(isTheme) },
+  },
+});
+
+export const InventoryContract = IPCContracts.define({
+  version: '1',
+  commands: {},
+  events: {
+    ITEM_SELECTED: { event: InventoryEvents.ITEM_SELECTED, schema: schema(isItem) },
+  },
+});
+
+@controller({ transport: ControllerTransports.IPC, contract: ShellContract })
+class ShellController extends BaseIPCController {
+  override bindRoutes(): void {
+    this.bindRoute({ configs: ShellContract.commands.GET_TOKEN }).to({
+      handler: ({ remote, args }) => {
+        return { token: remote + ':' + args.scope };
+      },
+    });
+  }
+
+  override bindEvents(): void {}
+}
+
+@controller({ transport: ControllerTransports.IPC, contract: InventoryContract })
+class InventoryController extends BaseIPCController {
+  private readonly selected = new Map<string, string>();
+
+  override bindRoutes(): void {}
+
+  override bindEvents(): void {
+    this.bindEvent({ configs: InventoryContract.events.ITEM_SELECTED }).to({
+      handler: ({ remote, data }) => {
+        this.selected.set(remote, data.sku);
+      },
+    });
+  }
+}
+
+const application = new Application();
+
+application.controller(ShellController);
+application.controller(InventoryController);
+application.component(IPCComponent, {
+  options: { timeout: { unit: DurationUnits.SECOND, value: 5 } },
+});
+
+await application.start();
+
+export const server = application.get({ key: IPCBindingKeys.SERVER });
+```
+
+`IPCComponent` finds every controller whose metadata names the IPC transport and ignores the others. It builds one `IPCServer`, binds it under `IPCBindingKeys.SERVER` and gives it each controller. The option `timeout` sets the default call timeout of every channel.
+
+| Rule | Detail |
+|---|---|
+| One handler per command | Binding a command twice throws `ipc.command_duplicate` |
+| Many handlers per event | Each `bindEvent` adds one |
+| A class that is not a `BaseIPCController` | Throws `ipc.controller_invalid` when the component starts |
+| A handler that throws | The remote gets `500 ipc.handler_failed` with a fixed text, never the text of your error |
+| `authorize.remotes` | Checked before the handler runs |
+
+## Show a remote
+
+`ForeignHostProvider` gives the outlets below it the loader, the channel server, who the user is and what to show while a remote loads or fails. `ForeignOutlet` shows one remote. The `IPCServer` you pass as `ipc` is the one from `IPCBindingKeys.SERVER` in an ARDOR host. Without it a remote gets no channel.
+
+```tsx
+import { ForeignHostProvider, ForeignOutlet, ForeignRemotes, IPCServer } from '@venizia/ardor/host';
+
+const remotes = new ForeignRemotes({
+  name: 'shell',
+  remotes: () => {
+    return [
+      {
+        type: 'FEDERATION',
+        name: 'inventory',
+        entry: 'https://inventory.example.com/mf-manifest.json',
+        contractVersion: '1',
+      },
+    ];
+  },
+});
+
+const server = new IPCServer();
+
+export const Page = (props: { tenantId: string; userId: string }) => {
+  return (
+    <ForeignHostProvider
+      remotes={remotes}
+      ipc={server}
+      identity={{ tenantId: props.tenantId, userId: props.userId }}
+      fallback={{
+        loading: <p>Loading</p>,
+        error: ({ retry }) => {
+          return <button onClick={retry}>Try again</button>;
+        },
+      }}
+      onError={({ remote, error }) => {
+        reportError(new Error('remote ' + remote + ' failed', { cause: error }));
+      }}
+    >
+      <ForeignOutlet remote="inventory" basePath="/inventory" />
+    </ForeignHostProvider>
+  );
+};
+```
+
+| Prop of `ForeignOutlet` | Default | Meaning |
+|---|---|---|
+| `remote` | none | The `name` of a list entry |
+| `basePath` | none | The path the remote is mounted under |
+| `expose` | `application` | The module the remote exposes |
+| `isFresh` | `false` | Registers the remote again, so a redeployed build is read |
+| `props` | none | Extra fields for the remote's `render` |
+| `ipc` | the provider's | The channel server for this outlet |
+| `fallback` | the provider's | `loading` and `error({ error, retry })`, merged key by key |
+| `identity` | the provider's | `tenantId` and `userId`, merged key by key |
+
+A prop that is `undefined` leaves the context's value in place; it does not wipe it. The outlet remounts the remote when `remote`, the tenant or the user changes, because its key is `remote:tenantId:userId`. The identity only forms that key: it is not passed to the remote. A change of `expose`, `basePath` or `isFresh` loads it again. A change of `props` or `ipc` does not remount. The `retry` of the error fallback loads the remote again with `isFresh`. `onError({ remote, error })` on the provider hears every failure. An outlet outside a provider throws `foreign.host_missing`.
+
+Read the provider's value in your own component with `ArdorHost.useForeignHost()`.
+
+```tsx
+import { ArdorHost } from '@venizia/ardor/host';
+
+export const Who = () => {
+  const host = ArdorHost.useForeignHost();
+
+  return <span>{host.identity.userId ?? 'anonymous'}</span>;
+};
+```
+
+A host without React uses `ForeignMount`. It loads the remote, checks its contract version, opens the channel and renders. `destroy()` removes the remote and closes its own channel, and may be called twice. A `render` that fails closes the channel, calls the remote's `destroy` (its failure is ignored) and rejects.
+
+```ts
+import { ForeignMount, ForeignRemotes, IPCServer } from '@venizia/ardor/host';
+
+const remotes = new ForeignRemotes({
+  name: 'shell',
+  remotes: () => {
+    return [
+      { type: 'FEDERATION', name: 'inventory', entry: 'https://inventory.example.com/mf-manifest.json' },
+    ];
+  },
+});
+
+const container = document.createElement('div');
+
+document.body.append(container);
+
+const mounted = await ForeignMount.mount({
+  remotes,
+  remote: 'inventory',
+  container,
+  basePath: '/inventory',
+  ipc: new IPCServer(),
+});
+
+await mounted.destroy();
+```
+
+When a list entry has a `contractVersion`, the remote must report the same one (the `contractVersion` option of `ForeignApplications`). If it differs, nothing renders and `mount` rejects with 409 `foreign.contract_mismatch`. An entry without `contractVersion` is not checked.
+
+## Write the remote application
+
+A remote exposes a module whose default export is a provider. `ForeignApplications.fromArdor` makes one for a remote that is an ARDOR application: it starts the application, calls your `render`, and stops the application on destroy. `render` gets the container, the portal container, the base path, the props and `ipc`, the remote's end of the channel, which is absent when the host opens none. It answers the function that removes what it rendered. `IPCChannelHooks.create` makes a provider and a `useChannel` hook typed by two contracts: `target` is the host's, whose commands it calls and whose events it listens to, and `source` is its own, whose events it emits.
+
+The remote validates nothing: the host checks args, events and results. The remote needs the contract only for its types. The example below repeats the contracts so it runs alone. In a project both sides import them from one package. `renderReact` stands for your own function that renders into the container.
+
+```tsx
+import { ForeignApplications, IPCChannelHooks, IPCContracts } from '@venizia/ardor/remote';
+import { ConstClass, DurationUnits } from '@venizia/ignis-helpers/common';
+import { type ReactElement, useEffect, useState } from 'react';
+
+declare function renderReact(opts: { container: HTMLElement; element: ReactElement }): () => void;
+
+function schema<T>(check: (value: unknown) => value is T) {
+  const typed = (): { input: T; output: T } | undefined => {
+    return undefined;
+  };
+
+  return {
+    '~standard': {
+      version: 1 as const,
+      vendor: 'hand-written',
+      validate: (value: unknown) => {
+        return check(value) ? { value } : { issues: [{ message: 'does not match' }] };
+      },
+      types: typed(),
+    },
+  };
+};
+
+const hasString = (value: unknown, key: string): boolean => {
+  return typeof value === 'object' && value !== null && typeof Reflect.get(value, key) === 'string';
+};
+
+const isTokenArgs = (value: unknown): value is { scope: string } => {
+  return hasString(value, 'scope');
+};
+
+const isToken = (value: unknown): value is { token: string } => {
+  return hasString(value, 'token');
+};
+
+const isTheme = (value: unknown): value is { mode: string } => {
+  return hasString(value, 'mode');
+};
+
+const isItem = (value: unknown): value is { sku: string } => {
+  return hasString(value, 'sku');
+};
+
+class ShellCommands extends ConstClass {
+  static readonly GET_TOKEN = 'shell.get_token';
+}
+
+class ShellEvents extends ConstClass {
+  static readonly THEME_CHANGED = 'shell.theme_changed';
+}
+
+class InventoryEvents extends ConstClass {
+  static readonly ITEM_SELECTED = 'inventory.item_selected';
+}
+
+export const ShellContract = IPCContracts.define({
+  version: '1',
+  commands: {
+    GET_TOKEN: {
+      command: ShellCommands.GET_TOKEN,
+      request: { args: schema(isTokenArgs) },
+      response: { schema: schema(isToken) },
+      authorize: { remotes: ['inventory'] },
+    },
+  },
+  events: {
+    THEME_CHANGED: { event: ShellEvents.THEME_CHANGED, schema: schema(isTheme) },
+  },
+});
+
+export const InventoryContract = IPCContracts.define({
+  version: '1',
+  commands: {},
+  events: {
+    ITEM_SELECTED: { event: InventoryEvents.ITEM_SELECTED, schema: schema(isItem) },
+  },
+});
+
+const { provider: ChannelProvider, useChannel } = IPCChannelHooks.create<{
+  source: typeof InventoryContract;
+  target: typeof ShellContract;
+}>();
+
+const Picker = () => {
+  const channel = useChannel();
+  const [token, setToken] = useState('');
+
+  useEffect(() => {
+    return channel.listen({
+      event: ShellEvents.THEME_CHANGED,
+      handler: ({ data }) => {
+        document.documentElement.dataset.theme = data.mode;
+      },
+    });
+  }, [channel]);
+
+  const pick = async (): Promise<void> => {
+    const result = await channel.invoke({
+      command: ShellCommands.GET_TOKEN,
+      args: { scope: 'inventory' },
+      timeout: { unit: DurationUnits.SECOND, value: 3 },
+    });
+
+    setToken(result.token);
+    channel.emit({ event: InventoryEvents.ITEM_SELECTED, data: { sku: 'A-100' } });
+  };
+
+  return (
+    <button
+      onClick={() => {
+        void pick();
+      }}
+    >
+      Pick {token}
+    </button>
+  );
+};
+
+export default ForeignApplications.fromArdor({
+  name: 'inventory',
+  expose: './application',
+  contractVersion: '1',
+  createApplication: () => {
+    return new Application();
+  },
+  render: ({ container, ipc }) => {
+    return renderReact({
+      container,
+      element: (
+        <ChannelProvider channel={ipc}>
+          <Picker />
+        </ChannelProvider>
+      ),
+    });
+  },
+});
+```
+
+`IPCChannelHooks.create` answers `{ provider, useChannel }`; rename the provider as the example does, because a component name starts with a capital letter. `useChannel()` returns a handle with `invoke`, `emit` and `listen`. `listen` answers the function that removes the handler. The hook throws `ipc.provider_missing` outside its provider, and 503 `ipc.channel_closed` when the host opened no channel.
+
+A remote that is not an ARDOR application extends `AbstractForeignApplication` and uses `ForeignApplications.from`. `mount` attaches the stylesheets, then calls your `doMount` with the mount element and the portal container. `unmount` calls `doUnmount`, then detaches. `this.ipc` is the channel while mounted.
+
+```tsx
+import {
+  AbstractForeignApplication,
+  ForeignApplications,
+  type IForeignDoMountOptions,
+} from '@venizia/ardor/remote';
+import type { ReactElement } from 'react';
+
+declare function renderReact(opts: { container: HTMLElement; element: ReactElement }): () => void;
+
+class InventoryApplication extends AbstractForeignApplication {
+  private unrender: (() => void) | undefined;
+
+  protected doMount(opts: IForeignDoMountOptions): Promise<void> {
+    this.unrender = renderReact({
+      container: opts.mountElement,
+      element: <p>{this.ipc ? 'Connected to the host' : 'No channel'}</p>,
+    });
+
+    return Promise.resolve();
+  }
+
+  protected doUnmount(): Promise<void> {
+    this.unrender?.();
+    this.unrender = undefined;
+
+    return Promise.resolve();
+  }
+}
+
+export default ForeignApplications.from({
+  name: 'inventory',
+  expose: './application',
+  create: (created) => {
+    return new InventoryApplication(created);
+  },
+});
+```
+
+| Status | When |
+|---|---|
+| `IDLE` | Not mounted. A failed `doMount` leaves it here and rethrows |
+| `MOUNTING` | `mount` is running |
+| `MOUNTED` | Rendered |
+| `DETACHING` | `unmount` is running |
+
+| Code | Status | When |
+|---|---|---|
+| `foreign.application_busy` | 409 | `mount` ran while the status was not `IDLE` |
+| `foreign.application_not_mounted` | 409 | `unmount` ran while the status was not `MOUNTED` |
+| `foreign.container_taken` | 409 | The host rendered the remote into a container that already holds it |
+
+These three codes belong to `ForeignErrorCodes`, with the other `foreign.*` codes. A `destroy` that runs while the remote is still rendering waits for the render, then unmounts; if the render failed, there is nothing to unmount.
+
+## Errors of the channel
+
+Errors carry a `normalized.code`. They cross the channel with their code and text.
+
+| Code | Status | When |
+|---|---|---|
+| `ipc.channel_closed` | 503 | The channel is closed, or closes while a call waits |
+| `ipc.command_unknown` | 501 | No handler serves the command |
+| `ipc.command_forbidden` | 403 | The remote is not in `authorize.remotes` of the command |
+| `ipc.handler_failed` | 500 | The handler threw. The text is fixed, never the handler's |
+| `ipc.timeout` | 504 | No answer in time. Default 10 seconds, set on the app or on one `invoke` |
+| `ipc.cancelled` | 499 | The `signal` of the call aborted |
+| `ipc.invalid` | 422 | Args, an event or a result does not match its schema |
+
+The host validates args, events and results against the schemas. The error names the paths that failed and never the data. The remote validates nothing.
+
+A timeout or an abort only stops the caller from waiting: the handler on the other side keeps running, and no cancel message is sent yet. The remote's end of a channel names the other side `'host'`, so a handler there receives `remote = 'host'`; a handler on the host receives the remote's name from the list.
+
+## What is not built
+
+- `ForeignApplications.fromBridge`.
+- The plain CSS set for browsers without `@scope`.
+- The iframe path for untrusted apps (`FRAME` entries), and its handshake.
+- Rate limits and heartbeats on the channel.
+- Controllers on the remote side that answer commands from the host, and the `CHECK_LEAVE` command.
