@@ -364,9 +364,37 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
     const result = await RejectionUtility.rejectionOf({ task: new TestApplication().start() });
 
     expect(result).toMatchObject({
-      message: expect.stringMatching(/\[ArtifactIndexHelper\] the `when` of FlaggedService threw \| flag store is down/),
+      message: expect.stringMatching(
+        /\[ArtifactIndexHelper\] the `when` of FlaggedService threw \| flag store is down/,
+      ),
     });
     expect(registry.artifacts.list()).toContain(FlaggedService);
+  });
+
+  test('an async when that resolves false leaves the class out', async () => {
+    @service({ when: async () => false })
+    class AsyncSkipped {}
+
+    const application = new TestApplication();
+    await application.start();
+
+    expect(
+      application.isBound({ key: BindingKeys.build<unknown>({ key: 'services.AsyncSkipped' }) }),
+    ).toBe(false);
+    expect(registry.artifacts.list()).toContain(AsyncSkipped);
+  });
+
+  test('an async when that resolves true binds the class', async () => {
+    @service({ when: async () => true })
+    class AsyncSelected {}
+
+    const application = new TestApplication();
+    await application.start();
+
+    expect(
+      application.isBound({ key: BindingKeys.build<unknown>({ key: 'services.AsyncSelected' }) }),
+    ).toBe(true);
+    expect(registry.artifacts.list()).toContain(AsyncSelected);
   });
 
   test('a by-hand registration binds the class whatever its when says', async () => {
@@ -556,7 +584,7 @@ describe('AbstractArdorApplication.bindingList, allowOverride false', () => {
     const result = await RejectionUtility.rejectionOf({ task: application.start() });
 
     expect(result).toMatchObject({
-      message: expect.stringMatching(/'Same' and 'Same' both end on 'services\.auth'/),
+      message: expect.stringMatching(/'services\.auth' is held by Same/),
     });
   });
 
@@ -575,9 +603,52 @@ describe('AbstractArdorApplication.bindingList, allowOverride false', () => {
     const result = await RejectionUtility.rejectionOf({ task: application.start() });
 
     expect(result).toMatchObject({
-      message: expect.stringMatching(/'Discovered' and 'ByHand' both end on 'services\.auth'/),
+      message: expect.stringMatching(/'services\.auth'.*ByHand.*Discovered/),
     });
     expect(registry.artifacts.list()).toContain(Discovered);
+  });
+
+  test('throws when a subclass pinned to the key of a locked class would replace it', async () => {
+    class Parent {}
+
+    @service({ binding: { namespace: 'services', key: 'Parent' } })
+    class Child extends Parent {}
+
+    const application = new TestApplication();
+    application.service(Parent, { allowOverride: false });
+
+    const result = await RejectionUtility.rejectionOf({ task: application.start() });
+
+    expect(result).toMatchObject({
+      message: expect.stringMatching(/'services\.Parent' is held by Parent.*Child/),
+    });
+    expect(registry.artifacts.list()).toContain(Child);
+  });
+
+  test('throws when a different class of the same name, on the derived key, would replace a locked one', async () => {
+    const declare = () => {
+      @service()
+      class Twin {
+        readonly discovered = true;
+      }
+
+      return Twin;
+    };
+
+    declare();
+
+    class Twin {
+      readonly byHand = true;
+    }
+
+    const application = new TestApplication();
+    application.service(Twin, { allowOverride: false });
+
+    const result = await RejectionUtility.rejectionOf({ task: application.start() });
+
+    expect(result).toMatchObject({
+      message: expect.stringMatching(/'services\.Twin' is held by Twin/),
+    });
   });
 
   test('bindContext still replaces a binding declared allowOverride false', async () => {

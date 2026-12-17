@@ -11,6 +11,7 @@ import {
   type IArdorApplication,
   type TValueOrPromise,
 } from '@/common';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { TestArdorApplication } from './test-application';
 
 class LifecycleSteps {
@@ -206,6 +207,19 @@ describe('AbstractArdorApplication - async bindContext lifecycle ordering', () =
       LifecycleSteps.BIND_CONTEXT_END,
       LifecycleSteps.POST_CONFIGURE,
     ]);
+  });
+});
+
+describe('AbstractArdorApplication - start once', () => {
+  test('a second start() throws and names the application', async () => {
+    const app = new AsyncLifecycleApplication();
+    await app.start();
+
+    const result = await RejectionUtility.rejectionOf({ task: app.start() });
+
+    expect(result).toMatchObject({
+      message: expect.stringMatching(/\[start\] AsyncLifecycleApplication was already started/),
+    });
   });
 });
 
