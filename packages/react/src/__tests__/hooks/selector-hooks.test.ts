@@ -48,7 +48,8 @@ const slice = createSlice({
   },
 });
 
-const createStore = () => configureStore({ reducer: slice.reducer });
+const createStore = () => {return configureStore({ reducer: slice.reducer })};
+
 type TStore = ReturnType<typeof createStore>;
 
 const { useDeepEqualSelector, useShallowEqualSelector } = SelectorHooks.create<IState>();
@@ -74,7 +75,7 @@ const mount = <TSelected>(opts: { store: TStore; selector: (state: IState) => TS
 
 // react-redux warns in development about a selector that returns a new object each time; these selectors do, on purpose.
 beforeEach(() => {
-  spyOn(console, 'warn').mockImplementation(() => undefined);
+  spyOn(console, 'warn').mockImplementation(() => {return undefined});
 });
 
 afterEach(() => {
@@ -87,9 +88,9 @@ describe('SelectorHooks useDeepEqualSelector', () => {
     const store = createStore();
     const { renders } = mount({
       store,
-      selector: (state) => ({
-        items: state.items.map((item) => ({ ...item, tags: [...item.tags] })),
-      }),
+      selector: (state) => {return {
+        items: state.items.map((item) => {return { ...item, tags: [...item.tags] }}),
+      }},
     });
     const before = renders.count;
 
@@ -102,7 +103,7 @@ describe('SelectorHooks useDeepEqualSelector', () => {
 
   test('renders again, with the new value, when a nested value changes', () => {
     const store = createStore();
-    const { result, renders } = mount({ store, selector: (state) => ({ items: state.items }) });
+    const { result, renders } = mount({ store, selector: (state) => {return { items: state.items }} });
     const before = renders.count;
 
     act(() => {
@@ -115,7 +116,7 @@ describe('SelectorHooks useDeepEqualSelector', () => {
 
   test('tells an empty array from an empty object', () => {
     const store = createStore();
-    const { result } = mount({ store, selector: (state) => state.shape });
+    const { result } = mount({ store, selector: (state) => {return state.shape} });
     expect(Array.isArray(result.current)).toBe(true);
 
     act(() => {
@@ -127,7 +128,7 @@ describe('SelectorHooks useDeepEqualSelector', () => {
 
   test('compares two dates by their time, not by identity', () => {
     const store = createStore();
-    const { renders } = mount({ store, selector: (state) => new Date(state.at) });
+    const { renders } = mount({ store, selector: (state) => {return new Date(state.at)} });
     const before = renders.count;
 
     act(() => {
@@ -144,7 +145,7 @@ describe('SelectorHooks useDeepEqualSelector', () => {
   test('tells { a: undefined } from { b: undefined }: the same number of keys, not the same keys', () => {
     const store = createStore();
     store.dispatch(slice.actions.setFlags({ a: undefined }));
-    const { result } = mount({ store, selector: (state) => state.flags });
+    const { result } = mount({ store, selector: (state) => {return state.flags} });
     expect(Object.keys(result.current)).toEqual(['a']);
 
     act(() => {
@@ -156,8 +157,8 @@ describe('SelectorHooks useDeepEqualSelector', () => {
 
   test('treats 0 and -0 as equal, and two invalid dates as equal', () => {
     const store = createStore();
-    const zero = mount({ store, selector: (state) => state.zero });
-    const bad = mount({ store, selector: () => new Date(Number.NaN) });
+    const zero = mount({ store, selector: (state) => {return state.zero} });
+    const bad = mount({ store, selector: () => {return new Date(Number.NaN)} });
     const before = { zero: zero.renders.count, bad: bad.renders.count };
 
     act(() => {
@@ -198,7 +199,7 @@ describe('SelectorHooks useDeepEqualSelector', () => {
 
   test('reads a revoked function Proxy as changed, without throwing', () => {
     const store = createStore();
-    const { proxy: revoked, revoke } = Proxy.revocable(() => undefined, {});
+    const { proxy: revoked, revoke } = Proxy.revocable(() => {return undefined}, {});
     revoke();
     const { result } = mount({
       store,
@@ -226,9 +227,9 @@ describe('SelectorHooks useDeepEqualSelector', () => {
       () => {
         renders.count += 1;
 
-        return useShallowEqualSelector((state) => ({
-          items: state.items.map((item) => ({ ...item })),
-        }));
+        return useShallowEqualSelector((state) => {return {
+          items: state.items.map((item) => {return { ...item }}),
+        }});
       },
       { wrapper },
     );

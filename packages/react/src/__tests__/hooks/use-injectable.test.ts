@@ -70,7 +70,7 @@ describe('useApplicationContainer', () => {
   test('answers the container of ApplicationContext', () => {
     const container = new Container({ scope: 'test' });
 
-    const { result } = renderHook(() => useApplicationContainer(), {
+    const { result } = renderHook(() => {return useApplicationContainer()}, {
       wrapper: createWrapper({ container }),
     });
 
@@ -81,7 +81,7 @@ describe('useApplicationContainer', () => {
     const inContext = new Container({ scope: 'context' });
     const passed = new Container({ scope: 'passed' });
 
-    const { result } = renderHook(() => useApplicationContainer({ container: passed }), {
+    const { result } = renderHook(() => {return useApplicationContainer({ container: passed })}, {
       wrapper: createWrapper({ container: inContext }),
     });
 
@@ -89,10 +89,10 @@ describe('useApplicationContainer', () => {
   });
 
   test('throws where there is no container in the context and none is passed', () => {
-    const errorSpy = spyOn(console, 'error').mockImplementation(() => undefined);
+    const errorSpy = spyOn(console, 'error').mockImplementation(() => {return undefined});
 
     expect(() => {
-      renderHook(() => useApplicationContainer(), { wrapper: createWrapper({ container: null }) });
+      renderHook(() => {return useApplicationContainer()}, { wrapper: createWrapper({ container: null }) });
     }).toThrow('[useApplicationContainer] Failed to determine the application container!');
 
     errorSpy.mockRestore();
@@ -272,7 +272,7 @@ describe('useInjectable infers the instance type of a target', () => {
       .bind({ key: BindingKeys.build<unknown>({ key: 'services.PricingService' }) })
       .toClass(PricingService);
 
-    const { result } = renderHook(() => useInjectable({ target: PricingService }), {
+    const { result } = renderHook(() => {return useInjectable({ target: PricingService })}, {
       wrapper: createWrapper({ container }),
     });
 
@@ -335,7 +335,7 @@ describe('useInjectable checks the bound class', () => {
     const other = createPlain();
 
     expect(() => {
-      renderHook(() => useInjectable({ target: other }), {
+      renderHook(() => {return useInjectable({ target: other })}, {
         wrapper: createWrapper({ container }),
       });
     }).toThrow(
@@ -347,7 +347,7 @@ describe('useInjectable checks the bound class', () => {
     const container = new Container({ scope: 'test' });
     const bound = bindPlain({ container });
 
-    const { result } = renderHook(() => useInjectable({ target: bound }), {
+    const { result } = renderHook(() => {return useInjectable({ target: bound })}, {
       wrapper: createWrapper({ container }),
     });
 
@@ -365,7 +365,7 @@ describe('useInjectable checks the bound class', () => {
     const container = new Container({ scope: 'test' });
     container.bind({ key: BindingKeys.build<unknown>({ key: 'services.Parent' }) }).toClass(Child);
 
-    const { result } = renderHook(() => useInjectable({ target: Parent }), {
+    const { result } = renderHook(() => {return useInjectable({ target: Parent })}, {
       wrapper: createWrapper({ container }),
     });
 
@@ -379,7 +379,7 @@ describe('useInjectable checks the bound class', () => {
       .bind({ key: BindingKeys.build<unknown>({ key: 'services.PricingService' }) })
       .toValue(value);
 
-    const { result } = renderHook(() => useInjectable({ target: PricingService }), {
+    const { result } = renderHook(() => {return useInjectable({ target: PricingService })}, {
       wrapper: createWrapper({ container }),
     });
 
@@ -397,7 +397,7 @@ describe('useInjectable and the scope of the binding', () => {
       .toClass(PricingService)
       .setScope(BindingScopes.SINGLETON);
 
-    const { result, rerender } = renderHook(() => useInjectable({ target: PricingService }), {
+    const { result, rerender } = renderHook(() => {return useInjectable({ target: PricingService })}, {
       wrapper: createWrapper({ container }),
     });
     const first = result.current;
@@ -414,7 +414,7 @@ describe('useInjectable and the scope of the binding', () => {
       .toClass(PricingService)
       .setScope(BindingScopes.TRANSIENT);
 
-    const { result, rerender } = renderHook(() => useInjectable({ target: PricingService }), {
+    const { result, rerender } = renderHook(() => {return useInjectable({ target: PricingService })}, {
       wrapper: createWrapper({ container }),
     });
     const first = result.current;
@@ -437,7 +437,7 @@ describe('useInjectable and the scope of the binding', () => {
     const initialProps: { key: TKeys } = { key: CoreBindings.APPLICATION_INSTANCE };
 
     const { result, rerender } = renderHook(
-      (props: { key: TKeys }) => useInjectable({ key: props.key }),
+      (props: { key: TKeys }) => {return useInjectable({ key: props.key })},
       {
         initialProps,
         wrapper: createWrapper({ container }),

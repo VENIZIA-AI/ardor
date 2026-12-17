@@ -45,7 +45,7 @@ export class IntersectionStore {
     };
   };
 
-  readonly getSnapshot = (): IIntersectionSnapshot => this.snapshot;
+  readonly getSnapshot = (): IIntersectionSnapshot => {return this.snapshot};
 
   /** Observes the request, from empty entries; the request already observed changes nothing. */
   sync(opts: IIntersectionRequest): void {
@@ -54,7 +54,7 @@ export class IntersectionStore {
 
     if (
       this.observed?.length === next.length &&
-      this.observed.every((item, index) => item === next[index])
+      this.observed.every((item, index) => {return item === next[index]})
     ) {
       return;
     }
@@ -63,7 +63,7 @@ export class IntersectionStore {
     this.observed = next;
     this.publish({ scope, entries: NO_ENTRIES });
 
-    const watched = new Set(scope.elements.filter((element) => element !== null));
+    const watched = new Set(scope.elements.filter((element) => {return element !== null}));
 
     if (watched.size === 0 || scope.isRootPending || typeof IntersectionObserver === 'undefined') {
       return;

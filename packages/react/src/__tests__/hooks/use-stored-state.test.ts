@@ -23,8 +23,8 @@ const installFake = (storage: FakeStorage): void => {
 };
 
 const upperCase: IStorageCodec<string> = {
-  encode: (value) => value.toUpperCase(),
-  decode: (text) => text.toLowerCase(),
+  encode: (value) => {return value.toUpperCase()},
+  decode: (text) => {return text.toLowerCase()},
 };
 
 beforeEach(() => {
@@ -45,18 +45,18 @@ afterEach(() => {
 
 describe('useStoredState reads', () => {
   test('gives the default value when nothing is stored, and the stored value when there is one', () => {
-    const empty = renderHook(() => useStoredState({ key: KEY, defaultValue: 'light' }));
+    const empty = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 'light' })});
     expect(empty.result.current.value).toBe('light');
 
     localStorage.setItem(KEY, JSON.stringify('dark'));
-    const stored = renderHook(() => useStoredState({ key: KEY, defaultValue: 'light' }));
+    const stored = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 'light' })});
     expect(stored.result.current.value).toBe('dark');
   });
 
   test('gives the default value for text the codec cannot decode', () => {
     localStorage.setItem(KEY, '{not json');
 
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 'light' }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 'light' })});
 
     expect(result.current.value).toBe('light');
   });
@@ -68,7 +68,7 @@ describe('useStoredState reads', () => {
     blocked.failReads = true;
     installFake(blocked);
 
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 'light' }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 'light' })});
 
     expect(result.current.value).toBe('light');
   });
@@ -108,7 +108,7 @@ describe('useStoredState with StorageCodecs.text', () => {
   test('reads a bare string that the JSON default cannot read, and stores one without quotes', () => {
     localStorage.setItem(KEY, 'dark');
 
-    const json = renderHook(() => useStoredState({ key: KEY, defaultValue: 'light' }));
+    const json = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 'light' })});
     expect(json.result.current.value).toBe('light');
 
     const { result } = renderHook(() => {
@@ -116,7 +116,7 @@ describe('useStoredState with StorageCodecs.text', () => {
     });
     expect(result.current.value).toBe('dark');
 
-    act(() => result.current.setValue('light'));
+    act(() => {return result.current.setValue('light')});
 
     expect(localStorage.getItem(KEY)).toBe('light');
     expect(result.current.value).toBe('light');
@@ -139,7 +139,7 @@ describe('useStoredState with StorageCodecs.text', () => {
       return useStoredState({ key: KEY, defaultValue: 'light', codec: THEME });
     });
     // @ts-expect-error a value outside allowed is a compile error
-    act(() => result.current.setValue('sepia'));
+    act(() => {return result.current.setValue('sepia')});
 
     const shown: string = result.current.value;
 
@@ -150,22 +150,22 @@ describe('useStoredState with StorageCodecs.text', () => {
 
 describe('useStoredState writes', () => {
   test('setValue stores the value and re-renders with it, and accepts an updater', () => {
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 1 }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 1 })});
 
-    act(() => result.current.setValue(5));
+    act(() => {return result.current.setValue(5)});
     expect(result.current.value).toBe(5);
     expect(localStorage.getItem(KEY)).toBe('5');
 
-    act(() => result.current.setValue((current) => current + 1));
+    act(() => {return result.current.setValue((current) => {return current + 1})});
     expect(result.current.value).toBe(6);
   });
 
   test('two updaters in one tick compose, like a functional setState', () => {
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 0 }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 0 })});
 
     act(() => {
-      result.current.setValue((current) => current + 1);
-      result.current.setValue((current) => current + 1);
+      result.current.setValue((current) => {return current + 1});
+      result.current.setValue((current) => {return current + 1});
     });
 
     expect(result.current.value).toBe(2);
@@ -173,12 +173,12 @@ describe('useStoredState writes', () => {
   });
 
   test('an updater on a hook that has not rendered since another hook wrote sees that write', () => {
-    const first = renderHook(() => useStoredState({ key: KEY, defaultValue: 0 }));
-    const second = renderHook(() => useStoredState({ key: KEY, defaultValue: 0 }));
+    const first = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 0 })});
+    const second = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 0 })});
 
     act(() => {
-      first.result.current.setValue((current) => current + 1);
-      second.result.current.setValue((current) => current + 1);
+      first.result.current.setValue((current) => {return current + 1});
+      second.result.current.setValue((current) => {return current + 1});
     });
 
     expect(localStorage.getItem(KEY)).toBe('2');
@@ -187,23 +187,23 @@ describe('useStoredState writes', () => {
   });
 
   test('an updater sees a write made outside React in the same tick', () => {
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 0 }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 0 })});
 
     act(() => {
       BrowserStorage.set({ key: KEY, value: 10 });
-      result.current.setValue((current) => current + 1);
+      result.current.setValue((current) => {return current + 1});
     });
 
     expect(result.current.value).toBe(11);
   });
 
   test('a plain value after an updater in the same tick wins, and an updater after it builds on it', () => {
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 0 }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 0 })});
 
     act(() => {
-      result.current.setValue((current) => current + 1);
+      result.current.setValue((current) => {return current + 1});
       result.current.setValue(10);
-      result.current.setValue((current) => current + 1);
+      result.current.setValue((current) => {return current + 1});
     });
 
     expect(result.current.value).toBe(11);
@@ -212,12 +212,12 @@ describe('useStoredState writes', () => {
   test('updaters in one tick compose on a storage that refuses the writes', () => {
     const quota = new FakeStorage();
     installFake(quota);
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 0 }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 0 })});
     quota.failWrites = true;
 
     act(() => {
-      result.current.setValue((current) => current + 1);
-      result.current.setValue((current) => current + 1);
+      result.current.setValue((current) => {return current + 1});
+      result.current.setValue((current) => {return current + 1});
     });
 
     expect(result.current.value).toBe(2);
@@ -227,14 +227,14 @@ describe('useStoredState writes', () => {
   test('after a refused write, an updater builds on the kept value, not on a write the hook was not told about', () => {
     const quota = new FakeStorage();
     installFake(quota);
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 0 }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 0 })});
     quota.failWrites = true;
-    act(() => result.current.setValue(5));
+    act(() => {return result.current.setValue(5)});
     expect(result.current.value).toBe(5);
 
     quota.failWrites = false;
     quota.setItem(KEY, JSON.stringify(100));
-    act(() => result.current.setValue((current) => current + 1));
+    act(() => {return result.current.setValue((current) => {return current + 1})});
 
     expect(result.current.value).toBe(6);
     expect(quota.getItem(KEY)).toBe('6');
@@ -243,15 +243,15 @@ describe('useStoredState writes', () => {
   test('after a refused write, a write the hook is told about, by an event or by BrowserStorage, wins over the kept value', () => {
     const quota = new FakeStorage();
     installFake(quota);
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 0 }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 0 })});
     quota.failWrites = true;
-    act(() => result.current.setValue(5));
+    act(() => {return result.current.setValue(5)});
 
     quota.failWrites = false;
     act(() => {
       BrowserStorage.set({ key: KEY, value: 100 });
     });
-    act(() => result.current.setValue((current) => current + 1));
+    act(() => {return result.current.setValue((current) => {return current + 1})});
 
     expect(result.current.value).toBe(101);
   });
@@ -260,31 +260,31 @@ describe('useStoredState writes', () => {
     const quota = new FakeStorage();
     quota.setItem(KEY, JSON.stringify(5));
     installFake(quota);
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 0 }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 0 })});
     quota.failWrites = true;
 
     act(() => {
       result.current.remove();
-      result.current.setValue((current) => current + 1);
+      result.current.setValue((current) => {return current + 1});
     });
 
     expect(result.current.value).toBe(1);
   });
 
   test('setValue keeps its identity when the value changes', () => {
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 0 }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 0 })});
     const before = result.current.setValue;
 
-    act(() => result.current.setValue(3));
+    act(() => {return result.current.setValue(3)});
 
     expect(result.current.setValue).toBe(before);
   });
 
   test('remove deletes the key and gives the default value again', () => {
     localStorage.setItem(KEY, JSON.stringify('dark'));
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 'light' }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 'light' })});
 
-    act(() => result.current.remove());
+    act(() => {return result.current.remove()});
 
     expect(result.current.value).toBe('light');
     expect(localStorage.getItem(KEY)).toBeNull();
@@ -293,14 +293,14 @@ describe('useStoredState writes', () => {
   test('a write the quota refuses is kept in the hook, so the UI still reacts, and is not stored', () => {
     const quota = new FakeStorage();
     installFake(quota);
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 'light' }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 'light' })});
     quota.failWrites = true;
 
-    act(() => result.current.setValue('dark'));
+    act(() => {return result.current.setValue('dark')});
     expect(result.current.value).toBe('dark');
     expect(quota.getItem(KEY)).toBeNull();
 
-    act(() => result.current.setValue((current) => `${current}-2`));
+    act(() => {return result.current.setValue((current) => {return `${current}-2`})});
     expect(result.current.value).toBe('dark-2');
   });
 
@@ -309,9 +309,9 @@ describe('useStoredState writes', () => {
     blocked.failReads = true;
     blocked.failWrites = true;
     installFake(blocked);
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 'light' }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 'light' })});
 
-    act(() => result.current.setValue('dark'));
+    act(() => {return result.current.setValue('dark')});
 
     expect(result.current.value).toBe('dark');
   });
@@ -319,9 +319,9 @@ describe('useStoredState writes', () => {
   test('a value kept after a refused write gives way to the next change of the storage', () => {
     const quota = new FakeStorage();
     installFake(quota);
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 'light' }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 'light' })});
     quota.failWrites = true;
-    act(() => result.current.setValue('dark'));
+    act(() => {return result.current.setValue('dark')});
 
     quota.failWrites = false;
     act(() => {
@@ -336,11 +336,11 @@ describe('useStoredState writes', () => {
     const quota = new FakeStorage();
     quota.setItem(KEY, JSON.stringify('dark'));
     installFake(quota);
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 'light' }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 'light' })});
     expect(result.current.value).toBe('dark');
     quota.failWrites = true;
 
-    act(() => result.current.remove());
+    act(() => {return result.current.remove()});
 
     expect(result.current.value).toBe('light');
   });
@@ -348,16 +348,16 @@ describe('useStoredState writes', () => {
 
 describe('useStoredState stays in step', () => {
   test('two hooks on one key in one tab follow each other', () => {
-    const first = renderHook(() => useStoredState({ key: KEY, defaultValue: 'light' }));
-    const second = renderHook(() => useStoredState({ key: KEY, defaultValue: 'light' }));
+    const first = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 'light' })});
+    const second = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 'light' })});
 
-    act(() => first.result.current.setValue('dark'));
+    act(() => {return first.result.current.setValue('dark')});
 
     expect(second.result.current.value).toBe('dark');
   });
 
   test('a write from code outside React reaches the hook', () => {
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 'light' }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 'light' })});
 
     act(() => {
       BrowserStorage.set({ key: KEY, value: 'dark' });
@@ -367,7 +367,7 @@ describe('useStoredState stays in step', () => {
   });
 
   test('a storage event from another tab reaches the hook, for its own area and key only', () => {
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 'light' }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 'light' })});
 
     act(() => {
       localStorage.setItem(KEY, JSON.stringify('dark'));
@@ -384,7 +384,7 @@ describe('useStoredState stays in step', () => {
 
   test('a clear in another tab gives the default value again', () => {
     localStorage.setItem(KEY, JSON.stringify('dark'));
-    const { result } = renderHook(() => useStoredState({ key: KEY, defaultValue: 'light' }));
+    const { result } = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 'light' })});
 
     act(() => {
       localStorage.clear();
@@ -398,7 +398,7 @@ describe('useStoredState stays in step', () => {
     localStorage.setItem('@app/store/a', JSON.stringify('from-a'));
     localStorage.setItem('@app/store/b', JSON.stringify('from-b'));
     const { result, rerender, unmount } = renderHook(
-      (props: { key: string }) => useStoredState({ key: props.key, defaultValue: '' }),
+      (props: { key: string }) => {return useStoredState({ key: props.key, defaultValue: '' })},
       { initialProps: { key: '@app/store/a' } },
     );
     expect(result.current.value).toBe('from-a');
@@ -408,7 +408,7 @@ describe('useStoredState stays in step', () => {
 
     const removed = spyOn(globalThis, 'removeEventListener');
     unmount();
-    expect(removed.mock.calls.filter(([type]) => type === 'storage')).toHaveLength(1);
+    expect(removed.mock.calls.filter(([type]) => {return type === 'storage'})).toHaveLength(1);
     removed.mockRestore();
   });
 });
@@ -460,9 +460,9 @@ describe('useStoredState writeDelayMs', () => {
   test('every setValue restarts the delay', () => {
     const { result, storage } = delayed();
 
-    act(() => result.current.setValue(1));
+    act(() => {return result.current.setValue(1)});
     advance(150);
-    act(() => result.current.setValue(2));
+    act(() => {return result.current.setValue(2)});
     advance(150);
     expect(storage.writes).toEqual([]);
 
@@ -474,8 +474,8 @@ describe('useStoredState writeDelayMs', () => {
     const { result, storage } = delayed();
 
     act(() => {
-      result.current.setValue((current) => current + 1);
-      result.current.setValue((current) => current + 1);
+      result.current.setValue((current) => {return current + 1});
+      result.current.setValue((current) => {return current + 1});
     });
     advance(DELAY);
 
@@ -488,8 +488,8 @@ describe('useStoredState writeDelayMs', () => {
     storage.setItem(KEY, JSON.stringify(9));
     storage.writes.length = 0;
 
-    act(() => result.current.setValue(5));
-    act(() => result.current.remove());
+    act(() => {return result.current.setValue(5)});
+    act(() => {return result.current.remove()});
     advance(DELAY);
 
     expect(storage.writes).toEqual([]);
@@ -499,7 +499,7 @@ describe('useStoredState writeDelayMs', () => {
 
   test('unmount inside the delay writes the pending value', () => {
     const { result, storage, unmount } = delayed();
-    act(() => result.current.setValue(7));
+    act(() => {return result.current.setValue(7)});
 
     unmount();
 
@@ -518,7 +518,7 @@ describe('useStoredState writeDelayMs', () => {
       },
       { initialProps: { key: '@app/store/a' } },
     );
-    act(() => result.current.setValue(5));
+    act(() => {return result.current.setValue(5)});
 
     rerender({ key: '@app/store/b' });
 
@@ -530,7 +530,7 @@ describe('useStoredState writeDelayMs', () => {
 
   test('a write from other code inside the delay wins: the pending write is cancelled', () => {
     const { result, storage } = delayed();
-    act(() => result.current.setValue(5));
+    act(() => {return result.current.setValue(5)});
 
     act(() => {
       BrowserStorage.set({ key: KEY, value: 99 });
@@ -543,7 +543,7 @@ describe('useStoredState writeDelayMs', () => {
 
   test('a storage event from another tab inside the delay cancels the pending write too', () => {
     const { result, storage } = delayed();
-    act(() => result.current.setValue(5));
+    act(() => {return result.current.setValue(5)});
 
     act(() => {
       storage.setItem(KEY, JSON.stringify(60));
@@ -557,10 +557,10 @@ describe('useStoredState writeDelayMs', () => {
 
   test('the hook own write is not a foreign one: a later change after it is still written', () => {
     const { result, storage } = delayed();
-    act(() => result.current.setValue(1));
+    act(() => {return result.current.setValue(1)});
     advance(DELAY);
 
-    act(() => result.current.setValue(2));
+    act(() => {return result.current.setValue(2)});
     advance(DELAY);
 
     expect(storage.writes).toEqual(['1', '2']);
@@ -569,7 +569,7 @@ describe('useStoredState writeDelayMs', () => {
 
   test('a delayed write the storage refuses is kept in the hook', () => {
     const { result, storage } = delayed();
-    act(() => result.current.setValue(5));
+    act(() => {return result.current.setValue(5)});
     storage.failWrites = true;
 
     advance(DELAY);
@@ -582,10 +582,10 @@ describe('useStoredState writeDelayMs', () => {
     const { result, storage } = delayed();
     storage.setItem(KEY, JSON.stringify(9));
     storage.writes.length = 0;
-    act(() => result.current.setValue(5));
+    act(() => {return result.current.setValue(5)});
     storage.failWrites = true;
 
-    act(() => result.current.remove());
+    act(() => {return result.current.remove()});
     storage.failWrites = false;
     advance(DELAY);
 
@@ -599,7 +599,7 @@ describe('useStoredState writeDelayMs', () => {
     storage.setItem(KEY, JSON.stringify(9));
     storage.writes.length = 0;
     storage.failWrites = true;
-    act(() => result.current.remove());
+    act(() => {return result.current.remove()});
     storage.failWrites = false;
 
     unmount();
@@ -610,7 +610,7 @@ describe('useStoredState writeDelayMs', () => {
 
   test('a delayed write the storage refuses is not tried again when the hook unmounts', () => {
     const { result, storage, unmount } = delayed();
-    act(() => result.current.setValue(5));
+    act(() => {return result.current.setValue(5)});
     storage.failWrites = true;
     advance(DELAY);
     storage.failWrites = false;
@@ -629,10 +629,10 @@ describe('useStoredState writeDelayMs', () => {
     };
 
     const hide = (state: 'hidden' | 'visible') => {
-      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => {return state} });
       Object.defineProperty(document, 'hidden', {
         configurable: true,
-        get: () => state === 'hidden',
+        get: () => {return state === 'hidden'},
       });
       act(() => {
         document.dispatchEvent(new Event('visibilitychange'));
@@ -646,7 +646,7 @@ describe('useStoredState writeDelayMs', () => {
 
     test('pagehide writes the pending value once, and the delay does not write it again', () => {
       const { result, storage } = delayed();
-      act(() => result.current.setValue(8));
+      act(() => {return result.current.setValue(8)});
 
       leavePage();
 
@@ -657,7 +657,7 @@ describe('useStoredState writeDelayMs', () => {
 
     test('visibilitychange to hidden writes the pending value, to visible does not', () => {
       const { result, storage } = delayed();
-      act(() => result.current.setValue(8));
+      act(() => {return result.current.setValue(8)});
 
       hide('visible');
       expect(storage.writes).toEqual([]);
@@ -673,7 +673,7 @@ describe('useStoredState writeDelayMs', () => {
       hide('hidden');
       expect(storage.writes).toEqual([]);
 
-      act(() => result.current.setValue(8));
+      act(() => {return result.current.setValue(8)});
       advance(DELAY);
       storage.writes.length = 0;
       leavePage();
@@ -683,15 +683,15 @@ describe('useStoredState writeDelayMs', () => {
     test('a hook without a delay adds no listener, and unmount removes them', () => {
       const added = spyOn(window, 'addEventListener');
       const removed = spyOn(window, 'removeEventListener');
-      renderHook(() => useStoredState({ key: KEY, defaultValue: 0 })).unmount();
-      expect(added.mock.calls.filter(([type]) => type === 'pagehide')).toHaveLength(0);
+      renderHook(() => {return useStoredState({ key: KEY, defaultValue: 0 })}).unmount();
+      expect(added.mock.calls.filter(([type]) => {return type === 'pagehide'})).toHaveLength(0);
 
       removed.mockClear();
       renderHook(() =>
-        useStoredState({ key: KEY, defaultValue: 0, writeDelayMs: DELAY }),
+        {return useStoredState({ key: KEY, defaultValue: 0, writeDelayMs: DELAY })},
       ).unmount();
-      expect(added.mock.calls.filter(([type]) => type === 'pagehide')).toHaveLength(1);
-      expect(removed.mock.calls.filter(([type]) => type === 'pagehide')).toHaveLength(1);
+      expect(added.mock.calls.filter(([type]) => {return type === 'pagehide'})).toHaveLength(1);
+      expect(removed.mock.calls.filter(([type]) => {return type === 'pagehide'})).toHaveLength(1);
       added.mockRestore();
       removed.mockRestore();
     });
@@ -699,7 +699,7 @@ describe('useStoredState writeDelayMs', () => {
 
   test('a sweep of the prefix drops a pending write for a key that was not stored yet', () => {
     const { result, storage, unmount } = delayed();
-    act(() => result.current.setValue(5));
+    act(() => {return result.current.setValue(5)});
 
     act(() => {
       BrowserStorage.removeWhere({ prefix: '@app/store/' });
@@ -718,7 +718,7 @@ describe('useStoredState writeDelayMs', () => {
       return useStoredState({ key: KEY, defaultValue: 0, writeDelayMs: Number.NaN });
     });
 
-    act(() => result.current.setValue(1));
+    act(() => {return result.current.setValue(1)});
 
     expect(storage.writes).toEqual(['1']);
     expect(jest.getTimerCount()).toBe(0);
@@ -727,14 +727,14 @@ describe('useStoredState writeDelayMs', () => {
   test('a delay of 0, or none, writes at once and sets no timer', () => {
     const storage = new FakeStorage();
     installFake(storage);
-    const none = renderHook(() => useStoredState({ key: KEY, defaultValue: 0 }));
+    const none = renderHook(() => {return useStoredState({ key: KEY, defaultValue: 0 })});
     const zero = renderHook(() => {
       return useStoredState({ key: KEY, defaultValue: 0, writeDelayMs: 0 });
     });
 
-    act(() => none.result.current.setValue(1));
+    act(() => {return none.result.current.setValue(1)});
     expect(storage.writes).toEqual(['1']);
-    act(() => zero.result.current.setValue(2));
+    act(() => {return zero.result.current.setValue(2)});
     expect(storage.writes).toEqual(['1', '2']);
     expect(jest.getTimerCount()).toBe(0);
   });
@@ -750,7 +750,7 @@ describe('useStoredState with a null key', () => {
     const subscribe = spyOn(BrowserStorage, 'subscribe');
     const writesBefore = storage.writes.length;
 
-    const { result } = renderHook(() => useStoredState({ key: null, defaultValue: 'light' }));
+    const { result } = renderHook(() => {return useStoredState({ key: null, defaultValue: 'light' })});
     act(() => {
       result.current.setValue('dark');
     });
@@ -768,17 +768,17 @@ describe('useStoredState with a null key', () => {
   test('the default value is the value before any setValue, even when a key holds something', () => {
     localStorage.setItem(KEY, JSON.stringify('dark'));
 
-    const { result } = renderHook(() => useStoredState({ key: null, defaultValue: 'light' }));
+    const { result } = renderHook(() => {return useStoredState({ key: null, defaultValue: 'light' })});
 
     expect(result.current.value).toBe('light');
   });
 
   test('setValue with an updater works on the value in memory, as useState does', () => {
-    const { result } = renderHook(() => useStoredState({ key: null, defaultValue: 1 }));
+    const { result } = renderHook(() => {return useStoredState({ key: null, defaultValue: 1 })});
 
     act(() => {
-      result.current.setValue((current) => current + 1);
-      result.current.setValue((current) => current + 1);
+      result.current.setValue((current) => {return current + 1});
+      result.current.setValue((current) => {return current + 1});
     });
 
     expect(result.current.value).toBe(3);
@@ -787,7 +787,7 @@ describe('useStoredState with a null key', () => {
 
   test('remove returns the default value and touches no storage', () => {
     localStorage.setItem(KEY, JSON.stringify('dark'));
-    const { result } = renderHook(() => useStoredState({ key: null, defaultValue: 'light' }));
+    const { result } = renderHook(() => {return useStoredState({ key: null, defaultValue: 'light' })});
     act(() => {
       result.current.setValue('blue');
     });
@@ -820,7 +820,7 @@ describe('useStoredState with a null key', () => {
   test('from null to a key it reads that key and drops the value held in memory', () => {
     localStorage.setItem(KEY, JSON.stringify('dark'));
     const { result, rerender } = renderHook(
-      (props: { key: string | null }) => useStoredState({ key: props.key, defaultValue: 'light' }),
+      (props: { key: string | null }) => {return useStoredState({ key: props.key, defaultValue: 'light' })},
       { initialProps: { key: null as string | null } },
     );
     act(() => {
@@ -836,7 +836,7 @@ describe('useStoredState with a null key', () => {
 
   test('from null to a key that holds nothing it gives the default value and then writes there', () => {
     const { result, rerender } = renderHook(
-      (props: { key: string | null }) => useStoredState({ key: props.key, defaultValue: 'light' }),
+      (props: { key: string | null }) => {return useStoredState({ key: props.key, defaultValue: 'light' })},
       { initialProps: { key: null as string | null } },
     );
     act(() => {
@@ -855,7 +855,7 @@ describe('useStoredState with a null key', () => {
   test('from a key to null the stored value is left alone and the value is the default again', () => {
     localStorage.setItem(KEY, JSON.stringify('dark'));
     const { result, rerender } = renderHook(
-      (props: { key: string | null }) => useStoredState({ key: props.key, defaultValue: 'light' }),
+      (props: { key: string | null }) => {return useStoredState({ key: props.key, defaultValue: 'light' })},
       { initialProps: { key: KEY as string | null } },
     );
     expect(result.current.value).toBe('dark');
@@ -872,7 +872,7 @@ describe('useStoredState with a null key', () => {
 
   test('a memory value does not come back when the key goes null again', () => {
     const { result, rerender } = renderHook(
-      (props: { key: string | null }) => useStoredState({ key: props.key, defaultValue: 'light' }),
+      (props: { key: string | null }) => {return useStoredState({ key: props.key, defaultValue: 'light' })},
       { initialProps: { key: null as string | null } },
     );
     act(() => {
@@ -931,7 +931,7 @@ describe('useStoredState with a null key', () => {
   });
 
   test('the server snapshot and a host with no key both give the default value', () => {
-    const { result } = renderHook(() => useStoredState({ key: null, defaultValue: { a: 1 } }));
+    const { result } = renderHook(() => {return useStoredState({ key: null, defaultValue: { a: 1 } })});
 
     expect(result.current.value).toEqual({ a: 1 });
   });

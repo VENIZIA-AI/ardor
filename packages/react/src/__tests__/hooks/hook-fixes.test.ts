@@ -34,7 +34,7 @@ describe('useWindowDimensions', () => {
 
 describe('useConfirm', () => {
   test('a second confirm resolves the prompt it replaces with false', async () => {
-    const { result } = renderHook(() => useConfirm());
+    const { result } = renderHook(() => {return useConfirm()});
 
     let first: Promise<boolean> | undefined;
     let second: Promise<boolean> | undefined;
@@ -49,7 +49,7 @@ describe('useConfirm', () => {
     const result2 = await first;
     expect(result2).toBe(false);
 
-    act(() => result.current.handleConfirm());
+    act(() => {return result.current.handleConfirm()});
     const result3 = await second;
     expect(result3).toBe(true);
     expect(result.current.message).toBeUndefined();
@@ -70,9 +70,10 @@ describe('hooks log through the application logger', () => {
     const consoleSpy = spyOn(console, 'error').mockImplementation(() => {});
 
     try {
-      const onSave = () => Promise.reject(new Error('save failed'));
+      const onSave = () => {return Promise.reject(new Error('save failed'))};
+
       const { rerender, unmount } = renderHook(
-        ({ data }) => useAutosave({ data, onSave, interval: 5 }),
+        ({ data }) => {return useAutosave({ data, onSave, interval: 5 })},
         { initialProps: { data: 'a' } },
       );
       rerender({ data: 'b' });
@@ -95,7 +96,7 @@ describe('hooks log through the application logger', () => {
     const restore = clipboard.install();
 
     try {
-      const { result } = renderHook(() => useCopyToClipboard());
+      const { result } = renderHook(() => {return useCopyToClipboard()});
       let copied = true;
       await act(async () => {
         const result2 = await result.current.copy({ value: 'x' });

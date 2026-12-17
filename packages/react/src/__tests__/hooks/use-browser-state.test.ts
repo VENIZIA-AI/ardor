@@ -51,7 +51,7 @@ describe('useMediaQuery', () => {
   test('reads whether the query matches, and follows each change', () => {
     FakeMatchMedia.set({ query: '(min-width: 600px)', matches: true });
 
-    const { result } = renderHook(() => useMediaQuery({ query: '(min-width: 600px)' }));
+    const { result } = renderHook(() => {return useMediaQuery({ query: '(min-width: 600px)' })});
     expect(result.current).toBe(true);
 
     act(() => {
@@ -64,7 +64,7 @@ describe('useMediaQuery', () => {
     FakeMatchMedia.set({ query: '(a)', matches: true });
     FakeMatchMedia.set({ query: '(b)', matches: false });
 
-    const { result, rerender } = renderHook((props: { query: string }) => useMediaQuery(props), {
+    const { result, rerender } = renderHook((props: { query: string }) => {return useMediaQuery(props)}, {
       initialProps: { query: '(a)' },
     });
     expect(result.current).toBe(true);
@@ -82,7 +82,7 @@ describe('useMediaQuery', () => {
   test('stops listening on unmount', () => {
     const removed = spyOn(FakeMatchMedia.of('(a)'), 'removeEventListener');
 
-    const { unmount } = renderHook(() => useMediaQuery({ query: '(a)' }));
+    const { unmount } = renderHook(() => {return useMediaQuery({ query: '(a)' })});
     unmount();
 
     expect(removed).toHaveBeenCalledTimes(1);
@@ -90,7 +90,7 @@ describe('useMediaQuery', () => {
   });
 
   test('a server render gives false and does not touch matchMedia', () => {
-    const Probe = () => React.createElement('p', null, String(useMediaQuery({ query: '(a)' })));
+    const Probe = () => {return React.createElement('p', null, String(useMediaQuery({ query: '(a)' })))};
 
     expect(renderToString(React.createElement(Probe))).toContain('false');
     expect(FakeMatchMedia.queries.size).toBe(0);
@@ -101,7 +101,7 @@ describe('useDocumentVisibility', () => {
   test('reads the visibility state, and follows visibilitychange', () => {
     visibility = 'hidden';
 
-    const { result } = renderHook(() => useDocumentVisibility());
+    const { result } = renderHook(() => {return useDocumentVisibility()});
     expect(result.current).toBe('hidden');
 
     act(() => {
@@ -114,15 +114,16 @@ describe('useDocumentVisibility', () => {
   test('stops listening on unmount', () => {
     const removed = spyOn(document, 'removeEventListener');
 
-    const { unmount } = renderHook(() => useDocumentVisibility());
+    const { unmount } = renderHook(() => {return useDocumentVisibility()});
     unmount();
 
-    expect(removed.mock.calls.map((call) => call[0])).toContain('visibilitychange');
+    expect(removed.mock.calls.map((call) => {return call[0]})).toContain('visibilitychange');
   });
 
   test('a server render gives visible and does not read the document', () => {
     visibility = 'hidden';
-    const Probe = () => React.createElement('p', null, useDocumentVisibility());
+
+    const Probe = () => {return React.createElement('p', null, useDocumentVisibility())};
 
     expect(renderToString(React.createElement(Probe))).toContain('visible');
     expect(stateReads).toBe(0);
@@ -131,7 +132,7 @@ describe('useDocumentVisibility', () => {
 
 describe('useOnlineStatus', () => {
   test('reads navigator.onLine, and follows the offline and online events', () => {
-    const { result } = renderHook(() => useOnlineStatus());
+    const { result } = renderHook(() => {return useOnlineStatus()});
     expect(result.current).toBe(true);
 
     act(() => {
@@ -150,17 +151,18 @@ describe('useOnlineStatus', () => {
   test('stops listening to both events on unmount', () => {
     const removed = spyOn(window, 'removeEventListener');
 
-    const { unmount } = renderHook(() => useOnlineStatus());
+    const { unmount } = renderHook(() => {return useOnlineStatus()});
     unmount();
 
-    const types = removed.mock.calls.map((call) => call[0]);
+    const types = removed.mock.calls.map((call) => {return call[0]});
     expect(types).toContain('online');
     expect(types).toContain('offline');
   });
 
   test('a server render gives true and does not read navigator', () => {
     isOnline = false;
-    const Probe = () => React.createElement('p', null, String(useOnlineStatus()));
+
+    const Probe = () => {return React.createElement('p', null, String(useOnlineStatus()))};
 
     expect(renderToString(React.createElement(Probe))).toContain('true');
     expect(stateReads).toBe(0);

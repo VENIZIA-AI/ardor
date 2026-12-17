@@ -76,7 +76,7 @@ export function useElementSize(
   const [size, setSize] = React.useState<IUseElementSizeReturn>(ZERO_SIZE);
 
   React.useEffect(() => {
-    setSize((current) => (current.measured ? ZERO_SIZE : current));
+    setSize((current) => {return (current.measured ? ZERO_SIZE : current)});
 
     const target = ref ? ref.current : element;
 

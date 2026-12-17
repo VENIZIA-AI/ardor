@@ -237,7 +237,7 @@ describe('useCopyToClipboard', () => {
 
   const watchWarn = () => {
     return spyOn(LoggerFactory.getLogger(['useCopyToClipboard']), 'warn').mockImplementation(
-      () => undefined,
+      () => {return undefined},
     );
   };
 
