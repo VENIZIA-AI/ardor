@@ -25,13 +25,17 @@ const setViewport = (opts: { width: number; widths: Array<number> }) => {
 
 const tailwind = Object.values(DefaultBreakpoints);
 
-const viewport = (width: number) => {return setViewport({ width, widths: tailwind })};
+const viewport = (width: number) => {
+  return setViewport({ width, widths: tailwind });
+};
 
 describe('useBreakpoint with the default table', () => {
   test('is null below the smallest breakpoint', () => {
     viewport(639);
 
-    const { result } = renderHook(() => {return useBreakpoint()});
+    const { result } = renderHook(() => {
+      return useBreakpoint();
+    });
 
     expect(result.current.name).toBeNull();
     expect(result.current.isBelow('sm')).toBe(true);
@@ -53,7 +57,9 @@ describe('useBreakpoint with the default table', () => {
   ])('a viewport of %p pixels is %p', (width, expected) => {
     viewport(width);
 
-    const { result } = renderHook(() => {return useBreakpoint()});
+    const { result } = renderHook(() => {
+      return useBreakpoint();
+    });
 
     expect(String(result.current.name)).toBe(String(expected));
   });
@@ -61,7 +67,9 @@ describe('useBreakpoint with the default table', () => {
   test('isAtLeast and isBelow answer every name', () => {
     viewport(1100);
 
-    const { result } = renderHook(() => {return useBreakpoint()});
+    const { result } = renderHook(() => {
+      return useBreakpoint();
+    });
     const { isAtLeast, isBelow } = result.current;
 
     expect([isAtLeast('sm'), isAtLeast('md'), isAtLeast('lg')]).toEqual([true, true, true]);
@@ -74,17 +82,25 @@ describe('useBreakpoint with the default table', () => {
 
   test('zoom moves the name: a zoomed-in page has a narrower CSS viewport', () => {
     viewport(1280);
-    const { result } = renderHook(() => {return useBreakpoint()});
+    const { result } = renderHook(() => {
+      return useBreakpoint();
+    });
     expect(result.current.name).toBe('xl');
 
     // 200% zoom halves the CSS width of a 1280 px window, and the media queries follow.
-    act(() => {return viewport(640)});
+    act(() => {
+      return viewport(640);
+    });
     expect(result.current.name).toBe('sm');
 
-    act(() => {return viewport(320)});
+    act(() => {
+      return viewport(320);
+    });
     expect(result.current.name).toBeNull();
 
-    act(() => {return viewport(1600)});
+    act(() => {
+      return viewport(1600);
+    });
     expect(result.current.name).toBe('2xl');
   });
 
@@ -99,17 +115,25 @@ describe('useBreakpoint with the default table', () => {
     });
     const first = renders;
 
-    act(() => {return viewport(701)});
-    act(() => {return viewport(760)});
+    act(() => {
+      return viewport(701);
+    });
+    act(() => {
+      return viewport(760);
+    });
     expect(renders).toBe(first);
 
-    act(() => {return viewport(768)});
+    act(() => {
+      return viewport(768);
+    });
     expect(renders).toBe(first + 1);
   });
 
   test('keeps the same helpers while the name does not change', () => {
     viewport(700);
-    const { result, rerender } = renderHook(() => {return useBreakpoint()});
+    const { result, rerender } = renderHook(() => {
+      return useBreakpoint();
+    });
     const before = result.current;
 
     rerender();
@@ -123,7 +147,9 @@ describe('useBreakpoint with the default table', () => {
       return spyOn(FakeMatchMedia.of(`(min-width: ${width}px)`), 'removeEventListener');
     });
 
-    const { unmount } = renderHook(() => {return useBreakpoint()});
+    const { unmount } = renderHook(() => {
+      return useBreakpoint();
+    });
     unmount();
 
     for (const spy of removed) {
@@ -133,7 +159,9 @@ describe('useBreakpoint with the default table', () => {
   });
 
   test('a server render gives null and does not touch matchMedia', () => {
-    const Probe = () => {return React.createElement('p', null, String(useBreakpoint().name))};
+    const Probe = () => {
+      return React.createElement('p', null, String(useBreakpoint().name));
+    };
 
     expect(renderToString(React.createElement(Probe))).toContain('null');
     expect(FakeMatchMedia.queries.size).toBe(0);
@@ -146,9 +174,9 @@ describe('useBreakpoint with a table of the app', () => {
   test('names the breakpoints of the table, ordered by width and not by key', () => {
     setViewport({ width: 900, widths });
 
-    const { result } = renderHook(() =>
-      {return useBreakpoint({ breakpoints: { wide: 1200, compact: 600 } })},
-    );
+    const { result } = renderHook(() => {
+      return useBreakpoint({ breakpoints: { wide: 1200, compact: 600 } });
+    });
 
     expect(result.current.name).toBe('compact');
     expect(result.current.isAtLeast('compact')).toBe(true);
@@ -179,7 +207,9 @@ describe('useBreakpoint with a table of the app', () => {
 
     const initialTable: Record<string, number> = { compact: 600, wide: 1200 };
     const { result, rerender } = renderHook(
-      (props: { table: Record<string, number> }) => {return useBreakpoint({ breakpoints: props.table })},
+      (props: { table: Record<string, number> }) => {
+        return useBreakpoint({ breakpoints: props.table });
+      },
       { initialProps: { table: initialTable } },
     );
     expect(result.current.name).toBe('compact');
@@ -195,8 +225,12 @@ describe('useBreakpoint with a table of the app', () => {
   test('an empty options object or an undefined table gives the default table', () => {
     viewport(800);
 
-    const empty = renderHook(() => {return useBreakpoint({})});
-    const unset = renderHook(() => {return useBreakpoint({ breakpoints: undefined })});
+    const empty = renderHook(() => {
+      return useBreakpoint({});
+    });
+    const unset = renderHook(() => {
+      return useBreakpoint({ breakpoints: undefined });
+    });
 
     expect(empty.result.current.name).toBe('md');
     expect(unset.result.current.name).toBe('md');
@@ -205,11 +239,15 @@ describe('useBreakpoint with a table of the app', () => {
   test('a name that is not in the table does not compile', () => {
     setViewport({ width: 900, widths });
 
-    const { result } = renderHook(() => {return useBreakpoint({ breakpoints: { compact: 600 } })});
+    const { result } = renderHook(() => {
+      return useBreakpoint({ breakpoints: { compact: 600 } });
+    });
     // @ts-expect-error - 'xxl' is not a breakpoint of this table
     result.current.isAtLeast('xxl');
 
-    const defaults = renderHook(() => {return useBreakpoint()});
+    const defaults = renderHook(() => {
+      return useBreakpoint();
+    });
     // @ts-expect-error - 'xxl' is not a breakpoint of the default table
     defaults.result.current.isAtLeast('xxl');
 

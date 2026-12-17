@@ -61,12 +61,13 @@ const createContainer = (): Container => {
 };
 
 const createWrapper = ({ container }: { container: Container }) => {
-  return ({ children }: { children: React.ReactNode }) =>
-    {return React.createElement(
+  return ({ children }: { children: React.ReactNode }) => {
+    return React.createElement(
       ApplicationContext.Provider,
       { value: { container, logger: null } },
       children,
-    )};
+    );
+  };
 };
 
 describe('the per-stereotype hooks', () => {
@@ -83,7 +84,12 @@ describe('the per-stereotype hooks', () => {
    */
   test('infers the artifact type from target, with no generic written down', () => {
     const wrapper = createWrapper({ container: createContainer() });
-    const { result } = renderHook(() => {return useService({ target: AuditService })}, { wrapper });
+    const { result } = renderHook(
+      () => {
+        return useService({ target: AuditService });
+      },
+      { wrapper },
+    );
 
     // @ts-expect-error `AuditService` is not assignable to `number` - and if this stops erroring,
     // inference has collapsed to `any` and the hook no longer types anything.
@@ -95,7 +101,12 @@ describe('the per-stereotype hooks', () => {
 
   test('useService resolves a @service class by target', () => {
     const wrapper = createWrapper({ container: createContainer() });
-    const { result } = renderHook(() => {return useService({ target: AuditService })}, { wrapper });
+    const { result } = renderHook(
+      () => {
+        return useService({ target: AuditService });
+      },
+      { wrapper },
+    );
 
     expect(result.current).toBeInstanceOf(AuditService);
     expect(result.current.label).toBe('AuditService');
@@ -103,9 +114,14 @@ describe('the per-stereotype hooks', () => {
 
   test('useComponent resolves a @component class by target', () => {
     const wrapper = createWrapper({ container: createContainer() });
-    const { result } = renderHook(() => {return useComponent({ target: MailComponent })}, {
-      wrapper,
-    });
+    const { result } = renderHook(
+      () => {
+        return useComponent({ target: MailComponent });
+      },
+      {
+        wrapper,
+      },
+    );
 
     expect(result.current).toBeInstanceOf(MailComponent);
   });
@@ -117,23 +133,35 @@ describe('the per-stereotype hooks', () => {
   test('useService refuses a class bound under another namespace, naming both', () => {
     const wrapper = createWrapper({ container: createContainer() });
 
-    expect(() => {return renderHook(() => {return useService({ target: MailComponent })}, { wrapper })}).toThrow(
-      /components\.MailComponent.*services/s,
-    );
+    expect(() => {
+      return renderHook(
+        () => {
+          return useService({ target: MailComponent });
+        },
+        { wrapper },
+      );
+    }).toThrow(/components\.MailComponent.*services/s);
   });
 
   test('useProvider refuses a @service class the same way', () => {
     const wrapper = createWrapper({ container: createContainer() });
 
-    expect(() => {return renderHook(() => {return useProvider({ target: AuditService })}, { wrapper })}).toThrow(
-      /services\.AuditService.*providers/s,
-    );
+    expect(() => {
+      return renderHook(
+        () => {
+          return useProvider({ target: AuditService });
+        },
+        { wrapper },
+      );
+    }).toThrow(/services\.AuditService.*providers/s);
   });
 
   test('a key is the caller to be wrong about, and is passed through unchecked', () => {
     const wrapper = createWrapper({ container: createContainer() });
     const { result } = renderHook(
-      () => {return useService<MailComponent>({ key: 'components.MailComponent' as never })},
+      () => {
+        return useService<MailComponent>({ key: 'components.MailComponent' as never });
+      },
       { wrapper },
     );
 
@@ -142,7 +170,12 @@ describe('the per-stereotype hooks', () => {
 
   test('useRepository resolves a @repository class by target', () => {
     const wrapper = createWrapper({ container: createContainer() });
-    const { result } = renderHook(() => {return useRepository({ target: TicketRepository })}, { wrapper });
+    const { result } = renderHook(
+      () => {
+        return useRepository({ target: TicketRepository });
+      },
+      { wrapper },
+    );
 
     expect(result.current).toBeInstanceOf(TicketRepository);
     expect(result.current.dataSource).toBeInstanceOf(TicketDataSource);
@@ -151,9 +184,14 @@ describe('the per-stereotype hooks', () => {
   test('useRepository refuses a @service class, naming both namespaces', () => {
     const wrapper = createWrapper({ container: createContainer() });
 
-    expect(() => {return renderHook(() => {return useRepository({ target: AuditService })}, { wrapper })}).toThrow(
-      /services\.AuditService.*repositories/s,
-    );
+    expect(() => {
+      return renderHook(
+        () => {
+          return useRepository({ target: AuditService });
+        },
+        { wrapper },
+      );
+    }).toThrow(/services\.AuditService.*repositories/s);
   });
 });
 
@@ -165,9 +203,14 @@ describe('the per-stereotype hooks and the scope of the binding', () => {
       .toClass(AuditService)
       .setScope(BindingScopes.SINGLETON);
 
-    const one = renderHook(() => {return useService({ target: AuditService })}, {
-      wrapper: createWrapper({ container }),
-    });
+    const one = renderHook(
+      () => {
+        return useService({ target: AuditService });
+      },
+      {
+        wrapper: createWrapper({ container }),
+      },
+    );
     const first = one.result.current;
     one.rerender();
 
@@ -188,10 +231,15 @@ describe('the per-stereotype hooks and the scope of the binding', () => {
     const container = new Container();
     container.bind({ key: BindingKeys.build<unknown>({ key: 'services.Plain' }) }).toClass(bound);
 
-    expect(() =>
-      {return renderHook(() => {return useService({ target: other })}, {
-        wrapper: createWrapper({ container }),
-      })},
-    ).toThrow(/\[useService\] The key "services\.Plain" is bound to the class Plain/);
+    expect(() => {
+      return renderHook(
+        () => {
+          return useService({ target: other });
+        },
+        {
+          wrapper: createWrapper({ container }),
+        },
+      );
+    }).toThrow(/\[useService\] The key "services\.Plain" is bound to the class Plain/);
   });
 });

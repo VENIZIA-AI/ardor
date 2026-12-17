@@ -22,7 +22,9 @@ afterEach(() => {
   restoreObserverStubs();
 });
 
-const refOf = (element: Element | null) => {return { current: element }};
+const refOf = (element: Element | null) => {
+  return { current: element };
+};
 
 describe('useElementSize', () => {
   test('starts at zero, observes the content box by default, and updates once per frame', () => {
@@ -56,7 +58,9 @@ describe('useElementSize', () => {
 
   test('a measure that did not change renders nothing', () => {
     const ref = refOf(document.createElement('div'));
-    const { result } = renderHook(() => {return useElementSize({ ref })});
+    const { result } = renderHook(() => {
+      return useElementSize({ ref });
+    });
     fire({ observer: observerAt(0), entries: [entryOf({ width: 100, height: 50 })] });
     flushFrames();
     const before = result.current;
@@ -69,7 +73,9 @@ describe('useElementSize', () => {
 
   test('box border-box observes the border box and reads its size, falling back to the content rect', () => {
     const ref = refOf(document.createElement('div'));
-    const { result } = renderHook(() => {return useElementSize({ ref, box: 'border-box' })});
+    const { result } = renderHook(() => {
+      return useElementSize({ ref, box: 'border-box' });
+    });
 
     expect(observerAt(0).options).toEqual([{ box: 'border-box' }]);
 
@@ -87,7 +93,9 @@ describe('useElementSize', () => {
 
   test('unmount disconnects and cancels a pending frame, so a late measure sets nothing', () => {
     const ref = refOf(document.createElement('div'));
-    const { unmount } = renderHook(() => {return useElementSize({ ref })});
+    const { unmount } = renderHook(() => {
+      return useElementSize({ ref });
+    });
     fire({ observer: observerAt(0), entries: [entryOf({ width: 10, height: 10 })] });
     const pending = [...frames.keys()];
 
@@ -117,7 +125,9 @@ describe('useElementSize', () => {
 
   test('border-box on an entry without borderBoxSize, as before Safari 15.4, reads the content rect', () => {
     const ref = refOf(document.createElement('div'));
-    const { result } = renderHook(() => {return useElementSize({ ref, box: 'border-box' })});
+    const { result } = renderHook(() => {
+      return useElementSize({ ref, box: 'border-box' });
+    });
 
     fire({ observer: observerAt(0), entries: [new LegacyEntry({ width: 70, height: 30 })] });
     flushFrames();
@@ -128,7 +138,9 @@ describe('useElementSize', () => {
   test('a new box observes again with that box and starts from zero', () => {
     const ref = refOf(document.createElement('div'));
     const { result, rerender } = renderHook(
-      (props: { box: 'content-box' | 'border-box' }) => {return useElementSize({ ref, box: props.box })},
+      (props: { box: 'content-box' | 'border-box' }) => {
+        return useElementSize({ ref, box: props.box });
+      },
       { initialProps: { box: 'content-box' } },
     );
     fire({ observer: observerAt(0), entries: [entryOf({ width: 100, height: 50 })] });
@@ -146,7 +158,9 @@ describe('useElementSize', () => {
     const first = refOf(document.createElement('div'));
     const second = refOf(document.createElement('div'));
     const { result, rerender } = renderHook(
-      (props: { ref: { current: Element | null } }) => {return useElementSize({ ref: props.ref })},
+      (props: { ref: { current: Element | null } }) => {
+        return useElementSize({ ref: props.ref });
+      },
       { initialProps: { ref: first } },
     );
     fire({ observer: observerAt(0), entries: [entryOf({ width: 100, height: 50 })] });
@@ -166,14 +180,18 @@ describe('useElementSize', () => {
     Reflect.deleteProperty(globalThis, 'ResizeObserver');
     const ref = refOf(document.createElement('div'));
 
-    const { result } = renderHook(() => {return useElementSize({ ref })});
+    const { result } = renderHook(() => {
+      return useElementSize({ ref });
+    });
 
     expect(FakeResizeObserver.all).toHaveLength(0);
     expect(result.current).toEqual({ width: 0, height: 0, measured: false });
   });
 
   test('a ref with no element observes nothing and does not throw', () => {
-    const { result } = renderHook(() => {return useElementSize({ ref: refOf(null) })});
+    const { result } = renderHook(() => {
+      return useElementSize({ ref: refOf(null) });
+    });
 
     expect(FakeResizeObserver.all).toHaveLength(0);
     expect(result.current).toEqual({ width: 0, height: 0, measured: false });
@@ -184,7 +202,9 @@ describe('useElementSize callback ref, round and measured', () => {
   test('the returned ref follows an element mounted later, then a replaced one', () => {
     const first = document.createElement('div');
     const second = document.createElement('div');
-    const { result } = renderHook(() => {return useElementSize()});
+    const { result } = renderHook(() => {
+      return useElementSize();
+    });
 
     expect(FakeResizeObserver.all).toHaveLength(0);
     expect(result.current).toMatchObject({ width: 0, height: 0, measured: false });
@@ -214,7 +234,9 @@ describe('useElementSize callback ref, round and measured', () => {
   });
 
   test('the returned ref keeps its identity between renders', () => {
-    const { result, rerender } = renderHook(() => {return useElementSize()});
+    const { result, rerender } = renderHook(() => {
+      return useElementSize();
+    });
     const before = result.current.ref;
 
     rerender();
@@ -223,16 +245,18 @@ describe('useElementSize callback ref, round and measured', () => {
   });
 
   test('a ref object gives no ref back', () => {
-    const { result } = renderHook(() =>
-      {return useElementSize({ ref: refOf(document.createElement('div')) })},
-    );
+    const { result } = renderHook(() => {
+      return useElementSize({ ref: refOf(document.createElement('div')) });
+    });
 
     expect(Reflect.has(result.current, 'ref')).toBe(false);
   });
 
   test('round gives whole pixels and renders nothing for a change under half a pixel', () => {
     const ref = refOf(document.createElement('div'));
-    const { result } = renderHook(() => {return useElementSize({ ref, round: true })});
+    const { result } = renderHook(() => {
+      return useElementSize({ ref, round: true });
+    });
 
     fire({ observer: observerAt(0), entries: [entryOf({ width: 100.4, height: 49.6 })] });
     flushFrames();
@@ -246,7 +270,9 @@ describe('useElementSize callback ref, round and measured', () => {
 
   test('without round the size keeps its fraction', () => {
     const ref = refOf(document.createElement('div'));
-    const { result } = renderHook(() => {return useElementSize({ ref })});
+    const { result } = renderHook(() => {
+      return useElementSize({ ref });
+    });
 
     fire({ observer: observerAt(0), entries: [entryOf({ width: 100.4, height: 49.6 })] });
     flushFrames();
@@ -257,7 +283,9 @@ describe('useElementSize callback ref, round and measured', () => {
   test('a new round observes again from zero', () => {
     const ref = refOf(document.createElement('div'));
     const { result, rerender } = renderHook(
-      (props: { round: boolean }) => {return useElementSize({ ref, round: props.round })},
+      (props: { round: boolean }) => {
+        return useElementSize({ ref, round: props.round });
+      },
       { initialProps: { round: false } },
     );
     fire({ observer: observerAt(0), entries: [entryOf({ width: 10.5, height: 10.5 })] });
@@ -271,7 +299,9 @@ describe('useElementSize callback ref, round and measured', () => {
 
   test('an element measured at 0 by 0 is measured, unlike one not read yet', () => {
     const ref = refOf(document.createElement('div'));
-    const { result } = renderHook(() => {return useElementSize({ ref })});
+    const { result } = renderHook(() => {
+      return useElementSize({ ref });
+    });
     expect(result.current.measured).toBe(false);
 
     fire({ observer: observerAt(0), entries: [entryOf({ width: 0, height: 0 })] });
@@ -282,7 +312,9 @@ describe('useElementSize callback ref, round and measured', () => {
 
   test('a host with no ResizeObserver stays unmeasured, also through the callback ref', () => {
     Reflect.deleteProperty(globalThis, 'ResizeObserver');
-    const { result } = renderHook(() => {return useElementSize()});
+    const { result } = renderHook(() => {
+      return useElementSize();
+    });
 
     act(() => {
       result.current.ref(document.createElement('div'));

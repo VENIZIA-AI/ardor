@@ -57,7 +57,9 @@ export const useResizeEffect = (opts: IUseResizeEffectOptions): void => {
       box,
       children,
       beforePaint,
-      onFrame: (entries) => {return handleResize.current(entries)},
+      onFrame: (entries) => {
+        return handleResize.current(entries);
+      },
     });
     observation.current = created;
 
@@ -66,7 +68,9 @@ export const useResizeEffect = (opts: IUseResizeEffectOptions): void => {
 
   React.useEffect(() => {
     observation.current?.sync(
-      targets.flatMap((target) => {return ElementTargets.resolve({ target }) ?? []}),
+      targets.flatMap((target) => {
+        return ElementTargets.resolve({ target }) ?? [];
+      }),
     );
   });
 };

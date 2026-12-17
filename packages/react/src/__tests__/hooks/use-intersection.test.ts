@@ -43,7 +43,9 @@ const intersectionEntryOf = (opts: {
   };
 };
 
-const refOf = (element: Element | null) => {return { current: element }};
+const refOf = (element: Element | null) => {
+  return { current: element };
+};
 
 const deliver = (entry: IntersectionObserverEntry, index = 0) => {
   act(() => {
@@ -67,7 +69,9 @@ describe('useIntersection', () => {
 
   test('gives the entry of the first observation and of each change', () => {
     const element = document.createElement('div');
-    const { result } = renderHook(() => {return useIntersection({ target: element })});
+    const { result } = renderHook(() => {
+      return useIntersection({ target: element });
+    });
     const first = intersectionEntryOf({ target: element, isIntersecting: false, ratio: 0 });
     const second = intersectionEntryOf({ target: element, isIntersecting: true, ratio: 0.6 });
 
@@ -81,7 +85,9 @@ describe('useIntersection', () => {
 
   test('the last entry of one delivery is the one kept', () => {
     const element = document.createElement('div');
-    const { result } = renderHook(() => {return useIntersection({ target: element })});
+    const { result } = renderHook(() => {
+      return useIntersection({ target: element });
+    });
     const early = intersectionEntryOf({ target: element, isIntersecting: false, ratio: 0 });
     const late = intersectionEntryOf({ target: element, isIntersecting: true, ratio: 1 });
 
@@ -111,8 +117,9 @@ describe('useIntersection', () => {
   test('a changed rootMargin or threshold observes again and forgets the entry', () => {
     const element = document.createElement('div');
     const { result, rerender } = renderHook(
-      (props: { rootMargin: string; threshold: number }) =>
-        {return useIntersection({ target: element, ...props })},
+      (props: { rootMargin: string; threshold: number }) => {
+        return useIntersection({ target: element, ...props });
+      },
       { initialProps: { rootMargin: '0px', threshold: 0 } },
     );
     deliver(intersectionEntryOf({ target: element, isIntersecting: true, ratio: 1 }));
@@ -131,7 +138,9 @@ describe('useIntersection', () => {
   test('an element held in state, set after the mount, is observed', () => {
     const element = document.createElement('div');
     const { rerender } = renderHook<unknown, { element: Element | null }>(
-      (props) => {return useIntersection({ target: props.element })},
+      (props) => {
+        return useIntersection({ target: props.element });
+      },
       { initialProps: { element: null } },
     );
     expect(FakeIntersectionObserver.all).toHaveLength(0);
@@ -146,7 +155,9 @@ describe('useIntersection', () => {
     const first = document.createElement('div');
     const second = document.createElement('div');
     const ref = refOf(first);
-    const { result, rerender } = renderHook(() => {return useIntersection({ target: ref })});
+    const { result, rerender } = renderHook(() => {
+      return useIntersection({ target: ref });
+    });
     deliver(intersectionEntryOf({ target: first, isIntersecting: true, ratio: 1 }));
 
     ref.current = second;
@@ -160,7 +171,9 @@ describe('useIntersection', () => {
   test('a target that goes away stops the observation and forgets the entry', () => {
     const element = document.createElement('div');
     const { result, rerender } = renderHook<unknown, { element: Element | null }>(
-      (props) => {return useIntersection({ target: props.element })},
+      (props) => {
+        return useIntersection({ target: props.element });
+      },
       { initialProps: { element } },
     );
     deliver(intersectionEntryOf({ target: element, isIntersecting: true, ratio: 1 }));
@@ -173,7 +186,9 @@ describe('useIntersection', () => {
 
   test('a render with the same element observes nothing again', () => {
     const element = document.createElement('div');
-    const { rerender } = renderHook(() => {return useIntersection({ target: refOf(element) })});
+    const { rerender } = renderHook(() => {
+      return useIntersection({ target: refOf(element) });
+    });
 
     rerender();
     rerender();
@@ -183,10 +198,17 @@ describe('useIntersection', () => {
 
   test('under StrictMode, which mounts every effect twice, one observer stays and delivers', () => {
     const element = document.createElement('div');
-    const { result } = renderHook(() => {return useIntersection({ target: element })}, {
-      reactStrictMode: true,
+    const { result } = renderHook(
+      () => {
+        return useIntersection({ target: element });
+      },
+      {
+        reactStrictMode: true,
+      },
+    );
+    const live = FakeIntersectionObserver.all.filter((observer) => {
+      return !observer.isDisconnected;
     });
-    const live = FakeIntersectionObserver.all.filter((observer) => {return !observer.isDisconnected});
 
     expect(live).toHaveLength(1);
     expect(live[0]?.targets).toEqual([element]);
@@ -205,7 +227,9 @@ describe('useIntersection', () => {
     const first = document.createElement('div');
     const second = document.createElement('div');
     const ref = refOf(first);
-    const { result, rerender } = renderHook(() => {return useIntersection({ target: ref })});
+    const { result, rerender } = renderHook(() => {
+      return useIntersection({ target: ref });
+    });
 
     ref.current = second;
     rerender();
@@ -218,7 +242,9 @@ describe('useIntersection', () => {
 
   test('unmount disconnects', () => {
     const element = document.createElement('div');
-    const { unmount } = renderHook(() => {return useIntersection({ target: element })});
+    const { unmount } = renderHook(() => {
+      return useIntersection({ target: element });
+    });
 
     unmount();
 
@@ -229,7 +255,9 @@ describe('useIntersection', () => {
     Reflect.deleteProperty(globalThis, 'IntersectionObserver');
     const element = document.createElement('div');
 
-    const { result } = renderHook(() => {return useIntersection({ target: element })});
+    const { result } = renderHook(() => {
+      return useIntersection({ target: element });
+    });
 
     expect(result.current).toBeUndefined();
     expect(FakeIntersectionObserver.all).toHaveLength(0);
@@ -247,7 +275,9 @@ describe('useIntersection with several targets', () => {
     const a = document.createElement('section');
     const b = document.createElement('section');
     const c = document.createElement('section');
-    const { result } = renderHook(() => {return useIntersection({ target: [a, b, c] })});
+    const { result } = renderHook(() => {
+      return useIntersection({ target: [a, b, c] });
+    });
 
     expect(FakeIntersectionObserver.all).toHaveLength(1);
     expect(observerAt(0).targets).toEqual([a, b, c]);
@@ -265,14 +295,24 @@ describe('useIntersection with several targets', () => {
   test('settle reports each target once, and the array keeps the target order, not the report order', () => {
     const a = document.createElement('section');
     const b = document.createElement('section');
-    const { result } = renderHook(() => {return useIntersection({ target: [b, a] })});
+    const { result } = renderHook(() => {
+      return useIntersection({ target: [b, a] });
+    });
 
     act(() => {
       FakeIntersectionObserver.settle({ isIntersecting: true });
     });
 
-    expect(result.current.map((entry) => {return entry?.target})).toEqual([b, a]);
-    expect(result.current.every((entry) => {return entry?.isIntersecting})).toBe(true);
+    expect(
+      result.current.map((entry) => {
+        return entry?.target;
+      }),
+    ).toEqual([b, a]);
+    expect(
+      result.current.every((entry) => {
+        return entry?.isIntersecting;
+      }),
+    ).toBe(true);
   });
 
   test('a delivery with several targets updates every slot, and an unchanged one renders nothing', () => {
@@ -294,7 +334,11 @@ describe('useIntersection with several targets', () => {
         observerAt(0),
       );
     });
-    expect(result.current.map((entry) => {return entry?.isIntersecting})).toEqual([true, false]);
+    expect(
+      result.current.map((entry) => {
+        return entry?.isIntersecting;
+      }),
+    ).toEqual([true, false]);
     const afterFirst = renders;
 
     deliver(intersectionEntryOf({ target: a, isIntersecting: true, ratio: 1 }));
@@ -304,8 +348,12 @@ describe('useIntersection with several targets', () => {
 
   test('a target with no element yet is undefined and not observed, and a single target still gives one entry', () => {
     const element = document.createElement('div');
-    const { result } = renderHook(() => {return useIntersection({ target: [null, element, refOf(null)] })});
-    const single = renderHook(() => {return useIntersection({ target: element })});
+    const { result } = renderHook(() => {
+      return useIntersection({ target: [null, element, refOf(null)] });
+    });
+    const single = renderHook(() => {
+      return useIntersection({ target: element });
+    });
 
     expect(observerAt(0).targets).toEqual([element]);
     flush(element, true);
@@ -320,7 +368,9 @@ describe('useIntersection with several targets', () => {
 
   test('the same element twice fills both slots', () => {
     const element = document.createElement('div');
-    const { result } = renderHook(() => {return useIntersection({ target: [element, element] })});
+    const { result } = renderHook(() => {
+      return useIntersection({ target: [element, element] });
+    });
 
     flush(element, true);
 
@@ -333,7 +383,9 @@ describe('useIntersection with several targets', () => {
     const b = document.createElement('section');
     const c = document.createElement('section');
     const { result, rerender } = renderHook(
-      (props: { elements: Element[] }) => {return useIntersection({ target: [...props.elements] })},
+      (props: { elements: Element[] }) => {
+        return useIntersection({ target: [...props.elements] });
+      },
       { initialProps: { elements: [a, b] } },
     );
     flush(a, true);
@@ -356,7 +408,9 @@ describe('useIntersection with several targets', () => {
     const b = document.createElement('section');
     const c = document.createElement('section');
     const { result, rerender } = renderHook(
-      (props: { elements: Element[] }) => {return useIntersection({ target: props.elements })},
+      (props: { elements: Element[] }) => {
+        return useIntersection({ target: props.elements });
+      },
       { initialProps: { elements: [a, b] } },
     );
     flush(a, true);
@@ -373,7 +427,9 @@ describe('useIntersection with several targets', () => {
   test('the array result keeps its identity while nothing changed', () => {
     const a = document.createElement('section');
     const b = document.createElement('section');
-    const { result, rerender } = renderHook(() => {return useIntersection({ target: [a, b] })});
+    const { result, rerender } = renderHook(() => {
+      return useIntersection({ target: [a, b] });
+    });
     flush(a, true);
     const first = result.current;
 
@@ -383,7 +439,9 @@ describe('useIntersection with several targets', () => {
   });
 
   test('an empty list observes nothing and gives an empty array', () => {
-    const { result } = renderHook(() => {return useIntersection({ target: [] })});
+    const { result } = renderHook(() => {
+      return useIntersection({ target: [] });
+    });
 
     expect(result.current).toEqual([]);
     expect(FakeIntersectionObserver.all).toHaveLength(0);
@@ -394,7 +452,9 @@ describe('useIntersection root and threshold list', () => {
   test('a threshold list is passed to the observer, and the same values in a new list observe nothing again', () => {
     const element = document.createElement('div');
     const { rerender } = renderHook(
-      (props: { threshold: number[] }) => {return useIntersection({ target: element, ...props })},
+      (props: { threshold: number[] }) => {
+        return useIntersection({ target: element, ...props });
+      },
       { initialProps: { threshold: [0, 0.5, 1] } },
     );
 
@@ -411,7 +471,9 @@ describe('useIntersection root and threshold list', () => {
 
   test('a threshold given as a number is still a number', () => {
     const element = document.createElement('div');
-    renderHook(() => {return useIntersection({ target: element, threshold: 0.25 })});
+    renderHook(() => {
+      return useIntersection({ target: element, threshold: 0.25 });
+    });
 
     expect(observerAt(0).options?.threshold).toBe(0.25);
   });
@@ -420,10 +482,18 @@ describe('useIntersection root and threshold list', () => {
     const container = document.createElement('div');
     const element = document.createElement('div');
 
-    renderHook(() => {return useIntersection({ target: element, root: container })});
-    renderHook(() => {return useIntersection({ target: element, root: refOf(container) })});
-    renderHook(() => {return useIntersection({ target: element, root: null })});
-    renderHook(() => {return useIntersection({ target: element })});
+    renderHook(() => {
+      return useIntersection({ target: element, root: container });
+    });
+    renderHook(() => {
+      return useIntersection({ target: element, root: refOf(container) });
+    });
+    renderHook(() => {
+      return useIntersection({ target: element, root: null });
+    });
+    renderHook(() => {
+      return useIntersection({ target: element });
+    });
 
     expect(observerAt(0).options?.root).toBe(container);
     expect(observerAt(1).options?.root).toBe(container);
@@ -435,7 +505,9 @@ describe('useIntersection root and threshold list', () => {
     const container = document.createElement('div');
     const element = document.createElement('div');
     const root = refOf(null);
-    const { rerender } = renderHook(() => {return useIntersection({ target: element, root })});
+    const { rerender } = renderHook(() => {
+      return useIntersection({ target: element, root });
+    });
 
     expect(FakeIntersectionObserver.all).toHaveLength(0);
 
@@ -451,7 +523,9 @@ describe('useIntersection root and threshold list', () => {
     const second = document.createElement('div');
     const element = document.createElement('div');
     const { result, rerender } = renderHook(
-      (props: { root: Element }) => {return useIntersection({ target: element, root: props.root })},
+      (props: { root: Element }) => {
+        return useIntersection({ target: element, root: props.root });
+      },
       { initialProps: { root: first } },
     );
     deliver(intersectionEntryOf({ target: element, isIntersecting: true, ratio: 1 }));

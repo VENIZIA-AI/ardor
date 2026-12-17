@@ -56,7 +56,9 @@ interface IKept<TValue> {
 
 const isUpdater = <TValue>(
   next: TValue | ((current: TValue) => TValue),
-): next is (current: TValue) => TValue => {return typeof next === 'function'};
+): next is (current: TValue) => TValue => {
+  return typeof next === 'function';
+};
 
 interface IDecoded<TValue> {
   key: string;
@@ -184,7 +186,9 @@ export const useStoredState: IUseStoredState = <TValue>(
     return value;
   }, [key, storage, codec, defaultValue]);
 
-  const stored = React.useSyncExternalStore(subscribe, getSnapshot, () => {return defaultValue});
+  const stored = React.useSyncExternalStore(subscribe, getSnapshot, () => {
+    return defaultValue;
+  });
   const value = kept?.key === key && kept.storage === storage ? kept.value : stored;
 
   const setValue = React.useCallback(
@@ -208,7 +212,9 @@ export const useStoredState: IUseStoredState = <TValue>(
       }
 
       keep(entry);
-      timerRef.current = setTimeout(() => {return write(entry)}, writeDelayMs);
+      timerRef.current = setTimeout(() => {
+        return write(entry);
+      }, writeDelayMs);
     },
     [key, storage, codec, writeDelayMs, getSnapshot, keep, write],
   );

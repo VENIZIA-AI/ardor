@@ -65,7 +65,11 @@ export class ResizeObservation {
 
     const update = (targets: Element[]) => {
       const wanted = new Set(
-        children ? targets.flatMap((target) => {return [target, ...target.children]}) : targets,
+        children
+          ? targets.flatMap((target) => {
+              return [target, ...target.children];
+            })
+          : targets,
       );
 
       // No target and no observer yet: there is nothing to watch, so none is made.
@@ -97,7 +101,9 @@ export class ResizeObservation {
       sync: (targets) => {
         if (
           targets.length === current.length &&
-          targets.every((target, index) => {return target === current[index]})
+          targets.every((target, index) => {
+            return target === current[index];
+          })
         ) {
           return;
         }
@@ -107,7 +113,9 @@ export class ResizeObservation {
 
         // A removed target stays registered on `mutations` until `stop`; its callback only updates the current targets.
         if (children && targets.length > 0) {
-          mutations ??= new MutationObserver(() => {return update(current)});
+          mutations ??= new MutationObserver(() => {
+            return update(current);
+          });
 
           for (const target of targets) {
             mutations.observe(target, { childList: true });

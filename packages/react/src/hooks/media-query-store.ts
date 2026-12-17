@@ -8,7 +8,9 @@ export class MediaQueryStore {
   /** Calls `listener` when any of the queries changes; the returned function stops listening to all of them. */
   static subscribe(opts: { queries: Array<string>; listener: () => void }): () => void {
     const { queries, listener } = opts;
-    const lists = queries.map((query) => {return window.matchMedia(query)});
+    const lists = queries.map((query) => {
+      return window.matchMedia(query);
+    });
 
     for (const list of lists) {
       list.addEventListener('change', listener);

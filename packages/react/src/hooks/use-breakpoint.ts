@@ -53,13 +53,23 @@ export function useBreakpoint(opts?: {
 }): IBreakpoint<string> {
   // An inline table is a new object on every render: it is told apart by its content, sorted by width.
   const signature = JSON.stringify(
-    Object.entries(opts?.breakpoints ?? DefaultBreakpoints).sort(([, a], [, b]) => {return a - b}),
+    Object.entries(opts?.breakpoints ?? DefaultBreakpoints).sort(([, a], [, b]) => {
+      return a - b;
+    }),
   );
-  const sorted = React.useMemo(() => {return parseBreakpoints({ signature })}, [signature]);
+  const sorted = React.useMemo(() => {
+    return parseBreakpoints({ signature });
+  }, [signature]);
 
   const subscribe = React.useMemo(() => {
-    return (listener: () => void) =>
-      {return MediaQueryStore.subscribe({ queries: sorted.map((entry) => {return entry.query}), listener })};
+    return (listener: () => void) => {
+      return MediaQueryStore.subscribe({
+        queries: sorted.map((entry) => {
+          return entry.query;
+        }),
+        listener,
+      });
+    };
   }, [sorted]);
 
   const name = React.useSyncExternalStore(
@@ -75,17 +85,28 @@ export function useBreakpoint(opts?: {
 
       return reached;
     },
-    () => {return null},
+    () => {
+      return null;
+    },
   );
 
   return React.useMemo(() => {
     const rank = (pick: { of: string | null }) => {
-      return sorted.findIndex((entry) => {return entry.name === pick.of});
+      return sorted.findIndex((entry) => {
+        return entry.name === pick.of;
+      });
     };
 
-    const isAtLeast = (target: string) =>
-      {return name !== null && rank({ of: target }) <= rank({ of: name })};
+    const isAtLeast = (target: string) => {
+      return name !== null && rank({ of: target }) <= rank({ of: name });
+    };
 
-    return { name, isAtLeast, isBelow: (target: string) => {return !isAtLeast(target)} };
+    return {
+      name,
+      isAtLeast,
+      isBelow: (target: string) => {
+        return !isAtLeast(target);
+      },
+    };
   }, [name, sorted]);
 }
