@@ -1,7 +1,13 @@
 import { BaseComponent, CoreBindings } from '@venizia/ardor-kernel';
 import { useApplicationContainer } from '@venizia/ardor-react';
 import { ConstClass, HTTP } from '@venizia/ignis-helpers/common';
-import { BindingKeys, type Container, getError, inject } from '@venizia/ignis-inversion';
+import {
+  BindingKeys,
+  type Container,
+  getError,
+  type IContainer,
+  inject,
+} from '@venizia/ignis-inversion';
 import { createElement, type ReactElement, type ReactNode } from 'react';
 import { ForeignHostProvider } from '../host/foreign-host';
 import type {
@@ -36,10 +42,10 @@ export class ForeignComponentBindings extends ConstClass {
  * `this.component(ForeignComponent, { options })` and put `ForeignShellProvider` around the outlets.
  */
 export class ForeignComponent extends BaseComponent<IForeignComponentOptions> {
-  private readonly application: Container;
+  private readonly application: IContainer;
   private resolved: IForeignComponentOptions | undefined;
 
-  constructor(@inject({ key: CoreBindings.APPLICATION_INSTANCE }) application: Container) {
+  constructor(@inject({ key: CoreBindings.APPLICATION_INSTANCE }) application: IContainer) {
     super({ scope: ForeignComponent.name });
     this.application = application;
   }
@@ -50,7 +56,10 @@ export class ForeignComponent extends BaseComponent<IForeignComponentOptions> {
       this.application.get({ key: ForeignComponentBindings.OPTIONS, isOptional: true });
   }
 
-  /** Whether the component got options, at registration or under its key. */
+  /**
+   * Whether the component got options, at registration or under its key. Reads `false` until `binding()` has
+   * run, whatever options were handed over.
+   */
   get hasOptions(): boolean {
     return this.resolved !== undefined;
   }

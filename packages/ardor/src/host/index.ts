@@ -20,7 +20,6 @@ export { ForeignOutlet } from './foreign-outlet';
 export {
   type IIPCCarrier,
   type IIPCChannel,
-  type IIPCChannelOptions,
   type IIPCCommand,
   type IIPCCommandBinding,
   type IIPCCommandContext,

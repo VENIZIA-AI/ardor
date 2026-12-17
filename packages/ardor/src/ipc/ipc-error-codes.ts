@@ -37,6 +37,7 @@ export class IPCErrorFactory {
   /** The nginx "client closed request" status; `HTTP.ResultCodes` has no constant for it. */
   static readonly CLIENT_CLOSED_REQUEST = 499;
 
+  /** The HTTP status of each IPC error code. */
   static readonly STATUSES: Readonly<Record<TIPCErrorCode, number>> = {
     [IPCErrorCodes.CHANNEL_CLOSED]: HTTP.ResultCodes.RS_5.ServiceUnavailable,
     [IPCErrorCodes.COMMAND_UNKNOWN]: HTTP.ResultCodes.RS_5.NotImplemented,
@@ -48,6 +49,7 @@ export class IPCErrorFactory {
     [IPCErrorCodes.COMMAND_DUPLICATE]: HTTP.ResultCodes.RS_5.InternalServerError,
   };
 
+  /** The default text of each IPC error code; it never carries a handler's text or a validated value. */
   static readonly MESSAGES: Readonly<Record<TIPCErrorCode, string>> = {
     [IPCErrorCodes.CHANNEL_CLOSED]:
       '[IPC] the channel is closed | open a new channel to the remote',

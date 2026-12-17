@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { HTTP } from '@venizia/ignis-helpers/common';
 
-import { IPCErrorCodes, IPCErrorFactory, IPCSchemas } from '../../ipc';
+import { IPCErrorCodes, IPCErrorFactory, IPCSchema } from '../../ipc';
 import { rejectionOf, schemaOf } from './ipc.helper';
 
 const isText = (value: unknown): value is string => {
@@ -51,12 +51,12 @@ describe('IPCErrorFactory', () => {
   });
 });
 
-describe('IPCSchemas.validate', () => {
+describe('IPCSchema.validate', () => {
   test('answers the value, or 422 naming the path and not the data', async () => {
     const schema = schemaOf({ check: isText, path: ['user', 'name'] });
-    const value = await IPCSchemas.validate({ schema, value: 'ok' });
+    const value = await IPCSchema.validate({ schema, value: 'ok' });
     const error = await rejectionOf({
-      task: IPCSchemas.validate({ schema, value: 'top-secret-1'.length }),
+      task: IPCSchema.validate({ schema, value: 'top-secret-1'.length }),
     });
 
     expect(value).toBe('ok');

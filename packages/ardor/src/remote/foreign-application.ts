@@ -12,13 +12,13 @@ import {
   ForeignStatuses,
   type IForeignApplication,
   type IForeignApplicationOptions,
-  type IForeignApplicationsFromArdorOptions,
-  type IForeignApplicationsFromOptions,
+  type IForeignApplicationFromArdorOptions,
+  type IForeignApplicationFromOptions,
   type IForeignArdorApplication,
   type IForeignDoMountOptions,
   type TForeignStatus,
 } from './foreign-application-types';
-import { ForeignStylesheets } from './foreign-stylesheets';
+import { ForeignStylesheets, type IForeignStylesheets } from './foreign-stylesheets';
 
 /**
  * The base of a remote application. `mount` attaches the stylesheets, then calls `doMount` with the
@@ -26,7 +26,7 @@ import { ForeignStylesheets } from './foreign-stylesheets';
  * application `IDLE` and rethrows.
  */
 export abstract class AbstractForeignApplication implements IForeignApplication {
-  private readonly stylesheets: ForeignStylesheets;
+  private readonly stylesheets: IForeignStylesheets;
   private currentStatus: TForeignStatus = ForeignStatuses.IDLE;
   private currentIpc: IIPCChannel | undefined;
 
@@ -34,6 +34,7 @@ export abstract class AbstractForeignApplication implements IForeignApplication 
     this.stylesheets = new ForeignStylesheets(opts);
   }
 
+  /** Where the application stands: `IDLE`, `MOUNTING`, `MOUNTED` or `DETACHING`. */
   get status(): TForeignStatus {
     return this.currentStatus;
   }
@@ -101,13 +102,13 @@ export abstract class AbstractForeignApplication implements IForeignApplication 
 interface IForeignArdorApplicationOptions<
   A extends IForeignArdorApplication,
 > extends IForeignApplicationOptions {
-  source: IForeignApplicationsFromArdorOptions<A>;
+  source: IForeignApplicationFromArdorOptions<A>;
 }
 
 class ForeignArdorApplication<
   A extends IForeignArdorApplication,
 > extends AbstractForeignApplication {
-  private readonly source: IForeignApplicationsFromArdorOptions<A>;
+  private readonly source: IForeignApplicationFromArdorOptions<A>;
   private application: A | undefined;
   private cleanup: (() => unknown) | undefined;
 
@@ -157,7 +158,7 @@ class ForeignArdorApplication<
 /** Makes the provider a remote exposes. */
 export class ForeignApplication {
   /** A provider that keeps one application for each container the host renders into. */
-  static from(opts: IForeignApplicationsFromOptions): TForeignProvider {
+  static from(opts: IForeignApplicationFromOptions): TForeignProvider {
     const { name, expose, contractVersion, create } = opts;
 
     return (): IForeignProvider => {
@@ -221,7 +222,7 @@ export class ForeignApplication {
 
   /** A provider for a remote that is an ARDOR application: starts it, renders, and stops it on destroy. */
   static fromArdor<A extends IForeignArdorApplication>(
-    opts: IForeignApplicationsFromArdorOptions<A>,
+    opts: IForeignApplicationFromArdorOptions<A>,
   ): TForeignProvider {
     const { name, expose, contractVersion } = opts;
 

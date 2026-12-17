@@ -7,7 +7,7 @@ import type { IForeignHostContextValue, IForeignHostProviderProps } from './fore
 const NO_IDENTITY = {};
 
 /** The context the outlets read; use `ForeignHostProvider` to fill it. */
-export const ForeignHostContext = createContext<IForeignHostContextValue | undefined>(undefined);
+const ForeignHostContext = createContext<IForeignHostContextValue | undefined>(undefined);
 
 /** Answers the host's context; throws when no `ForeignHostProvider` is above. */
 export const useForeignHost = (): IForeignHostContextValue => {

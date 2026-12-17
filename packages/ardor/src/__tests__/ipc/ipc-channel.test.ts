@@ -652,14 +652,18 @@ describe('IPCChannel events', () => {
       handler: ({ data }) => {
         received.push(data);
 
-        throw new Error('handler broke');
+        if (received.length === 1) {
+          throw new Error('handler broke');
+        }
       },
     });
 
     remote.emit({ configs: THEME_CHANGED, data: { mode: 'dark' } });
     await flush();
+    remote.emit({ configs: THEME_CHANGED, data: { mode: 'light' } });
+    await flush();
 
-    expect(received).toEqual([{ mode: 'dark' }]);
+    expect(received).toEqual([{ mode: 'dark' }, { mode: 'light' }]);
     expect(calls).toBe(1);
     expect(logger.lines).toHaveLength(1);
     expect(host.status).toBe(IPCChannelStatuses.CONNECTED);

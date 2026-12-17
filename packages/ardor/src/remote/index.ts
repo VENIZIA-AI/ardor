@@ -35,4 +35,10 @@ export type {
   TIPCEventHandler,
   TIPCSchemaOutput,
 } from '../ipc';
-export { IPCContract, IPCErrorCodes, IPCErrorFactory } from '../ipc';
+export {
+  IPCChannelStatuses,
+  IPCCloseReasons,
+  IPCContract,
+  IPCErrorCodes,
+  IPCErrorFactory,
+} from '../ipc';

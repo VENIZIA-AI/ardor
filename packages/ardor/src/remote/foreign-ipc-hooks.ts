@@ -67,11 +67,29 @@ const NO_OP = (): void => {};
 
 /**
  * The channel to the host, typed by two contracts: `target` is the host's, whose commands this side calls and
+ * whose events it listens to; `source` is this remote's own, whose events it emits.
+ */
+export interface IIPCChannelHandle<S extends IIPCContract, T extends IIPCContract> {
+  /** Calls a command of the target contract; the result is typed by it. */
+  invoke<N extends TIPCCommandNames<T>>(
+    opts: TIPCInvokeOptions<T, N>,
+  ): Promise<TCommandOf<T, N>['result']>;
+  /** Sends an event of the source contract, given as its entry (`InventoryContract.events.X`). */
+  emit<E extends S['events'][keyof S['events']]>(opts: IIPCEmitOptions<E>): void;
+  /** Listens to an event of the target contract; answers the function that removes the handler. */
+  listen<N extends TIPCEventNames<T>>(opts: IIPCHandleListenOptions<T, N>): () => void;
+}
+
+/**
+ * The channel to the host, typed by two contracts: `target` is the host's, whose commands this side calls and
  * whose events it listens to; `source` is this remote's own, whose events it emits. Without a channel (a plain
  * Module Federation host, or the remote's own page) `invoke` rejects with `503 ipc.channel_closed`, `emit`
  * drops the event and `listen` does nothing.
  */
-export class IPCChannelHandle<S extends IIPCContract, T extends IIPCContract> {
+export class IPCChannelHandle<
+  S extends IIPCContract,
+  T extends IIPCContract,
+> implements IIPCChannelHandle<S, T> {
   private readonly channel: IIPCChannel | undefined;
 
   constructor(opts: IIPCChannelHandleOptions) {
@@ -154,15 +172,14 @@ export class IPCChannelHook {
    * The hook answers the typed handle of the channel `IPCChannelProvider` holds; it throws only outside that
    * provider.
    */
-  static create<P extends { source: IIPCContract; target: IIPCContract }>(): () => IPCChannelHandle<
-    P['source'],
-    P['target']
-  > {
-    const useChannel = (): IPCChannelHandle<P['source'], P['target']> => {
+  static create<
+    P extends { source: IIPCContract; target: IIPCContract },
+  >(): () => IIPCChannelHandle<P['source'], P['target']> {
+    const useChannel = (): IIPCChannelHandle<P['source'], P['target']> => {
       const value = useContext(IPCChannelContext);
       const channel = value?.channel;
 
-      const handle = useMemo(() => {
+      const handle = useMemo((): IIPCChannelHandle<P['source'], P['target']> => {
         return new IPCChannelHandle<P['source'], P['target']>({ channel });
       }, [channel]);
 

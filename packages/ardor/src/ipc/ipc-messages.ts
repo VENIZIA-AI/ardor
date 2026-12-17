@@ -1,4 +1,4 @@
-import { ConstClass, type TConstValue } from '@venizia/ignis-helpers/common';
+import { ConstClass } from '@venizia/ignis-helpers/common';
 import type { IIPCWireError } from './ipc-error-codes';
 
 /** The `type` of a message between two carriers. */
@@ -10,9 +10,6 @@ export class IPCMessageTypes extends ConstClass {
   /** An event: fire and forget, no answer. */
   static readonly EMIT = 'EMIT';
 }
-
-/** One of the message types. */
-export type TIPCMessageType = TConstValue<typeof IPCMessageTypes>;
 
 /** A call of `command`; `id` is unique among the calls still waiting on the sending side. */
 export interface IIPCInvokeMessage {

@@ -495,7 +495,7 @@ generated:
 - `ValueOptionalExcept` type
 - `vietnameseMessages` const
 
-### `@venizia/ardor/host` (63)
+### `@venizia/ardor/host` (62)
 
 - `ArdorHost` class
 - `ForeignErrorCodes` class
@@ -521,7 +521,6 @@ generated:
 - `IIPCAuthorize` interface
 - `IIPCCarrier` interface
 - `IIPCChannel` interface
-- `IIPCChannelOptions` interface
 - `IIPCCommand` interface
 - `IIPCCommandBinding` interface
 - `IIPCCommandContext` interface
@@ -561,19 +560,18 @@ generated:
 - `TIPCEventHandler` type
 - `TIPCSchemaOutput` type
 
-### `@venizia/ardor/remote` (57)
+### `@venizia/ardor/remote` (60)
 
 - `AbstractForeignApplication` class
 - `ForeignApplication` class
-- `ForeignBindings` class
 - `ForeignErrorCodes` class
 - `ForeignStatuses` class
 - `ForeignStylesheets` class
 - `ForeignWire` class
 - `IForeignApplication` interface
+- `IForeignApplicationFromArdorOptions` interface
+- `IForeignApplicationFromOptions` interface
 - `IForeignApplicationOptions` interface
-- `IForeignApplicationsFromArdorOptions` interface
-- `IForeignApplicationsFromOptions` interface
 - `IForeignArdorApplication` interface
 - `IForeignArdorRenderOptions` interface
 - `IForeignDestroyOptions` interface
@@ -581,9 +579,11 @@ generated:
 - `IForeignMountOptions` interface
 - `IForeignProvider` interface
 - `IForeignRenderOptions` interface
+- `IForeignStylesheets` interface
 - `IForeignStylesheetsAttachment` interface
 - `IForeignStylesheetsOptions` interface
 - `IIPCChannel` interface
+- `IIPCChannelHandle` interface
 - `IIPCChannelHandleOptions` interface
 - `IIPCChannelProviderProps` interface
 - `IIPCCommand` interface
@@ -601,6 +601,8 @@ generated:
 - `IPCChannelHandle` class
 - `IPCChannelHook` class
 - `IPCChannelProvider` const
+- `IPCChannelStatuses` class
+- `IPCCloseReasons` class
 - `IPCContract` class
 - `IPCErrorCodes` class
 - `IPCErrorFactory` class

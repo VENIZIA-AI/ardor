@@ -39,10 +39,23 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
   const [attempt, setAttempt] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const queueRef = useRef<Promise<void>>(Promise.resolve());
-  const latestRef = useRef({ remotes: host.remotes, ipc, remoteProps, onError: host.onError });
+  const hasErrorView = fallback.error !== undefined;
+  const latestRef = useRef({
+    remotes: host.remotes,
+    ipc,
+    remoteProps,
+    onError: host.onError,
+    hasErrorView,
+  });
 
   useEffect(() => {
-    latestRef.current = { remotes: host.remotes, ipc, remoteProps, onError: host.onError };
+    latestRef.current = {
+      remotes: host.remotes,
+      ipc,
+      remoteProps,
+      onError: host.onError,
+      hasErrorView,
+    };
   });
 
   useEffect(() => {
@@ -77,9 +90,20 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
         });
         mounted = result;
       } catch (error) {
-        if (!isCancelled) {
-          setState({ phase: ForeignOutletPhases.FAILED, error });
-          latest.onError?.({ remote, error });
+        if (isCancelled) {
+          return;
+        }
+
+        setState({ phase: ForeignOutletPhases.FAILED, error });
+
+        if (latest.onError) {
+          latest.onError({ remote, error });
+        } else if (!latest.hasErrorView) {
+          LoggerFactory.getLogger([ForeignScopes.OUTLET]).error(
+            'Mount failed | Remote: %s | Error: %o',
+            remote,
+            error,
+          );
         }
 
         return;

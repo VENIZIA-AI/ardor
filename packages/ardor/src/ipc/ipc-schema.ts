@@ -32,7 +32,7 @@ export type TIPCSchemaInput<S extends IIPCSchema> = NonNullable<S['~standard']['
 /** The type a schema answers. */
 export type TIPCSchemaOutput<S extends IIPCSchema> = NonNullable<S['~standard']['types']>['output'];
 
-/** Options of `IPCSchemas.validate`. */
+/** Options of `IPCSchema.validate`. */
 export interface IIPCSchemaValidateOptions<Output> {
   schema: IIPCSchema<unknown, Output>;
   value: unknown;
@@ -55,7 +55,7 @@ const toPathText = (opts: { issues: ReadonlyArray<IIPCSchemaIssue> }): string =>
 };
 
 /** Runs a Standard Schema. */
-export class IPCSchemas {
+export class IPCSchema {
   /** Answers the parsed value, or rejects with `422 ipc.invalid` naming the paths that failed, never the data. */
   static async validate<Output>(opts: IIPCSchemaValidateOptions<Output>): Promise<Output> {
     const { schema, value, subject } = opts;

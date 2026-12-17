@@ -1,5 +1,4 @@
 import { ConstClass, type TConstValue, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { BindingKeys } from '@venizia/ignis-inversion';
 import type { IIPCChannel } from '../ipc';
 import type { IForeignMountOptions } from '../wire';
 
@@ -13,21 +12,6 @@ export class ForeignStatuses extends ConstClass {
 
 /** One of the foreign application statuses. */
 export type TForeignStatus = TConstValue<typeof ForeignStatuses>;
-
-/** The binding keys a remote application uses for what the host's container gives it. */
-export class ForeignBindings extends ConstClass {
-  /** The element portals render into. */
-  static readonly PORTAL_CONTAINER = BindingKeys.build<HTMLElement>({
-    namespace: '@app/foreign',
-    key: 'portal-container',
-  });
-
-  /** The path the host mounted the remote under. */
-  static readonly BASE_PATH = BindingKeys.build<string>({
-    namespace: '@app/foreign',
-    key: 'base-path',
-  });
-}
 
 /** What a foreign application is: mounted into a container, unmounted from it. */
 export interface IForeignApplication {
@@ -52,7 +36,7 @@ export interface IForeignDoMountOptions extends IForeignMountOptions {
 }
 
 /** Options of `ForeignApplication.from`. */
-export interface IForeignApplicationsFromOptions {
+export interface IForeignApplicationFromOptions {
   name: string;
   expose: string;
   /** The version of the contract the remote was built against. */
@@ -81,7 +65,7 @@ export interface IForeignArdorRenderOptions<A extends IForeignArdorApplication> 
 }
 
 /** Options of `ForeignApplication.fromArdor`. */
-export interface IForeignApplicationsFromArdorOptions<A extends IForeignArdorApplication> {
+export interface IForeignApplicationFromArdorOptions<A extends IForeignArdorApplication> {
   name: string;
   expose: string;
   /** The version of the contract the remote was built against. */

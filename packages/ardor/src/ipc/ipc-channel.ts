@@ -16,7 +16,7 @@ import {
   IPCMessageTypes,
   type TIPCMessage,
 } from './ipc-messages';
-import { IPCSchemas } from './ipc-schema';
+import { IPCSchema } from './ipc-schema';
 import type {
   IIPCAuthorize,
   IIPCCommandBinding,
@@ -123,7 +123,11 @@ interface IPendingCall {
 
 const DEFAULT_TIMEOUT_MS = 10 * DurationMultipliers.SECOND;
 
-const LOG_SCOPE = 'IPCChannel';
+/** The logger scopes of the IPC layer. */
+export class IPCLogScopes extends ConstClass {
+  /** The logger scope of `IPCChannel`. */
+  static readonly CHANNEL = 'IPCChannel';
+}
 
 /** One typed channel between two sides: commands with an answer, and events. */
 export interface IIPCChannel {
@@ -161,7 +165,7 @@ export class IPCChannel implements IIPCChannel {
   private readonly timeoutMs: number;
   private readonly isValidating: boolean;
   private readonly onError: TIPCErrorHandler | undefined;
-  private readonly logger = LoggerFactory.getLogger([LOG_SCOPE]);
+  private readonly logger = LoggerFactory.getLogger([IPCLogScopes.CHANNEL]);
   private readonly commandEntries = new Map<string, IIPCCommand>();
   private readonly eventEntries = new Map<string, IIPCEvent>();
   private readonly commands = new Map<string, IIPCCommandBinding>();
@@ -483,7 +487,7 @@ export class IPCChannel implements IIPCChannel {
       return Promise.resolve(args);
     }
 
-    return IPCSchemas.validate({
+    return IPCSchema.validate({
       schema,
       value: args,
       subject: `args of command '${command}'`,
@@ -503,7 +507,7 @@ export class IPCChannel implements IIPCChannel {
     }
 
     try {
-      const value = await IPCSchemas.validate({
+      const value = await IPCSchema.validate({
         schema,
         value: data,
         subject: `data of event '${event}'`,
@@ -566,7 +570,7 @@ export class IPCChannel implements IIPCChannel {
       return;
     }
 
-    IPCSchemas.validate({
+    IPCSchema.validate({
       schema,
       value: result,
       subject: `result of command '${call.command}'`,
