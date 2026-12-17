@@ -24,7 +24,6 @@ export function registerDom(opts: { stylesheetsLoad: boolean | 'never' }) {
   GlobalRegistrator.register({
     url: 'http://localhost/',
     settings: {
-      disableCSSFileLoading: true,
       handleDisabledFileLoadingAsSuccess: opts.stylesheetsLoad !== false,
     },
   });

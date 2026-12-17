@@ -33,6 +33,13 @@ export class CodemodSource {
     );
   }
 
+  /** Whether an import clause is `import type ...`; the clause carries it as its phase modifier. */
+  static isTypeOnlyClause(opts: { ts: TTypeScript; clause: TS.ImportClause | undefined }): boolean {
+    const { ts, clause } = opts;
+
+    return clause?.phaseModifier === ts.SyntaxKind.TypeKeyword;
+  }
+
   /** The 1-based line a node starts on. */
   static lineOf(opts: { sourceFile: TS.SourceFile; node: TS.Node }): number {
     const { sourceFile, node } = opts;
@@ -105,7 +112,7 @@ export class CodemodSource {
           module,
           imported: (specifier.propertyName ?? specifier.name).text,
           local: specifier.name.text,
-          typeOnly: Boolean(clause?.isTypeOnly) || specifier.isTypeOnly,
+          typeOnly: CodemodSource.isTypeOnlyClause({ ts, clause }) || specifier.isTypeOnly,
         });
       }
     }

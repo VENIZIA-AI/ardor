@@ -8,6 +8,7 @@ export default defineConfig({
   ...base,
   overrides: [
     ...(base.overrides ?? []),
+    { files: ['**/*.{ts,tsx,mts,cts}'], rules: { 'typescript/no-deprecated': 'error' } },
     {
       files: ['**/src/codemod/ardor-cli.ts', '**/src/codemod/command.ts'],
       rules: { 'no-console': 'off' },

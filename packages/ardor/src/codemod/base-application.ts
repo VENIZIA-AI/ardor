@@ -115,7 +115,7 @@ export class BaseApplicationTransform {
         ? {
             node: statement,
             bindings,
-            isTypeOnly: statement.importClause?.isTypeOnly === true,
+            isTypeOnly: CodemodSource.isTypeOnlyClause({ ts, clause: statement.importClause }),
             keyword: 'import',
           }
         : undefined;
@@ -148,7 +148,7 @@ export class BaseApplicationTransform {
         statement.moduleSpecifier.text === BaseApplicationTransform.ADMIN &&
         clause !== undefined &&
         clause.name === undefined &&
-        clause.isTypeOnly === isTypeOnly &&
+        CodemodSource.isTypeOnlyClause({ ts, clause }) === isTypeOnly &&
         clause.namedBindings !== undefined &&
         ts.isNamedImports(clause.namedBindings) &&
         clause.namedBindings.elements.length > 0

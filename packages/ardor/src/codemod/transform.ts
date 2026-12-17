@@ -193,7 +193,7 @@ export class NamespaceTransform {
       if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
         const clause = node.importClause;
         const module = node.moduleSpecifier.text;
-        const typeOnly = clause?.isTypeOnly ?? false;
+        const typeOnly = CodemodSource.isTypeOnlyClause({ ts, clause });
 
         if (clause?.name) {
           imported.set(clause.name.text, { module, typeOnly });
