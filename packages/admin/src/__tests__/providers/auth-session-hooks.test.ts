@@ -53,8 +53,12 @@ const hooks: IHooks = {
   cleared: [],
   storedAtClear: [],
   rejectionReasons: [],
-  onStarted: () => {return undefined},
-  onCleared: () => {return undefined},
+  onStarted: () => {
+    return undefined;
+  },
+  onCleared: () => {
+    return undefined;
+  },
   timeout: 1000,
 };
 
@@ -143,18 +147,24 @@ const createContainer = (opts?: {
 
           const answer = { data: api.whoamiHasData ? { id: 7 } : null };
 
-          return new Promise((resolve) => {return setTimeout(() => {return resolve(answer)}, api.whoamiDelay)});
+          return new Promise((resolve) => {
+            return setTimeout(() => {
+              return resolve(answer);
+            }, api.whoamiDelay);
+          });
         }
 
         return Promise.resolve({ data: api.signIn });
       },
-      getNetworkService: () => {return {
-        refresh: () => {
-          api.refreshed = true;
+      getNetworkService: () => {
+        return {
+          refresh: () => {
+            api.refreshed = true;
 
-          return Promise.resolve(api.refreshResult);
-        },
-      }},
+            return Promise.resolve(api.refreshResult);
+          },
+        };
+      },
     });
   container
     .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
@@ -188,7 +198,11 @@ const storeSession = (opts: { token: string; userId: number }) => {
   });
 };
 
-const settle = (): Promise<void> => {return new Promise((resolve) => {return setTimeout(resolve, 5)})};
+const settle = (): Promise<void> => {
+  return new Promise((resolve) => {
+    return setTimeout(resolve, 5);
+  });
+};
 
 const signIn = (provider: IAuthProvider) => {
   return provider.login({ username: 'alice', password: 'secret' });
@@ -202,9 +216,13 @@ beforeEach(() => {
   hooks.storedAtClear = [];
   hooks.rejectionReasons = [];
 
-  hooks.onStarted = () => {return undefined};
+  hooks.onStarted = () => {
+    return undefined;
+  };
 
-  hooks.onCleared = () => {return undefined};
+  hooks.onCleared = () => {
+    return undefined;
+  };
 
   api.signIn = { userId: 7, token: { value: 'jwt-1', type: 'Bearer' }, roles: ['admin'] };
   api.whoamiHasData = true;
@@ -281,7 +299,11 @@ describe('onSessionStarted', () => {
     storeSession({ token: 'stored', userId: 3 });
     const provider = buildProvider();
 
-    hooks.onStarted = () => {return new Promise((resolve) => {return setTimeout(resolve, 5)})};
+    hooks.onStarted = () => {
+      return new Promise((resolve) => {
+        return setTimeout(resolve, 5);
+      });
+    };
 
     await Promise.all([provider.checkAuth({}), provider.checkAuth({}), provider.checkAuth({})]);
 
@@ -299,7 +321,11 @@ describe('onSessionStarted', () => {
     const isRefreshed = await provider.refreshToken();
 
     expect(isRefreshed).toBe(true);
-    expect(hooks.started.map((call) => {return call.token.value})).toEqual(['jwt-1', 'jwt-2']);
+    expect(
+      hooks.started.map((call) => {
+        return call.token.value;
+      }),
+    ).toEqual(['jwt-1', 'jwt-2']);
   });
 
   test('a refresh that made none announces nothing', async () => {
@@ -329,7 +355,9 @@ describe('onSessionStarted', () => {
     await signIn(provider);
 
     expect(
-      hooks.events.filter((event) => {return event.endsWith(':begin') || event.startsWith('cleared')}),
+      hooks.events.filter((event) => {
+        return event.endsWith(':begin') || event.startsWith('cleared');
+      }),
     ).toEqual(['started:begin', 'cleared:logout', 'started:begin']);
   });
 });
@@ -346,7 +374,9 @@ describe('another user who signs in over the one signed in', () => {
     await signIn(provider);
 
     expect(
-      hooks.events.filter((event) => {return event.endsWith(':begin') || event.startsWith('cleared')}),
+      hooks.events.filter((event) => {
+        return event.endsWith(':begin') || event.startsWith('cleared');
+      }),
     ).toEqual(['cleared:external', 'started:begin']);
     expect(localStorage.getItem('@app/store/draft')).toBeNull();
     expect(sessionStorage.getItem('@app/store/tab')).toBeNull();
@@ -444,7 +474,9 @@ describe('onSessionCleared', () => {
     await provider.checkAuth({});
 
     expect(
-      hooks.events.filter((event) => {return event.endsWith(':begin') || event.startsWith('cleared')}),
+      hooks.events.filter((event) => {
+        return event.endsWith(':begin') || event.startsWith('cleared');
+      }),
     ).toEqual(['started:begin', 'cleared:rejected', 'started:begin']);
   });
 });
@@ -456,7 +488,9 @@ describe('a hook that throws or is async', () => {
 
   beforeEach(() => {
     logged.error.mockReset();
-    logged.error.mockImplementation(() => {return undefined});
+    logged.error.mockImplementation(() => {
+      return undefined;
+    });
   });
 
   afterAll(() => {
@@ -490,7 +524,9 @@ describe('a hook that throws or is async', () => {
   });
 
   test('a rejecting onSessionCleared does not break logout or the 401 rejection', async () => {
-    hooks.onCleared = () => {return Promise.reject(new Error('socket is down'))};
+    hooks.onCleared = () => {
+      return Promise.reject(new Error('socket is down'));
+    };
 
     const provider = buildProvider();
     await signIn(provider);
@@ -508,7 +544,11 @@ describe('a hook that throws or is async', () => {
   test('a hook that never settles is released by the timeout, and logged', async () => {
     hooks.timeout = 20;
 
-    hooks.onStarted = () => {return new Promise(() => {return undefined})};
+    hooks.onStarted = () => {
+      return new Promise(() => {
+        return undefined;
+      });
+    };
 
     const provider = buildProvider();
 
@@ -522,7 +562,11 @@ describe('a hook that throws or is async', () => {
   test('the logged failure names the limit, and logout still ends the session', async () => {
     hooks.timeout = 20;
 
-    hooks.onCleared = () => {return new Promise(() => {return undefined})};
+    hooks.onCleared = () => {
+      return new Promise(() => {
+        return undefined;
+      });
+    };
 
     const provider = buildProvider();
     await signIn(provider);
@@ -546,7 +590,11 @@ describe('a hook that throws or is async', () => {
       }
     }
 
-    hooks.onStarted = () => {return new Promise(() => {return undefined})};
+    hooks.onStarted = () => {
+      return new Promise(() => {
+        return undefined;
+      });
+    };
 
     await signIn(buildProvider({ providerClass: FieldLimitProvider }));
 
@@ -573,7 +621,9 @@ describe('a hook that throws or is async', () => {
     };
 
     const result = await signIn(provider);
-    await new Promise((resolve) => {return setTimeout(resolve, 60)});
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 60);
+    });
 
     expect(result).toEqual(expect.objectContaining({ redirectTo: '/' }));
     expect(hooks.cleared).toEqual([SessionClearReasons.LOGOUT]);
@@ -584,7 +634,9 @@ describe('a hook that throws or is async', () => {
     let finished = false;
 
     hooks.onStarted = async () => {
-      await new Promise((resolve) => {return setTimeout(resolve, 10)});
+      await new Promise((resolve) => {
+        return setTimeout(resolve, 10);
+      });
       finished = true;
     };
 
@@ -598,14 +650,20 @@ describe('a hook that throws or is async', () => {
   test('a slow onSessionStarted finishes before a later onSessionCleared begins', async () => {
     storeSession({ token: 'stored', userId: 3 });
 
-    hooks.onStarted = () => {return new Promise((resolve) => {return setTimeout(resolve, 15)})};
+    hooks.onStarted = () => {
+      return new Promise((resolve) => {
+        return setTimeout(resolve, 15);
+      });
+    };
 
     const provider = buildProvider();
 
     const checking = provider.checkAuth({});
 
     while (!hooks.events.includes('started:begin')) {
-      await new Promise((resolve) => {return setTimeout(resolve, 1)});
+      await new Promise((resolve) => {
+        return setTimeout(resolve, 1);
+      });
     }
 
     const loggingOut = provider.logout({});
@@ -619,12 +677,20 @@ describe('the order react-admin and the network can produce', () => {
   test('a checkAuth that loses to an announced session resolves after the hook of the one that won', async () => {
     storeSession({ token: 'stored', userId: 3 });
 
-    hooks.onStarted = () => {return new Promise((resolve) => {return setTimeout(resolve, 15)})};
+    hooks.onStarted = () => {
+      return new Promise((resolve) => {
+        return setTimeout(resolve, 15);
+      });
+    };
 
     const provider = buildProvider();
 
-    const first = provider.checkAuth({}).then(() => {return hooks.events.push('first')});
-    const second = provider.checkAuth({}).then(() => {return hooks.events.push('second')});
+    const first = provider.checkAuth({}).then(() => {
+      return hooks.events.push('first');
+    });
+    const second = provider.checkAuth({}).then(() => {
+      return hooks.events.push('second');
+    });
     await Promise.all([first, second]);
 
     expect(hooks.events.indexOf('started:end')).toBeLessThan(hooks.events.indexOf('first'));
@@ -643,7 +709,11 @@ describe('the order react-admin and the network can produce', () => {
     const rejection = await checking;
 
     expect(rejection).toEqual({ redirectTo: '/login' });
-    expect(hooks.started.map((call) => {return call.token.value})).toEqual(['jwt-1', 'jwt-2']);
+    expect(
+      hooks.started.map((call) => {
+        return call.token.value;
+      }),
+    ).toEqual(['jwt-1', 'jwt-2']);
     expect(hooks.cleared).toEqual([]);
   });
 
@@ -687,9 +757,9 @@ describe('a sessionHookTimeout no timer takes', () => {
     (limit) => {
       Reflect.set(hooks, 'timeout', limit);
 
-      expect(() => {return buildProvider()}).toThrow(
-        messageFor({ limit, provider: 'RecordingAuthProvider' }),
-      );
+      expect(() => {
+        return buildProvider();
+      }).toThrow(messageFor({ limit, provider: 'RecordingAuthProvider' }));
     },
   );
 
@@ -702,9 +772,9 @@ describe('a sessionHookTimeout no timer takes', () => {
       }
     }
 
-    expect(() => {return buildProvider({ providerClass: FieldLimitProvider })}).toThrow(
-      messageFor({ limit: 0, provider: 'FieldLimitProvider' }),
-    );
+    expect(() => {
+      return buildProvider({ providerClass: FieldLimitProvider });
+    }).toThrow(messageFor({ limit: 0, provider: 'FieldLimitProvider' }));
   });
 
   test('each build throws the same error, leaves no listener and keeps the stored session', () => {
@@ -714,7 +784,9 @@ describe('a sessionHookTimeout no timer takes', () => {
     const active = watchListeners();
     hooks.timeout = 0;
 
-    const build = () => {return container.get({ key: CoreBindings.DEFAULT_AUTH_PROVIDER })};
+    const build = () => {
+      return container.get({ key: CoreBindings.DEFAULT_AUTH_PROVIDER });
+    };
 
     for (const _ of [1, 2, 3]) {
       expect(build).toThrow(messageFor({ limit: 0, provider: 'RecordingAuthProvider' }));
@@ -733,7 +805,9 @@ describe('a sessionHookTimeout no timer takes', () => {
     expect(active.size).toBe(1);
 
     for (const _ of [1, 2]) {
-      expect(() => {return instance.value(container)}).toThrow('got: -1');
+      expect(() => {
+        return instance.value(container);
+      }).toThrow('got: -1');
     }
 
     expect(active.size).toBe(0);
@@ -775,7 +849,9 @@ describe('a sessionHookTimeout no timer takes', () => {
     const logged = spyOn(
       LoggerFactory.getLogger(['DefaultAuthProvider']),
       'error',
-    ).mockImplementation(() => {return undefined});
+    ).mockImplementation(() => {
+      return undefined;
+    });
 
     try {
       const provider = buildProvider();
@@ -798,7 +874,9 @@ describe('a sessionHookTimeout no timer takes', () => {
 describe('a checkAuth that ends the session', () => {
   const slowClear = () => {
     hooks.onCleared = async () => {
-      await new Promise((resolve) => {return setTimeout(resolve, 15)});
+      await new Promise((resolve) => {
+        return setTimeout(resolve, 15);
+      });
       hooks.events.push('cleared:end');
     };
   };
@@ -843,10 +921,16 @@ describe('a checkAuth that ends the session', () => {
     localStorage.clear();
 
     const rejections = await Promise.all(
-      [1, 2, 3].map(() => {return RejectionUtility.rejectionOf({ task: provider.checkAuth({}) })}),
+      [1, 2, 3].map(() => {
+        return RejectionUtility.rejectionOf({ task: provider.checkAuth({}) });
+      }),
     );
 
-    expect(rejections).toEqual([1, 2, 3].map(() => {return { redirectTo: '/login' }}));
+    expect(rejections).toEqual(
+      [1, 2, 3].map(() => {
+        return { redirectTo: '/login' };
+      }),
+    );
     expect(hooks.cleared).toEqual([SessionClearReasons.REJECTED]);
   });
 });
@@ -878,7 +962,11 @@ describe('a change of the session made outside the provider', () => {
     service.saveAuth({ userId: 7, token: { value: 'jwt-3', type: 'Bearer' } });
     await settle();
 
-    expect(hooks.started.map((call) => {return call.token.value})).toEqual(['jwt-1', 'jwt-2', 'jwt-3']);
+    expect(
+      hooks.started.map((call) => {
+        return call.token.value;
+      }),
+    ).toEqual(['jwt-1', 'jwt-2', 'jwt-3']);
     expect(hooks.started[1]?.user.userId).toBe(7);
   });
 
@@ -914,19 +1002,27 @@ describe('a change of the session made outside the provider', () => {
   });
 
   test('a slow onSessionStarted ends before the hook of a later outside change begins', async () => {
-    hooks.onStarted = () => {return new Promise((resolve) => {return setTimeout(resolve, 15)})};
+    hooks.onStarted = () => {
+      return new Promise((resolve) => {
+        return setTimeout(resolve, 15);
+      });
+    };
 
     const provider = buildProvider();
 
     const signingIn = signIn(provider);
 
     while (!hooks.events.includes('started:begin')) {
-      await new Promise((resolve) => {return setTimeout(resolve, 1)});
+      await new Promise((resolve) => {
+        return setTimeout(resolve, 1);
+      });
     }
 
     service.cleanUp();
     await signingIn;
-    await new Promise((resolve) => {return setTimeout(resolve, 30)});
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 30);
+    });
 
     expect(hooks.events).toEqual(['started:begin', 'started:end', 'cleared:external']);
   });

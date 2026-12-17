@@ -75,7 +75,9 @@ export class LocaleSourcesHelper extends BaseHelper {
       return waiting;
     }
 
-    const task = this.load({ locale, loader: source }).finally(() => {return this.loading.delete(locale)});
+    const task = this.load({ locale, loader: source }).finally(() => {
+      return this.loading.delete(locale);
+    });
     this.loading.set(locale, task);
 
     return task;

@@ -112,7 +112,9 @@ afterEach(() => {
   recorded.length = 0;
 });
 
-const create = () => {return new ExposedProvider({ url: baseUrl, noAuth: { regex: /./ } }, info)};
+const create = () => {
+  return new ExposedProvider({ url: baseUrl, noAuth: { regex: /./ } }, info);
+};
 
 describe('request', () => {
   test('sends the method, the path, the query and the JSON body, and answers the data', async () => {
@@ -147,7 +149,11 @@ describe('request', () => {
       method: HTTP.Methods.GET,
     });
 
-    expect(recorded.map((r) => {return r.pathname})).toEqual(['/posts/7', '/posts']);
+    expect(
+      recorded.map((r) => {
+        return r.pathname;
+      }),
+    ).toEqual(['/posts/7', '/posts']);
   });
 
   test('sends the tracing headers, and the list extras in x-request-extra', async () => {
@@ -198,7 +204,11 @@ describe('send with a schema', () => {
     const result = await provider.send({
       resource: 'posts',
       params: { method: HTTP.Methods.POST },
-      schema: { parse: () => {return 'checked'} },
+      schema: {
+        parse: () => {
+          return 'checked';
+        },
+      },
     });
 
     expect(result.data).toBe('checked');
@@ -268,8 +278,12 @@ describe('CountRestDataProvider.requestList', () => {
     expect(result.total).toBe(7);
     expect(result.meta).toEqual({ extra: { facets: { open: 3 } } });
 
-    const list = recorded.find((r) => {return r.pathname === '/posts'});
-    const count = recorded.find((r) => {return r.pathname === '/posts/count'});
+    const list = recorded.find((r) => {
+      return r.pathname === '/posts';
+    });
+    const count = recorded.find((r) => {
+      return r.pathname === '/posts/count';
+    });
     expect(list?.headers.has('x-request-extra')).toBe(true);
     expect(count?.headers.has('x-request-extra')).toBe(false);
     expect(JSON.parse(count?.query.where ?? 'null')).toEqual({ status: 'open' });

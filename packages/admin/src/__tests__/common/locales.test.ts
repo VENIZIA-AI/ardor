@@ -27,7 +27,9 @@ const collectDottedKeys = ({
 }: ICollectDottedKeysOptions): readonly string[] => {
   const keys: string[] = [];
 
-  for (const [key, value] of Object.entries(target)) {
+  const targetEntries = Object.entries(target);
+
+  for (const [key, value] of targetEntries) {
     const path = prefix.length > 0 ? `${prefix}.${key}` : key;
     const recordCheck = { candidate: value };
 
@@ -60,11 +62,19 @@ const computeSymmetricDifference = ({
   rightName,
 }: IComputeSymmetricDifferenceOptions): readonly string[] => {
   const missingInRight = [...leftKeys]
-    .filter((key) => {return !rightKeys.has(key)})
-    .map((key) => {return `Missing in ${rightName}: ${key}`});
+    .filter((key) => {
+      return !rightKeys.has(key);
+    })
+    .map((key) => {
+      return `Missing in ${rightName}: ${key}`;
+    });
   const missingInLeft = [...rightKeys]
-    .filter((key) => {return !leftKeys.has(key)})
-    .map((key) => {return `Missing in ${leftName}: ${key}`});
+    .filter((key) => {
+      return !leftKeys.has(key);
+    })
+    .map((key) => {
+      return `Missing in ${leftName}: ${key}`;
+    });
 
   return [...missingInRight, ...missingInLeft];
 };
@@ -80,7 +90,9 @@ const collectEmptyLeafPaths = ({
 }: ICollectEmptyLeafPathsOptions): readonly string[] => {
   const emptyPaths: string[] = [];
 
-  for (const [key, value] of Object.entries(target)) {
+  const targetEntries = Object.entries(target);
+
+  for (const [key, value] of targetEntries) {
     const path = prefix.length > 0 ? `${prefix}.${key}` : key;
     const recordCheck = { candidate: value };
 

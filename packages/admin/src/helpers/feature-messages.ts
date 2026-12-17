@@ -29,7 +29,9 @@ export class FeatureMessagesHelper extends BaseHelper {
   static hasLoader(opts: { features: Array<TFeature>; locale: string }): boolean {
     const { features, locale } = opts;
 
-    return features.some((feature) => {return typeof feature.messages?.[locale] === 'function'});
+    return features.some((feature) => {
+      return typeof feature.messages?.[locale] === 'function';
+    });
   }
 
   /** Whether a lazy bundle for the locale is still unloaded. */
@@ -86,7 +88,9 @@ export class FeatureMessagesHelper extends BaseHelper {
         const bundle = await this.load({
           key: `${locale}:${index}`,
           owner: `'${feature.name}' (${locale})`,
-          loader: () => {return messages()},
+          loader: () => {
+            return messages();
+          },
         });
 
         return { feature: feature.name, bundle };
@@ -111,9 +115,13 @@ export class FeatureMessagesHelper extends BaseHelper {
       return waiting;
     }
 
-    const task = loader().then((value) => {return unwrapMessages({ value, owner })});
+    const task = loader().then((value) => {
+      return unwrapMessages({ value, owner });
+    });
     this.loads.set(key, task);
-    task.catch(() => {return this.loads.delete(key)});
+    task.catch(() => {
+      return this.loads.delete(key);
+    });
 
     return task;
   }
@@ -123,7 +131,9 @@ export class FeatureMessagesHelper extends BaseHelper {
     const owners = new Map<string, string>();
 
     for (const { feature, bundle } of bundles) {
-      for (const key of FeatureMessagesHelper.leafKeys({ value: bundle })) {
+      const bundleKeys = FeatureMessagesHelper.leafKeys({ value: bundle });
+
+      for (const key of bundleKeys) {
         const owner = owners.get(key);
 
         if (owner) {

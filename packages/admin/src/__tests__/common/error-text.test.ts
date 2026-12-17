@@ -38,7 +38,9 @@ const failure = (opts: { statusCode: number; code: string; args?: Record<string,
 /** What the hook shows for one error: nothing, or the key and the arguments react-admin gets. */
 const shownByHook = (opts: { error: TNotifyError; options?: TNotifyOptions }) => {
   const { result, unmount } = renderHook(
-    () => {return { notifyError: useNotifyError(), notification: useNotificationContext() }},
+    () => {
+      return { notifyError: useNotifyError(), notification: useNotificationContext() };
+    },
     {
       wrapper: ({ children }: { children?: React.ReactNode }) => {
         return React.createElement(I18nContextProvider, {
@@ -100,7 +102,9 @@ describe('ErrorText.resolve', () => {
   test('the generic answer cannot be changed by a caller', () => {
     const first = resolved({ error: failure({ statusCode: 500, code: 'server.unknown' }) });
 
-    expect(() => {return Reflect.set(first, 'key', 'x')}).not.toThrow();
+    expect(() => {
+      return Reflect.set(first, 'key', 'x');
+    }).not.toThrow();
     expect(Reflect.set(first, 'key', 'x')).toBe(false);
     expect(resolved({ error: failure({ statusCode: 500, code: 'server.unknown' }) })).toEqual({
       type: 'generic',
@@ -131,8 +135,9 @@ describe('ErrorText.resolve', () => {
   });
 
   test('no code: a 5xx and an Error are generic, an AbortError below 500 is none', () => {
-    const noCode = (thrown: unknown) =>
-      {return resolved({ error: Reflect.apply(Object, undefined, [thrown]) })};
+    const noCode = (thrown: unknown) => {
+      return resolved({ error: Reflect.apply(Object, undefined, [thrown]) });
+    };
 
     expect(noCode({ statusCode: 500 })).toEqual({ type: 'generic', key: GENERIC });
     expect(noCode(new Error('boom'))).toEqual({ type: 'generic', key: GENERIC });

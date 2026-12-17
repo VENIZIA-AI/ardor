@@ -268,10 +268,11 @@ describe('BaseArdorApplication.start() validates the configuration', () => {
   test('auth options without the use toggle reject at start', async () => {
     const legacy = { paths: { signIn: '/auth/sign-in' } };
     const application = createApplication({
-      context: (target) =>
-        {return target
+      context: (target) => {
+        return target
           .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
-          .toValue(legacy)},
+          .toValue(legacy);
+      },
     });
 
     const message = await rejection(application.start());

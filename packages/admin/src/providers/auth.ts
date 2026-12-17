@@ -73,7 +73,9 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
     super({ scope: DefaultAuthProvider.name });
 
     this.stopSync = this.authService.subscribe({
-      listener: ({ isExternal }) => {return this.syncSession({ isExternal })},
+      listener: ({ isExternal }) => {
+        return this.syncSession({ isExternal });
+      },
     });
   }
 
@@ -95,7 +97,9 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
 
   /** The session hooks, each awaited for at most `sessionHookTimeout`. */
   private readonly hookQueue = new SessionHookQueue({
-    timeoutMs: () => {return this.sessionHookTimeout},
+    timeoutMs: () => {
+      return this.sessionHookTimeout;
+    },
     onFailure: ({ name, error }) => {
       this.logger.error('[%s] The hook failed, carrying on | error: %o', name, error);
     },
@@ -168,8 +172,12 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
   protected readSignInSession(opts: { data: unknown }): ISignInSession {
     return SignInResponse.readSession({
       data: opts.data,
-      decodeClaims: (params) => {return this.decodeJwtClaims(params)},
-      readRoleNames: (params) => {return this.readRoleNames(params)},
+      decodeClaims: (params) => {
+        return this.decodeJwtClaims(params);
+      },
+      readRoleNames: (params) => {
+        return this.readRoleNames(params);
+      },
     });
   }
 
@@ -274,7 +282,9 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
 
     return this.hookQueue.run({
       name: 'onSessionStarted',
-      run: () => {return this.onSessionStarted(opts)},
+      run: () => {
+        return this.onSessionStarted(opts);
+      },
     });
   }
 
@@ -289,7 +299,9 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
 
     return this.hookQueue.run({
       name: 'onSessionCleared',
-      run: () => {return this.onSessionCleared(opts)},
+      run: () => {
+        return this.onSessionCleared(opts);
+      },
     });
   }
 

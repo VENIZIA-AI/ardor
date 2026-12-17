@@ -283,7 +283,9 @@ describe('CountRestDataProvider getList', () => {
 
   const readTotal = async (resource: string) => {
     const provider = createProvider({ baseUrl });
-    const warn = spyOn(provider.logger, 'warn').mockImplementation(() => {return undefined});
+    const warn = spyOn(provider.logger, 'warn').mockImplementation(() => {
+      return undefined;
+    });
     const result = await provider.getList({
       resource,
       params: {

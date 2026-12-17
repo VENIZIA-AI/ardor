@@ -18,12 +18,16 @@ const createReader = (): IClaimsReader => {
   return reader;
 };
 
-const encode = (value: string): string => {return btoa(value).replace(/=+$/, '')};
+const encode = (value: string): string => {
+  return btoa(value).replace(/=+$/, '');
+};
 
 const logsOf = (run: () => unknown): string => {
-  const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
-    {return spyOn(console, method).mockImplementation(() => {return undefined})},
-  );
+  const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) => {
+    return spyOn(console, method).mockImplementation(() => {
+      return undefined;
+    });
+  });
 
   try {
     // The failure is logged at debug level, which is off unless the application turns it on.
@@ -31,7 +35,11 @@ const logsOf = (run: () => unknown): string => {
     LoggerFactory.use({ level: LogLevels.DEBUG });
     run();
 
-    return JSON.stringify(spies.flatMap((spy) => {return spy.mock.calls}));
+    return JSON.stringify(
+      spies.flatMap((spy) => {
+        return spy.mock.calls;
+      }),
+    );
   } finally {
     LoggerFactory.reset();
 

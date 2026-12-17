@@ -18,7 +18,11 @@ const MenuLayout = (props: { children?: React.ReactNode }) => {
 
   return (
     <div>
-      <p>{`menu: ${entries.map((entry) => {return `${entry.feature}/${entry.label}`}).join(',')}`}</p>
+      <p>{`menu: ${entries
+        .map((entry) => {
+          return `${entry.feature}/${entry.label}`;
+        })
+        .join(',')}`}</p>
       {props.children}
     </div>
   );
@@ -64,11 +68,21 @@ const createContainer = (opts: {
     container
       .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
       .toValue({
-        checkAuth: () => {return Promise.resolve()},
-        checkError: () => {return Promise.resolve()},
-        login: () => {return Promise.resolve()},
-        logout: () => {return Promise.resolve()},
-        getPermissions: () => {return Promise.resolve()},
+        checkAuth: () => {
+          return Promise.resolve();
+        },
+        checkError: () => {
+          return Promise.resolve();
+        },
+        login: () => {
+          return Promise.resolve();
+        },
+        logout: () => {
+          return Promise.resolve();
+        },
+        getPermissions: () => {
+          return Promise.resolve();
+        },
         ...(opts.auth.canAccess ? { canAccess: opts.auth.canAccess } : {}),
       });
   }
@@ -111,7 +125,11 @@ describe('useMenuEntries', () => {
       'menu: orders/orders.menu.list,settings/settings.menu.users,settings/settings.menu.about',
     );
     expect(result).toBeDefined();
-    expect(canAccess.mock.calls.map(([params]) => {return params})).toEqual(
+    expect(
+      canAccess.mock.calls.map(([params]) => {
+        return params;
+      }),
+    ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ resource: 'refunds', action: 'list' }),
         expect.objectContaining({ resource: 'users', action: 'list' }),
@@ -135,16 +153,22 @@ describe('useMenuEntries', () => {
     );
     expect(result).toBeDefined();
     expect(receivers.length).toBeGreaterThan(0);
-    expect(receivers.every((receiver) => {return typeof receiver === 'object' && receiver !== null})).toBe(
-      true,
-    );
+    expect(
+      receivers.every((receiver) => {
+        return typeof receiver === 'object' && receiver !== null;
+      }),
+    ).toBe(true);
   });
 
   test('lists only the entries of the mounted features', async () => {
     renderMenu({
       container: createContainer({
         features: [orders, settings],
-        auth: { canAccess: () => {return Promise.resolve(true)} },
+        auth: {
+          canAccess: () => {
+            return Promise.resolve(true);
+          },
+        },
       }),
       features: [orders],
     });
@@ -174,12 +198,15 @@ describe('useMenuEntries', () => {
   });
 
   test('lists only the entries without access while canAccess is pending, then the allowed ones', async () => {
-    let answer: (value: boolean) => void = () => {return undefined};
+    let answer: (value: boolean) => void = () => {
+      return undefined;
+    };
 
-    const canAccess = () =>
-      {return new Promise<boolean>((resolve) => {
+    const canAccess = () => {
+      return new Promise<boolean>((resolve) => {
         answer = resolve;
-      })};
+      });
+    };
 
     renderMenu({ container: createContainer({ features: [orders], auth: { canAccess } }) });
 
@@ -200,13 +227,19 @@ describe('useMenuEntries', () => {
     renderMenu({
       container: createContainer({
         features: [orders],
-        auth: { canAccess: () => {return Promise.reject(new Error('permission service down'))} },
+        auth: {
+          canAccess: () => {
+            return Promise.reject(new Error('permission service down'));
+          },
+        },
       }),
     });
 
     await ActScreen.findByText('Home');
     await act(async () => {
-      await new Promise<void>((resolve) => {return setTimeout(resolve, 20)});
+      await new Promise<void>((resolve) => {
+        return setTimeout(resolve, 20);
+      });
     });
 
     expect(screen.getByText('menu: orders/orders.menu.list')).toBeDefined();

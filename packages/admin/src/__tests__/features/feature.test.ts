@@ -9,7 +9,9 @@ import { CoreBindings } from '@venizia/ardor-kernel';
 import { ApplicationContext } from '@venizia/ardor-react';
 import { Container } from '@venizia/ignis-inversion';
 
-const List = () => {return null};
+const List = () => {
+  return null;
+};
 
 // What a shell adds on top: the industries a feature serves, typed through the extension parameter.
 interface IIndustryExtension {
@@ -63,18 +65,26 @@ describe('Features.mount', () => {
       routes: [{ path: '/settings', element: null }],
     });
 
-    expect(mounted.resources.map((resource) => {return resource.name})).toEqual([
-      'dashboard',
-      'stocks',
-      'orders',
-    ]);
-    expect(mounted.routes.map((route) => {return route.path})).toEqual(['/settings', '/stock-report']);
+    expect(
+      mounted.resources.map((resource) => {
+        return resource.name;
+      }),
+    ).toEqual(['dashboard', 'stocks', 'orders']);
+    expect(
+      mounted.routes.map((route) => {
+        return route.path;
+      }),
+    ).toEqual(['/settings', '/stock-report']);
   });
 
   test('mounts features alone when the application declares no resources or routes', () => {
     const mounted = Features.mount({ features: [commerce] });
 
-    expect(mounted.resources.map((resource) => {return resource.name})).toEqual(['orders']);
+    expect(
+      mounted.resources.map((resource) => {
+        return resource.name;
+      }),
+    ).toEqual(['orders']);
     expect(mounted.routes).toEqual([]);
   });
 
@@ -82,15 +92,15 @@ describe('Features.mount', () => {
   test('throws on a resource name two features both mount, naming both', () => {
     const shadow = Features.define({ name: 'shadow', resources: [{ name: 'stocks', list: List }] });
 
-    expect(() => {return Features.mount({ features: [inventory, shadow] })}).toThrow(
-      "[features] Resource 'stocks' is mounted by both 'inventory' and 'shadow'",
-    );
+    expect(() => {
+      return Features.mount({ features: [inventory, shadow] });
+    }).toThrow("[features] Resource 'stocks' is mounted by both 'inventory' and 'shadow'");
   });
 
   test('throws on a feature resource the application already mounts', () => {
-    expect(() =>
-      {return Features.mount({ features: [inventory], resources: [{ name: 'stocks', list: List }] })},
-    ).toThrow("[features] Resource 'stocks' is mounted by both 'the application' and 'inventory'");
+    expect(() => {
+      return Features.mount({ features: [inventory], resources: [{ name: 'stocks', list: List }] });
+    }).toThrow("[features] Resource 'stocks' is mounted by both 'the application' and 'inventory'");
   });
 
   test('throws on a route that has access and is public, naming its path', () => {
@@ -106,18 +116,18 @@ describe('Features.mount', () => {
       ],
     });
 
-    expect(() => {return Features.mount({ features: [contradiction] })}).toThrow(
-      "[features] Route '/audit' of 'contradiction' has access and auth: { use: false }",
-    );
+    expect(() => {
+      return Features.mount({ features: [contradiction] });
+    }).toThrow("[features] Route '/audit' of 'contradiction' has access and auth: { use: false }");
   });
 
   test('throws on a route path the application and a feature both mount, naming both', () => {
-    expect(() =>
-      {return Features.mount({
+    expect(() => {
+      return Features.mount({
         features: [inventory],
         routes: [{ path: 'stock-report', element: null }],
-      })},
-    ).toThrow(
+      });
+    }).toThrow(
       "[features] Route '/stock-report' is mounted by both 'the application' and 'inventory'",
     );
   });
@@ -130,18 +140,18 @@ describe('Features.mount', () => {
     const shadow = Features.define({ name: 'shadow', routes: [{ path: second, element: null }] });
     const origin = Features.define({ name: 'origin', routes: [{ path: first, element: null }] });
 
-    expect(() => {return Features.mount({ features: [origin, shadow] })}).toThrow(
-      "is mounted by both 'origin' and 'shadow'",
-    );
+    expect(() => {
+      return Features.mount({ features: [origin, shadow] });
+    }).toThrow("is mounted by both 'origin' and 'shadow'");
   });
 
   test('throws on a route of the application that differs only in case from a route of a feature', () => {
-    expect(() =>
-      {return Features.mount({
+    expect(() => {
+      return Features.mount({
         features: [inventory],
         routes: [{ path: '/Stock-Report', element: null }],
-      })},
-    ).toThrow(
+      });
+    }).toThrow(
       "is mounted by both 'inventory' and 'the application'".replace(
         "'inventory' and 'the application'",
         "'the application' and 'inventory'",
@@ -150,9 +160,12 @@ describe('Features.mount', () => {
   });
 
   test('throws on a route whose path differs only in case from a resource', () => {
-    expect(() =>
-      {return Features.mount({ features: [inventory], routes: [{ path: '/Stocks', element: null }] })},
-    ).toThrow('is mounted by both');
+    expect(() => {
+      return Features.mount({
+        features: [inventory],
+        routes: [{ path: '/Stocks', element: null }],
+      });
+    }).toThrow('is mounted by both');
   });
 
   test('throws on a route path two features both mount', () => {
@@ -161,9 +174,9 @@ describe('Features.mount', () => {
       routes: [{ path: '/stock-report', element: null }],
     });
 
-    expect(() => {return Features.mount({ features: [inventory, shadow] })}).toThrow(
-      "[features] Route '/stock-report' is mounted by both 'inventory' and 'shadow'",
-    );
+    expect(() => {
+      return Features.mount({ features: [inventory, shadow] });
+    }).toThrow("[features] Route '/stock-report' is mounted by both 'inventory' and 'shadow'");
   });
 
   test('throws on a route whose path is the path of a resource', () => {
@@ -172,7 +185,9 @@ describe('Features.mount', () => {
       routes: [{ path: '/orders', element: null }],
     });
 
-    expect(() => {return Features.mount({ features: [commerce, shadow] })}).toThrow(
+    expect(() => {
+      return Features.mount({ features: [commerce, shadow] });
+    }).toThrow(
       "[features] Route '/orders' is mounted by both 'commerce' (resource 'orders') and 'shadow'",
     );
   });
@@ -180,9 +195,9 @@ describe('Features.mount', () => {
   test('throws on a route with neither an id nor a path', () => {
     const pathless = Features.define({ name: 'pathless', routes: [{ element: null }] });
 
-    expect(() => {return Features.mount({ features: [pathless] })}).toThrow(
-      "[features] A route of 'pathless' has neither an id nor a path",
-    );
+    expect(() => {
+      return Features.mount({ features: [pathless] });
+    }).toThrow("[features] A route of 'pathless' has neither an id nor a path");
   });
 
   test('accepts a pathless route that has an id', () => {
@@ -199,20 +214,27 @@ describe('useFeatures', () => {
   test("returns the application's features, typed with the shell's extension", () => {
     const container = containerWith({ features: [inventory, commerce] });
 
-    const wrapper = ({ children }: { children?: React.ReactNode }) =>
-      {return React.createElement(
+    const wrapper = ({ children }: { children?: React.ReactNode }) => {
+      return React.createElement(
         ApplicationContext.Provider,
         {
           value: { container, logger: new BaseHelper({ scope: 'test' }).logger },
         },
         children,
-      )};
+      );
+    };
 
-    const { result } = renderHook(() => {return useFeatures<TFeature<IIndustryExtension>>()}, { wrapper });
+    const { result } = renderHook(
+      () => {
+        return useFeatures<TFeature<IIndustryExtension>>();
+      },
+      { wrapper },
+    );
 
-    expect(result.current.map((feature) => {return feature.industries})).toEqual([
-      ['retail'],
-      ['retail', 'food'],
-    ]);
+    expect(
+      result.current.map((feature) => {
+        return feature.industries;
+      }),
+    ).toEqual([['retail'], ['retail', 'food']]);
   });
 });

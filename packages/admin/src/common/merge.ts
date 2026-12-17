@@ -16,7 +16,9 @@ export const mergeMessages = (opts: {
 }): Array<string> => {
   const { target, source, prefix = '', skipped = [] } = opts;
 
-  for (const [key, value] of Object.entries(source)) {
+  const sourceEntries = Object.entries(source);
+
+  for (const [key, value] of sourceEntries) {
     if (key === '__proto__' || value === undefined) {
       continue;
     }
