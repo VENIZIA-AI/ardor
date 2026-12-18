@@ -21,16 +21,67 @@ await application.start();
 
 const server = application.get({ key: IPCBindingKeys.SERVER });
 
+/** Remotes written in another framework, loaded over federation: the remote's name in remotes.ts and its label. */
+const FRAMEWORK_REMOTES = [
+  { remote: 'stock', label: 'Vue' },
+  { remote: 'tally', label: 'Svelte' },
+];
+
+const FrameworkRemote = (props: {
+  remote: string;
+  label: string;
+  countItems: (opts: {
+    from: { current: IIPCTypedChannel<typeof InventoryContract> | undefined };
+  }) => Promise<void>;
+}) => {
+  const [isShown, setIsShown] = useState(false);
+  const channel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          if (isShown) {
+            channel.current = undefined;
+          }
+
+          setIsShown((shown) => {
+            return !shown;
+          });
+        }}
+      >
+        {isShown ? `Hide the ${props.label} remote` : `Show the ${props.label} remote`}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          return props.countItems({ from: channel });
+        }}
+      >
+        Count the items of the {props.label} remote
+      </button>
+      {isShown ? (
+        <ForeignOutlet<typeof InventoryContract>
+          remote={props.remote}
+          basePath={`/${props.remote}`}
+          onMounted={(mounted) => {
+            channel.current = mounted.channel;
+          }}
+        />
+      ) : null}
+    </>
+  );
+};
+
 const Shell = () => {
   const [theme, setTheme] = useState<TShellTheme>(ShellThemes.LIGHT);
   const [isShown, setIsShown] = useState(true);
   const [isNotesShown, setIsNotesShown] = useState(false);
-  const [isStockShown, setIsStockShown] = useState(false);
   const [isLedgerShown, setIsLedgerShown] = useState(false);
   const [count, setCount] = useState('');
   const channel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
   const notesChannel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
-  const stockChannel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
 
   const countItems = async (opts: { from: typeof channel }): Promise<void> => {
     try {
@@ -102,20 +153,6 @@ const Shell = () => {
       <button
         type="button"
         onClick={() => {
-          if (isStockShown) {
-            stockChannel.current = undefined;
-          }
-
-          setIsStockShown((shown) => {
-            return !shown;
-          });
-        }}
-      >
-        {isStockShown ? 'Hide the Vue remote' : 'Show the Vue remote'}
-      </button>
-      <button
-        type="button"
-        onClick={() => {
           if (!isLedgerShown) {
             history.pushState(null, '', '/ledger');
           }
@@ -126,14 +163,6 @@ const Shell = () => {
         }}
       >
         {isLedgerShown ? 'Hide the Vue frame' : 'Show the Vue frame'}
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          return countItems({ from: stockChannel });
-        }}
-      >
-        Count the items of the Vue remote
       </button>
       <p className="shell-text">{count}</p>
       <ForeignHostProvider identity={{ tenantId: 'demo', userId: 'admin' }}>
@@ -146,15 +175,9 @@ const Shell = () => {
             }}
           />
         ) : null}
-        {isStockShown ? (
-          <ForeignOutlet<typeof InventoryContract>
-            remote="stock"
-            basePath="/stock"
-            onMounted={(mounted) => {
-              stockChannel.current = mounted.channel;
-            }}
-          />
-        ) : null}
+        {FRAMEWORK_REMOTES.map((entry) => {
+          return <FrameworkRemote key={entry.remote} {...entry} countItems={countItems} />;
+        })}
         {isLedgerShown ? (
           <ForeignOutlet<typeof InventoryContract> remote="ledger" basePath="/ledger" />
         ) : null}

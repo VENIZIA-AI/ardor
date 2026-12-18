@@ -40,7 +40,7 @@ turns itself off under `bun test`) and checks the manifest and that every CSS ru
 
 CI runs it in Chrome. Firefox and WebKit run with `E2E_ENGINE=firefox` or `webkit` after `playwright-core install`; they passed on 2026-12-18, and no job repeats them.
 
-`scripts/e2e/vue.e2e.ts` (`make e2e-vue`, `E2E_ENGINE` chrome, chromium, msedge, firefox or webkit; engine launch is
+`scripts/e2e/remote.e2e.ts` (`make e2e-vue` runs it with `E2E_REMOTE=vue`, `E2E_ENGINE` chrome, chromium, msedge, firefox or webkit; engine launch is
 `scripts/e2e/engine.ts`) serves both remotes with `vite preview` and the host with `vite dev`, and checks three claims:
 C28 the token, the count and the theme event cross the channel; C29 the Vue card has the same computed styles as the
 React card, light and dark, the scope root is 40px and the host text stays 16px; C30 after 100 show and hide cycles the
