@@ -52,7 +52,7 @@ The two lists are data. They come from `INoAuthOptions`, sit in `IRestDataProvid
 declare class DefaultNetworkRequestService {
   constructor(opts: INoAuthOptions & {
     name: string;
-    baseUrl?: string;
+    baseURL?: string;
     headers?: HeadersInit;
     authRecovery?: IAuthRecoveryOptions;
   });
@@ -75,7 +75,7 @@ import { DefaultNetworkRequestService } from '@venizia/ardor';
 
 const requests = new DefaultNetworkRequestService({
   name: 'api',
-  baseUrl: 'https://api.example.com',
+  baseURL: 'https://api.example.com',
   noAuth: { paths: ['/auth/sign-in', '/auth/refresh'], regex: [/^\/public\//] },
 });
 ```
@@ -237,7 +237,7 @@ export class AppRestDataProvider extends DefaultRestDataProvider {
   protected override createNetworkService() {
     return new AppNetworkService({
       name: 'app-network-service',
-      baseUrl: this.restDataProviderOptions.url,
+      baseURL: this.restDataProviderOptions.url,
       noAuth: this.restDataProviderOptions.noAuth,
       headers: this.restDataProviderOptions.headers,
       authRecovery: this.restDataProviderOptions.authRecovery, // { refreshTokenPath: '/auth/token/refresh' }
@@ -308,7 +308,7 @@ import { HttpDataSource } from '@venizia/ardor/repository';
 import { inject } from '@venizia/ignis-inversion';
 
 @datasource()
-export class ApiDataSource extends HttpDataSource {
+export class APIDataSource extends HttpDataSource {
   constructor(
     @inject({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) dataProvider: IDataProvider,
   ) {

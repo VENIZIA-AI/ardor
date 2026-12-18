@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { ElementTargets, type TElementTarget } from './element-target';
+import { ElementTarget, type TElementTarget } from './element-target';
 import { type IIntersectionScope, IntersectionStore } from './intersection.store';
 
 /** The element or elements `useIntersection` watches, against which root, and when it delivers an entry. */
@@ -25,11 +25,11 @@ const resolveScope = (
 ): IIntersectionScope => {
   const { target, root } = opts;
   const targets = Array.isArray(target) ? target : [target];
-  const rootElement = root === undefined ? null : ElementTargets.resolve({ target: root });
+  const rootElement = root === undefined ? null : ElementTarget.resolve({ target: root });
 
   return {
     elements: targets.map((item) => {
-      return ElementTargets.resolve({ target: item });
+      return ElementTarget.resolve({ target: item });
     }),
     root: rootElement,
     isRootPending: rootElement === null && root !== undefined && root !== null,

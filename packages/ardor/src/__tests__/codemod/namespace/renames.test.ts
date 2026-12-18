@@ -2,10 +2,23 @@ import { describe, expect, test } from 'bun:test';
 
 import * as umbrella from '@/index';
 import { Ardor } from '@/index';
-import { FunctionRenames, HookRenames, LoggerRenames } from '@/codemod/namespace/renames';
+import {
+  ClassRenames,
+  FunctionRenames,
+  HookRenames,
+  LoggerRenames,
+  MemberRenames,
+} from '@/codemod/namespace/renames';
 
 const exported: Record<string, unknown> = umbrella;
 
+const memberOf = (opts: { owner: unknown; member: string }): unknown => {
+  const { owner, member } = opts;
+
+  return typeof owner === 'function' ? Reflect.get(owner, member) : undefined;
+};
+
+// OptionRenames has no table check here: its rows are constructor options, which only reading the .d.ts can confirm.
 // The codemod is the only upgrade path for a removed name: these tests keep its tables true to the
 // packages, so a name removed or renamed without a table row (or the reverse) fails here.
 describe('the codemod tables match the packages', () => {
@@ -18,6 +31,30 @@ describe('the codemod tables match the packages', () => {
       const owner = exported[target.owner] as Record<string, unknown> | undefined;
 
       expect(typeof owner?.[target.member], `${target.owner}.${target.member}`).toBe('function');
+    }
+  });
+
+  test('every class the codemod renames is gone under its old name and exported under its new one', () => {
+    const targetEntries = Object.entries(ClassRenames.TARGETS);
+
+    for (const [name, next] of targetEntries) {
+      expect(exported[name], `${name} is still exported`).toBeUndefined();
+      expect(typeof exported[next], next).toBe('function');
+    }
+  });
+
+  test('every member the codemod renames is gone under its old name and a function under its new one', () => {
+    const ownerEntries = Object.entries(MemberRenames.TARGETS);
+
+    for (const [owner, members] of ownerEntries) {
+      const memberEntries = Object.entries(members);
+
+      for (const [member, next] of memberEntries) {
+        expect(memberOf({ owner: exported[owner], member }), `${owner}.${member}`).toBeUndefined();
+        expect(typeof memberOf({ owner: exported[owner], member: next }), `${owner}.${next}`).toBe(
+          'function',
+        );
+      }
     }
   });
 

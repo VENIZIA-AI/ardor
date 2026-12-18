@@ -27,7 +27,7 @@ const originalLocal = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'
 
 describe('DefaultNetworkRequestService default token refresh', () => {
   let server: ReturnType<typeof Bun.serve>;
-  let baseUrl = '';
+  let baseURL = '';
   let refreshAnswer: () => Response;
   let itemsHook: (() => void) | undefined;
   const recorded: Array<IRecorded> = [];
@@ -58,7 +58,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
           : Response.json({ error: 'expired' }, { status: 401 });
       },
     });
-    baseUrl = `http://127.0.0.1:${server.port}`;
+    baseURL = `http://127.0.0.1:${server.port}`;
   });
 
   afterAll(async () => {
@@ -108,7 +108,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
 
     return new DefaultNetworkRequestService({
       name: 'refresh-test',
-      baseUrl,
+      baseURL,
       authRecovery: { refreshTokenPath },
       authService: withAuthService ? authService : undefined,
     });
@@ -258,7 +258,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
     }
     const service = new FailureService({
       name: 'failing',
-      baseUrl,
+      baseURL,
       authRecovery: { refreshTokenPath: REFRESH_PATH },
       authService,
     });
@@ -389,7 +389,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
   });
 
   test('without refreshTokenPath the 401 stands and no refresh is sent', async () => {
-    const service = new DefaultNetworkRequestService({ name: 'no-path', baseUrl, authService });
+    const service = new DefaultNetworkRequestService({ name: 'no-path', baseURL, authService });
     const error = await RejectionUtility.rejectionOf({ task: getItems(service) });
 
     expect(error).toMatchObject({ statusCode: 401 });
@@ -427,7 +427,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
     }
     const service = new FailureService({
       name: 'failing',
-      baseUrl,
+      baseURL,
       authRecovery: { refreshTokenPath: REFRESH_PATH },
       authService,
     });
@@ -532,7 +532,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
     }
     const service = new EndingService({
       name: 'ending',
-      baseUrl,
+      baseURL,
       authRecovery: { refreshTokenPath: REFRESH_PATH },
       authService,
     });
@@ -574,7 +574,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
     test('a JSON body keeps its content type and the service headers on the retry', async () => {
       const service = new DefaultNetworkRequestService({
         name: 'retry-headers',
-        baseUrl,
+        baseURL,
         headers: { 'X-Static': 'static-1' },
         authRecovery: { refreshTokenPath: REFRESH_PATH },
         authService,
@@ -624,7 +624,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
       }
       const service = new NoProviderService({
         name: 'retry-provider',
-        baseUrl,
+        baseURL,
         authRecovery: { refreshTokenPath: REFRESH_PATH },
         authService,
       });

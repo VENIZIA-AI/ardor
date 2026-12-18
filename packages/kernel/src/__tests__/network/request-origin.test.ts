@@ -102,10 +102,10 @@ const signIn = (opts: { userId?: string; token?: string } = {}) => {
   authService.saveAuth({ userId, username: userId, token: { value: token, type: 'Bearer' } });
 };
 
-const createService = (opts: { baseUrl?: string } = {}) => {
+const createService = (opts: { baseURL?: string } = {}) => {
   return new CountingService({
     name: 'origin-test',
-    baseUrl: opts.baseUrl ?? OWN,
+    baseURL: opts.baseURL ?? OWN,
     authRecovery: { refreshTokenPath: REFRESH_PATH },
     authService,
   });
@@ -113,11 +113,11 @@ const createService = (opts: { baseUrl?: string } = {}) => {
 
 const getItems = (opts: {
   service: DefaultNetworkRequestService;
-  baseUrl?: string;
+  baseURL?: string;
   headers?: HeadersInit;
 }) => {
   return opts.service.doRequest({
-    baseUrl: opts.baseUrl,
+    baseURL: opts.baseURL,
     paths: ['items'],
     method: 'GET',
     type: RequestTypes.GET_ONE,
@@ -180,7 +180,7 @@ const SESSION_SWITCHES = [
     arrange: () => {
       const service = new HeldTokenService({
         name: 'held-token',
-        baseUrl: OWN,
+        baseURL: OWN,
         authRecovery: { refreshTokenPath: REFRESH_PATH },
       });
 
@@ -217,12 +217,12 @@ afterEach(() => {
   }
 });
 
-describe('doRequest, a 401 from another origin than the baseUrl of the service', () => {
-  test.each(OTHER_ORIGINS)('%s: no refresh, no retry, the 401 rejects', async (baseUrl) => {
+describe('doRequest, a 401 from another origin than the baseURL of the service', () => {
+  test.each(OTHER_ORIGINS)('%s: no refresh, no retry, the 401 rejects', async (baseURL) => {
     define({ name: 'location', value: new URL(PAGE) });
     const service = createService();
 
-    await expectRefused(getItems({ service, baseUrl }));
+    await expectRefused(getItems({ service, baseURL }));
 
     expect(sent).toHaveLength(1);
     expect(sent[0].authorization).toBeNull();
@@ -233,7 +233,7 @@ describe('doRequest, a 401 from another origin than the baseUrl of the service',
   test('the authorization of the caller is neither replaced nor removed', async () => {
     const service = createService();
 
-    await expectRefused(getItems({ service, baseUrl: OTHER, headers: { authorization: CALLER } }));
+    await expectRefused(getItems({ service, baseURL: OTHER, headers: { authorization: CALLER } }));
 
     expect(sent).toEqual([{ url: `${OTHER}/items`, authorization: CALLER }]);
     expect(service.refreshes).toBe(0);
@@ -243,7 +243,7 @@ describe('doRequest, a 401 from another origin than the baseUrl of the service',
     isRefreshRefused = true;
     const service = createService();
 
-    await expectRefused(getItems({ service, baseUrl: OTHER }));
+    await expectRefused(getItems({ service, baseURL: OTHER }));
 
     expect(sent).toHaveLength(1);
     expect(service.failures).toBe(0);
@@ -258,7 +258,7 @@ describe('doRequest, a 401 from another origin than the baseUrl of the service',
     const service = createService();
 
     const error = await RejectionUtility.rejectionOf({
-      task: getItems({ service, baseUrl: OTHER }),
+      task: getItems({ service, baseURL: OTHER }),
     });
 
     expect(error).toMatchObject({ statusCode: 401 });
@@ -275,7 +275,7 @@ describe('doRequest, a 401 from another origin than the baseUrl of the service',
       const { service, change } = arrange();
       onTargetSend = change;
 
-      await expectSessionChanged(getItems({ service, baseUrl: OTHER }));
+      await expectSessionChanged(getItems({ service, baseURL: OTHER }));
 
       expect(sent).toHaveLength(1);
       expect(service.refreshes).toBe(0);
@@ -298,31 +298,31 @@ describe('doRequest, a 401 from another origin than the baseUrl of the service',
       }
     }
 
-    const service = new MemoryService({ name: 'memory', baseUrl: OWN });
+    const service = new MemoryService({ name: 'memory', baseURL: OWN });
 
-    await expectRefused(getItems({ service, baseUrl: OTHER }));
+    await expectRefused(getItems({ service, baseURL: OTHER }));
 
     expect(sent).toEqual([{ url: `${OTHER}/items`, authorization: null }]);
     expect(asked).toBe(0);
   });
 
-  test('a service with no baseUrl of its own does not recover', async () => {
-    const logged = LogWatch.on({ scope: 'UrlOrigin', method: 'warn' });
-    const service = createService({ baseUrl: '' });
+  test('a service with no baseURL of its own does not recover', async () => {
+    const logged = LogWatch.on({ scope: 'URLOrigin', method: 'warn' });
+    const service = createService({ baseURL: '' });
 
-    await expectRefused(getItems({ service, baseUrl: OWN }));
+    await expectRefused(getItems({ service, baseURL: OWN }));
 
     expect(sent).toHaveLength(1);
     expect(service.refreshes).toBe(0);
     expect(logged.mock.calls).toEqual([[NO_ORIGIN_WARNING]]);
   });
 
-  test('a relative baseUrl with no page to resolve it against does not recover', async () => {
-    const logged = LogWatch.on({ scope: 'UrlOrigin', method: 'warn' });
+  test('a relative baseURL with no page to resolve it against does not recover', async () => {
+    const logged = LogWatch.on({ scope: 'URLOrigin', method: 'warn' });
     Reflect.deleteProperty(globalThis, 'location');
-    const service = createService({ baseUrl: '/api' });
+    const service = createService({ baseURL: '/api' });
 
-    await expectRefused(getItems({ service, baseUrl: OWN }));
+    await expectRefused(getItems({ service, baseURL: OWN }));
 
     expect(sent).toHaveLength(1);
     expect(service.refreshes).toBe(0);
@@ -330,12 +330,12 @@ describe('doRequest, a 401 from another origin than the baseUrl of the service',
   });
 
   test.each(['fake-secret.a.test/api', 'https://user:fake-secret@[api.a.test'])(
-    'a malformed baseUrl (%s): the 401 stands, and the warning quotes no URL',
-    async (baseUrl) => {
-      const logged = LogWatch.on({ scope: 'UrlOrigin', method: 'warn' });
-      const service = createService({ baseUrl });
+    'a malformed baseURL (%s): the 401 stands, and the warning quotes no URL',
+    async (baseURL) => {
+      const logged = LogWatch.on({ scope: 'URLOrigin', method: 'warn' });
+      const service = createService({ baseURL });
 
-      await expectRefused(getItems({ service, baseUrl: OWN }));
+      await expectRefused(getItems({ service, baseURL: OWN }));
 
       expect(sent).toHaveLength(1);
       expect(service.refreshes).toBe(0);
@@ -345,10 +345,10 @@ describe('doRequest, a 401 from another origin than the baseUrl of the service',
 
   test.each(['app://one.test', 'app://two.test'])(
     '%s under a scheme that has no origin does not recover',
-    async (baseUrl) => {
-      const service = createService({ baseUrl: 'app://one.test' });
+    async (baseURL) => {
+      const service = createService({ baseURL: 'app://one.test' });
 
-      await expectRefused(getItems({ service, baseUrl }));
+      await expectRefused(getItems({ service, baseURL }));
 
       expect(sent).toHaveLength(1);
       expect(service.refreshes).toBe(0);
@@ -356,7 +356,7 @@ describe('doRequest, a 401 from another origin than the baseUrl of the service',
   );
 });
 
-describe('doRequest, a 401 from the origin of the baseUrl of the service', () => {
+describe('doRequest, a 401 from the origin of the baseURL of the service', () => {
   test.each([
     { own: OWN, target: undefined },
     { own: OWN, target: `${OWN}/v2` },
@@ -368,10 +368,10 @@ describe('doRequest, a 401 from the origin of the baseUrl of the service', () =>
     { own: `${PAGE}/api`, target: '/other' },
   ])('$own to $target: one refresh, one retry with the new token', async ({ own, target }) => {
     define({ name: 'location', value: new URL(PAGE) });
-    const service = createService({ baseUrl: own });
+    const service = createService({ baseURL: own });
     const headers = service.getRequestHeader({ resource: 'items' });
 
-    const response = await getItems({ service, baseUrl: target, headers });
+    const response = await getItems({ service, baseURL: target, headers });
 
     expect(response.data).toEqual({ data: 'ok' });
     expect(
@@ -383,19 +383,19 @@ describe('doRequest, a 401 from the origin of the baseUrl of the service', () =>
   });
 });
 
-describe('getDataSourceAuth, a 401 from another origin than the baseUrl of the service', () => {
-  const createSource = (opts: { service: DefaultNetworkRequestService; baseUrl: string }) => {
+describe('getDataSourceAuth, a 401 from another origin than the baseURL of the service', () => {
+  const createSource = (opts: { service: DefaultNetworkRequestService; baseURL: string }) => {
     return new HttpDataSource({
       name: 'origin-source',
-      baseUrl: opts.baseUrl,
+      baseUrl: opts.baseURL,
       ...opts.service.getDataSourceAuth(),
     });
   };
 
-  test.each(OTHER_ORIGINS)('%s: no refresh, no retry, the 401 stands', async (baseUrl) => {
+  test.each(OTHER_ORIGINS)('%s: no refresh, no retry, the 401 stands', async (baseURL) => {
     define({ name: 'location', value: new URL(PAGE) });
     const service = createService();
-    const source = createSource({ service, baseUrl });
+    const source = createSource({ service, baseURL });
 
     const response = await source.request({ paths: ['items'], method: 'GET' });
 
@@ -410,7 +410,7 @@ describe('getDataSourceAuth, a 401 from another origin than the baseUrl of the s
     };
 
     const service = createService();
-    const source = createSource({ service, baseUrl: OTHER });
+    const source = createSource({ service, baseURL: OTHER });
 
     const response = await source.request({ paths: ['items'], method: 'GET' });
 
@@ -429,7 +429,7 @@ describe('getDataSourceAuth, a 401 from another origin than the baseUrl of the s
     };
 
     const service = createService();
-    const source = createSource({ service, baseUrl: OTHER });
+    const source = createSource({ service, baseURL: OTHER });
 
     await expectSessionChanged(source.request({ paths: ['items'], method: 'GET' }));
 
@@ -487,9 +487,9 @@ describe('getDataSourceAuth, a 401 from another origin than the baseUrl of the s
   });
 
   test('a valid URL of another origin logs no warning', async () => {
-    const logged = LogWatch.on({ scope: 'UrlOrigin', method: 'warn' });
+    const logged = LogWatch.on({ scope: 'URLOrigin', method: 'warn' });
     const service = createService();
-    const source = createSource({ service, baseUrl: OTHER });
+    const source = createSource({ service, baseURL: OTHER });
 
     const response = await source.request({ paths: ['items'], method: 'GET' });
 
@@ -498,7 +498,7 @@ describe('getDataSourceAuth, a 401 from another origin than the baseUrl of the s
   });
 
   test('a hook called without a url: the 401 stands, no refresh, and the fixed warning', async () => {
-    const logged = LogWatch.on({ scope: 'UrlOrigin', method: 'warn' });
+    const logged = LogWatch.on({ scope: 'URLOrigin', method: 'warn' });
     const service = createService();
     const auth = service.getDataSourceAuth();
     const context = { paths: ['items'], url: `${OWN}/items` };
@@ -528,12 +528,12 @@ describe('getDataSourceAuth, a 401 from another origin than the baseUrl of the s
     };
 
     const service = createService();
-    const ownSource = createSource({ service, baseUrl: OWN });
-    const otherSource = createSource({ service, baseUrl: OTHER });
+    const ownSource = createSource({ service, baseURL: OWN });
+    const otherSource = createSource({ service, baseURL: OTHER });
 
     const results = await Promise.allSettled([
       getItems({ service, headers: service.getRequestHeader({ resource: 'items' }) }),
-      getItems({ service, baseUrl: OTHER }),
+      getItems({ service, baseURL: OTHER }),
       ownSource.request({ paths: ['items'], method: 'GET' }),
       otherSource.request({ paths: ['items'], method: 'GET' }),
     ]);
@@ -571,8 +571,8 @@ describe('getDataSourceAuth, a 401 from another origin than the baseUrl of the s
     { own: '/api', target: '/api' },
   ])('$own to $target: the data source still refreshes and retries', async ({ own, target }) => {
     define({ name: 'location', value: new URL(PAGE) });
-    const service = createService({ baseUrl: own });
-    const source = createSource({ service, baseUrl: target });
+    const service = createService({ baseURL: own });
+    const source = createSource({ service, baseURL: target });
 
     const response = await source.request({ paths: ['items'], method: 'GET' });
 

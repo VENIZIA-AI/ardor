@@ -9,7 +9,7 @@
 import pkg from '../../../../../packages/ardor/package.json';
 import type { THomeContent, TSiteInfo } from './shared/home-types';
 
-export const COUNTS = { packages: 4, examples: 3, testFiles: 132, nodeBuiltins: 0 };
+export const COUNTS = { packages: 4, examples: 3, testFiles: 133, nodeBuiltins: 0 };
 
 export const VERSION: string = pkg.version;
 
@@ -164,7 +164,7 @@ createRoot(document.getElementById('root')!).render(
     {
       name: 'features',
       title: 'Features and runtime config',
-      text: 'Features.define packages configurations, resources, routes and messages. RuntimeConfig.get lets one image serve every environment.',
+      text: 'Feature.define packages configurations, resources, routes and messages. RuntimeConfig.get lets one image serve every environment.',
       href: '/references/features',
     },
     {

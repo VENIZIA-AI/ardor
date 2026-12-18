@@ -4,7 +4,7 @@ import {
   BuildInfoOptionsCommand,
   CodemodFlags,
   DefaultProvidersCommand,
-  HttpMethodsCommand,
+  HTTPMethodsCommand,
   NamespaceCommand,
   NoAuthCommand,
   USAGE_ERROR_CODE,
@@ -78,9 +78,9 @@ export class ArdorCli {
       },
     ],
     [
-      HttpMethodsCommand.NAME,
+      HTTPMethodsCommand.NAME,
       (opts) => {
-        return HttpMethodsCommand.run(opts);
+        return HTTPMethodsCommand.run(opts);
       },
     ],
   ]);

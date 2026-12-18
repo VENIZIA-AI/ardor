@@ -35,7 +35,7 @@ interface IHooks {
   timeout: number;
 }
 
-interface IApi {
+interface IAPI {
   signIn: unknown;
   whoamiHasData: boolean;
   checkCalls: number;
@@ -62,7 +62,7 @@ const hooks: IHooks = {
   timeout: 1000,
 };
 
-const api: IApi = {
+const api: IAPI = {
   signIn: { userId: 7, token: { value: 'jwt-1', type: 'Bearer' }, roles: ['admin'] },
   whoamiHasData: true,
   checkCalls: 0,

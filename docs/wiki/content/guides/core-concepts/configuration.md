@@ -86,7 +86,7 @@ export const pageSize: number = RuntimeConfig.get({
   defaultValue: PageSizeConfig.DEFAULT,
 });
 
-export const apiUrl: string = RuntimeConfig.getRequired({ key: 'VITE_API_URL' });
+export const apiURL: string = RuntimeConfig.getRequired({ key: 'VITE_API_URL' });
 ```
 
 The preset reads `VITE_API_URL` this way in its configuration class, with `/api` as the default. A real app passes `buildTimeEnv: import.meta.env` so that `vite dev` reads `.env`:
@@ -115,7 +115,7 @@ During `application.start()`, `preConfigure()` in `packages/kernel/src/applicati
 
 Because `preConfigure()` runs least explicit first and `bindContext()` runs last, any binding declared inside `bindContext()` overrides a binding declared in a `@configuration()` class, and a binding of the same key in the defaults. The order is defaults, stereotype, then features, then `bindingList()`, then `bindContext()`. A lower step never replaces a class declared `allowOverride: false`: `bindingList()` throws for it, and only `bindContext()` replaces it.
 
-A missing options binding rejects `start()`: `BaseArdorApplication.postConfigure()` resolves the data, auth and i18n providers (`ApplicationProviders.assertConfigured`) and throws an error that names the missing binding key and says what to bind; see [Application](../../references/application#failing-at-boot).
+A missing options binding rejects `start()`: `BaseArdorApplication.postConfigure()` resolves the data, auth and i18n providers (`ApplicationProvider.assertConfigured`) and throws an error that names the missing binding key and says what to bind; see [Application](../../references/application#failing-at-boot).
 
 ## Other ways to bind
 
@@ -217,7 +217,7 @@ import {
 } from '@venizia/ardor';
 
 @configuration()
-export class ApiConfiguration {
+export class APIConfiguration {
   @provide({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })
   restDataProviderOptions(): IRestDataProviderOptions {
     return { url: 'https://api.example.com', noAuth: { paths: ['/auth/sign-in'] } };
@@ -233,5 +233,5 @@ export class AuthConfiguration {
 }
 ```
 
-- **Configuration class collisions**: Each configuration class is registered under a derived key in the `configurations` namespace (such as `configurations.ApiConfiguration`). `ArtifactBindingKeys.assertNoDerivedCollision()` checks that no two classes derive the exact same binding key. These only collide when two classes share a name, which a minifier can cause. If two classes derive the same key, `registerDiscoveredArtifacts()` throws an error at startup.
+- **Configuration class collisions**: Each configuration class is registered under a derived key in the `configurations` namespace (such as `configurations.APIConfiguration`). `ArtifactBindingKeys.assertNoDerivedCollision()` checks that no two classes derive the exact same binding key. These only collide when two classes share a name, which a minifier can cause. If two classes derive the same key, `registerDiscoveredArtifacts()` throws an error at startup.
 - **Provided key collisions**: If two configuration classes provide the same binding key, classes are registered in the order the registry discovered them, which is the order their modules were evaluated, and the last bind of a key wins. Binding a key again replaces the earlier binding. Do not rely on this order; no collision error is thrown for `@provide()` and `@provide()` keys. Use `bindContext()` for deterministic overrides.

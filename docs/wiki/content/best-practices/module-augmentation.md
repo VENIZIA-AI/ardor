@@ -63,7 +63,7 @@ export class AppBindings {
 @configuration()
 export class SocketConfiguration {
   @provide({ key: AppBindings.SOCKET_URL })
-  socketUrl(): string {
+  socketURL(): string {
     return 'wss://example.com/socket';
   }
 

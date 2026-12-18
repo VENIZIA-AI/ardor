@@ -1,4 +1,4 @@
-import { Features } from '@venizia/ardor';
+import { Feature } from '@venizia/ardor';
 import { lazy } from 'react';
 
 import {
@@ -17,7 +17,7 @@ import { OrderService } from './services/order.service';
 
 export { OrdersAccess, OrdersPaths, OrdersPermissions } from './common/constants';
 
-export const ordersFeature = Features.define({
+export const ordersFeature = Feature.define({
   name: OrdersFeature.NAME,
   resources: [{ name: OrdersAccess.RESOURCE, list: OrderListPage, show: OrderShowPage }],
   routes: [

@@ -6,7 +6,7 @@ import { CoreBindings, LocalStorageKeys } from '@venizia/ardor-kernel';
 
 import type { TI18nSource } from '@/common';
 import { englishMessages } from '@/i18n/locales';
-import { Features, type TFeature } from '@/feature';
+import { Feature, type TFeature } from '@/feature';
 import { DefaultI18nProvider } from '@/i18n/provider';
 
 beforeEach(() => {
@@ -279,18 +279,18 @@ describe('DefaultI18nProvider lazy sources', () => {
     });
     const { i18n } = startingIn({ locale: 'vi', sources: { vi: load } });
 
-    expect(Features.hasPendingMessages({ features: [], i18nProvider: i18n })).toBe(true);
+    expect(Feature.hasPendingMessages({ features: [], i18nProvider: i18n })).toBe(true);
 
-    await Features.loadMessages({ features: [], i18nProvider: i18n });
+    await Feature.loadMessages({ features: [], i18nProvider: i18n });
 
-    expect(Features.hasPendingMessages({ features: [], i18nProvider: i18n })).toBe(false);
+    expect(Feature.hasPendingMessages({ features: [], i18nProvider: i18n })).toBe(false);
     expect(i18n.translate('ra.action.add')).toBe('Them');
   });
 
   test('an object source and a provider with no lazy source are never pending', () => {
     const { i18n } = startingIn({ locale: 'vi', sources: { vi: vietnamese } });
 
-    expect(Features.hasPendingMessages({ features: [], i18nProvider: i18n })).toBe(false);
+    expect(Feature.hasPendingMessages({ features: [], i18nProvider: i18n })).toBe(false);
     expect(i18n.translate('ra.action.add')).toBe('Them');
   });
 
@@ -323,7 +323,7 @@ describe('DefaultI18nProvider lazy sources', () => {
       },
     });
 
-    await Features.loadMessages({ features: [], i18nProvider: i18n });
+    await Feature.loadMessages({ features: [], i18nProvider: i18n });
 
     expect(i18n.translate('ra.action.add')).toBe('Add');
     expect(error).toHaveBeenCalledTimes(1);
@@ -362,7 +362,7 @@ describe('DefaultI18nProvider lazy sources', () => {
   });
 
   test('the features messages stay when a lazy source fails', async () => {
-    const reports = Features.define({
+    const reports = Feature.define({
       name: 'reports',
       messages: { vi: { reports: { title: 'Bao cao' } } },
     });
@@ -411,7 +411,7 @@ describe('DefaultI18nProvider English fallback', () => {
   });
 
   test('a feature that ships only English shows its English text in another locale', async () => {
-    const reports = Features.define({
+    const reports = Feature.define({
       name: 'reports',
       messages: { en: { reports: { title: 'Reports' } } },
     });
@@ -426,7 +426,7 @@ describe('DefaultI18nProvider English fallback', () => {
   });
 
   test('layers English, the features, then the application, the chosen locale over English at each step', async () => {
-    const reports = Features.define({
+    const reports = Feature.define({
       name: 'reports',
       messages: {
         en: { a: 'feature en', b: 'feature en', c: 'feature en' },
@@ -493,13 +493,13 @@ describe('DefaultI18nProvider English fallback', () => {
       languages,
     }).value(new Container());
 
-    expect(Features.hasPendingMessages({ features: [], i18nProvider: i18n })).toBe(true);
+    expect(Feature.hasPendingMessages({ features: [], i18nProvider: i18n })).toBe(true);
 
-    await Features.loadMessages({ features: [], i18nProvider: i18n });
+    await Feature.loadMessages({ features: [], i18nProvider: i18n });
 
     expect(i18n.translate('app.title')).toBe('Admin');
     expect(i18n.translate('app.other')).toBe('Khac');
-    expect(Features.hasPendingMessages({ features: [], i18nProvider: i18n })).toBe(false);
+    expect(Feature.hasPendingMessages({ features: [], i18nProvider: i18n })).toBe(false);
   });
 });
 
@@ -749,7 +749,7 @@ describe('DefaultI18nProvider failed feature messages', () => {
     const load = mock<() => Promise<object>>()
       .mockRejectedValueOnce(new Error('chunk is down'))
       .mockResolvedValueOnce({ reports: { title: 'Bao cao' } });
-    const reports = Features.define({
+    const reports = Feature.define({
       name: 'reports',
       messages: { en: { reports: { title: 'Reports' } }, vi: load },
     });
@@ -769,8 +769,8 @@ describe('DefaultI18nProvider failed feature messages', () => {
   });
 
   test('a key two features define in a locale that is not the initial one throws when the provider is built', () => {
-    const first = Features.define({ name: 'first', messages: { vi: { shared: 'A' } } });
-    const second = Features.define({ name: 'second', messages: { vi: { shared: 'B' } } });
+    const first = Feature.define({ name: 'first', messages: { vi: { shared: 'A' } } });
+    const second = Feature.define({ name: 'second', messages: { vi: { shared: 'B' } } });
 
     expect(() => {
       return build({ features: [first, second] });
@@ -778,8 +778,8 @@ describe('DefaultI18nProvider failed feature messages', () => {
   });
 
   test('a key two features define in the fallback locale throws when the provider is built, even if it is not offered', () => {
-    const first = Features.define({ name: 'first', messages: { en: { shared: 'A' } } });
-    const second = Features.define({ name: 'second', messages: { en: { shared: 'B' } } });
+    const first = Feature.define({ name: 'first', messages: { en: { shared: 'A' } } });
+    const second = Feature.define({ name: 'second', messages: { en: { shared: 'B' } } });
 
     expect(() => {
       return build({
@@ -790,7 +790,7 @@ describe('DefaultI18nProvider failed feature messages', () => {
   });
 
   test('a key two features define only once their lazy bundles load is logged and the switch goes ahead', async () => {
-    const first = Features.define({
+    const first = Feature.define({
       name: 'first',
       messages: {
         en: { first: 'F' },
@@ -799,7 +799,7 @@ describe('DefaultI18nProvider failed feature messages', () => {
         },
       },
     });
-    const second = Features.define({
+    const second = Feature.define({
       name: 'second',
       messages: {
         vi: () => {
@@ -824,7 +824,7 @@ describe('DefaultI18nProvider failed feature messages', () => {
       return undefined;
     });
     spies.push(warn);
-    const reports = Features.define({
+    const reports = Feature.define({
       name: 'reports',
       messages: { en: { reports: { title: 'Reports', count: 3 } } },
     });
@@ -841,8 +841,8 @@ describe('DefaultI18nProvider failed feature messages', () => {
   });
 
   test('a locale the provider does not offer never makes changeLocale throw or reject', async () => {
-    const first = Features.define({ name: 'first', messages: { fr: { shared: 'A' } } });
-    const second = Features.define({ name: 'second', messages: { fr: { shared: 'B' } } });
+    const first = Feature.define({ name: 'first', messages: { fr: { shared: 'A' } } });
+    const second = Feature.define({ name: 'second', messages: { fr: { shared: 'B' } } });
     const { i18n } = build({ features: [first, second] });
 
     const task = i18n.changeLocale('fr');

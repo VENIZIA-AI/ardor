@@ -33,7 +33,7 @@ i18n (`src/i18n/index.ts`):
 - `useHtmlLang` - keeps `document.documentElement.lang` on the ra-core locale, for screen readers.
 
 Features (`src/feature/index.ts`):
-- `Features` (static `define`, `read`, `mount`, `hasPendingMessages`, `loadMessages`, `verifyMessages`), `TFeature` (`IFeatureBase` plus `resources`, `routes` and `messages`), `TArdorRoute` (`RouteProps` plus an optional `access`, which `ArdorApplication` renders inside `Authenticated` and `CanAccess`), `IRouteAccess` and `TFeatureMessages` (per locale, the messages or a loader for them). `FeatureMessagesHelper` stays internal. See [feature modules](/architecture/feature-modules.md).
+- `Feature` (static `define`, `read`, `mount`, `hasPendingMessages`, `loadMessages`, `verifyMessages`), `TFeature` (`IFeatureBase` plus `resources`, `routes` and `messages`), `TArdorRoute` (`RouteProps` plus an optional `access`, which `ArdorApplication` renders inside `Authenticated` and `CanAccess`), `IRouteAccess` and `TFeatureMessages` (per locale, the messages or a loader for them). `FeatureMessagesHelper` stays internal. See [feature modules](/architecture/feature-modules.md).
 - `useMenuEntries` - the `menu` entries of the mounted features that `canAccess` allows (all without a `canAccess`; none with `access` while a check is pending), as `TFeatureMenuEntry`. In `Ardor`. See [feature modules](/architecture/feature-modules.md).
 - `useFeatures` - the features `ArdorApplication` mounts (its `features` prop, else every bound one), through an internal context holding a container that binds only `CoreBindings.FEATURES`; outside the shell, the features bound in the container, `[]` when none is bound. See [feature modules](/architecture/feature-modules.md).
 
@@ -48,7 +48,7 @@ There is no CRUD service: a class that calls one REST resource is an `HttpReposi
 
 The package also exports `ArdorApplication` - the `CoreAdmin` root component that react-admin apps mount, wired from the [DI container](/architecture/di-in-the-browser.md) as part of the [application lifecycle](/architecture/application-lifecycle.md).
 
-It mounts every feature the application bound under `CoreBindings.FEATURES`, unless its optional `features` prop gives a list: a shell filters `Features.read({ container })` with its own rule and passes the result. ARDOR reads no context, never re-reads the list for a new workspace (the app remounts with a `key`), and a feature left out is not unbound - its configurations stay bound and its messages stay in the i18n provider.
+It mounts every feature the application bound under `CoreBindings.FEATURES`, unless its optional `features` prop gives a list: a shell filters `Feature.read({ container })` with its own rule and passes the result. ARDOR reads no context, never re-reads the list for a new workspace (the app remounts with a `key`), and a feature left out is not unbound - its configurations stay bound and its messages stay in the i18n provider.
 
 Types worth knowing: `IDataProvider`, `IAuthProvider`, `II18nProviderOptions`, `IArdorApplicationProps`, `TUseTranslateKeys`.
 

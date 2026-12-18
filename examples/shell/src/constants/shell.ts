@@ -3,7 +3,7 @@ export class Roles {
   static readonly VIEWER = 'viewer';
 }
 
-export class ApiPaths {
+export class APIPaths {
   static readonly BASE = '/api';
   static readonly SIGN_IN = '/auth/sign-in';
 }

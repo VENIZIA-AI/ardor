@@ -13,7 +13,7 @@ Every HTTP call ARDOR makes goes down one stack: `DefaultRestDataProvider` asks 
 ## The pieces
 
 - **`NativeFetchNetworkRequest`** (IGNIS, `@venizia/ignis-helpers/core`) holds a base URL and a `NativeFetcher`. `getRequestUrl({ baseUrl, paths })` strips one trailing `/` from the base, prefixes each path segment with `/` when it lacks one and joins the segments with nothing between them, so `['users', '1']` becomes `/users/1`. An empty base throws. The join is strict (`UrlBuilder.join`): a path that is a dot segment (`..`, `%2e%2e`), or carries a backslash, `%5c` or a control character, or leaves the base's origin or path, answers a 400 that starts `[<name>] A request path must stay under the base path`. A relative base (`/api`) resolves against the page's origin, and with no page or worker location it is refused (`Relative baseUrl ... needs a page or worker location`). `getNetworkService()` returns the fetcher, whose `send` resolves the Fetch `Response`.
-- **`DefaultNetworkRequestService`** builds one in its constructor, with `queryString: { nullish: 'skip', nested: 'json' }` (below), and keeps it in the protected `networkRequest`. `doRequest` checks `baseUrl` itself before joining, with a `getError` that carries no status (so 400). It keeps no path guard of its own: the refusal above is IGNIS's.
+- **`DefaultNetworkRequestService`** builds one in its constructor, with `queryString: { nullish: 'skip', nested: 'json' }` (below), and keeps it in the protected `networkRequest`. `doRequest` checks `baseURL` itself before joining, with a `getError` that carries no status (so 400). It keeps no path guard of its own: the refusal above is IGNIS's.
 
 ## What doRequest sends
 

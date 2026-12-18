@@ -29,7 +29,7 @@ class ReceiverKinds {
  * declared type of a name, the class that `this` is in, or `getNetworkService()`. Anything it
  * cannot read is not ARDOR's.
  */
-export class HttpMethodReceivers {
+export class HTTPMethodReceivers {
   private readonly ts: TTypeScript;
   /** The local name of each ARDOR type the file imports, to its kind. */
   private readonly types = new Map<string, string>();

@@ -42,7 +42,7 @@ type TServerHandler = (opts: IServerHandlerOptions) => Promise<Response> | Respo
 
 interface ICreateServiceOptions {
   name?: string;
-  baseUrl?: string;
+  baseURL?: string;
   /** Every path goes without a token: `noAuth: { regex: /./ }`. */
   isOpen?: boolean;
   noAuth?: INoAuthOptions;
@@ -113,7 +113,7 @@ class TestNetworkService extends DefaultNetworkRequestService {
 const createService = (opts: ICreateServiceOptions = {}): TestNetworkService => {
   const {
     name = 'test-network-service',
-    baseUrl = '',
+    baseURL = '',
     isOpen = false,
     noAuth = {},
     headers,
@@ -122,7 +122,7 @@ const createService = (opts: ICreateServiceOptions = {}): TestNetworkService => 
 
   return new TestNetworkService({
     name,
-    baseUrl,
+    baseURL,
     noAuth: isOpen ? { ...noAuth, regex: /./ } : noAuth,
     headers,
     authRecovery,
@@ -168,7 +168,7 @@ const delay = (opts: { milliseconds: number }): Promise<void> => {
 };
 
 describe('DefaultNetworkRequestService', () => {
-  let serverBaseUrl = '';
+  let serverBaseURL = '';
   let server: ReturnType<typeof Bun.serve>;
   let serverHandler: TServerHandler | null = null;
   const recordedRequests: IRecordedRequest[] = [];
@@ -209,7 +209,7 @@ describe('DefaultNetworkRequestService', () => {
         });
       },
     });
-    serverBaseUrl = `http://127.0.0.1:${server.port}`;
+    serverBaseURL = `http://127.0.0.1:${server.port}`;
   });
 
   afterAll(async () => {
@@ -914,8 +914,8 @@ describe('DefaultNetworkRequestService', () => {
   });
 
   describe('doRequest', () => {
-    test('throws an error when baseUrl is empty', async () => {
-      const emptyBaseService = createService({ baseUrl: '' });
+    test('throws an error when baseURL is empty', async () => {
+      const emptyBaseService = createService({ baseURL: '' });
 
       const result = await RejectionUtility.rejectionOf({
         task: emptyBaseService.doRequest({
@@ -925,7 +925,7 @@ describe('DefaultNetworkRequestService', () => {
         }),
       });
       expect(result).toMatchObject({
-        message: expect.stringContaining('[doRequest] Invalid baseUrl to send request!'),
+        message: expect.stringContaining('[doRequest] Invalid baseURL to send request!'),
       });
     });
 
@@ -940,7 +940,7 @@ describe('DefaultNetworkRequestService', () => {
       [['a/.\t./b']],
     ])('refuses the path %p before any request', async (paths) => {
       const before = recordedRequests.length;
-      const service = createService({ baseUrl: serverBaseUrl, isOpen: true });
+      const service = createService({ baseURL: serverBaseURL, isOpen: true });
 
       const result = await RejectionUtility.rejectionOf({
         task: service.doRequest({
@@ -960,7 +960,7 @@ describe('DefaultNetworkRequestService', () => {
       'under the base "/" the path %p cannot become a protocol-relative URL',
       async (paths) => {
         const before = recordedRequests.length;
-        const service = createService({ baseUrl: '/', isOpen: true });
+        const service = createService({ baseURL: '/', isOpen: true });
         const originalLocation = Object.getOwnPropertyDescriptor(globalThis, 'location');
         Object.defineProperty(globalThis, 'location', {
           value: new URL('http://page.test/'),
@@ -999,7 +999,7 @@ describe('DefaultNetworkRequestService', () => {
       ['http://h.com:8080/api', ['a', '..', '..', 'b']],
     ])('under the base %p the path %p stays inside it or is refused', async (base, paths) => {
       const before = recordedRequests.length;
-      const service = createService({ baseUrl: base, isOpen: true });
+      const service = createService({ baseURL: base, isOpen: true });
 
       const result = await RejectionUtility.rejectionOf({
         task: service.doRequest({ paths, method: HTTP.Methods.GET, type: RequestTypes.GET_ONE }),
@@ -1018,7 +1018,7 @@ describe('DefaultNetworkRequestService', () => {
         });
       };
 
-      const service = createService({ baseUrl: serverBaseUrl, isOpen: true });
+      const service = createService({ baseURL: serverBaseURL, isOpen: true });
 
       await service.doRequest({
         paths: ['/auth/refresh?grant=refresh'],
@@ -1037,7 +1037,7 @@ describe('DefaultNetworkRequestService', () => {
         });
       };
 
-      const service = createService({ baseUrl: serverBaseUrl, isOpen: true });
+      const service = createService({ baseURL: serverBaseURL, isOpen: true });
 
       await service.doRequest({
         paths: ['/v1.2/items', 'a..b', '...'],
@@ -1053,7 +1053,7 @@ describe('DefaultNetworkRequestService', () => {
         return new Response(null, { status: 204 });
       };
 
-      const service = createService({ baseUrl: serverBaseUrl });
+      const service = createService({ baseURL: serverBaseURL });
 
       const res = await service.doRequest({
         paths: ['records', '1'],
@@ -1072,7 +1072,7 @@ describe('DefaultNetworkRequestService', () => {
         });
       };
 
-      const service = createService({ baseUrl: serverBaseUrl });
+      const service = createService({ baseURL: serverBaseURL });
 
       const res = await service.doRequest({
         paths: ['records', '101'],
@@ -1094,7 +1094,7 @@ describe('DefaultNetworkRequestService', () => {
         });
       };
 
-      const service = createService({ baseUrl: serverBaseUrl });
+      const service = createService({ baseURL: serverBaseURL });
 
       const res = await service.doRequest({
         paths: ['export'],
@@ -1107,7 +1107,7 @@ describe('DefaultNetworkRequestService', () => {
     });
 
     const captureRequestError = async (opts: { paths: string[]; method?: THttpMethod }) => {
-      const service = createService({ baseUrl: serverBaseUrl });
+      const service = createService({ baseURL: serverBaseURL });
 
       try {
         await service.doRequest({
@@ -1222,7 +1222,7 @@ describe('DefaultNetworkRequestService', () => {
         });
       };
 
-      const service = createService({ baseUrl: serverBaseUrl });
+      const service = createService({ baseURL: serverBaseURL });
 
       await service.doRequest({
         paths: ['get-no-body-test'],
@@ -1247,7 +1247,7 @@ describe('DefaultNetworkRequestService', () => {
         });
       };
 
-      const service = createService({ baseUrl: serverBaseUrl });
+      const service = createService({ baseURL: serverBaseURL });
 
       await service.doRequest({
         paths: ['search-test'],
@@ -1268,7 +1268,7 @@ describe('DefaultNetworkRequestService', () => {
   describe('401 recovery', () => {
     test('calls refreshToken once for concurrent 401s, retries with refreshed Authorization header, and returns 200', async () => {
       let refreshCallCount = 0;
-      const service = createService({ baseUrl: serverBaseUrl });
+      const service = createService({ baseURL: serverBaseURL });
       service.setToken({ value: 'stale-token' });
 
       const refreshToken = mock(async () => {
@@ -1326,7 +1326,7 @@ describe('DefaultNetworkRequestService', () => {
 
     test('never recovers a path containing refreshTokenPath on 401', async () => {
       let refreshCalled = false;
-      const service = createService({ baseUrl: serverBaseUrl });
+      const service = createService({ baseURL: serverBaseURL });
       service.setToken({ value: 'expired-token' });
 
       const refreshToken = mock(async () => {
@@ -1372,7 +1372,7 @@ describe('DefaultNetworkRequestService', () => {
     test('never recovers a no-auth path on 401', async () => {
       let refreshCalled = false;
       const service = createService({
-        baseUrl: serverBaseUrl,
+        baseURL: serverBaseURL,
         noAuth: { paths: ['public-data'] },
       });
 
@@ -1417,7 +1417,7 @@ describe('DefaultNetworkRequestService', () => {
       const logged = LogWatch.on({ scope: 'AuthRecoveryHelper', method: 'error' });
 
       let authFailureCallCount = 0;
-      const service = createService({ baseUrl: serverBaseUrl });
+      const service = createService({ baseURL: serverBaseURL });
       service.setToken({ value: 'unrecoverable-token' });
 
       const refreshToken = mock(() => {
@@ -1472,7 +1472,7 @@ describe('DefaultNetworkRequestService', () => {
       const logged = LogWatch.on({ scope: 'AuthRecoveryHelper', method: 'error' });
 
       let authFailureCallCount = 0;
-      const service = createService({ baseUrl: serverBaseUrl });
+      const service = createService({ baseURL: serverBaseURL });
       service.setToken({ value: 'unrecoverable-token' });
 
       const refreshToken = mock((): Promise<unknown> => {
@@ -1527,7 +1527,7 @@ describe('DefaultNetworkRequestService', () => {
     // loser's token invalidated by the winner's on a server that rotates refresh tokens.
     test('an HttpDataSource given getDataSourceAuth() joins the same single refresh and retries with its token', async () => {
       let refreshCallCount = 0;
-      const service = createService({ baseUrl: serverBaseUrl });
+      const service = createService({ baseURL: serverBaseURL });
       service.setToken({ value: 'stale-token' });
       service.setAuthRecovery({
         refreshToken: async () => {
@@ -1546,7 +1546,7 @@ describe('DefaultNetworkRequestService', () => {
       };
 
       const tickets = new HttpRepository<{ id: string }>({
-        dataSource: new HttpDataSource({ baseUrl: serverBaseUrl, ...service.getDataSourceAuth() }),
+        dataSource: new HttpDataSource({ baseUrl: serverBaseURL, ...service.getDataSourceAuth() }),
         resource: 'tickets',
       });
 
@@ -1566,7 +1566,7 @@ describe('DefaultNetworkRequestService', () => {
     });
 
     test('an HttpDataSource given getDataSourceAuth() lets the 401 stand when no refreshToken is configured', async () => {
-      const service = createService({ baseUrl: serverBaseUrl });
+      const service = createService({ baseURL: serverBaseURL });
       service.setToken({ value: 'stale-token' });
 
       serverHandler = () => {
@@ -1574,7 +1574,7 @@ describe('DefaultNetworkRequestService', () => {
       };
 
       const tickets = new HttpRepository<{ id: string }>({
-        dataSource: new HttpDataSource({ baseUrl: serverBaseUrl, ...service.getDataSourceAuth() }),
+        dataSource: new HttpDataSource({ baseUrl: serverBaseURL, ...service.getDataSourceAuth() }),
         resource: 'tickets',
       });
 
@@ -1597,13 +1597,13 @@ describe('DefaultNetworkRequestService', () => {
       const { service, resource, auth = service.getDataSourceAuth() } = opts;
 
       return new HttpRepository<{ id: string }>({
-        dataSource: new HttpDataSource({ baseUrl: serverBaseUrl, ...auth }),
+        dataSource: new HttpDataSource({ baseUrl: serverBaseURL, ...auth }),
         resource,
       });
     };
 
     test('sends the session headers set after the datasource was built, and the timezone', async () => {
-      const service = createService({ baseUrl: serverBaseUrl });
+      const service = createService({ baseURL: serverBaseURL });
       service.setToken({ value: 'session-token' });
 
       serverHandler = () => {
@@ -1630,7 +1630,7 @@ describe('DefaultNetworkRequestService', () => {
     });
 
     test('sends the request channel and tracing id when given the data provider options', async () => {
-      const service = createService({ baseUrl: serverBaseUrl });
+      const service = createService({ baseURL: serverBaseURL });
       service.setToken({ value: 'session-token' });
       service.setTracingId(({ applicationInfo }) => {
         return `${applicationInfo.name}-trace`;
@@ -1658,7 +1658,7 @@ describe('DefaultNetworkRequestService', () => {
     });
 
     test('sends no token to a no-auth route, and the token elsewhere', async () => {
-      const service = createService({ baseUrl: serverBaseUrl, noAuth: { paths: ['sign-in'] } });
+      const service = createService({ baseURL: serverBaseURL, noAuth: { paths: ['sign-in'] } });
       service.setToken({ value: 'session-token' });
 
       serverHandler = () => {
@@ -1674,7 +1674,7 @@ describe('DefaultNetworkRequestService', () => {
     });
 
     test('sends no token anywhere when the service does not use auth', async () => {
-      const service = createService({ baseUrl: serverBaseUrl, isOpen: true });
+      const service = createService({ baseURL: serverBaseURL, isOpen: true });
       service.setToken({ value: 'session-token' });
 
       serverHandler = () => {
@@ -1687,7 +1687,7 @@ describe('DefaultNetworkRequestService', () => {
     });
 
     test('does not refresh on a 401 from a no-auth route', async () => {
-      const service = createService({ baseUrl: serverBaseUrl, noAuth: { paths: ['sign-in'] } });
+      const service = createService({ baseURL: serverBaseURL, noAuth: { paths: ['sign-in'] } });
       service.setToken({ value: 'session-token' });
       const refreshToken = mock(async () => {});
       service.setAuthRecovery({ refreshToken });
@@ -1705,7 +1705,7 @@ describe('DefaultNetworkRequestService', () => {
     });
 
     test('keeps the server error code from under the `error` root key', async () => {
-      const service = createService({ baseUrl: serverBaseUrl });
+      const service = createService({ baseURL: serverBaseURL });
       service.setToken({ value: 'session-token' });
 
       serverHandler = () => {
@@ -1776,7 +1776,7 @@ describe('DefaultNetworkRequestService', () => {
     });
 
     test('unwraps a marked { data, extra } list, keeping the rows and the total', async () => {
-      const service = createService({ baseUrl: serverBaseUrl, isOpen: true });
+      const service = createService({ baseURL: serverBaseURL, isOpen: true });
 
       serverHandler = () => {
         return Response.json(
@@ -1793,7 +1793,7 @@ describe('DefaultNetworkRequestService', () => {
     });
 
     test('keeps the count beside the rows when the count rides in the body', async () => {
-      const service = createService({ baseUrl: serverBaseUrl, isOpen: true });
+      const service = createService({ baseURL: serverBaseURL, isOpen: true });
 
       serverHandler = () => {
         return Response.json(
@@ -1813,7 +1813,7 @@ describe('DefaultNetworkRequestService', () => {
     });
 
     test('never reads an unmarked body as extras', async () => {
-      const service = createService({ baseUrl: serverBaseUrl, isOpen: true });
+      const service = createService({ baseURL: serverBaseURL, isOpen: true });
 
       serverHandler = () => {
         return Response.json([{ id: 'a', data: 'own column', extra: 'own column' }], {
@@ -1983,7 +1983,7 @@ describe('doRequest with a schema', () => {
   });
 
   const request = (schema: IResponseSchema<number>) => {
-    const service = createService({ baseUrl: `http://127.0.0.1:${server.port}`, isOpen: true });
+    const service = createService({ baseURL: `http://127.0.0.1:${server.port}`, isOpen: true });
 
     return service.doRequest({
       schema,
@@ -2023,7 +2023,7 @@ describe('noAuth options', () => {
   const OLD_KEYS = [{ noAuthPaths: ['/auth/sign-in'] }, { noAuthPathRegex: /./ }];
 
   test.each(OLD_KEYS)('the constructor refuses the removed key of %p', (legacy) => {
-    const options = { name: 'legacy', baseUrl: 'http://localhost', ...legacy };
+    const options = { name: 'legacy', baseURL: 'http://localhost', ...legacy };
 
     expect(() => {
       return new DefaultNetworkRequestService(options);

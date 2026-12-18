@@ -127,7 +127,7 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
   protected createNetworkService(): DefaultNetworkRequestService {
     return new DefaultNetworkRequestService({
       name: 'default-application-network-service',
-      baseUrl: this.restDataProviderOptions.url,
+      baseURL: this.restDataProviderOptions.url,
       noAuth: this.restDataProviderOptions.noAuth,
       headers: this.restDataProviderOptions.headers,
       authRecovery: this.restDataProviderOptions.authRecovery,

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 import { BrowserStorage } from '@/browser/storage';
-import { StorageCodecs } from '@/browser/storage-codecs';
+import { StorageCodec } from '@/browser/storage-codec';
 import { FakeStorage } from '@/testing';
 
 const KEY = '@app/store/theme';
@@ -24,9 +24,9 @@ afterEach(() => {
   installLocal(originalLocal);
 });
 
-describe('StorageCodecs.text', () => {
+describe('StorageCodec.text', () => {
   test('stores a string as it is, with no quotes, and reads it back', () => {
-    const codec = StorageCodecs.text();
+    const codec = StorageCodec.text();
 
     expect(BrowserStorage.set({ key: KEY, value: 'dark', codec })).toBe(true);
     expect(localStorage.getItem(KEY)).toBe('dark');
@@ -36,7 +36,7 @@ describe('StorageCodecs.text', () => {
   test('reads text that was written as a bare string by other code', () => {
     localStorage.setItem(KEY, 'dark');
 
-    expect(BrowserStorage.get({ key: KEY, fallback: 'light', codec: StorageCodecs.text() })).toBe(
+    expect(BrowserStorage.get({ key: KEY, fallback: 'light', codec: StorageCodec.text() })).toBe(
       'dark',
     );
     expect(BrowserStorage.get({ key: KEY, fallback: 'light' })).toBe('light');
@@ -45,20 +45,20 @@ describe('StorageCodecs.text', () => {
   test('an empty stored string is a value, not "no data"', () => {
     localStorage.setItem(KEY, '');
 
-    expect(BrowserStorage.get({ key: KEY, fallback: 'light', codec: StorageCodecs.text() })).toBe(
+    expect(BrowserStorage.get({ key: KEY, fallback: 'light', codec: StorageCodec.text() })).toBe(
       '',
     );
   });
 
   test('gives the fallback for a key that is not there', () => {
-    expect(BrowserStorage.get({ key: KEY, fallback: 'light', codec: StorageCodecs.text() })).toBe(
+    expect(BrowserStorage.get({ key: KEY, fallback: 'light', codec: StorageCodec.text() })).toBe(
       'light',
     );
   });
 });
 
-describe('StorageCodecs.text with allowed', () => {
-  const codec = StorageCodecs.text({ allowed: ['light', 'dark'] });
+describe('StorageCodec.text with allowed', () => {
+  const codec = StorageCodec.text({ allowed: ['light', 'dark'] });
 
   test('reads a stored value from the list', () => {
     localStorage.setItem(KEY, 'dark');

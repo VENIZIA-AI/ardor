@@ -8,7 +8,7 @@ import { CoreBindings, type IFeatureBase } from '@venizia/ardor-kernel';
 
 import { FeatureMessagesHelper } from '@/feature/messages.helper';
 import type { TI18nSource } from '@/common';
-import { LazyLocales } from '@/i18n/lazy-locales';
+import { LazyLocale } from '@/i18n/lazy-locale';
 
 /** What a user must be allowed to do, as the permission provider's `canAccess` is asked. */
 export interface IRouteAccess extends Pick<IAuthorizationRequest, 'resource' | 'action'> {}
@@ -67,14 +67,14 @@ export type TFeature<TExtension extends object = {}> = IFeatureBase &
 
 /**
  * A container that binds only `CoreBindings.FEATURES`, to the features `ArdorApplication` mounts, so
- * `Features.read` reads them; `undefined` outside the shell.
+ * `Feature.read` reads them; `undefined` outside the shell.
  */
 export const MountedFeaturesContext = createContext<Container | undefined>(undefined);
 
 /**
  * Defines, reads, mounts and loads the messages of the features an application binds.
  */
-export class Features {
+export class Feature {
   /** Types a feature, keeping the shell's extension. */
   static define<TExtension extends object = {}>(
     feature: TFeature<TExtension>,
@@ -133,18 +133,18 @@ export class Features {
     const paths = new Map<string, string>();
 
     for (const [name, owner] of owners) {
-      paths.set(Features.normalizePath({ path: name }), `'${owner}' (resource '${name}')`);
+      paths.set(Feature.normalizePath({ path: name }), `'${owner}' (resource '${name}')`);
     }
 
     const claimRoutes = (entry: { owner: string; routes: Array<TArdorRoute> }) => {
       for (const route of entry.routes) {
-        Features.assertRoute({ owner: entry.owner, route });
+        Feature.assertRoute({ owner: entry.owner, route });
 
         if (route.path === undefined) {
           continue;
         }
 
-        const path = Features.normalizePath({
+        const path = Feature.normalizePath({
           path: route.path,
           isCaseSensitive: route.caseSensitive === true,
         });
@@ -218,7 +218,7 @@ export class Features {
 
     return (
       FeatureMessagesHelper.hasLoader({ features, locale }) ||
-      LazyLocales.isPending({ provider: i18nProvider, locale })
+      LazyLocale.isPending({ provider: i18nProvider, locale })
     );
   }
 
@@ -237,7 +237,7 @@ export class Features {
 
     if (
       !FeatureMessagesHelper.hasLoader({ features, locale }) &&
-      !LazyLocales.isPending({ provider: i18nProvider, locale })
+      !LazyLocale.isPending({ provider: i18nProvider, locale })
     ) {
       return;
     }

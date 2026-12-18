@@ -2,6 +2,7 @@ import type * as TS from 'typescript';
 
 import type { ICodemodInput, ICodemodResult } from '../cli/command';
 import { CodemodSource, type ISourceEdit } from '../engine/source';
+import { MemberRenames } from './renames';
 import { type IFinding, NamespaceTransform, type TTypeScript } from './transform';
 
 /** What a name of the removed kernel utilities stands for: a class and, for a bare function, its member. */
@@ -38,7 +39,7 @@ export class KernelUtilitiesTransform {
     isString: { owner: 'ValueUtility', member: 'isString' },
     isNumber: { owner: 'ValueUtility', member: 'isNumber' },
     isBrowser: { owner: 'BrowserUtility', member: 'isBrowser' },
-    toDataUrl: { owner: 'FileUtility', member: 'toDataUrl' },
+    toDataUrl: { owner: 'FileUtility', member: 'toDataURL' },
   };
 
   static readonly FILE_OWNER = 'FileUtility';
@@ -125,7 +126,7 @@ export class KernelUtilitiesTransform {
 
       const entry = ts.isIdentifier(node) ? byLocal.get(node.text) : undefined;
 
-      if (entry && ts.isIdentifier(node) && !KernelUtilitiesTransform.isName({ ts, node })) {
+      if (entry && ts.isIdentifier(node) && !CodemodSource.isName({ ts, node })) {
         total.set(entry.local, (total.get(entry.local) ?? 0) + 1);
 
         const use = KernelUtilitiesTransform.classify({ ts, sourceFile, node, entry, findings });
@@ -205,24 +206,6 @@ export class KernelUtilitiesTransform {
     const name = KernelUtilitiesTransform.FILE_REPLACEMENT;
 
     return bindings.declared.has(name) || bindings.imported.has(name);
-  }
-
-  /** A name, not a use: a property, a member, a key. */
-  private static isName(opts: { ts: TTypeScript; node: TS.Identifier }): boolean {
-    const { ts, node } = opts;
-    const { parent } = node;
-
-    return (
-      (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
-      (ts.isQualifiedName(parent) && parent.right === node) ||
-      (ts.isBindingElement(parent) && parent.propertyName === node) ||
-      ((ts.isPropertyAssignment(parent) ||
-        ts.isPropertyDeclaration(parent) ||
-        ts.isPropertySignature(parent) ||
-        ts.isMethodDeclaration(parent) ||
-        ts.isMethodSignature(parent)) &&
-        parent.name === node)
-    );
   }
 
   private static classify(opts: {
@@ -325,7 +308,7 @@ export class KernelUtilitiesTransform {
     const line = CodemodSource.lineOf({ sourceFile, node });
 
     if (entry.member !== undefined) {
-      // A bare `toDataUrl`: it becomes `BrowserFile.toDataUrl`, and the import gains BrowserFile.
+      // A bare `toDataUrl`: it becomes `BrowserFile.toDataURL`, and the import gains BrowserFile.
       return {
         entry,
         edit: {
@@ -342,6 +325,23 @@ export class KernelUtilitiesTransform {
         name: 'FileUtility.REVOKE_DELAY_MS',
         reason: 'removed: BrowserFile keeps the delay private; declare your own constant',
       });
+    }
+
+    const owner = entry.local === KernelUtilitiesTransform.FILE_OWNER ? replacement : entry.local;
+    const member =
+      ts.isPropertyAccessExpression(parent) && parent.expression === node
+        ? MemberRenames.find({ owner: replacement, member: parent.name.text })
+        : undefined;
+
+    if (member && ts.isPropertyAccessExpression(parent)) {
+      return {
+        entry,
+        edit: {
+          start: node.getStart(sourceFile),
+          end: parent.getEnd(),
+          text: `${owner}.${member}`,
+        },
+      };
     }
 
     // An alias keeps its uses as they are: only the imported name changes.

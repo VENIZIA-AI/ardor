@@ -25,7 +25,7 @@ import { AuthRecoveryHelper } from '@/auth/recovery.helper';
 import type { DefaultAuthService } from '@/auth/service';
 import { AbstractNetworkRequestService } from './abstract-request.service';
 import { NetworkResponseReader } from './response.reader';
-import { UrlOrigin } from './url-origin';
+import { URLOrigin } from './url-origin';
 
 /** Who sent a request, and with which token: what a 401 is judged against. */
 interface ISentSession {
@@ -46,8 +46,8 @@ export const NETWORK_TIMEOUT_CODE = 'ardor.network.timeout';
 
 /** What `doRequest` takes besides a schema. */
 type TDoRequestOptions = IGetRequestPropsResult & {
-  /** @default this.baseUrl */
-  baseUrl?: string;
+  /** @default this.baseURL */
+  baseURL?: string;
   query?: Record<string, unknown>;
   type: TRequestType;
   method: THttpMethod;
@@ -70,7 +70,7 @@ type TDoRequestOptions = IGetRequestPropsResult & {
 export class DefaultNetworkRequestService extends AbstractNetworkRequestService {
   protected networkRequest: NativeFetchNetworkRequest;
   /** The origin and base path requests are sent to; an empty one makes `doRequest` throw. */
-  protected baseUrl: string;
+  protected baseURL: string;
   protected authRecovery?: IAuthRecoveryOptions;
   /** How long a request may take; see `IRestDataProviderOptions.timeout`. */
   protected timeout: TRequestTimeoutOptions;
@@ -86,10 +86,10 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
     /** The name of the underlying network request helper. */
     name: string;
     /**
-     * An empty one makes `doRequest` refuse, unless it is given its own `baseUrl`.
+     * An empty one makes `doRequest` refuse, unless it is given its own `baseURL`.
      * @default ''
      */
-    baseUrl?: string;
+    baseURL?: string;
     /**
      * Sent with every request; a name set later with `setHeaders` replaces it.
      * @default {}
@@ -108,7 +108,7 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
     super({ scope: DefaultNetworkRequestService.name });
     const {
       name,
-      baseUrl = '',
+      baseURL = '',
       headers = {},
       noAuth = {},
       authRecovery,
@@ -125,7 +125,7 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
     this.headers = HttpHeaders.merge({ layers: [headers] });
     this.noAuthPaths = noAuth.paths;
     this.noAuthPathRegexes = this.compileNoAuthPathRegex({ input: noAuth.regex });
-    this.baseUrl = baseUrl;
+    this.baseURL = baseURL;
     this.authRecovery = authRecovery;
     this.authService = authService;
     this.recovery = new AuthRecoveryHelper({
@@ -145,7 +145,7 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
     this.networkRequest = new NativeFetchNetworkRequest({
       name,
       // A filter travels as one JSON parameter, and a null is left out: what an IGNIS server reads.
-      networkOptions: { baseUrl, queryString: { nullish: 'skip', nested: 'json' } },
+      networkOptions: { baseUrl: baseURL, queryString: { nullish: 'skip', nested: 'json' } },
     });
   }
 
@@ -377,7 +377,7 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
   /**
    * Spread into an `HttpDataSource`'s settings, so its requests carry the session headers and the
    * timezone as read at send time (and the channel and tracing id, given the data provider's
-   * options), and a 401 to a request whose URL is on the origin of this service's `baseUrl` joins
+   * options), and a 401 to a request whose URL is on the origin of this service's `baseURL` joins
    * its shared `refresh`. A no-auth path gets no token.
    */
   getDataSourceAuth(
@@ -427,7 +427,7 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
         }
 
         // The retry's own 401 stands, as for `doRequest`, and so does one to a URL on another origin.
-        if (info.attempt >= 2 || !UrlOrigin.isSame({ url: context.url, baseUrl: this.baseUrl })) {
+        if (info.attempt >= 2 || !URLOrigin.isSame({ url: context.url, baseURL: this.baseURL })) {
           return Promise.resolve(false);
         }
 
@@ -451,9 +451,9 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
   }
 
   /**
-   * Sends the request and reads the response by `type`. Throws when `baseUrl` (the option, else the
+   * Sends the request and reads the response by `type`. Throws when `baseURL` (the option, else the
    * service's) is empty. A 401 on a path that can recover, to a request whose URL is on the origin
-   * (scheme, host, port) of the service's own `baseUrl`, triggers `refresh` and, if it refreshed,
+   * (scheme, host, port) of the service's own `baseURL`, triggers `refresh` and, if it refreshed,
    * one retry with the new token. Any other non-2xx response, or a retry that still fails, throws
    * the error read from the response. An aborted `signal` rejects with its reason, and a request
    * that outlives the service's `timeout` rejects with a 504 coded `NETWORK_TIMEOUT_CODE`. With a
@@ -468,15 +468,15 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
   async doRequest(
     opts: TDoRequestOptions & { schema?: IResponseSchema },
   ): Promise<INetworkResponse> {
-    const { baseUrl = this.baseUrl, paths, signal } = opts;
+    const { baseURL = this.baseURL, paths, signal } = opts;
 
-    if (!baseUrl) {
+    if (!baseURL) {
       throw getError({
-        message: '[doRequest] Invalid baseUrl to send request!',
+        message: '[doRequest] Invalid baseURL to send request!',
       });
     }
 
-    const url = this.networkRequest.getRequestUrl({ baseUrl, paths });
+    const url = this.networkRequest.getRequestUrl({ baseUrl: baseURL, paths });
 
     const timeoutSignal = this.timeout.use
       ? AbortSignal.timeout(this.timeout.milliseconds)
@@ -548,7 +548,7 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
       throw this.sessionChangedError();
     }
 
-    if (isOnPath && UrlOrigin.isSame({ url, baseUrl: this.baseUrl })) {
+    if (isOnPath && URLOrigin.isSame({ url, baseURL: this.baseURL })) {
       let isRefreshed = change === true;
 
       if (change === undefined) {

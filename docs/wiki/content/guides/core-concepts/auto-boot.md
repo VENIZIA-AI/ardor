@@ -121,10 +121,10 @@ Import `AutoArtifacts` only where the application class is defined (`src/applica
 
 A shared package has its own classes. Two ways to bring them in. The scan reads workspace packages, those whose real path is outside `node_modules`: a package installed from a registry is not scanned, so its classes are registered by hand in `bindContext()`.
 
-**A feature lists its classes.** `Features.define({ ... })` takes `artifacts`, the classes of the feature by value, in the same shape as the index (`services`, `repositories`, `dataSources`, `components`, `configurations`). Importing the feature imports and so discovers them, and `start()` checks every class it lists was discovered. The application mounts the feature in `features()`. This is the way to ship a feature as its own package; [Features](../../references/features) has the other fields.
+**A feature lists its classes.** `Feature.define({ ... })` takes `artifacts`, the classes of the feature by value, in the same shape as the index (`services`, `repositories`, `dataSources`, `components`, `configurations`). Importing the feature imports and so discovers them, and `start()` checks every class it lists was discovered. The application mounts the feature in `features()`. This is the way to ship a feature as its own package; [Features](../../references/features) has the other fields.
 
 ```ts
-import { BaseArdorApplication, Features, type IApplicationInfo, service } from '@venizia/ardor';
+import { BaseArdorApplication, Feature, type IApplicationInfo, service } from '@venizia/ardor';
 
 @service()
 export class OrdersService {
@@ -133,7 +133,7 @@ export class OrdersService {
   }
 }
 
-export const OrdersFeature = Features.define({
+export const OrdersFeature = Feature.define({
   name: 'orders',
   artifacts: { services: [OrdersService] },
 });

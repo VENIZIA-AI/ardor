@@ -2,9 +2,9 @@ import 'reflect-metadata';
 
 import { describe, expect, mock, test } from 'bun:test';
 
-import { ApplicationProviders, DefaultBindingTags } from '@/application/providers';
+import { ApplicationProvider, DefaultBindingTags } from '@/application/providers';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { Features } from '@/feature';
+import { Feature } from '@/feature';
 import { CoreBindings, type TAuthProviderOptions } from '@venizia/ardor-kernel';
 import { DefaultRestDataProvider } from '@/data/rest.provider';
 import { BindingKeys, Container, getError } from '@venizia/ignis-inversion';
@@ -70,9 +70,9 @@ const bindDefault = (authOptions: TAuthProviderOptions | undefined) => {
   return createContainer({ withAuthProvider: true, isDefaultAuthProvider: true, authOptions });
 };
 
-describe('ApplicationProviders.resolve', () => {
+describe('ApplicationProvider.resolve', () => {
   test('returns the data, auth and i18n providers the application bound, with sign-in on', () => {
-    const providers = ApplicationProviders.resolve({
+    const providers = ApplicationProvider.resolve({
       container: createContainer({ withAuthProvider: true, authOptions: { use: true } }),
     });
 
@@ -82,7 +82,7 @@ describe('ApplicationProviders.resolve', () => {
   });
 
   test('with isAuthRequired the auth provider is typed as present, and an unbound one throws', () => {
-    const providers = ApplicationProviders.resolve({
+    const providers = ApplicationProvider.resolve({
       container: createContainer({ withAuthProvider: true, authOptions: { use: true } }),
       isAuthRequired: true,
     });
@@ -91,7 +91,7 @@ describe('ApplicationProviders.resolve', () => {
 
     expect(login).toBe(authProvider.login);
     expect(() => {
-      ApplicationProviders.resolve({
+      ApplicationProvider.resolve({
         container: createContainer({ withAuthProvider: false, authOptions: { use: true } }),
         isAuthRequired: true,
       });
@@ -100,7 +100,7 @@ describe('ApplicationProviders.resolve', () => {
 
   test('leaves a bound auth provider out unless the options say { use: true }', () => {
     for (const authOptions of signInOff) {
-      const providers = ApplicationProviders.resolve({ container: bindDefault(authOptions) });
+      const providers = ApplicationProvider.resolve({ container: bindDefault(authOptions) });
 
       expect(providers.authProvider).toBeUndefined();
     }
@@ -111,15 +111,15 @@ describe('ApplicationProviders.resolve', () => {
     const container = createContainer({ withAuthProvider: true });
 
     expect(() => {
-      ApplicationProviders.resolve({ container });
+      ApplicationProvider.resolve({ container });
     }).toThrow(CoreBindings.AUTH_PROVIDER_OPTIONS);
     expect(() => {
-      ApplicationProviders.resolve({ container });
+      ApplicationProvider.resolve({ container });
     }).toThrow('{ use: false }');
   });
 
   test('an auth provider of the application with { use: false } is left out, as the app said', () => {
-    const providers = ApplicationProviders.resolve({
+    const providers = ApplicationProvider.resolve({
       container: createContainer({ withAuthProvider: true, authOptions: { use: false } }),
     });
 
@@ -129,7 +129,7 @@ describe('ApplicationProviders.resolve', () => {
   test('isAuthRequired with sign-in off throws, saying to set { use: true }', () => {
     for (const authOptions of signInOff) {
       expect(() => {
-        ApplicationProviders.resolve({ container: bindDefault(authOptions), isAuthRequired: true });
+        ApplicationProvider.resolve({ container: bindDefault(authOptions), isAuthRequired: true });
       }).toThrow('{ use: true }');
     }
   });
@@ -143,15 +143,15 @@ describe('ApplicationProviders.resolve', () => {
       .toValue(legacy);
 
     expect(() => {
-      ApplicationProviders.resolve({ container });
+      ApplicationProvider.resolve({ container });
     }).toThrow(CoreBindings.AUTH_PROVIDER_OPTIONS);
     expect(() => {
-      ApplicationProviders.resolve({ container });
+      ApplicationProvider.resolve({ container });
     }).toThrow('use: true');
   });
 
   test('leaves the auth provider out when the application has no sign-in', () => {
-    const providers = ApplicationProviders.resolve({
+    const providers = ApplicationProvider.resolve({
       container: createContainer({ withAuthProvider: false }),
     });
 
@@ -165,13 +165,13 @@ describe('ApplicationProviders.resolve', () => {
       .toValue({});
 
     expect(() => {
-      return ApplicationProviders.resolve({ container });
+      return ApplicationProvider.resolve({ container });
     }).toThrow(CoreBindings.DEFAULT_REST_DATA_PROVIDER);
   });
 
   test('throws when the i18n provider is unbound', () => {
     expect(() => {
-      return ApplicationProviders.resolve({
+      return ApplicationProvider.resolve({
         container: createContainer({
           withAuthProvider: true,
           authOptions: { use: false },
@@ -182,7 +182,7 @@ describe('ApplicationProviders.resolve', () => {
   });
 });
 
-describe('ApplicationProviders.assertConfigured', () => {
+describe('ApplicationProvider.assertConfigured', () => {
   const failureOf = (task: () => void): string => {
     try {
       task();
@@ -195,7 +195,7 @@ describe('ApplicationProviders.assertConfigured', () => {
 
   test('passes when every provider the application resolves is bound', () => {
     expect(() => {
-      ApplicationProviders.assertConfigured({
+      ApplicationProvider.assertConfigured({
         container: createContainer({ withAuthProvider: true, authOptions: { use: true } }),
       });
     }).not.toThrow();
@@ -205,11 +205,11 @@ describe('ApplicationProviders.assertConfigured', () => {
     const container = createContainer({ withAuthProvider: false });
 
     expect(() => {
-      return ApplicationProviders.assertConfigured({ container });
+      return ApplicationProvider.assertConfigured({ container });
     }).not.toThrow();
     expect(
       failureOf(() => {
-        return ApplicationProviders.assertConfigured({ container, isAuthRequired: true });
+        return ApplicationProvider.assertConfigured({ container, isAuthRequired: true });
       }),
     ).toContain('use: true');
   });
@@ -233,10 +233,10 @@ describe('ApplicationProviders.assertConfigured', () => {
     }
 
     const message = failureOf(() => {
-      return ApplicationProviders.assertConfigured({ container });
+      return ApplicationProvider.assertConfigured({ container });
     });
 
-    expect(message).toContain('[ApplicationProviders.assertConfigured]');
+    expect(message).toContain('[ApplicationProvider.assertConfigured]');
     expect(message).toContain(key);
     expect(message).toContain('Bind it');
   });
@@ -253,7 +253,7 @@ describe('ApplicationProviders.assertConfigured', () => {
       });
 
     const message = failureOf(() => {
-      return ApplicationProviders.assertConfigured({ container });
+      return ApplicationProvider.assertConfigured({ container });
     });
 
     expect(message).toContain(CoreBindings.REST_DATA_PROVIDER_OPTIONS);
@@ -269,7 +269,7 @@ describe('ApplicationProviders.assertConfigured', () => {
       });
 
     const message = failureOf(() => {
-      return ApplicationProviders.assertConfigured({ container });
+      return ApplicationProvider.assertConfigured({ container });
     });
 
     expect(message).toContain('could not be built');
@@ -277,8 +277,8 @@ describe('ApplicationProviders.assertConfigured', () => {
   });
 });
 
-describe('Features.loadMessages', () => {
-  const featureWithLazyEnglish = Features.define({
+describe('Feature.loadMessages', () => {
+  const featureWithLazyEnglish = Feature.define({
     name: 'reports',
     messages: {
       en: () => {
@@ -298,7 +298,7 @@ describe('Features.loadMessages', () => {
       changeLocale,
     };
 
-    await Features.loadMessages({
+    await Feature.loadMessages({
       features: [featureWithLazyEnglish],
       i18nProvider: i18nProvider as never,
     });
@@ -317,7 +317,7 @@ describe('Features.loadMessages', () => {
       changeLocale,
     };
 
-    await Features.loadMessages({
+    await Feature.loadMessages({
       features: [featureWithLazyEnglish],
       i18nProvider: i18nProvider as never,
     });
@@ -336,7 +336,7 @@ describe('Features.loadMessages', () => {
     };
 
     const error = await RejectionUtility.rejectionOf({
-      task: Features.loadMessages({
+      task: Feature.loadMessages({
         features: [featureWithLazyEnglish],
         i18nProvider: i18nProvider as never,
       }),

@@ -37,7 +37,7 @@ interface IRecordedRequest {
 }
 
 interface ITestAppContextOptions {
-  readonly serverUrl: string;
+  readonly serverURL: string;
 }
 
 interface ITestAppContext {
@@ -60,18 +60,18 @@ let authProvider: IAuthProvider;
 
 const createTestApplication = async (options: ITestAppContextOptions): Promise<ITestAppContext> => {
   class TestApplication extends BaseArdorApplication {
-    private readonly baseUrl: string;
+    private readonly baseURL: string;
 
-    constructor(appOptions: { readonly baseUrl: string }) {
+    constructor(appOptions: { readonly baseURL: string }) {
       super();
-      this.baseUrl = appOptions.baseUrl;
+      this.baseURL = appOptions.baseURL;
     }
 
     override bindContext = (): void => {
       this.bind({
         key: BindingKeys.build<unknown>({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }),
       }).toValue({
-        url: this.baseUrl,
+        url: this.baseURL,
         noAuth: { paths: ['/auth/sign-in'] },
       });
 
@@ -102,7 +102,7 @@ const createTestApplication = async (options: ITestAppContextOptions): Promise<I
     };
   }
 
-  const app = new TestApplication({ baseUrl: options.serverUrl });
+  const app = new TestApplication({ baseURL: options.serverURL });
   await app.start();
 
   const provider = app.get<IAuthProvider>({
@@ -112,7 +112,7 @@ const createTestApplication = async (options: ITestAppContextOptions): Promise<I
   return { application: app, authProvider: provider };
 };
 
-const readStorageJson = (options: { readonly key: string }): unknown => {
+const readStorageJSON = (options: { readonly key: string }): unknown => {
   const item = localStorage.getItem(options.key);
 
   if (item === null || item.length === 0) {
@@ -198,7 +198,7 @@ beforeAll(async () => {
   });
 
   const setupResult = await createTestApplication({
-    serverUrl: `http://127.0.0.1:${server.port}`,
+    serverURL: `http://127.0.0.1:${server.port}`,
   });
   application = setupResult.application;
   authProvider = setupResult.authProvider;
@@ -286,7 +286,7 @@ describe('login', () => {
       password: 'secret-password',
     });
 
-    const storedToken = readStorageJson({ key: LocalStorageKeys.KEY_AUTH_TOKEN });
+    const storedToken = readStorageJSON({ key: LocalStorageKeys.KEY_AUTH_TOKEN });
     expect(storedToken).toEqual({
       value: 'jwt',
       type: 'Bearer',
@@ -294,7 +294,7 @@ describe('login', () => {
       userId: 7,
     });
 
-    const storedIdentity = readStorageJson({ key: LocalStorageKeys.KEY_AUTH_IDENTITY });
+    const storedIdentity = readStorageJSON({ key: LocalStorageKeys.KEY_AUTH_IDENTITY });
     expect(storedIdentity).toEqual({
       userId: 7,
       username: 'alice',
@@ -422,13 +422,13 @@ describe('login against the sign-in response shapes', () => {
 
     await authProvider.login({ username: 'alice', password: 'secret-password' });
 
-    expect(readStorageJson({ key: LocalStorageKeys.KEY_AUTH_TOKEN })).toEqual({
+    expect(readStorageJSON({ key: LocalStorageKeys.KEY_AUTH_TOKEN })).toEqual({
       value: token,
       type: 'Bearer',
       provider: '',
       userId: 'u-9',
     });
-    expect(readStorageJson({ key: LocalStorageKeys.KEY_AUTH_IDENTITY })).toEqual({
+    expect(readStorageJSON({ key: LocalStorageKeys.KEY_AUTH_IDENTITY })).toEqual({
       userId: 'u-9',
       username: 'alice',
       referenceId: '',
@@ -441,7 +441,7 @@ describe('login against the sign-in response shapes', () => {
 
     await authProvider.login({ username: 'alice', password: 'secret-password' });
 
-    expect(readStorageJson({ key: LocalStorageKeys.KEY_AUTH_IDENTITY })).toMatchObject({
+    expect(readStorageJSON({ key: LocalStorageKeys.KEY_AUTH_IDENTITY })).toMatchObject({
       userId: 'u-3',
     });
   });
@@ -451,11 +451,11 @@ describe('login against the sign-in response shapes', () => {
 
     await authProvider.login({ username: 'alice', password: 'secret-password' });
 
-    expect(readStorageJson({ key: LocalStorageKeys.KEY_AUTH_TOKEN })).toMatchObject({
+    expect(readStorageJSON({ key: LocalStorageKeys.KEY_AUTH_TOKEN })).toMatchObject({
       value: 'opaque-token',
       type: 'Bearer',
     });
-    expect(readStorageJson({ key: LocalStorageKeys.KEY_AUTH_IDENTITY })).toMatchObject({
+    expect(readStorageJSON({ key: LocalStorageKeys.KEY_AUTH_IDENTITY })).toMatchObject({
       userId: 5,
     });
   });
@@ -1410,13 +1410,13 @@ describe('login hooks', () => {
     await signInWith({ providerClass: IdentifierAuthProvider }).login({
       identifier: { scheme: 'username', value: 'alice' },
     });
-    expect(readStorageJson({ key: LocalStorageKeys.KEY_AUTH_IDENTITY })).toMatchObject({
+    expect(readStorageJSON({ key: LocalStorageKeys.KEY_AUTH_IDENTITY })).toMatchObject({
       username: 'alice',
     });
 
     localStorage.clear();
     await signInWith({}).login({ username: 'bob' });
-    expect(readStorageJson({ key: LocalStorageKeys.KEY_AUTH_IDENTITY })).toMatchObject({
+    expect(readStorageJSON({ key: LocalStorageKeys.KEY_AUTH_IDENTITY })).toMatchObject({
       username: 'bob',
     });
   });
@@ -1504,10 +1504,10 @@ describe('readSignInSession as a hook', () => {
       data: { result: { id: 'u-5', jwt: 'wrapped-token' } },
     }).login({ username: 'alice' });
 
-    expect(readStorageJson({ key: LocalStorageKeys.KEY_AUTH_IDENTITY })).toMatchObject({
+    expect(readStorageJSON({ key: LocalStorageKeys.KEY_AUTH_IDENTITY })).toMatchObject({
       userId: 'u-5',
     });
-    expect(readStorageJson({ key: LocalStorageKeys.KEY_AUTH_PERMISSION })).toEqual(['wrapped']);
+    expect(readStorageJSON({ key: LocalStorageKeys.KEY_AUTH_PERMISSION })).toEqual(['wrapped']);
   });
 });
 
@@ -1524,10 +1524,10 @@ describe('the readers readSignInSession calls', () => {
       data: { token: 'opaque-token' },
     }).login({ username: 'alice' });
 
-    expect(readStorageJson({ key: LocalStorageKeys.KEY_AUTH_IDENTITY })).toMatchObject({
+    expect(readStorageJSON({ key: LocalStorageKeys.KEY_AUTH_IDENTITY })).toMatchObject({
       userId: 'user-of-opaque-token',
     });
-    expect(readStorageJson({ key: LocalStorageKeys.KEY_AUTH_PERMISSION })).toEqual(['from-claims']);
+    expect(readStorageJSON({ key: LocalStorageKeys.KEY_AUTH_PERMISSION })).toEqual(['from-claims']);
   });
 
   test('an override of readRoleNames reads roles of another shape', async () => {
@@ -1542,7 +1542,7 @@ describe('the readers readSignInSession calls', () => {
       data: { userId: 'u-6', token: { value: 'listed-token' }, roles: 'admin,editor' },
     }).login({ username: 'alice' });
 
-    expect(readStorageJson({ key: LocalStorageKeys.KEY_AUTH_PERMISSION })).toEqual([
+    expect(readStorageJSON({ key: LocalStorageKeys.KEY_AUTH_PERMISSION })).toEqual([
       'admin',
       'editor',
     ]);

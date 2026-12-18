@@ -122,7 +122,7 @@ describe('BrowserFile.save', () => {
 describe('file utilities', () => {
   // Bun has no FileReader, so a stub stands in: it reports a result (or an error) on the next tick,
   // like the browser's. The suite also removes Promise.withResolvers (ES2024), which a Chrome 101
-  // WebView lacks, to prove toDataUrl does not need it.
+  // WebView lacks, to prove toDataURL does not need it.
   type TStubReaderOptions = { fail?: boolean; text: string };
 
   const withStubReader = async (
@@ -163,24 +163,24 @@ describe('file utilities', () => {
     }
   };
 
-  test('toDataUrl resolves a data URL for a Blob, without Promise.withResolvers', async () => {
+  test('toDataURL resolves a data URL for a Blob, without Promise.withResolvers', async () => {
     await withStubReader({ text: 'ARDOR test content' }, async () => {
       expect(typeof (Promise as unknown as Record<string, unknown>).withResolvers).toBe(
         'undefined',
       );
 
       const blob = new Blob(['ARDOR test content'], { type: 'text/plain' });
-      const dataUrl = await BrowserFile.toDataUrl({ blob });
+      const dataURL = await BrowserFile.toDataURL({ blob });
 
-      expect(dataUrl.startsWith('data:text/plain')).toBe(true);
-      expect(dataUrl.endsWith(`;base64,${btoa('ARDOR test content')}`)).toBe(true);
+      expect(dataURL.startsWith('data:text/plain')).toBe(true);
+      expect(dataURL.endsWith(`;base64,${btoa('ARDOR test content')}`)).toBe(true);
     });
   });
 
-  test('toDataUrl rejects when the reader fails', async () => {
+  test('toDataURL rejects when the reader fails', async () => {
     await withStubReader({ fail: true, text: '' }, async () => {
       const blob = new Blob(['ARDOR test content'], { type: 'text/plain' });
-      const error = await RejectionUtility.rejectionOf({ task: BrowserFile.toDataUrl({ blob }) });
+      const error = await RejectionUtility.rejectionOf({ task: BrowserFile.toDataURL({ blob }) });
 
       expect((error as Error).message).toBe('read failed');
     });

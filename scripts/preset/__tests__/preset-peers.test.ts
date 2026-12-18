@@ -6,14 +6,14 @@ import { manifestFilesOf, prereleaseRanges } from '../../release/release-gates';
 
 const ROOT = resolve(import.meta.dir, '..', '..', '..');
 
-const readJson = (path: string) => JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
+const readJSON = (path: string) => JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
 
 // A peer range the app preset writes by hand (not a `peer:` marker) never moves with a release. A caret
 // range such as ^0.4.0 meets no prerelease, so `vulcan package add` refuses an IGNIS app whose catalog pins
 // dev-configs 0.4.7-3, and the pair smoke of the release 0.4.7-1 failed on it (#504).
 describe('presets/app/preset.json, the peers written by hand', () => {
-  const peers: Record<string, string> = readJson('presets/app/preset.json').peers;
-  const catalog: Record<string, string> = readJson('package.json').workspaces.catalog;
+  const peers: Record<string, string> = readJSON('presets/app/preset.json').peers;
+  const catalog: Record<string, string> = readJSON('package.json').workspaces.catalog;
   const literal = Object.entries(peers).filter(([, range]) => !range.endsWith(':'));
 
   test('there is at least one, so this test is not vacuous', () => {
@@ -45,7 +45,7 @@ describe('presets/app/preset.json, the peers written by hand', () => {
 // (`prereleaseRanges`), applied to the sources on every pull request, but only while the root catalog
 // pins no prerelease: a prerelease cycle needs the hand-written peers to name the prerelease line (#504).
 describe('presets/*/preset.json, a stable ships on stable ranges', () => {
-  const catalog: Record<string, string> = readJson('package.json').workspaces.catalog;
+  const catalog: Record<string, string> = readJSON('package.json').workspaces.catalog;
   const catalogIsStable = Object.entries(catalog)
     .filter(([name]) => name.startsWith('@venizia/'))
     .every(([, range]) => !/\d+\.\d+\.\d+-/.test(range));
@@ -67,7 +67,7 @@ describe('presets/*/preset.json, a stable ships on stable ranges', () => {
 
   describe.skipIf(!catalogIsStable)('while the catalog pins only stable versions', () => {
     test.each(manifests)('%s names no prerelease', (file) => {
-      expect(prereleaseRanges({ manifest: readJson(file) })).toEqual([]);
+      expect(prereleaseRanges({ manifest: readJSON(file) })).toEqual([]);
     });
   });
 });

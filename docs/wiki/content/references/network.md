@@ -115,7 +115,7 @@ export class AuditReportService {
 `DefaultNetworkRequestService` is not bound directly under its own container key. Instead, the REST data provider (`DefaultRestDataProvider`, bound under `CoreBindings.DEFAULT_REST_DATA_PROVIDER`) instantiates it in its protected `createNetworkService()` method and caches it. Callers access the service via `dataProvider.getNetworkService()`.
 
 The data provider constructs the service using options injected from `CoreBindings.REST_DATA_PROVIDER_OPTIONS`:
-- `url` becomes `baseUrl`
+- `url` becomes `baseURL`
 - `headers` becomes base headers
 - `noAuth.paths` and `noAuth.regex` configure unauthenticated endpoints
 - `authRecovery` configures token refresh exclusion paths
@@ -130,12 +130,12 @@ The configuration relies on the following defaults and container keys:
 
 ## Options
 
-`DefaultNetworkRequestService` accepts constructor options conforming to `{ noAuth?: INoAuthOptions; name: string; baseUrl?: string; headers?: HeadersInit; authRecovery?: IAuthRecoveryOptions; authService?: DefaultAuthService; timeout?: TRequestTimeoutOptions }`. In standard ARDOR applications, these options are configured through `IRestDataProviderOptions` and passed by the data provider to the network service.
+`DefaultNetworkRequestService` accepts constructor options conforming to `{ noAuth?: INoAuthOptions; name: string; baseURL?: string; headers?: HeadersInit; authRecovery?: IAuthRecoveryOptions; authService?: DefaultAuthService; timeout?: TRequestTimeoutOptions }`. In standard ARDOR applications, these options are configured through `IRestDataProviderOptions` and passed by the data provider to the network service.
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `name` | `string` | *(required)* | Identifier scope for logger tagging and the transport instance. |
-| `baseUrl` / `url` | `string` | `''` | Base endpoint URL prepended to all request paths. |
+| `baseURL` / `url` | `string` | `''` | Base endpoint URL prepended to all request paths. |
 | `headers` | `HeadersInit` | `{}` | Base headers included in every HTTP request. |
 | `noAuth.paths` | `string[]` | `undefined` | Exact resource paths that bypass the `Authorization` header. |
 | `noAuth.regex` | `string \| RegExp \| Array<string \| RegExp>` | `undefined` | Patterns tested against `resource` or joined paths to bypass authorization. |
@@ -145,7 +145,7 @@ The configuration relies on the following defaults and container keys:
 | `timeout` | `TRequestTimeoutOptions` | `{ use: false }` | Aborts each request after `milliseconds`; see [Abort and timeout](#abort-and-timeout). |
 
 - **`name`:** Used for logger tagging and the underlying `NativeFetchNetworkRequest` transport instance. In `DefaultRestDataProvider`, this defaults to `'default-application-network-service'`.
-- **`baseUrl` / `url`:** Trailing slashes are automatically stripped. In `IRestDataProviderOptions`, this is specified as `url`.
+- **`baseURL` / `url`:** Trailing slashes are automatically stripped. In `IRestDataProviderOptions`, this is specified as `url`.
 - **`headers`:** Keys are converted to lowercase and merged with runtime headers.
 - **`noAuth.paths`:** Entries are compared as written, matching the leading slash of paths like `'/auth/sign-in'`.
 - **`noAuth.regex`:** A regular expression pattern or patterns. String patterns are compiled via `new RegExp`. Set to `/./` to bypass authorization on all endpoints.
@@ -171,7 +171,7 @@ A hung server keeps a request waiting forever unless you set a timeout. Turn it 
 import { configuration, CoreBindings, type IRestDataProviderOptions, provide } from '@venizia/ardor';
 
 @configuration()
-export class ApiConfiguration {
+export class APIConfiguration {
   @provide({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })
   restDataProviderOptions(): IRestDataProviderOptions {
     return {
@@ -197,7 +197,7 @@ import { DefaultNetworkRequestService, RequestTypes } from '@venizia/ardor';
 export async function readHealth(controller: AbortController): Promise<unknown> {
   const network = new DefaultNetworkRequestService({
     name: 'health',
-    baseUrl: 'https://api.example.com',
+    baseURL: 'https://api.example.com',
     noAuth: { regex: /./ },
   });
 
@@ -233,7 +233,7 @@ import { DefaultNetworkRequestService } from '@venizia/ardor';
 export function configureHeaders(): Record<string, string> {
   const network = new DefaultNetworkRequestService({
     name: 'api',
-    baseUrl: 'https://api.example.com',
+    baseURL: 'https://api.example.com',
     noAuth: { paths: ['/auth/sign-in'], regex: [/^public\//] },
   });
 

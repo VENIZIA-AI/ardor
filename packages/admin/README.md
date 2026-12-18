@@ -18,8 +18,8 @@ which re-exports this package.
 | Data | `DefaultRestDataProvider`, `CountRestDataProvider` |
 | Auth | `DefaultAuthProvider`, `SessionClearReasons`, `IAuthRejection` |
 | i18n | `DefaultI18nProvider`, `englishMessages`, `vietnameseMessages` |
-| Component | `ArdorApplication` - the `CoreAdmin` root, wired from the container; `ApplicationProviders` |
-| Features | `Features`, `TFeature`, `useFeatures` |
+| Component | `ArdorApplication` - the `CoreAdmin` root, wired from the container; `ApplicationProvider` |
+| Features | `Feature`, `TFeature`, `useFeatures` |
 | Lists | `ListFilterBuilder` |
 | Hooks | `useTranslate`, `useUntypedTranslate`, `useNotifyError`, `useRefreshToken`, `useRequestHeaderLocale`, `useFeatures`, `useMenuEntries`, `useDocumentTitle`, `useHtmlLang` |
 | Types | `IDataProvider`, `IAuthProvider`, `II18nProviderOptions`, `IArdorApplicationProps`, `TUseTranslateKeys`, `TI18nSource` |

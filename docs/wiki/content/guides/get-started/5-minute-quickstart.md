@@ -29,7 +29,7 @@ Create `src/repositories/product.repository.ts`:
 
 <<< @/../../../examples/5-mins-qs/src/repositories/product.repository.ts{ts}
 
-`src/repositories/product.repository.ts` provides typed data access for the `products` resource. `@repository({ type: RepositoryTypes.REMOTE, dataSource: ApiDataSource })` injects `ApiDataSource` into the constructor, and `RepositoryTypes.REMOTE` marks an `HttpRepository`, which has no model of its own: the server owns the data. `countExpensive` queries the API with a filter and reads the total count from the `Content-Range` response header.
+`src/repositories/product.repository.ts` provides typed data access for the `products` resource. `@repository({ type: RepositoryTypes.REMOTE, dataSource: APIDataSource })` injects `APIDataSource` into the constructor, and `RepositoryTypes.REMOTE` marks an `HttpRepository`, which has no model of its own: the server owns the data. `countExpensive` queries the API with a filter and reads the total count from the `Content-Range` response header.
 
 ## 3. The configuration
 

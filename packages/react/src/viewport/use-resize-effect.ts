@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { ElementTargets, type TElementTarget } from './element-target';
+import { ElementTarget, type TElementTarget } from './element-target';
 import { type IResizeObservation, ResizeObservation, type TResizeBox } from './resize-observation';
 
 /** What `useResizeEffect` watches and the callback it calls. */
@@ -69,7 +69,7 @@ export const useResizeEffect = (opts: IUseResizeEffectOptions): void => {
   React.useEffect(() => {
     observation.current?.sync(
       targets.flatMap((target) => {
-        return ElementTargets.resolve({ target }) ?? [];
+        return ElementTarget.resolve({ target }) ?? [];
       }),
     );
   });

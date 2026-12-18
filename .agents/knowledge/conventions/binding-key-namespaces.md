@@ -59,7 +59,7 @@ Both live in `packages/kernel/src/application/abstract.ts`. The by-hand methods 
 can chain on it:
 
 ```typescript
-this.dataSource(ApiDataSource);                        // datasources.ApiDataSource
+this.dataSource(APIDataSource);                        // datasources.APIDataSource
 this.repository(ProductRepository);                    // repositories.ProductRepository
 this.service(AuditService, { binding: { namespace: 'services', key: 'audit' } }); // services.audit
 ```

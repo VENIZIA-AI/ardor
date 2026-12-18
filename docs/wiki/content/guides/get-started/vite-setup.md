@@ -177,8 +177,8 @@ const readText = (opts: { source: object; key: string }): string => {
   return value;
 };
 
-export const readBuildInfo = async (opts: { baseUrl: string }): Promise<IBuildInfoView> => {
-  const response = await fetch(`${opts.baseUrl}${BUILD_INFO_PATH}`);
+export const readBuildInfo = async (opts: { baseURL: string }): Promise<IBuildInfoView> => {
+  const response = await fetch(`${opts.baseURL}${BUILD_INFO_PATH}`);
 
   if (!response.ok) {
     throw getError({
@@ -200,7 +200,7 @@ export const readBuildInfo = async (opts: { baseUrl: string }): Promise<IBuildIn
 };
 ```
 
-Call it as `readBuildInfo({ baseUrl: import.meta.env.BASE_URL })`. An About page shows `version`, `commit` and `builtAt`, and the `frameworks` list when you read that field the same way; it reads the file at run time, so one image still serves every environment.
+Call it as `readBuildInfo({ baseURL: import.meta.env.BASE_URL })`. An About page shows `version`, `commit` and `builtAt`, and the `frameworks` list when you read that field the same way; it reads the file at run time, so one image still serves every environment.
 
 ## Next steps
 

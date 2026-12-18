@@ -17,7 +17,7 @@ const noAuth = { regex: /./ };
 
 let slow: ReturnType<typeof Bun.serve>;
 let cut: TCPSocketListener<undefined>;
-let deadUrl = '';
+let deadURL = '';
 
 beforeAll(async () => {
   slow = Bun.serve({
@@ -49,7 +49,7 @@ beforeAll(async () => {
       return new Response();
     },
   });
-  deadUrl = `http://127.0.0.1:${dead.port}`;
+  deadURL = `http://127.0.0.1:${dead.port}`;
   await dead.stop(true);
 });
 
@@ -62,7 +62,7 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-const create = (url: string = deadUrl) => {
+const create = (url: string = deadURL) => {
   return new DefaultRestDataProvider({ url, noAuth }, info);
 };
 
@@ -207,7 +207,7 @@ describe('the session after a network error', () => {
     const authService = new DefaultAuthService();
     const service = new DefaultNetworkRequestService({
       name: 'unreachable',
-      baseUrl: deadUrl,
+      baseURL: deadURL,
       authRecovery: { refreshTokenPath: 'auth/refresh' },
       authService,
     });

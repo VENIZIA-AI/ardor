@@ -15,7 +15,7 @@ const SECRET_TOKEN = 'Bearer SECRET-TOKEN-4f1c9a';
 const SECRET_PASSWORD = 'hunter2-PASSWORD-7d2e';
 
 let server: ReturnType<typeof Bun.serve>;
-let baseUrl = '';
+let baseURL = '';
 const recorded: IRecorded[] = [];
 
 beforeAll(() => {
@@ -41,7 +41,7 @@ beforeAll(() => {
       return Response.json({ ok: true });
     },
   });
-  baseUrl = `http://localhost:${server.port}`;
+  baseURL = `http://localhost:${server.port}`;
 });
 
 afterAll(async () => {
@@ -60,7 +60,7 @@ class TransportService extends DefaultNetworkRequestService {
 }
 
 const createService = () => {
-  return new TransportService({ name: 'transport-test', baseUrl, noAuth: { regex: /./ } });
+  return new TransportService({ name: 'transport-test', baseURL, noAuth: { regex: /./ } });
 };
 
 const createFetcher = (_opts: { name: string }) => {
@@ -116,7 +116,7 @@ describe('request log', () => {
     });
 
     try {
-      await fetcher.send({ url: `${baseUrl}/echo`, method: 'get' });
+      await fetcher.send({ url: `${baseURL}/echo`, method: 'get' });
       await createService().doRequest({
         type: RequestTypes.SEND,
         method: 'GET',
@@ -140,7 +140,7 @@ describe('abort signals', () => {
 
     const result = await RejectionUtility.rejectionOf({
       task: fetcher.send({
-        url: `${baseUrl}/delay`,
+        url: `${baseURL}/delay`,
         method: 'get',
         timeout: 5000,
         signal: controller.signal,
@@ -158,7 +158,7 @@ describe('abort signals', () => {
 
     const result = await RejectionUtility.rejectionOf({
       task: fetcher.send({
-        url: `${baseUrl}/echo`,
+        url: `${baseURL}/echo`,
         method: 'get',
         timeout: 5000,
         signal: controller.signal,
@@ -174,7 +174,7 @@ describe('abort signals', () => {
 
     const result = await RejectionUtility.rejectionOf({
       task: fetcher.send({
-        url: `${baseUrl}/delay`,
+        url: `${baseURL}/delay`,
         method: 'get',
         timeout: 50,
         signal: controller.signal,
@@ -189,7 +189,7 @@ describe('abort signals', () => {
     const fetcher = createFetcher({ name: 'node-fetch-timeout-only-test' });
 
     const result = await RejectionUtility.rejectionOf({
-      task: fetcher.send({ url: `${baseUrl}/delay`, method: 'get', timeout: 50 }),
+      task: fetcher.send({ url: `${baseURL}/delay`, method: 'get', timeout: 50 }),
     });
     expect(result).toBeDefined();
   });
@@ -199,7 +199,7 @@ describe('NodeFetcher query string', () => {
   test('params join a url without a query with a question mark', async () => {
     const fetcher = createFetcher({ name: 'node-fetch-query-test' });
 
-    await fetcher.send({ url: `${baseUrl}/echo`, method: 'get', params: { a: 1, b: 'x' } });
+    await fetcher.send({ url: `${baseURL}/echo`, method: 'get', params: { a: 1, b: 'x' } });
 
     expect(recorded[0]!.search).toBe('?a=1&b=x');
   });
@@ -207,7 +207,7 @@ describe('NodeFetcher query string', () => {
   test('params join a url that already has a query with an ampersand', async () => {
     const fetcher = createFetcher({ name: 'node-fetch-query-existing-test' });
 
-    await fetcher.send({ url: `${baseUrl}/echo?a=1`, method: 'get', params: { b: 2 } });
+    await fetcher.send({ url: `${baseURL}/echo?a=1`, method: 'get', params: { b: 2 } });
 
     expect(recorded[0]!.search).toBe('?a=1&b=2');
   });
@@ -215,7 +215,7 @@ describe('NodeFetcher query string', () => {
   test('empty params leave the url exactly as given', async () => {
     const fetcher = createFetcher({ name: 'node-fetch-query-empty-test' });
 
-    await fetcher.send({ url: `${baseUrl}/echo?a=1`, method: 'get', params: {} });
+    await fetcher.send({ url: `${baseURL}/echo?a=1`, method: 'get', params: {} });
 
     expect(recorded[0]!.search).toBe('?a=1');
   });
@@ -226,7 +226,7 @@ describe('NodeFetcher bodies', () => {
     const fetcher = createFetcher({ name: 'node-fetch-blob-test' });
 
     await fetcher.send({
-      url: `${baseUrl}/echo`,
+      url: `${baseURL}/echo`,
       method: 'post',
       body: new Blob(['blob-content']),
     });
@@ -239,11 +239,11 @@ describe('NodeFetcher bodies', () => {
     const bytes = new TextEncoder().encode('buffer-content');
 
     await fetcher.send({
-      url: `${baseUrl}/echo`,
+      url: `${baseURL}/echo`,
       method: 'post',
       body: bytes.buffer as ArrayBuffer,
     });
-    await fetcher.send({ url: `${baseUrl}/echo`, method: 'post', body: bytes });
+    await fetcher.send({ url: `${baseURL}/echo`, method: 'post', body: bytes });
 
     expect(decode(recorded[0]!.bytes)).toBe('buffer-content');
     expect(decode(recorded[1]!.bytes)).toBe('buffer-content');
@@ -252,7 +252,7 @@ describe('NodeFetcher bodies', () => {
   test('a string is sent as it is, not encoded a second time', async () => {
     const fetcher = createFetcher({ name: 'node-fetch-string-test' });
 
-    await fetcher.send({ url: `${baseUrl}/echo`, method: 'post', body: '{"already":"json"}' });
+    await fetcher.send({ url: `${baseURL}/echo`, method: 'post', body: '{"already":"json"}' });
 
     expect(decode(recorded[0]!.bytes)).toBe('{"already":"json"}');
   });
@@ -260,8 +260,8 @@ describe('NodeFetcher bodies', () => {
   test('a plain object and an array are still JSON-encoded', async () => {
     const fetcher = createFetcher({ name: 'node-fetch-json-test' });
 
-    await fetcher.send({ url: `${baseUrl}/echo`, method: 'post', body: { a: 1 } as any });
-    await fetcher.send({ url: `${baseUrl}/echo`, method: 'post', body: [1, 2] as any });
+    await fetcher.send({ url: `${baseURL}/echo`, method: 'post', body: { a: 1 } as any });
+    await fetcher.send({ url: `${baseURL}/echo`, method: 'post', body: [1, 2] as any });
 
     expect(decode(recorded[0]!.bytes)).toBe('{"a":1}');
     expect(decode(recorded[1]!.bytes)).toBe('[1,2]');
@@ -272,9 +272,9 @@ describe('NodeFetcher bodies', () => {
     const form = new FormData();
     form.append('field', 'value');
 
-    await fetcher.send({ url: `${baseUrl}/echo`, method: 'post', body: form });
+    await fetcher.send({ url: `${baseURL}/echo`, method: 'post', body: form });
     await fetcher.send({
-      url: `${baseUrl}/echo`,
+      url: `${baseURL}/echo`,
       method: 'post',
       body: new URLSearchParams({ q: '1' }),
     });
@@ -286,7 +286,7 @@ describe('NodeFetcher bodies', () => {
   test('no body sends none', async () => {
     const fetcher = createFetcher({ name: 'node-fetch-nobody-test' });
 
-    await fetcher.send({ url: `${baseUrl}/echo`, method: 'get' });
+    await fetcher.send({ url: `${baseURL}/echo`, method: 'get' });
 
     expect(recorded[0]!.bytes.length).toBe(0);
   });
@@ -335,7 +335,7 @@ describe('what a request carries, through doRequest', () => {
         data: { name: 'a', file: new File(['content'], 'a.txt') },
         type: RequestBodyTypes.FORM_DATA,
       },
-      restDataProviderOptions: { url: baseUrl, noAuth: { regex: /./ } },
+      restDataProviderOptions: { url: baseURL, noAuth: { regex: /./ } },
       applicationInfo: info,
     });
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, mock, test } from 'bun:test';
 import { Container } from '@venizia/ignis-inversion';
 
-import { Features } from '@/feature/registry';
+import { Feature } from '@/feature/registry';
 import { FeatureMessagesHelper } from '@/feature/messages.helper';
 import { DefaultI18nProvider } from '@/i18n/provider';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
@@ -10,12 +10,12 @@ beforeEach(() => {
   localStorage.clear();
 });
 
-const inventory = Features.define({
+const inventory = Feature.define({
   name: 'inventory',
   messages: { en: { inventory: { title: 'Stock', unit: 'Unit' } } },
 });
 
-const commerce = Features.define({
+const commerce = Feature.define({
   name: 'commerce',
   messages: {
     en: { commerce: { title: 'Orders' } },
@@ -38,7 +38,7 @@ describe('FeatureMessagesHelper', () => {
 
   // A silent "later wins" is a wrong label nobody notices.
   test('throws on a key two features both define, naming both and the key', async () => {
-    const shadow = Features.define({
+    const shadow = Feature.define({
       name: 'shadow',
       messages: { en: { inventory: { title: 'X' } } },
     });
@@ -62,7 +62,7 @@ describe('FeatureMessagesHelper', () => {
       return Promise.resolve({ commerce: { title: 'Don hang' } });
     });
     const messages = new FeatureMessagesHelper({
-      features: [Features.define({ name: 'commerce', messages: { vi: loader } })],
+      features: [Feature.define({ name: 'commerce', messages: { vi: loader } })],
     });
 
     expect(messages.isPending({ locale: 'vi' })).toBe(true);
@@ -124,7 +124,7 @@ describe('DefaultI18nProvider with features', () => {
 });
 
 describe('a feature loader that resolves to an ES module', () => {
-  const orders = Features.define({
+  const orders = Feature.define({
     name: 'orders',
     messages: {
       vi: () => {
@@ -151,7 +151,7 @@ describe('a feature loader that resolves to an ES module', () => {
   });
 
   test('a loader that resolves to something that is not messages is a failed load', async () => {
-    const broken = Features.define({
+    const broken = Feature.define({
       name: 'broken',
       messages: {
         vi: () => {
@@ -184,7 +184,7 @@ describe('loaders that are called while another call is still waiting', () => {
       return promise;
     });
     const messages = new FeatureMessagesHelper({
-      features: [Features.define({ name: 'commerce', messages: { vi: loader } })],
+      features: [Feature.define({ name: 'commerce', messages: { vi: loader } })],
     });
 
     const first = messages.read({ locale: 'vi' });
@@ -207,8 +207,8 @@ describe('loaders that are called while another call is still waiting', () => {
       .mockResolvedValueOnce({ b: 'B' });
     const messages = new FeatureMessagesHelper({
       features: [
-        Features.define({ name: 'a', messages: { vi: delivered } }),
-        Features.define({ name: 'b', messages: { vi: flaky } }),
+        Feature.define({ name: 'a', messages: { vi: delivered } }),
+        Feature.define({ name: 'b', messages: { vi: flaky } }),
       ],
     });
 

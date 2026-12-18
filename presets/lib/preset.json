@@ -1,6 +1,6 @@
 {
   "presetVersion": 1,
-  "summary": "An ARDOR feature package: one Features.define, a test that mounts it in a probe application, typecheck, lint and test. No bundler and no dev server.",
+  "summary": "An ARDOR feature package: one Feature.define, a test that mounts it in a probe application, typecheck, lint and test. No bundler and no dev server.",
   "dependencies": {},
   "devDependencies": {
     "@types/bun": "catalog:",

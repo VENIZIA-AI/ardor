@@ -20,7 +20,7 @@ const codeOf = (error: unknown): string | undefined => {
 describe('DefaultNetworkRequestService, abort and timeout where AbortSignal.any is missing', () => {
   const original = Object.getOwnPropertyDescriptor(AbortSignal, 'any');
   let server: ReturnType<typeof Bun.serve>;
-  let baseUrl = '';
+  let baseURL = '';
 
   beforeAll(() => {
     Reflect.deleteProperty(AbortSignal, 'any');
@@ -32,7 +32,7 @@ describe('DefaultNetworkRequestService, abort and timeout where AbortSignal.any 
         return Response.json({ data: 'slow' });
       },
     });
-    baseUrl = `http://127.0.0.1:${server.port}`;
+    baseURL = `http://127.0.0.1:${server.port}`;
   });
 
   afterAll(async () => {
@@ -50,7 +50,7 @@ describe('DefaultNetworkRequestService, abort and timeout where AbortSignal.any 
   const get = (opts: { timeout?: TRequestTimeoutOptions; signal?: AbortSignal }) => {
     const service = new DefaultNetworkRequestService({
       name: 'abort-without-any-test',
-      baseUrl,
+      baseURL,
       timeout: opts.timeout,
     });
 

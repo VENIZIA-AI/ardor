@@ -34,7 +34,7 @@ type THandler = (opts: { req: Request }) => Response;
 const APPLICATION_INFO = { name: 'parity-app', version: '1.0.0', description: 'parity' };
 
 let server: ReturnType<typeof Bun.serve>;
-let baseUrl = '';
+let baseURL = '';
 
 let handler: THandler = () => {
   return Response.json({});
@@ -59,7 +59,7 @@ beforeAll(() => {
       return handler({ req });
     },
   });
-  baseUrl = `http://127.0.0.1:${server.port}`;
+  baseURL = `http://127.0.0.1:${server.port}`;
 });
 
 afterAll(async () => {
@@ -96,7 +96,7 @@ class ParityService extends DefaultNetworkRequestService {
 const createService = (opts: { headers?: HeadersInit; isOpen?: boolean } = {}) => {
   return new ParityService({
     name: 'parity-test',
-    baseUrl,
+    baseURL,
     headers: opts.headers,
     noAuth: { regex: opts.isOpen ? /./ : undefined },
   });
@@ -180,7 +180,7 @@ describe('the headers a request carries', () => {
 
     const props = service.getRequestProps({
       resource: 'items',
-      restDataProviderOptions: { url: baseUrl },
+      restDataProviderOptions: { url: baseURL },
       applicationInfo: APPLICATION_INFO,
     });
     await service.doRequest({
@@ -213,7 +213,7 @@ describe('the headers a request carries', () => {
     const props = service.getRequestProps({
       resource: 'items',
       requestCountData: RequestCountData.DATA_WITH_COUNT,
-      restDataProviderOptions: { url: baseUrl },
+      restDataProviderOptions: { url: baseURL },
       applicationInfo: APPLICATION_INFO,
     });
     await service.doRequest({
@@ -243,7 +243,7 @@ describe('the headers a request carries', () => {
     const props = service.getRequestProps({
       resource: 'items',
       requestCountData: RequestCountData.DATA_WITH_COUNT,
-      restDataProviderOptions: { url: baseUrl },
+      restDataProviderOptions: { url: baseURL },
       applicationInfo: APPLICATION_INFO,
     });
     const response = await service.doRequest({
@@ -277,7 +277,7 @@ describe('the bodies a request carries', () => {
         data: { title: 'a', tags: ['x'], at: new Date('2026-01-02T03:04:05.000Z') },
         type: RequestBodyTypes.JSON,
       },
-      restDataProviderOptions: { url: baseUrl },
+      restDataProviderOptions: { url: baseURL },
       applicationInfo: APPLICATION_INFO,
     });
 
@@ -311,7 +311,7 @@ describe('the bodies a request carries', () => {
         },
         type: RequestBodyTypes.FORM_URL_ENCODED,
       },
-      restDataProviderOptions: { url: baseUrl },
+      restDataProviderOptions: { url: baseURL },
       applicationInfo: APPLICATION_INFO,
     });
 

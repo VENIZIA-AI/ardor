@@ -25,7 +25,7 @@ class TestApplication extends BaseArdorApplication {
   bindContext(): void {}
 }
 
-const restUrlOf = async (): Promise<unknown> => {
+const restURLOf = async (): Promise<unknown> => {
   const application = new TestApplication();
 
   await application.start();
@@ -47,14 +47,14 @@ describe('AdminConfiguration', () => {
   });
 
   test('binds the REST data provider options under their key', async () => {
-    const result = await restUrlOf();
+    const result = await restURLOf();
     expect(result).toBe('/api');
   });
 
   test('the API url is the one config.js wrote when the container started', async () => {
     Reflect.set(globalThis, RUNTIME_CONFIG_GLOBAL, { VITE_API_URL: 'https://api.example.com' });
 
-    const result = await restUrlOf();
+    const result = await restURLOf();
     expect(result).toBe('https://api.example.com');
   });
 

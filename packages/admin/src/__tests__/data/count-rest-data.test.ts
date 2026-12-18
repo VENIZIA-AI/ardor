@@ -72,7 +72,7 @@ const parseRequestBody = async (opts: { request: Request }): Promise<unknown> =>
   }
 };
 
-const createJsonResponse = (opts: { data: unknown; status?: number }): Response => {
+const createJSONResponse = (opts: { data: unknown; status?: number }): Response => {
   const { data, status = 200 } = opts;
 
   return new Response(JSON.stringify(data), {
@@ -106,10 +106,10 @@ const COUNT_ANSWERS = new Map<string, { count?: unknown }>([
   ['/levels/count', { count: '2.5' }],
 ]);
 
-const createProvider = (opts: { baseUrl: string }): CountRestDataProvider => {
-  const { baseUrl } = opts;
+const createProvider = (opts: { baseURL: string }): CountRestDataProvider => {
+  const { baseURL } = opts;
   const restDataProviderOptions: IRestDataProviderOptions = {
-    url: baseUrl,
+    url: baseURL,
     noAuth: { regex: /./ },
   };
   const applicationInfo: IApplicationInfo = {
@@ -123,7 +123,7 @@ const createProvider = (opts: { baseUrl: string }): CountRestDataProvider => {
 
 describe('CountRestDataProvider getList', () => {
   let server: ReturnType<typeof Bun.serve>;
-  let baseUrl = '';
+  let baseURL = '';
   const recordedRequests: IRecordedRequest[] = [];
 
   beforeAll(() => {
@@ -141,11 +141,11 @@ describe('CountRestDataProvider getList', () => {
         });
 
         if (url.pathname === `/${TestResources.BOOKS}/count`) {
-          return createJsonResponse({ data: { count: 7 } });
+          return createJSONResponse({ data: { count: 7 } });
         }
 
         if (url.pathname === `/${TestResources.BOOKS}`) {
-          return createJsonResponse({
+          return createJSONResponse({
             data: [
               { id: '1', title: 'Refactoring' },
               { id: '2', title: 'Clean Architecture' },
@@ -154,21 +154,21 @@ describe('CountRestDataProvider getList', () => {
         }
 
         if (url.pathname === `/${TestResources.ARTICLES}/count`) {
-          return createJsonResponse({ data: {} });
+          return createJSONResponse({ data: {} });
         }
 
         if (url.pathname === `/${TestResources.ARTICLES}`) {
-          return createJsonResponse({
+          return createJSONResponse({
             data: [{ id: 'a-1', title: 'Domain-Driven Design', archived: false }],
           });
         }
 
         if (url.pathname === `/${TestResources.MAGAZINES}/count`) {
-          return createJsonResponse({ data: { count: 42 } });
+          return createJSONResponse({ data: { count: 42 } });
         }
 
         if (url.pathname === `/${TestResources.MAGAZINES}`) {
-          return createJsonResponse({
+          return createJSONResponse({
             data: [{ id: 'm-1', title: 'Tech Monthly', category: 'technology' }],
           });
         }
@@ -176,17 +176,17 @@ describe('CountRestDataProvider getList', () => {
         const counted = COUNT_ANSWERS.get(url.pathname);
 
         if (counted) {
-          return createJsonResponse({ data: counted });
+          return createJSONResponse({ data: counted });
         }
 
         if (COUNT_ANSWERS.has(`${url.pathname}/count`)) {
-          return createJsonResponse({ data: [] });
+          return createJSONResponse({ data: [] });
         }
 
         return new Response('Not Found', { status: 404 });
       },
     });
-    baseUrl = `http://127.0.0.1:${server.port}`;
+    baseURL = `http://127.0.0.1:${server.port}`;
   });
 
   afterAll(async () => {
@@ -198,7 +198,7 @@ describe('CountRestDataProvider getList', () => {
   });
 
   test('issues two requests: GET /resource with filter and GET /resource/count carrying only where in filter, returning data and count', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
 
     const result = await provider.getList<IBookRecord>({
       resource: TestResources.BOOKS,
@@ -255,7 +255,7 @@ describe('CountRestDataProvider getList', () => {
   });
 
   test('returns total as 0 when count response has no count property', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
 
     const result = await provider.getList<IArticleRecord>({
       resource: TestResources.ARTICLES,
@@ -282,7 +282,7 @@ describe('CountRestDataProvider getList', () => {
   });
 
   const readTotal = async (resource: string) => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     const warn = spyOn(provider.logger, 'warn').mockImplementation(() => {
       return undefined;
     });
@@ -334,7 +334,7 @@ describe('CountRestDataProvider getList', () => {
   );
 
   test('forwards existing filter where clause to count request and returns total from count', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
 
     const result = await provider.getList<IMagazineRecord>({
       resource: TestResources.MAGAZINES,

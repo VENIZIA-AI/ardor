@@ -171,7 +171,7 @@ export interface IAuthProviderOptions {
 
 /**
  * What `CoreBindings.AUTH_PROVIDER_OPTIONS` holds: sign-in on with its `paths`, or off. Unbound means
- * `{ use: false }`: `ApplicationProviders.resolve` then hands react-admin no auth provider, and
+ * `{ use: false }`: `ApplicationProvider.resolve` then hands react-admin no auth provider, and
  * every page is public.
  */
 export type TAuthProviderOptions = { use: false } | ({ use: true } & IAuthProviderOptions);
@@ -186,7 +186,7 @@ export interface IAuthRecoveryOptions {
    * import { configuration, CoreBindings, provide } from '@venizia/ardor';
    *
    * @configuration()
-   * export class ApiConfiguration {
+   * export class APIConfiguration {
    *   @provide({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })
    *   restDataProviderOptions() {
    *     return {
@@ -262,7 +262,7 @@ export interface IAuthTokenRecord {
 /** What an `HttpDataSource` hook reads from the request it is asked about. */
 export interface IDataSourceRequestContext {
   paths: Array<string>;
-  /** The URL the request is sent to: a 401 recovers only on the origin of the service's `baseUrl`. */
+  /** The URL the request is sent to: a 401 recovers only on the origin of the service's `baseURL`. */
   url: string;
 }
 

@@ -160,6 +160,51 @@ export class CodemodSource {
     return undefined;
   }
 
+  /** The name a property access, a property of an object literal, an object binding or `x['name']` reads or writes. */
+  static propertyKey(opts: {
+    ts: TTypeScript;
+    node: TS.Node;
+  }): TS.Identifier | TS.StringLiteral | undefined {
+    const { ts, node } = opts;
+    let name: TS.Node | undefined;
+
+    if (
+      ts.isPropertyAccessExpression(node) ||
+      ts.isPropertyAssignment(node) ||
+      ts.isShorthandPropertyAssignment(node)
+    ) {
+      name = node.name;
+    } else if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
+      name = node.propertyName ?? node.name;
+    } else if (ts.isElementAccessExpression(node) && ts.isStringLiteral(node.argumentExpression)) {
+      name = node.argumentExpression;
+    }
+
+    return name && (ts.isIdentifier(name) || ts.isStringLiteral(name)) ? name : undefined;
+  }
+
+  /** Whether an identifier is a name and not a use: a property, a member, a key, an enum member or a JSX attribute. */
+  static isName(opts: { ts: TTypeScript; node: TS.Identifier }): boolean {
+    const { ts, node } = opts;
+    const { parent } = node;
+
+    return (
+      (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
+      (ts.isQualifiedName(parent) && parent.right === node) ||
+      (ts.isBindingElement(parent) && parent.propertyName === node) ||
+      ((ts.isPropertyAssignment(parent) ||
+        ts.isPropertyDeclaration(parent) ||
+        ts.isPropertySignature(parent) ||
+        ts.isMethodDeclaration(parent) ||
+        ts.isMethodSignature(parent) ||
+        ts.isGetAccessorDeclaration(parent) ||
+        ts.isSetAccessorDeclaration(parent) ||
+        ts.isEnumMember(parent) ||
+        ts.isJsxAttribute(parent)) &&
+        parent.name === node)
+    );
+  }
+
   /** The text of an identifier or string property name; `undefined` for a computed one. */
   static nameOf(opts: { ts: TTypeScript; node: TS.PropertyName }): string | undefined {
     const { ts, node } = opts;

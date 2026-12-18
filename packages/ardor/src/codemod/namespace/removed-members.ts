@@ -24,24 +24,7 @@ export class RemovedMembers {
     const imported = new Set(owners.values());
 
     const visit = (node: TS.Node): void => {
-      let name: TS.Node | undefined;
-
-      if (
-        ts.isPropertyAccessExpression(node) ||
-        ts.isPropertyAssignment(node) ||
-        ts.isShorthandPropertyAssignment(node)
-      ) {
-        name = node.name;
-      } else if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent)) {
-        name = node.propertyName ?? node.name;
-      } else if (
-        ts.isElementAccessExpression(node) &&
-        ts.isStringLiteral(node.argumentExpression)
-      ) {
-        name = node.argumentExpression;
-      }
-
-      const key = name && (ts.isIdentifier(name) || ts.isStringLiteral(name)) ? name : undefined;
+      const key = CodemodSource.propertyKey({ ts, node });
       const property =
         key && Object.hasOwn(RemovedNames.PROPERTIES, key.text)
           ? RemovedNames.PROPERTIES[key.text]

@@ -14,7 +14,7 @@ import {
   BaseService,
   BindingKeys,
   configuration,
-  Features,
+  Feature,
   provide,
   service,
   type IApplicationInfo,
@@ -44,7 +44,7 @@ export class OrdersConfiguration {
 const OrderList: React.FC = () => <div>Order list</div>;
 const OrderAnalyticsPage: React.FC = () => <div>Order analytics</div>;
 
-export const ordersFeature = Features.define({
+export const ordersFeature = Feature.define({
   name: 'orders',
   configurations: [OrdersConfiguration],
   artifacts: { services: [OrderService] },
@@ -82,7 +82,7 @@ export class CommerceApplication extends BaseArdorApplication {
 
 | Export | Kind | Purpose |
 | --- | --- | --- |
-| `Features` | class | Static helpers to define, read and mount features and to load their messages |
+| `Feature` | class | Static helpers to define, read and mount features and to load their messages |
 | `TFeature<TExtension>` | type | Full feature specification including resources, routes, messages, menu, and optional shell extensions |
 | `IFeatureBase` | interface | Container-level feature contract (`name`, `configurations`, `artifacts`, `permissions`) |
 | `IMenuEntry` | interface | A menu link of a feature: `label`, `to`, optional `access` and `icon` |
@@ -93,7 +93,7 @@ export class CommerceApplication extends BaseArdorApplication {
 | `useMenuEntries` | hook | The menu entries of the mounted features that the user may open |
 | `CoreBindings.FEATURES` | binding key | Key `'@app/application/features'`, where `preConfigure()` binds the mounted feature array |
 
-The `Features` helpers: `define()` types a feature, `read()` resolves bound features, `mount()` merges resources and routes, `hasPendingMessages()` and `loadMessages()` read and load the lazy i18n sources, and `verifyMessages({ features, locales })` loads and merges the features' messages of each locale, without changing a provider's locale, and rejects on the first failure (`assertArdorApplicationBoots` uses it). `IFeatureBase` is declared in `packages/kernel/src/common/types.ts`.
+The `Feature` helpers: `define()` types a feature, `read()` resolves bound features, `mount()` merges resources and routes, `hasPendingMessages()` and `loadMessages()` read and load the lazy i18n sources, and `verifyMessages({ features, locales })` loads and merges the features' messages of each locale, without changing a provider's locale, and rejects on the first failure (`assertArdorApplicationBoots` uses it). `IFeatureBase` is declared in `packages/kernel/src/common/types.ts`.
 
 ## Options
 
@@ -117,7 +117,7 @@ The `Features` helpers: `define()` types a feature, `read()` resolves bound feat
 - **`routes`:** Handled as `feature.routes ?? []` in `packages/admin/src/feature/registry.ts`. A route without `access` or `auth: { use: true }` is open to anyone who types its path, signed in or not, unless the application sets `requireAuth`. See [A route that needs permission](#a-route-that-needs-permission) and [Public pages and pages outside the layout](#public-pages-and-pages-outside-the-layout).
 - **`messages`:** A dictionary mapping locale codes to message objects or lazy loader functions returning `Promise<object>`. Handled as `feature.messages?.[locale]` in `packages/admin/src/feature/messages.helper.ts`.
 - **`permissions`:** Descriptive metadata: the permission names the feature's pages use, for a role editor to list. ARDOR enforces nothing with it. A permission is enforced only by `access`, on a route or on a menu entry. See [Permission](./permission).
-- **`[extension]`:** Preserved by `Features.define<TExtension>()`. ARDOR carries the extension and never reads it. An extension must not declare a field ARDOR declares, such as `menu`.
+- **`[extension]`:** Preserved by `Feature.define<TExtension>()`. ARDOR carries the extension and never reads it. An extension must not declare a field ARDOR declares, such as `menu`.
 
 ## A route that needs permission
 
@@ -125,11 +125,11 @@ react-admin checks neither sign-in nor `canAccess` on a custom route. A route wi
 
 ```tsx
 import React from 'react';
-import { Features, type TFeature } from '@venizia/ardor';
+import { Feature, type TFeature } from '@venizia/ardor';
 
 const SettingsPage: React.FC = () => <h1>Settings</h1>;
 
-export const SettingsFeature: TFeature = Features.define({
+export const SettingsFeature: TFeature = Feature.define({
   name: 'settings',
   routes: [
     {
@@ -154,17 +154,17 @@ Two more fields sit next to `access` on a route:
 | --- | --- |
 | None | Inside the layout. Signed in only when the application sets `requireAuth`. |
 | `auth: { use: true }` | Renders only for a signed-in user, with no permission check. A signed-out user goes to sign-in. |
-| `auth: { use: false }` | Marks the route public. With `access` as well, `Features.mount()` throws. |
+| `auth: { use: false }` | Marks the route public. With `access` as well, `Feature.mount()` throws. |
 | `layout: { use: false }` | Renders in `<CustomRoutes noLayout>`; under `requireAuth` it waits for sign-in. |
 
 ```tsx
 import React from 'react';
-import { Features, type TFeature } from '@venizia/ardor';
+import { Feature, type TFeature } from '@venizia/ardor';
 
 const AcceptInvitePage: React.FC = () => <h1>Accept the invite</h1>;
 const ProfilePage: React.FC = () => <h1>My profile</h1>;
 
-export const AccountFeature: TFeature = Features.define({
+export const AccountFeature: TFeature = Feature.define({
   name: 'account',
   routes: [
     {
@@ -184,7 +184,7 @@ export const AccountFeature: TFeature = Features.define({
 
 ## Mount order and conflict checks
 
-`ArdorApplication` calls `Features.mount({ features, resources, routes })` to assemble the UI tree:
+`ArdorApplication` calls `Feature.mount({ features, resources, routes })` to assemble the UI tree:
 
 1. The application's own `resources` and `routes` passed to `<ArdorApplication>` are mounted first.
 2. Each feature's `resources` and `routes` are mounted next, in the order listed in `features()`.
@@ -197,7 +197,7 @@ ARDOR enforces isolation during startup and mount:
   `[features] '${feature.name}' lists ${target.name}, which was never discovered | Decorate it with @configuration() and import its module before start()`
 - **Undiscovered artifact (`start`):** If a class in `artifacts` was not discovered, `registerFeatures()` throws, naming the group:
   `[features] 'orders' lists OrderService in artifacts.services, which was never discovered | Decorate it with its stereotype and import its module before start()`
-- **Duplicate resource name (`mount`):** If a resource name is mounted more than once, `Features.mount()` in `packages/admin/src/feature/registry.ts` throws:
+- **Duplicate resource name (`mount`):** If a resource name is mounted more than once, `Feature.mount()` in `packages/admin/src/feature/registry.ts` throws:
   `[features] Resource '${resource.name}' is mounted by both '${owner}' and '${entry.owner}' | A resource name is unique within an application`
 - **Duplicate route path (`mount`):** Two routes with one path, or a route whose path is `/<resource name>`, throw and name both owners; `orders` and `/orders` are one path:
   `[features] Route '/orders' is mounted by both 'commerce' (resource 'orders') and 'shadow' | A route path is unique within an application and is not the path of a resource`
@@ -206,7 +206,7 @@ ARDOR enforces isolation during startup and mount:
 
 ## Mount a filtered list
 
-`ArdorApplication` mounts every bound feature unless you pass `features`. A shell that serves an industry, a plan or a role filters `Features.read` with its own rule and passes the result:
+`ArdorApplication` mounts every bound feature unless you pass `features`. A shell that serves an industry, a plan or a role filters `Feature.read` with its own rule and passes the result:
 
 ```tsx
 import React from 'react';
@@ -214,7 +214,7 @@ import { type Store } from '@reduxjs/toolkit';
 import {
   ArdorApplication,
   type BaseArdorApplication,
-  Features,
+  Feature,
   type TFeature,
 } from '@venizia/ardor';
 
@@ -228,7 +228,7 @@ export const IndustryShell: React.FC<{
   industry: string;
 }> = ({ application, reduxStore, industry }) => {
   const features = React.useMemo(() => {
-    return Features.read<TFeature<IIndustryExtension>>({ container: application }).filter(
+    return Feature.read<TFeature<IIndustryExtension>>({ container: application }).filter(
       (feature) => feature.industries?.includes(industry) ?? false,
     );
   }, [application, industry]);
@@ -246,7 +246,7 @@ export const IndustryShell: React.FC<{
 };
 ```
 
-- **The rule is yours.** ARDOR reads no context and has no predicate. `industries` is the shell's own extension, declared with `Features.define<IIndustryExtension>`; ARDOR carries it and never reads it.
+- **The rule is yours.** ARDOR reads no context and has no predicate. `industries` is the shell's own extension, declared with `Feature.define<IIndustryExtension>`; ARDOR carries it and never reads it.
 - **The list is read as given.** Pass the same array until the rule's input changes. ARDOR does not re-read it for a new workspace: remount the application with a `key` when the industry, plan or merchant changes. That remount is the app's job.
 - **Left out is not unbound.** A feature missing from `features` mounts no resource and no route, but the container still holds its configurations, and the i18n provider still holds its messages. A message key two features define still throws when the i18n provider is built, even if one of them is not mounted.
 

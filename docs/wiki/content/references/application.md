@@ -148,7 +148,7 @@ export class ShopApplication extends BaseArdorApplication {
 
 #### Failing at boot
 
-`BaseArdorApplication.postConfigure()` calls `ApplicationProviders.assertConfigured({ container: this })`, which resolves the data, auth and i18n providers now, as `ArdorApplication` does when it mounts. A missing options binding, or `AUTH_PROVIDER_OPTIONS` without the `use` toggle, then rejects `start()` with an error that names the binding key and says what to bind, and not in the middle of a render. A subclass that overrides `postConfigure()` calls `super.postConfigure()` first. Pass `isAuthRequired: true` when you call it yourself for an application that always binds a sign-in.
+`BaseArdorApplication.postConfigure()` calls `ApplicationProvider.assertConfigured({ container: this })`, which resolves the data, auth and i18n providers now, as `ArdorApplication` does when it mounts. A missing options binding, or `AUTH_PROVIDER_OPTIONS` without the `use` toggle, then rejects `start()` with an error that names the binding key and says what to bind, and not in the middle of a render. A subclass that overrides `postConfigure()` calls `super.postConfigure()` first. Pass `isAuthRequired: true` when you call it yourself for an application that always binds a sign-in.
 
 ```ts
 import {
@@ -274,14 +274,14 @@ import { BaseArdorApplication, BindingNamespaces, inject, type IApplicationInfo 
 import { HttpDataSource, HttpRepository } from '@venizia/ardor/repository';
 
 // Registered by hand below, so none of them carries a stereotype. The repository gets its data source injected.
-class ApiClient extends HttpDataSource {
+class APIClient extends HttpDataSource {
   constructor() {
     super({ baseUrl: '/api' });
   }
 }
 
 class ProductRepository extends HttpRepository<{ id: number }> {
-  constructor(@inject({ target: ApiClient }) dataSource: ApiClient) {
+  constructor(@inject({ target: APIClient }) dataSource: APIClient) {
     super({ dataSource, resource: 'products' });
   }
 }
@@ -294,7 +294,7 @@ export class ShopApplication extends BaseArdorApplication {
   }
 
   bindContext(): void {
-    this.dataSource(ApiClient);
+    this.dataSource(APIClient);
     this.repository(ProductRepository);
     this.service(EmailService, {
       binding: { namespace: BindingNamespaces.SERVICE, key: 'mail' },
@@ -336,7 +336,7 @@ When rendered, `ArdorApplication` executes the following sequence:
    - `CoreBindings.DEFAULT_REST_DATA_PROVIDER`: Resolves `IDataProvider`, which extends react-admin's nine data methods with `send`, `getNetworkService`, and `getDataSourceAuth`. Needs `REST_DATA_PROVIDER_OPTIONS`. See [Data provider](./data-provider).
    - `CoreBindings.DEFAULT_AUTH_PROVIDER`: Resolved only when `AUTH_PROVIDER_OPTIONS` is `{ use: true }`. Unbound, or `{ use: false }`, react-admin runs without an auth provider - every page is public. See [Auth provider](./auth-provider).
    - `CoreBindings.DEFAULT_I18N_PROVIDER`: Resolves the `I18nProvider` implementation. `I18N_PROVIDER_OPTIONS` is optional: unbound, the application is English only. See [i18n](./i18n).
-2. **Mounts Resources and Routes**: Reads features from `CoreBindings.FEATURES` via `Features.read({ container })`, or takes the `features` prop instead, and mounts the application's own `resources` and `routes`, followed by each feature's resources and routes in order via `Features.mount({ features, resources, routes })`. A duplicate resource name, a duplicate route path, a route whose path is `/<resource name>` and a route with neither `id` nor `path` throw. See [Mount order and conflict checks](./features#mount-order-and-conflict-checks).
+2. **Mounts Resources and Routes**: Reads features from `CoreBindings.FEATURES` via `Feature.read({ container })`, or takes the `features` prop instead, and mounts the application's own `resources` and `routes`, followed by each feature's resources and routes in order via `Feature.mount({ features, resources, routes })`. A duplicate resource name, a duplicate route path, a route whose path is `/<resource name>` and a route with neither `id` nor `path` throw. See [Mount order and conflict checks](./features#mount-order-and-conflict-checks).
 3. **Verifies Translation Readiness**: Calls `useFeatureMessagesReady`. If any mounted feature supplies lazy translation loaders for the active locale, `changeLocale()` is triggered, and `suspense` is rendered until messages are loaded.
 4. **Assembles Component Context**: Wraps the tree in `ApplicationContext.Provider` (`{ container, logger }`), `ReduxProvider` (`reduxStore`, only when passed), and `React.Suspense` (`suspense`). Each route page also has its own `React.Suspense` with the same fallback, so a `React.lazy` page shows `suspense` inside the layout and the layout stays mounted while it loads.
 5. **Renders CoreAdmin**: Forwards providers and props to `CoreAdmin`, mounting each resource under `<Resource />`, routes under `<CustomRoutes>`, and routes with `layout: { use: false }` under a second `<CustomRoutes noLayout>`. See [Public pages and pages outside the layout](./features#public-pages-and-pages-outside-the-layout).
@@ -360,7 +360,7 @@ export function renderAdmin(application: BaseArdorApplication, reduxStore: Store
 
 ## Errors
 
-`packages/kernel/src/application/abstract.ts` and `Features.mount()` throw errors during startup and render when configuration constraints or artifact expectations are violated:
+`packages/kernel/src/application/abstract.ts` and `Feature.mount()` throw errors during startup and render when configuration constraints or artifact expectations are violated:
 
 The messages of `registerArtifacts()`, `bindingList()` and the artifact indexes (`[registerArtifacts]`, `[bindingList]`, `[artifacts]`) are listed with their cause and fix in [Auto boot: When it does not work](../guides/core-concepts/auto-boot#when-it-does-not-work). The `[features]` messages are in [Features: Mount order and conflict checks](./features#mount-order-and-conflict-checks).
 

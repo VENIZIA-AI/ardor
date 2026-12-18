@@ -6,7 +6,7 @@ import {
   BaseArdorApplication,
   DefaultAuthProvider,
   DefaultI18nProvider,
-  Features,
+  Feature,
 } from '@venizia/ardor-admin';
 import {
   AbstractArdorApplication,
@@ -51,7 +51,7 @@ interface IFixtureOptions {
   withoutDataProvider?: boolean;
   withAuthProvider?: boolean;
   withBrokenAuthProvider?: boolean;
-  features?: ReturnType<typeof Features.define>[];
+  features?: ReturnType<typeof Feature.define>[];
   i18n?: object;
   i18nOptions?: object;
 }
@@ -291,7 +291,7 @@ describe('assertArdorApplicationBoots', () => {
   });
 
   test('accepts a feature in place of a binding', async () => {
-    const application = createApplication({ features: [Features.define({ name: 'reports' })] });
+    const application = createApplication({ features: [Feature.define({ name: 'reports' })] });
 
     await assertArdorApplicationBoots(application);
   });
@@ -354,7 +354,7 @@ describe('assertArdorApplicationBoots', () => {
     const application = createApplication({
       services: [['services.Dependency', Dependency]],
       features: [
-        Features.define({
+        Feature.define({
           name: 'reports',
           messages: {
             en: () => {
@@ -376,7 +376,7 @@ describe('assertArdorApplicationBoots messages', () => {
     { locale: 'en', name: 'English' },
     { locale: 'vi', name: 'Tieng Viet' },
   ];
-  const reports = Features.define({
+  const reports = Feature.define({
     name: 'reports',
     messages: {
       en: { reports: 'Reports' },
@@ -386,12 +386,12 @@ describe('assertArdorApplicationBoots messages', () => {
     },
   });
 
-  const realI18n = (opts: { features: ReturnType<typeof Features.define>[] }) => {
+  const realI18n = (opts: { features: ReturnType<typeof Feature.define>[] }) => {
     return new DefaultI18nProvider({ languages }, opts.features).value(new Container());
   };
 
   test('loads the messages of every offered locale, not the initial one only', async () => {
-    const lateFailure = Features.define({
+    const lateFailure = Feature.define({
       name: 'late',
       messages: {
         vi: () => {
@@ -411,7 +411,7 @@ describe('assertArdorApplicationBoots messages', () => {
   });
 
   test('finds a key two lazy bundles define in a locale that is not the initial one', async () => {
-    const first = Features.define({
+    const first = Feature.define({
       name: 'first',
       messages: {
         vi: () => {
@@ -419,7 +419,7 @@ describe('assertArdorApplicationBoots messages', () => {
         },
       },
     });
-    const second = Features.define({
+    const second = Feature.define({
       name: 'second',
       messages: {
         vi: () => {
@@ -439,7 +439,7 @@ describe('assertArdorApplicationBoots messages', () => {
   });
 
   test('checks the fallback locale too when it is not one of the offered locales', async () => {
-    const first = Features.define({
+    const first = Feature.define({
       name: 'first',
       messages: {
         fr: () => {
@@ -447,7 +447,7 @@ describe('assertArdorApplicationBoots messages', () => {
         },
       },
     });
-    const second = Features.define({
+    const second = Feature.define({
       name: 'second',
       messages: {
         fr: () => {
@@ -469,7 +469,7 @@ describe('assertArdorApplicationBoots messages', () => {
   });
 
   test('checks the default fallback locale when the options name none and it is not offered', async () => {
-    const first = Features.define({
+    const first = Feature.define({
       name: 'first',
       messages: {
         en: () => {
@@ -477,7 +477,7 @@ describe('assertArdorApplicationBoots messages', () => {
         },
       },
     });
-    const second = Features.define({
+    const second = Feature.define({
       name: 'second',
       messages: {
         en: () => {
@@ -522,7 +522,7 @@ describe('assertArdorApplicationBoots messages', () => {
   });
 
   test('locale narrows the check to that one locale', async () => {
-    const lateFailure = Features.define({
+    const lateFailure = Feature.define({
       name: 'late',
       messages: {
         vi: () => {

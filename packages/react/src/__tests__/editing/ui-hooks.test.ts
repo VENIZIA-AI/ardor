@@ -11,8 +11,8 @@ import { useConfirm } from '@/editing/use-confirm';
 import { useCopyToClipboard } from '@/browser/use-copy-to-clipboard';
 import { useBeforeUnload, type IUseBeforeUnloadOptions } from '@/editing/use-before-unload';
 import { useWindowDimensions } from '@/viewport/use-window-dimensions';
-import { DispatchHooks } from '@/redux/use-app-dispatch';
-import { SelectorHooks } from '@/redux/use-app-selector';
+import { DispatchHook } from '@/redux/use-app-dispatch';
+import { SelectorHook } from '@/redux/use-app-selector';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 
 // A fake clock, not a sleep: the debounce fires when the test says so, on any runner.
@@ -446,8 +446,8 @@ const createCounterWrapper = ({ store }: { store: TCounterStore }) => {
   };
 };
 
-describe('DispatchHooks.create', () => {
-  const { useAppDispatch, useMultipleAppDispatch } = DispatchHooks.create<TTestDispatch>();
+describe('DispatchHook.create', () => {
+  const { useAppDispatch, useMultipleAppDispatch } = DispatchHook.create<TTestDispatch>();
 
   test('useAppDispatch dispatches single action to the store', () => {
     const store = createCounterStore();
@@ -554,9 +554,9 @@ const createSelectorWrapper = ({ store }: { store: TSelectorStore }) => {
   };
 };
 
-describe('SelectorHooks.create', () => {
+describe('SelectorHook.create', () => {
   const { useShallowEqualSelector, useDeepEqualSelector } =
-    SelectorHooks.create<TRootSelectorState>();
+    SelectorHook.create<TRootSelectorState>();
 
   test('useShallowEqualSelector returns a stable reference for a shallow-equal object across renders', () => {
     const store = createSelectorStore();

@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import * as ts from 'typescript';
 
-import { HttpMethodsTransform } from '@/codemod/http-methods/transform';
+import { HTTPMethodsTransform } from '@/codemod/http-methods/transform';
 
 const run = (lines: string[]) => {
-  return HttpMethodsTransform.run({
+  return HTTPMethodsTransform.run({
     ts,
     fileName: 'sample.ts',
     text: [...lines, ''].join('\n'),
@@ -25,7 +25,7 @@ const found = (lines: string[]) => {
 const IMPORT = "import { RequestMethods } from '@venizia/ardor';";
 const COMMON = "'@venizia/ignis-helpers/common';";
 
-describe('HttpMethodsTransform: what it rewrites', () => {
+describe('HTTPMethodsTransform: what it rewrites', () => {
   test('rewrites a method property and moves the import', () => {
     const result = run([IMPORT, 'export const a: ISendParams = { method: RequestMethods.PATCH };']);
 
@@ -95,12 +95,12 @@ describe('HttpMethodsTransform: what it rewrites', () => {
     const once = run([IMPORT, 'export const a: ISendParams = { method: RequestMethods.GET };']);
 
     expect(
-      HttpMethodsTransform.run({ ts, fileName: 'sample.ts', text: once.text, hooks: false }),
+      HTTPMethodsTransform.run({ ts, fileName: 'sample.ts', text: once.text, hooks: false }),
     ).toEqual({ text: once.text, renamed: 0, findings: [] });
   });
 });
 
-describe('HttpMethodsTransform: what it lists and leaves', () => {
+describe('HTTPMethodsTransform: what it lists and leaves', () => {
   test.each([
     ['a comparison', 'export const a = (m: string) => m === RequestMethods.GET;'],
     ['a case clause', 'switch (m) { case RequestMethods.GET: break; }'],
@@ -185,7 +185,7 @@ describe('HttpMethodsTransform: what it lists and leaves', () => {
   });
 });
 
-describe('HttpMethodsTransform: bindings and other spellings', () => {
+describe('HTTPMethodsTransform: bindings and other spellings', () => {
   const SEND = 'export const s: ISendParams = { method: RequestMethods.GET };';
 
   test('keeps a default import', () => {
@@ -259,7 +259,7 @@ describe('HttpMethodsTransform: bindings and other spellings', () => {
   });
 });
 
-describe('HttpMethodsTransform: what makes a receiver unsure', () => {
+describe('HTTPMethodsTransform: what makes a receiver unsure', () => {
   const HEAD = [
     IMPORT,
     "import { DefaultNetworkRequestService, type IDataProvider } from '@venizia/ardor';",

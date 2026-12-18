@@ -211,7 +211,7 @@ export interface IArdorApplicationProps extends Omit<CoreAdminProps, 'children'>
   routes?: Array<TArdorRoute>;
   /**
    * The features to mount, when the shell mounts fewer than the application bound - filter
-   * `Features.read({ container })` and pass the result. Absent, every bound feature is mounted. The
+   * `Feature.read({ container })` and pass the result. Absent, every bound feature is mounted. The
    * list is read as given: pass the same array until the filter changes, and remount the application
    * (a `key`) when it does.
    */

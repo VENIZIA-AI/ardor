@@ -8,14 +8,14 @@ import { service } from '@/artifact/metadata';
 import { HttpDataSource, HttpRepository } from '@/repository';
 import type { IApplicationInfo } from '@/common';
 
-class ApiClient extends HttpDataSource {
+class APIClient extends HttpDataSource {
   constructor() {
     super({ baseUrl: 'https://api.example.com' });
   }
 }
 
 class OrderRepository extends HttpRepository<{ id: string }> {
-  constructor(@inject({ target: ApiClient }) dataSource: ApiClient) {
+  constructor(@inject({ target: APIClient }) dataSource: APIClient) {
     super({ dataSource, resource: 'orders' });
   }
 }
@@ -31,7 +31,7 @@ class ManualApplication extends TestArdorApplication {
   }
 
   bindContext(): void {
-    this.dataSource(ApiClient);
+    this.dataSource(APIClient);
     this.repository(OrderRepository);
     this.service(AuditService, { binding: { namespace: 'services', key: 'audit' } });
   }
@@ -49,8 +49,8 @@ describe('registration by hand', () => {
     const application = await started();
 
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'datasources.ApiClient' }) }),
-    ).toBeInstanceOf(ApiClient);
+      application.get({ key: BindingKeys.build<unknown>({ key: 'datasources.APIClient' }) }),
+    ).toBeInstanceOf(APIClient);
     expect(
       application.get({ key: BindingKeys.build<unknown>({ key: 'repositories.OrderRepository' }) }),
     ).toBeInstanceOf(OrderRepository);
@@ -63,7 +63,7 @@ describe('registration by hand', () => {
       key: BindingKeys.build<OrderRepository>({ key: 'repositories.OrderRepository' }),
     });
 
-    expect(repository.dataSource).toBeInstanceOf(ApiClient);
+    expect(repository.dataSource).toBeInstanceOf(APIClient);
   });
 
   test('the key recorded on the class is the one it was bound under', async () => {

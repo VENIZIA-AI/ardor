@@ -46,7 +46,7 @@ class ExposedProvider extends DefaultRestDataProvider {
 const info: IApplicationInfo = { name: 'ardor-admin-test', version: '1.0.0', description: 'x' };
 
 let server: ReturnType<typeof Bun.serve>;
-let baseUrl = '';
+let baseURL = '';
 const recorded: IRecorded[] = [];
 
 beforeAll(() => {
@@ -101,7 +101,7 @@ beforeAll(() => {
       return Response.json(req.method === 'GET' ? [{ id: 1 }] : { ok: true });
     },
   });
-  baseUrl = `http://127.0.0.1:${server.port}`;
+  baseURL = `http://127.0.0.1:${server.port}`;
 });
 
 afterAll(async () => {
@@ -113,7 +113,7 @@ afterEach(() => {
 });
 
 const create = () => {
-  return new ExposedProvider({ url: baseUrl, noAuth: { regex: /./ } }, info);
+  return new ExposedProvider({ url: baseURL, noAuth: { regex: /./ } }, info);
 };
 
 describe('request', () => {
@@ -263,7 +263,7 @@ describe('requestList', () => {
 
 describe('CountRestDataProvider.requestList', () => {
   test('reads the total from /count, which gets no list extras and its own tracing id', async () => {
-    const provider = new CountRestDataProvider({ url: baseUrl, noAuth: { regex: /./ } }, info);
+    const provider = new CountRestDataProvider({ url: baseURL, noAuth: { regex: /./ } }, info);
 
     const result = await provider.getList({
       resource: 'posts',

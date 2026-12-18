@@ -60,3 +60,54 @@ start-configures-artifacts:
       - 'Pin the four ARDOR packages to 0.5.0.'
       - 'Pin the IGNIS packages to 0.5.0.'
   data: Nothing stored changes.
+
+singular-static-classes:
+  symbols: [SelectorHooks, DispatchHooks, ApplicationProviders, Features, StorageCodecs]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace --write` inside the package (a clean git tree, or `--allow-dirty`). It renames each of the five classes imported from an ARDOR package, in the import and at each use. An aliased import keeps its alias, unless the alias is the new name; then it is dropped.'
+      - 'A file that declares the old name itself, or imports the new name from another package, is listed with its line and left as it is. Rename it there by hand.'
+      - 'Run `bun check`. Rename by hand what is left: a re-export from the package (`export { Features } from`), `import(...)` types and a namespace import.'
+    before: |-
+      import { Features, StorageCodecs } from '@venizia/ardor';
+      export const orders = Features.define({ name: 'orders' });
+      export const THEME = StorageCodecs.text({ allowed: ['light', 'dark'] });
+    after: |-
+      import { Feature, StorageCodec } from '@venizia/ardor';
+      export const orders = Feature.define({ name: 'orders' });
+      export const THEME = StorageCodec.text({ allowed: ['light', 'dark'] });
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.1-1 or earlier and rename the five classes back.
+      - 'The codemod has no reverse mode, so this step is by hand.'
+  data: Nothing stored changes. Only the names of the classes change.
+  codemod: namespace
+
+acronym-casing:
+  symbols:
+    [
+      BrowserFile.toDataUrl,
+      DefaultNetworkRequestService,
+      DefaultNetworkRequestService.baseUrl,
+      DefaultNetworkRequestService.doRequest,
+    ]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace --write` inside the package. It renames each `BrowserFile.toDataUrl` to `BrowserFile.toDataURL`, on a `BrowserFile` imported from an ARDOR package.'
+      - 'It also renames `baseUrl` to `baseURL` in the options of `new DefaultNetworkRequestService({ ... })`, and in `super({ ... })` and `this.baseUrl` of a class in the same file that extends it. It renames the options of `new` on that class only when the class, and each class of the file between it and `DefaultNetworkRequestService`, declares no constructor of its own.'
+      - 'A class that declares its own `baseUrl` field is listed and left as it is.'
+      - 'In a file that imports `DefaultNetworkRequestService` from an ARDOR package, the codemod lists each `baseUrl` key or property it did not rename. `bun check` does not catch them all. Search the code for `baseUrl` near `DefaultNetworkRequestService` and `doRequest`: the options of `doRequest`, an options object built apart from the call, and a subclass declared in another file. Rename each one that belongs to the service.'
+      - 'Leave `baseUrl` in the settings of `HttpDataSource` as it is. That name comes from IGNIS and does not change in this release.'
+    before: |-
+      const network = new DefaultNetworkRequestService({ name: 'api', baseUrl: '/api' });
+      const preview = await BrowserFile.toDataUrl({ blob });
+    after: |-
+      const network = new DefaultNetworkRequestService({ name: 'api', baseURL: '/api' });
+      const preview = await BrowserFile.toDataURL({ blob });
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.1-1 or earlier, rename `toDataURL` back to `toDataUrl` and the `baseURL` option back to `baseUrl`.
+      - 'In a subclass, rename `this.baseURL` back to `this.baseUrl` and `super({ baseURL })` back to `super({ baseUrl })`.'
+      - 'The codemod has no reverse mode, so this step is by hand.'
+  data: 'Nothing stored changes. A partly migrated app can send requests to the wrong base URL: a `baseUrl` key the service no longer reads is ignored. So the list of `baseUrl` findings must be empty, apart from the ones that belong to another class, such as the settings of an IGNIS `HttpDataSource`.'
+  codemod: namespace
