@@ -109,6 +109,11 @@ export interface IIPCServer {
    * not one of `remote`'s is left alone.
    */
   disconnect(opts: IIPCServerDisconnectOptions): void;
+  /**
+   * Serves every handler of the sources on a channel the server did not open, such as the end a host hands a
+   * remote; a command handled with its schema has its args validated there. The server does not hold the channel.
+   */
+  serve(opts: { channel: IIPCChannel }): void;
   /** Emits an event of the contract, its data typed by the entry, on every open channel. */
   broadcast<E extends IIPCEvent>(opts: IIPCEmitOptions<E>): void;
   /** Closes every channel with `HOST_CLOSED`. */
@@ -200,6 +205,24 @@ export class IPCServer implements IIPCServer {
     }
 
     channel.close({ reason: IPCCloseReasons.HOST_CLOSED });
+  }
+
+  /**
+   * Serves every handler of the sources on a channel the server did not open, such as the end a host hands a
+   * remote; a command handled with its schema has its args validated there. The server does not hold the channel.
+   */
+  serve(opts: { channel: IIPCChannel }): void {
+    const { channel } = opts;
+    const { commands, events } = IPCServer.merge({ sources: this.sources });
+
+    commands.forEach((binding) => {
+      channel.handle(binding);
+    });
+    events.forEach((bindings) => {
+      for (const binding of bindings) {
+        channel.listen(binding);
+      }
+    });
   }
 
   /** Emits an event of the contract, its data typed by the entry, on every open channel. */

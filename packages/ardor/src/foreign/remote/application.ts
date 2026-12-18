@@ -1,5 +1,6 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
+import { IPCBindingKeys } from '../controller/keys.ts';
 import type { IIPCChannel } from '../ipc/index.ts';
 import {
   ForeignErrorCodes,
@@ -123,6 +124,12 @@ class ForeignArdorApplication<
     await application.start();
 
     try {
+      if (opts.ipc) {
+        application
+          .get?.({ key: IPCBindingKeys.SERVER, isOptional: true })
+          ?.serve({ channel: opts.ipc });
+      }
+
       const cleanup = await this.source.render({
         application,
         container: opts.mountElement,
