@@ -45,6 +45,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
     ipc,
     remoteProps,
     onError: host.onError,
+    onMounted: props.onMounted,
     hasErrorView,
   });
 
@@ -54,6 +55,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
       ipc,
       remoteProps,
       onError: host.onError,
+      onMounted: props.onMounted,
       hasErrorView,
     };
   });
@@ -111,6 +113,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
 
       if (!isCancelled) {
         setState({ phase: ForeignOutletPhases.MOUNTED });
+        latestRef.current.onMounted?.({ channel: mounted?.channel });
       }
     };
 

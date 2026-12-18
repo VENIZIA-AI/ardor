@@ -41,6 +41,11 @@ export interface IForeignHostMountOptions {
 
 /** A remote shown in a container. */
 export interface IForeignMounted {
+  /**
+   * The host's end of the channel the server opened for this mount: `channel.invoke({ command, args })` calls a
+   * command the remote serves. Closed by `destroy`; absent without `ipc`.
+   */
+  readonly channel?: IIPCChannel;
   /** Destroys the remote and closes its channel; safe to call twice. */
   destroy(): Promise<void>;
 }
@@ -84,6 +89,7 @@ export class ForeignMount {
     let task: Promise<void> | undefined;
 
     return {
+      channel: ends?.parent,
       destroy: () => {
         task ??= ForeignMount.teardown({ provider, container, expose, remote, ends, server: ipc });
 

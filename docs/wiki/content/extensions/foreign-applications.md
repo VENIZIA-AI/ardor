@@ -441,8 +441,9 @@ export const Page = (props: { tenantId: string; userId: string }) => {
 | `ipc` | the provider's | The channel server for this outlet |
 | `fallback` | the provider's | `loading` and `error({ error, retry })`, merged key by key |
 | `identity` | the provider's | `tenantId` and `userId`, merged key by key |
+| `onMounted` | none | `({ channel })`, called once each time the remote mounts, with the host's end of its channel (`undefined` without an `ipc` server) |
 
-A prop that is `undefined` leaves the context's value in place; it does not wipe it. The outlet remounts the remote when `remote`, the tenant or the user changes, because its key is `remote:tenantId:userId`. The identity only forms that key: it is not passed to the remote. A change of `expose`, `basePath` or `isFresh` loads it again. A change of `props` or `ipc` does not remount. The `retry` of the error fallback loads the remote again with `isFresh`. `onError({ remote, error })` on the provider hears every failure. An outlet outside a provider throws `foreign.host_missing`.
+A prop that is `undefined` leaves the context's value in place; it does not wipe it. The outlet remounts the remote when `remote`, the tenant or the user changes, because its key is `remote:tenantId:userId`. The identity only forms that key: it is not passed to the remote. A change of `expose`, `basePath` or `isFresh` loads it again. A change of `props`, `ipc` or `onMounted` does not remount. The `retry` of the error fallback loads the remote again with `isFresh`. `onError({ remote, error })` on the provider hears every failure. An outlet outside a provider throws `foreign.host_missing`.
 
 Read the provider's value in your own component with `ArdorHost.useForeignHost()`. The host entry exports no bare `useForeignHost` and no context.
 
@@ -519,6 +520,69 @@ await mounted.destroy();
 ```
 
 When a list entry has a `contractVersion`, the remote must report the same one (the `contractVersion` option of `ForeignApplication`). If it differs, nothing renders and `mount` rejects with 409 `foreign.contract_mismatch`. An entry without `contractVersion` is not checked.
+
+### Call a command of the remote
+
+Each mount has its own channel. The host reaches its end through the `onMounted` prop of `ForeignOutlet`, or through `channel` on what `ForeignMount.mount` returns. `channel.invoke({ command, args })` calls a command the remote serves.
+
+```tsx
+import { useRef } from 'react';
+import { ForeignOutlet, type IIPCChannel } from '@venizia/ardor/host';
+
+export const Inventory = () => {
+  const channel = useRef<IIPCChannel | undefined>(undefined);
+
+  const refresh = async (): Promise<void> => {
+    const count = await channel.current?.invoke<number>({
+      command: InventoryCommands.COUNT,
+      args: { sku: 'A1' },
+    });
+
+    console.info(count);
+  };
+
+  return (
+    <>
+      <button onClick={refresh}>Refresh</button>
+      <ForeignOutlet
+        remote="inventory"
+        basePath="/inventory"
+        onMounted={({ channel: mounted }) => {
+          channel.current = mounted;
+        }}
+      />
+    </>
+  );
+};
+```
+
+- `onMounted` runs once each time the remote mounts. A new tenant, user or remote mounts it again, so `onMounted` runs again with a new channel. The outlet reads the prop from its latest render, so a new function on each render does not remount.
+- `channel` is `undefined` when neither the outlet nor the provider has an `ipc` server.
+- The channel closes when the remote unmounts. A call on it then rejects with `503 ipc.channel_closed`.
+- A command the remote does not serve rejects with `501 ipc.command_unknown`.
+- The side that serves a command checks its args. The host does not check the result: type it with `invoke<R>`.
+- A remote that is not an ARDOR app serves the command with `ipc.handle({ command, handler })` on the `ipc` its `render` receives. Nothing checks those args.
+
+Without React, `channel` is on the value `ForeignMount.mount` returns, and `destroy()` closes it:
+
+```ts
+const mounted = await ForeignMount.mount({
+  remotes,
+  remote: 'inventory',
+  container,
+  basePath: '/inventory',
+  ipc: new IPCServer(),
+});
+
+const count = await mounted.channel?.invoke<number>({
+  command: InventoryCommands.COUNT,
+  args: { sku: 'A1' },
+});
+
+await mounted.destroy();
+```
+
+(`InventoryCommands` is the remote's own constant class of command names, the way the page uses `ShellCommands` for the host's.)
 
 ## Write the remote application
 
