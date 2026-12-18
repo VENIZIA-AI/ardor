@@ -47,6 +47,7 @@ const capture = (task: () => unknown): unknown => {
 describe('ForeignFederation.remote', () => {
   beforeEach(() => {
     registerCalls.length = 0;
+    created.length = 0;
     loadedIds.length = 0;
   });
 
@@ -98,14 +99,18 @@ describe('ForeignFederation.remote', () => {
     expect(registerCalls[0]?.options).toEqual({ force: true });
   });
 
-  test('every remote shares one runtime instance', async () => {
+  test('each remote has its own runtime instance, created on its first load', async () => {
     const first = ForeignFederation.remote({ name: 'billing', entry: ENTRY });
     const second = ForeignFederation.remote({ name: 'legacy', entry: ENTRY });
 
+    expect(created).toHaveLength(0);
+
     await first.load({ isFresh: false });
+    await first.load({ isFresh: true });
     await second.load({ isFresh: false });
 
-    expect(created).toHaveLength(1);
-    expect(created[0]).toMatchObject({ name: 'ardor-host' });
+    expect(created).toHaveLength(2);
+    expect(created[0]).toMatchObject({ name: 'ardor-billing' });
+    expect(created[1]).toMatchObject({ name: 'ardor-legacy' });
   });
 });

@@ -128,7 +128,7 @@ const isProvider = (value: unknown): value is IForeignProvider => {
   );
 };
 
-/** The host's loader: its own Module Federation instance, with the remotes registered at run time. */
+/** The host's loader: reads the remote list once and loads a remote through its own `load` function. */
 export class ForeignRemotes {
   private readonly options: IForeignRemotesOptions;
   private task: Promise<IForeignRemote[]> | undefined;

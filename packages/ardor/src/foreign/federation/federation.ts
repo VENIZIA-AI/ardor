@@ -1,6 +1,5 @@
 import { createInstance } from '@module-federation/runtime';
-import type { IDuration } from '@venizia/ignis-helpers/common';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { HTTP, type IDuration } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 import { ForeignErrorCodes, type IForeignRemote } from '../wire/index.ts';
 
@@ -18,8 +17,6 @@ const EXPOSED_MODULE = 'application';
 
 /** Remotes built apart, loaded with Module Federation; the only place that imports its runtime. */
 export class ForeignFederation {
-  private static host: ReturnType<typeof createInstance> | undefined;
-
   /** A remote for the host's list; throws when `entry` is not an http(s) URL. */
   static remote(opts: IForeignFederationRemoteOptions): IForeignRemote {
     const { name, entry, contractVersion, timeout } = opts;
@@ -32,12 +29,14 @@ export class ForeignFederation {
       });
     }
 
+    let federation: ReturnType<typeof createInstance> | undefined;
+
     return {
       name,
-      contractVersion,
-      timeout,
+      ...(contractVersion === undefined ? {} : { contractVersion }),
+      ...(timeout === undefined ? {} : { timeout }),
       load: async (context) => {
-        const federation = ForeignFederation.instance();
+        federation ??= createInstance({ name: `ardor-${name}`, remotes: [] });
 
         federation.registerRemotes([{ name, entry, type: 'module' }], { force: context.isFresh });
 
@@ -46,11 +45,5 @@ export class ForeignFederation {
         return loaded;
       },
     };
-  }
-
-  private static instance(): ReturnType<typeof createInstance> {
-    ForeignFederation.host ??= createInstance({ name: 'ardor-host', remotes: [] });
-
-    return ForeignFederation.host;
   }
 }

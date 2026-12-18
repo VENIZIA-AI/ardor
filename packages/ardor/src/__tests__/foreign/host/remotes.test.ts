@@ -6,7 +6,11 @@ import {
   RetryJitterModes,
 } from '@venizia/ignis-helpers/core';
 
-import type { IForeignProvider, IForeignRemote } from '../../../foreign/wire/index.ts';
+import {
+  ForeignName,
+  type IForeignProvider,
+  type IForeignRemote,
+} from '../../../foreign/wire/index.ts';
 
 const { ForeignRemotes } = await import('../../../foreign/host/remotes.ts');
 
@@ -344,7 +348,7 @@ describe('ForeignRemotes', () => {
     const message = failure instanceof Error ? failure.message : '';
 
     expect(message).toContain('entry 1');
-    expect(message).toContain('name');
+    expect(message).toContain(ForeignName.RULE);
   });
 
   test('accepts an entry name that holds an underscore', async () => {
