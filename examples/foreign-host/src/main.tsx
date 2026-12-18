@@ -101,6 +101,10 @@ const Shell = () => {
       <button
         type="button"
         onClick={() => {
+          if (isStockShown) {
+            stockChannel.current = undefined;
+          }
+
           setIsStockShown((shown) => {
             return !shown;
           });

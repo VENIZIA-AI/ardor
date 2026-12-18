@@ -1,7 +1,7 @@
 ---
 type: Example
 title: foreign-vue-remote
-description: A remote written in Vue 3 over Module Federation - ForeignApplication.from with a hand-written doMount and doUnmount, the plain IPC channel and foreignScope CSS - proved in Chrome, Firefox and WebKit.
+description: A remote written in Vue 3 over Module Federation - ForeignApplication.from with a hand-written doMount and doUnmount, the plain IPC channel and foreignScope CSS - run in Chrome by CI and in Firefox and WebKit by hand.
 resource: examples/foreign-vue-remote
 tags: [example, foreign, federation, vue, remote]
 ---
@@ -13,7 +13,7 @@ bridge package. It shows that the remote side of [foreign applications](/archite
 needs no React.
 
 - **The application** - `StockApplication` extends `AbstractForeignApplication` (exported from `@venizia/ardor/remote`):
-  `doMount` serves `COUNT_ITEMS` with `ipc.handle` and calls `createApp(Stock).mount(mountElement)`; `doUnmount` calls
+  `doMount` serves `COUNT_ITEMS` with `ipc.handle` and calls `createApp(Stock, { ipc }).mount(mountElement)`; `doUnmount` calls
   `app.unmount()`. The base class attaches the stylesheets and makes the mount element and the portal container, so
   the framework code is only the two calls. `ForeignApplication.from` in `src/expose.ts` wraps it.
 - **The channel** - `src/stock.vue` reads `ipc` from its props: `invoke` for `GET_AUTH_TOKEN`, `listen` for
@@ -31,6 +31,8 @@ needs no React.
 turns itself off under `bun test`) and checks the manifest and that every CSS rule is inside `@scope`.
 
 ## Browser test
+
+CI runs it in Chrome. Firefox and WebKit run with `E2E_ENGINE=firefox` or `webkit` after `playwright-core install`; they passed on 2026-12-18, and no job repeats them.
 
 `scripts/e2e/vue.e2e.ts` (`make e2e-vue`, `E2E_ENGINE` chrome, chromium, msedge, firefox or webkit; engine launch is
 `scripts/e2e/engine.ts`) serves both remotes with `vite preview` and the host with `vite dev`, and checks three claims:

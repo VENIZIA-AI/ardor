@@ -70,6 +70,13 @@ const toggleVue = async (opts: { isShown: boolean }): Promise<void> => {
     .getByRole('button', { name: opts.isShown ? 'Show the Vue remote' : 'Hide the Vue remote' })
     .click();
   await heading.waitFor({ state: opts.isShown ? 'visible' : 'detached' });
+
+  if (!opts.isShown) {
+    // The element leaves before the host's async destroy has unmounted the app and detached the stylesheets.
+    await page.waitForFunction(() => {
+      return document.querySelectorAll('[data-foreign-scope="stock"]').length === 0;
+    });
+  }
 };
 
 /** The page after a garbage collection (Chromium: Chrome's counters too): what a mount cycle must not grow. */
@@ -183,6 +190,7 @@ describe(`a Vue remote over federation in ${E2EEngine.NAME}`, () => {
 
       await page.getByRole('button', { name: /^Theme: / }).click();
       await page.getByText('Stock theme: dark', { exact: true }).waitFor();
+      await page.getByText('Theme from the host: dark', { exact: true }).waitFor();
 
       const reactDark = await readStyle({ selector: '.rounded-lg.border-2', props: CARD_PROPS });
       const vueDark = await readStyle({ selector: '.card', props: CARD_PROPS });
@@ -192,6 +200,7 @@ describe(`a Vue remote over federation in ${E2EEngine.NAME}`, () => {
 
       await page.getByRole('button', { name: /^Theme: / }).click();
       await page.getByText('Stock theme: light', { exact: true }).waitFor();
+      await page.getByText('Theme from the host: light', { exact: true }).waitFor();
     },
     TEST_TIMEOUT,
   );
@@ -214,6 +223,10 @@ describe(`a Vue remote over federation in ${E2EEngine.NAME}`, () => {
       expect(baseline.listeners).toBeGreaterThan(0);
       expect(baseline.chromeNodes).toBeGreaterThan(0);
     }
+
+    // The answer of the React remote (3) replaces the Vue answer (8) on the page, so the wait below is for a new one.
+    await page.getByRole('button', { name: 'Count the items of the remote' }).click();
+    await page.getByText('Stock of A-100: 3', { exact: true }).waitFor();
 
     await toggleVue({ isShown: true });
     await page.getByRole('button', { name: 'Count the items of the Vue remote' }).click();
