@@ -495,7 +495,7 @@ generated:
 - `ValueOptionalExcept` type
 - `vietnameseMessages` const
 
-### `@venizia/ardor/host` (71)
+### `@venizia/ardor/host` (72)
 
 - `ArdorHost` class
 - `ForeignCommands` class
@@ -506,6 +506,7 @@ generated:
 - `ForeignOutlet` const
 - `ForeignRemotes` class
 - `ForeignRemoteTypes` class
+- `IForeignBeforeLeaveOptions` interface
 - `IForeignFallback` interface
 - `IForeignFederationRemote` interface
 - `IForeignFrameRemote` interface

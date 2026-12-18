@@ -21,6 +21,19 @@ interface IForeignOutletState {
   error?: unknown;
 }
 
+/** A host callback that throws must not reject the mount queue: `stop` would be skipped and the remote would leak. */
+const callHost = (opts: { name: string; call: () => void }): void => {
+  try {
+    opts.call();
+  } catch (error) {
+    LoggerFactory.getLogger([ForeignScopes.OUTLET]).error(
+      'Host callback %s failed | Error: %o',
+      opts.name,
+      error,
+    );
+  }
+};
+
 const preferDefined = <T,>(opts: { over: T | undefined; base: T | undefined }): T | undefined => {
   if (opts.over === undefined) {
     return opts.base;
@@ -117,12 +130,26 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
 
       if (!isCancelled) {
         setState({ phase: ForeignOutletPhases.MOUNTED });
-        latestRef.current.onMounted?.({ channel: mounted?.channel });
         const channel = mounted?.channel;
 
-        latestRef.current.onBeforeLeave?.({
-          check: (options) => {
-            return ForeignLeave.check({ channel, timeout: options?.timeout });
+        callHost({
+          name: 'onMounted',
+          call: () => {
+            latestRef.current.onMounted?.({ channel });
+          },
+        });
+        callHost({
+          name: 'onBeforeLeave',
+          call: () => {
+            latestRef.current.onBeforeLeave?.({
+              check: (options) => {
+                return ForeignLeave.check({
+                  channel,
+                  timeout: options?.timeout,
+                  signal: options?.signal,
+                });
+              },
+            });
           },
         });
       }

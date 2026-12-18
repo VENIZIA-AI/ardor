@@ -192,6 +192,27 @@ describe('the IPC controllers of an ARDOR remote', () => {
 });
 
 describe('a remote that serves with ipc.handle', () => {
+  test('a schema smuggled into handle options validates nothing', async () => {
+    const { parent, child } = DirectIPCCarrier.pair();
+    const hostEnd = new IPCChannel({ remote: 'inventory', carrier: parent });
+    const remoteEnd = new IPCChannel({ remote: 'host', carrier: child });
+    const options = {
+      command: TestCommands.GET_TOKEN,
+      schema: TestContract.commands.GET_TOKEN,
+      handler: ({ args }: { args: unknown }) => {
+        return args;
+      },
+    };
+
+    remoteEnd.handle(options);
+
+    const result = await hostEnd.invoke({ command: TestCommands.GET_TOKEN, args: { scope: 1 } });
+
+    expect(result).toEqual({ scope: 1 });
+
+    hostEnd.close({ reason: IPCCloseReasons.HOST_CLOSED });
+  });
+
   test('a handler without a schema gets the args as sent, unvalidated', async () => {
     const { parent, child } = DirectIPCCarrier.pair();
     const hostEnd = new IPCChannel({ remote: 'inventory', carrier: parent, isValidating: true });

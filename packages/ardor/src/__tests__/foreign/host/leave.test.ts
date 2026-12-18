@@ -176,16 +176,8 @@ describe('ForeignLeave.check', () => {
 });
 
 describe('ForeignLeaveCommand', () => {
-  test('names CHECK_LEAVE, takes no args and its schema accepts only a boolean isAllowed', async () => {
-    const { validate } = ForeignLeaveCommand.response.schema['~standard'];
-
+  test('names CHECK_LEAVE and takes no args', () => {
     expect(ForeignLeaveCommand.command).toBe(ForeignCommands.CHECK_LEAVE);
     expect(ForeignLeaveCommand.request).toBeUndefined();
-    const result = await validate({ isAllowed: false });
-    expect(result).toEqual({ value: { isAllowed: false } });
-    const result2 = await validate({ isAllowed: 'no' });
-    expect(result2).toMatchObject({ issues: [{ path: ['isAllowed'] }] });
-    const result3 = await validate(null);
-    expect(result3).toMatchObject({ issues: [{ path: ['isAllowed'] }] });
   });
 });

@@ -73,8 +73,8 @@ export interface IIPCChannelOptions {
   timeout?: IDuration;
   /**
    * Validates, where the contract entry has a schema, the args of commands this side serves, the data
-   * of events it receives. The host sets it; the remote does not. The side that serves a command validates its
-   * own args; nobody validates a result.
+   * of events it receives: it adds the contract-wide checks, and the host sets it. A binding that carries its own
+   * contract entry (`bind`) validates its args either way; nobody validates a result.
    * Without it, a command handled with its own `schema` (a controller route) still has its args validated.
    */
   isValidating?: boolean;
@@ -145,8 +145,13 @@ export interface IIPCChannel {
    * when no answer comes in time, and with the other side's error rebuilt from the wire otherwise.
    */
   invoke<R = unknown>(opts: IIPCInvokeOptions): Promise<R>;
-  /** Serves a command; a second handler of the same command replaces the first. */
+  /** Serves a command; a second handler of the same command replaces the first. Nothing validates its args. */
   handle(opts: IIPCHandleOptions): void;
+  /**
+   * Serves a command the way a source feeds it: with its contract entry, whose args this side validates. A
+   * controller route takes this path (`IPCServer.serve`); `handle` is the same without an entry.
+   */
+  bind(opts: IIPCCommandBinding): void;
   /** Sends an event of the contract, its data typed by the entry; fire and forget, dropped when the channel is closed. */
   emit<E extends IIPCEvent>(opts: IIPCEmitOptions<E>): void;
   /** Answers the function that removes the handler. */
@@ -297,6 +302,15 @@ export class IPCChannel implements IIPCChannel {
 
   /** Serves a command; a second handler of the same command replaces the first. */
   handle(opts: IIPCHandleOptions): void {
+    this.commands.set(opts.command, {
+      command: opts.command,
+      handler: opts.handler,
+      authorize: opts.authorize,
+    });
+  }
+
+  /** Serves a command the way a source feeds it: with its contract entry, whose args this side validates. */
+  bind(opts: IIPCCommandBinding): void {
     this.commands.set(opts.command, opts);
   }
 

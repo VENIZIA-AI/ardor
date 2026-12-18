@@ -18,7 +18,10 @@ export interface IForeignLeaveCommand extends IIPCCommand {
   readonly response: { readonly schema: IIPCSchema<IForeignLeaveAnswer> };
 }
 
-/** The entry a remote's `BaseIPCController` binds to answer `CHECK_LEAVE` (`bindRoute({ configs: ForeignLeaveCommand })`). */
+/**
+ * The entry a remote's `BaseIPCController` binds to answer `CHECK_LEAVE` (`bindRoute({ configs: ForeignLeaveCommand })`).
+ * It types the handler's answer; no side validates a result, so its schema never runs on the wire.
+ */
 export const ForeignLeaveCommand: IForeignLeaveCommand = {
   command: ForeignCommands.CHECK_LEAVE,
   response: {
@@ -27,16 +30,7 @@ export const ForeignLeaveCommand: IForeignLeaveCommand = {
         version: 1,
         vendor: 'ardor',
         validate: (value: unknown) => {
-          const isAllowed: unknown =
-            typeof value === 'object' && value !== null
-              ? Reflect.get(value, 'isAllowed')
-              : undefined;
-
-          if (typeof isAllowed === 'boolean') {
-            return { value: { isAllowed } };
-          }
-
-          return { issues: [{ message: 'isAllowed must be a boolean', path: ['isAllowed'] }] };
+          return { value: { isAllowed: Reflect.get(Object(value), 'isAllowed') !== false } };
         },
       },
     },

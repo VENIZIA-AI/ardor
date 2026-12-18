@@ -306,7 +306,7 @@ describe('IPCChannel validation (host side)', () => {
     expect(result).toEqual({ token: 42 });
   });
 
-  test('the remote side validates nothing', async () => {
+  test('a handler bound without a contract entry validates nothing', async () => {
     const { host, remote } = open();
 
     host.handle({

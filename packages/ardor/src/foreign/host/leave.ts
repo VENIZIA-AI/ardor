@@ -9,6 +9,8 @@ export interface IForeignLeaveCheckOptions {
   channel: IIPCTypedChannel<ILooseIPCContract> | undefined;
   /** How long the remote has to answer; `ForeignLeave.TIMEOUT` (3 s) when absent. */
   timeout?: IDuration;
+  /** Aborting stops the wait; the user may then leave. */
+  signal?: AbortSignal;
 }
 
 /** Asks a mounted remote, before the host leaves it, whether the user may go. */
@@ -22,7 +24,7 @@ export class ForeignLeave {
    * leave, so a broken remote never traps the user. The answer is read, not validated.
    */
   static async check(opts: IForeignLeaveCheckOptions): Promise<IForeignLeaveAnswer> {
-    const { channel, timeout } = opts;
+    const { channel, timeout, signal } = opts;
 
     if (!channel) {
       return { isAllowed: true };
@@ -32,6 +34,7 @@ export class ForeignLeave {
       const answer: unknown = await channel.invoke({
         command: ForeignCommands.CHECK_LEAVE,
         timeout: timeout ?? ForeignLeave.TIMEOUT,
+        signal,
       });
       const isBlocked =
         typeof answer === 'object' && answer !== null && Reflect.get(answer, 'isAllowed') === false;

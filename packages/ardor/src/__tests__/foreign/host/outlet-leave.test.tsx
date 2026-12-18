@@ -51,9 +51,16 @@ const settle = async (): Promise<void> => {
   });
 };
 
-type TCheck = (opts?: { timeout?: IDuration }) => Promise<IForeignLeaveAnswer>;
+type TCheck = (opts?: {
+  timeout?: IDuration;
+  signal?: AbortSignal;
+}) => Promise<IForeignLeaveAnswer>;
 
-const mountWith = async (opts: { isServed: boolean; answer?: boolean }): Promise<TCheck> => {
+const mountWith = async (opts: {
+  isServed: boolean;
+  answer?: boolean;
+  onRoot?: (root: Root) => void;
+}): Promise<TCheck> => {
   let check: TCheck | undefined;
   const { provider } = makeProvider({
     onRender: (options) => {
@@ -69,7 +76,7 @@ const mountWith = async (opts: { isServed: boolean; answer?: boolean }): Promise
   });
   const remotes = makeRemotes({ providers: { shop: provider } });
 
-  await show({
+  const root = await show({
     element: (
       <ForeignHostProvider remotes={remotes} ipc={new IPCServer()}>
         <ForeignOutlet
@@ -82,6 +89,7 @@ const mountWith = async (opts: { isServed: boolean; answer?: boolean }): Promise
       </ForeignHostProvider>
     ),
   });
+  opts.onRoot?.(root);
   await settle();
 
   if (!check) {
@@ -111,5 +119,50 @@ describe('ForeignOutlet onBeforeLeave', () => {
 
     const result3 = await check();
     expect(result3).toEqual({ isAllowed: true });
+  });
+
+  test('a check kept from a remote that has unmounted lets the user leave', async () => {
+    let mountedRoot: Root | undefined;
+    const check = await mountWith({
+      isServed: true,
+      answer: false,
+      onRoot: (root) => {
+        mountedRoot = root;
+      },
+    });
+
+    await act(async () => {
+      mountedRoot?.unmount();
+    });
+    await settle();
+
+    const stale = await check();
+    expect(stale).toEqual({ isAllowed: true });
+  });
+
+  test('an onBeforeLeave that throws still lets unmount destroy the remote', async () => {
+    const { provider, destroy } = makeProvider({});
+    const remotes = makeRemotes({ providers: { shop: provider } });
+    const root = await show({
+      element: (
+        <ForeignHostProvider remotes={remotes} ipc={new IPCServer()}>
+          <ForeignOutlet
+            remote="shop"
+            basePath="/"
+            onBeforeLeave={() => {
+              throw new Error('guard failed');
+            }}
+          />
+        </ForeignHostProvider>
+      ),
+    });
+
+    await settle();
+    await act(async () => {
+      root.unmount();
+    });
+    await settle();
+
+    expect(destroy).toHaveBeenCalledTimes(1);
   });
 });

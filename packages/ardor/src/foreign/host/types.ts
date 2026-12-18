@@ -43,6 +43,11 @@ export interface IForeignHostProviderProps extends Omit<IForeignHostContextValue
   children?: ReactNode;
 }
 
+/** What `onBeforeLeave` of `ForeignOutlet` receives: `check` asks the remote whether the user may leave. */
+export interface IForeignBeforeLeaveOptions {
+  check(opts?: { timeout?: IDuration; signal?: AbortSignal }): Promise<IForeignLeaveAnswer>;
+}
+
 /** What `onMounted` of `ForeignOutlet` receives. */
 export interface IForeignOutletMountedOptions<T extends IIPCContract = ILooseIPCContract> {
   /** The host's end of the remote's channel, closed when the outlet unmounts; absent without a channel server. */
@@ -67,7 +72,5 @@ export interface IForeignOutletProps<T extends IIPCContract = ILooseIPCContract>
    * Called each time the remote mounts with `check`, which asks the remote whether the user may leave (3 s by
    * default; any failure, a timeout included, means yes). The host's router guard calls it.
    */
-  onBeforeLeave?(opts: {
-    check(opts?: { timeout?: IDuration }): Promise<IForeignLeaveAnswer>;
-  }): void;
+  onBeforeLeave?(opts: IForeignBeforeLeaveOptions): void;
 }

@@ -1,6 +1,5 @@
 import { ConstClass, type TConstValue, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import type { IPCBindingKeys } from '../controller/keys.ts';
-import type { IIPCChannel, IIPCServer } from '../ipc/index.ts';
+import type { IIPCChannel, IIPCServer, IPCServerKeys } from '../ipc/index.ts';
 import type { IForeignMountOptions } from '../wire/index.ts';
 
 /** Where a foreign application stands between `mount` and `unmount`. */
@@ -51,7 +50,7 @@ export interface IForeignArdorApplication {
   start(): Promise<void>;
   stop?(): Promise<void>;
   /** Finds the IPC server of the application; its controllers then serve the channel the host hands over. */
-  get?(opts: { key: typeof IPCBindingKeys.SERVER; isOptional: true }): IIPCServer | undefined;
+  get?(opts: { key: typeof IPCServerKeys.SERVER; isOptional: true }): IIPCServer | undefined;
 }
 
 /** What `render` of `ForeignApplication.fromArdor` receives. */

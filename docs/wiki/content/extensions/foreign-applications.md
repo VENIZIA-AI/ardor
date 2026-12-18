@@ -442,8 +442,9 @@ export const Page = (props: { tenantId: string; userId: string }) => {
 | `fallback` | the provider's | `loading` and `error({ error, retry })`, merged key by key |
 | `identity` | the provider's | `tenantId` and `userId`, merged key by key |
 | `onMounted` | none | `({ channel })`, called once each time the remote mounts, with the host's end of its channel (`undefined` without an `ipc` server) |
+| `onBeforeLeave` | none | `({ check })`, called each time the remote mounts; `check` asks the remote if the user may leave |
 
-A prop that is `undefined` leaves the context's value in place; it does not wipe it. The outlet remounts the remote when `remote`, the tenant or the user changes, because its key is `remote:tenantId:userId`. The identity only forms that key: it is not passed to the remote. A change of `expose`, `basePath` or `isFresh` loads it again. A change of `props`, `ipc` or `onMounted` does not remount. The `retry` of the error fallback loads the remote again with `isFresh`. `onError({ remote, error })` on the provider hears every failure. An outlet outside a provider throws `foreign.host_missing`.
+A prop that is `undefined` leaves the context's value in place; it does not wipe it. The outlet remounts the remote when `remote`, the tenant or the user changes, because its key is `remote:tenantId:userId`. The identity only forms that key: it is not passed to the remote. A change of `expose`, `basePath` or `isFresh` loads it again. A change of `props`, `ipc`, `onMounted` or `onBeforeLeave` does not remount. The `retry` of the error fallback loads the remote again with `isFresh`. `onError({ remote, error })` on the provider hears every failure. An outlet outside a provider throws `foreign.host_missing`.
 
 Read the provider's value in your own component with `ArdorHost.useForeignHost()`. The host entry exports no bare `useForeignHost` and no context.
 
@@ -527,7 +528,50 @@ Each mount has its own channel. The host reaches its end through the `onMounted`
 
 ```tsx
 import { useRef } from 'react';
-import { ForeignOutlet, type IIPCTypedChannel } from '@venizia/ardor/host';
+import { ForeignOutlet, IPCContract, type IIPCTypedChannel } from '@venizia/ardor/host';
+import { ConstClass } from '@venizia/ignis-helpers/common';
+
+function schema<T>(check: (value: unknown) => value is T) {
+  const typed = (): { input: T; output: T } | undefined => {
+    return undefined;
+  };
+
+  return {
+    '~standard': {
+      version: 1 as const,
+      vendor: 'hand-written',
+      validate: (value: unknown) => {
+        return check(value) ? { value } : { issues: [{ message: 'does not match' }] };
+      },
+      types: typed(),
+    },
+  };
+}
+
+const isSku = (value: unknown): value is { sku: string } => {
+  return typeof value === 'object' && value !== null && typeof Reflect.get(value, 'sku') === 'string';
+};
+
+const isCount = (value: unknown): value is number => {
+  return typeof value === 'number';
+};
+
+class InventoryCommands extends ConstClass {
+  static readonly COUNT = 'inventory.count';
+}
+
+const InventoryContract = IPCContract.define({ contract: {
+  version: '1',
+  commands: {
+    COUNT: {
+      command: InventoryCommands.COUNT,
+      request: { args: schema(isSku) },
+      response: { schema: schema(isCount) },
+    },
+  },
+  events: {},
+} });
+
 
 export const Inventory = () => {
   const channel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
@@ -566,6 +610,53 @@ export const Inventory = () => {
 Without React, `channel` is on the value `ForeignMount.mount` returns, and `destroy()` closes it:
 
 ```ts
+import { ForeignMount, IPCContract, IPCServer, type IForeignRemotesLike } from '@venizia/ardor/host';
+import { ConstClass } from '@venizia/ignis-helpers/common';
+
+function schema<T>(check: (value: unknown) => value is T) {
+  const typed = (): { input: T; output: T } | undefined => {
+    return undefined;
+  };
+
+  return {
+    '~standard': {
+      version: 1 as const,
+      vendor: 'hand-written',
+      validate: (value: unknown) => {
+        return check(value) ? { value } : { issues: [{ message: 'does not match' }] };
+      },
+      types: typed(),
+    },
+  };
+}
+
+const isSku = (value: unknown): value is { sku: string } => {
+  return typeof value === 'object' && value !== null && typeof Reflect.get(value, 'sku') === 'string';
+};
+
+const isCount = (value: unknown): value is number => {
+  return typeof value === 'number';
+};
+
+class InventoryCommands extends ConstClass {
+  static readonly COUNT = 'inventory.count';
+}
+
+const InventoryContract = IPCContract.define({ contract: {
+  version: '1',
+  commands: {
+    COUNT: {
+      command: InventoryCommands.COUNT,
+      request: { args: schema(isSku) },
+      response: { schema: schema(isCount) },
+    },
+  },
+  events: {},
+} });
+
+declare const remotes: IForeignRemotesLike;
+declare const container: HTMLElement;
+
 const mounted = await ForeignMount.mount<typeof InventoryContract>({
   remotes,
   remote: 'inventory',
@@ -582,7 +673,7 @@ const count = await mounted.channel?.invoke({
 await mounted.destroy();
 ```
 
-(`InventoryContract` is the contract of the remote, and `InventoryCommands` its constant class of command names, the way the page uses `ShellCommands` for the host's.)
+The contract above is the remote's, written the way the page writes the host's. A real project imports both from one shared file.
 
 ## Write the remote application
 
@@ -845,18 +936,18 @@ On the host, `ForeignLeave.check({ channel, timeout })` sends it and answers `{ 
 | No answer within the timeout (`504 ipc.timeout`); 3 seconds unless you pass `timeout` | `true` |
 | The remote does not serve the command (`501 ipc.command_unknown`) | `true` |
 | The channel is closed (`503 ipc.channel_closed`), or there is none | `true` |
-| Any other failure: a handler that throws (`500`), a failed check of the answer (`422`), an answer that is not `{ isAllowed }` | `true` |
+| Any other failure: a handler that throws (`500`), an answer that is not `{ isAllowed }` | `true` |
 
-Only an explicit `false` keeps the user. Every failure lets the user leave, whatever its cause: a timeout, an unserved command, a closed channel, a handler that throws (`500`), an answer that fails the remote's own check (`422`) or an answer that is not `{ isAllowed }`. A slow or broken remote never traps the user.
+Only an explicit `false` keeps the user. Every failure lets the user leave, whatever its cause: a timeout, an unserved command, a closed channel, a handler that throws (`500`), a `422` from the remote's own check of the args, or an answer that is not `{ isAllowed }`. The answer itself is never validated. A slow or broken remote never traps the user.
 
 `ForeignOutlet` hands you the check through its `onBeforeLeave` prop. It calls the prop with `{ check }` each time the remote mounts; keep the latest one and call it from your router guard. A check kept from a remote that has since unmounted finds its channel closed and answers `isAllowed: true`. The outlet cannot stop the host's router itself, so the guard is yours. With React Router 7 and a data router, `useBlocker` holds the navigation while the check runs:
 
 ```tsx
 import { useEffect, useRef } from 'react';
 import { useBlocker } from 'react-router-dom';
-import { ForeignOutlet } from '@venizia/ardor/host';
+import { ForeignOutlet, type IForeignBeforeLeaveOptions } from '@venizia/ardor/host';
 
-type TCheck = () => Promise<{ isAllowed: boolean }>;
+type TCheck = IForeignBeforeLeaveOptions['check'];
 
 export const OrdersPage = () => {
   const checkRef = useRef<TCheck | undefined>(undefined);
@@ -874,8 +965,16 @@ export const OrdersPage = () => {
       return;
     }
 
+    const controller = new AbortController();
+
     const ask = async (): Promise<void> => {
-      const { isAllowed } = (await checkRef.current?.()) ?? { isAllowed: true };
+      const { isAllowed } = (await checkRef.current?.({ signal: controller.signal })) ?? {
+        isAllowed: true,
+      };
+
+      if (controller.signal.aborted) {
+        return;
+      }
 
       if (isAllowed) {
         blocker.proceed();
@@ -885,6 +984,10 @@ export const OrdersPage = () => {
     };
 
     ask();
+
+    return () => {
+      controller.abort();
+    };
   }, [blocker]);
 
   return (
