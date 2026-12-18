@@ -115,12 +115,29 @@ const isForbidden = (opts: { specifier: string; forbidden: string[] }): boolean 
   );
 };
 
+const SELF_PREFIX = '#src/';
+
+/** The built package folder that holds `file`: the part of its path up to `dist`. */
+const distRootOf = (file: string): string | undefined => {
+  const marker = `${sep}dist${sep}`;
+  const at = file.lastIndexOf(marker);
+
+  return at < 0 ? undefined : file.slice(0, at + marker.length - 1);
+};
+
 const isOutside = (opts: { file: string; specifier: string; roots: string[] }): boolean => {
-  if (!opts.specifier.startsWith('.')) {
+  const isSelf = opts.specifier.startsWith(SELF_PREFIX);
+
+  if (!opts.specifier.startsWith('.') && !isSelf) {
     return false;
   }
 
-  const target = resolve(dirname(opts.file), opts.specifier);
+  // `dist/package.json` maps `#src/x` to `dist/x.js`, so a built file keeps the prefix.
+  const distRoot = distRootOf(opts.file);
+  const target =
+    isSelf && distRoot !== undefined
+      ? resolve(distRoot, opts.specifier.slice(SELF_PREFIX.length))
+      : resolve(dirname(opts.file), opts.specifier);
 
   return !opts.roots.some((root) => target === root || target.startsWith(`${root}${sep}`));
 };

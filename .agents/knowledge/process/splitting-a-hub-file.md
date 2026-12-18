@@ -30,7 +30,7 @@ and UI-hooks, or `packages/kernel/src/common/constants.ts` if a new const class 
    to become exported to cross a file boundary is re-exported BY NAME from the scope `index.ts`, never
    through `export *`, or it reaches the package root.
 4. Repoint every importer: relative `./types` and `../types`, `#src` imports such as
-   `#src/common/types` or `@ardor/admin/providers` in tests, and inline `import('./types').X` type
+   `#src/common/types` in tests, and inline `import('./types').X` type
    expressions. Grep, do not trust a list:
    `grep -rnE "from '[./]*types'|import\('[./]*types'\)|<scope>/types" src`.
 5. Rebuild CLEAN with `make <package>`. An incremental build leaves the old `types.js` beside the new
