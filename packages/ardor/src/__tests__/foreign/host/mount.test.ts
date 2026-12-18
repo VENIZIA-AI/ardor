@@ -1,16 +1,17 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { DurationUnits, HTTP, type IDuration } from '@venizia/ignis-helpers/common';
 import {
   type IIPCChannel,
   type IIPCHandlerSource,
   type IIPCServer,
   IPCChannelStatuses,
+  IPCErrorCodes,
   IPCServer,
 } from '../../../foreign/ipc/index.ts';
 import { ForeignMount } from '../../../foreign/host/mount.ts';
 import { ForeignErrorCodes } from '../../../foreign/wire/index.ts';
-import { flush, rejectionOf } from '../ipc/ipc.helper.ts';
+import { expectIPCError, flush, rejectionOf } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 import { makeProvider, makeRemotes } from '../support/mount.helper.ts';
 
@@ -214,5 +215,109 @@ describe('ForeignMount', () => {
       }),
     ).toHaveLength(0);
     expect(child?.status).toBe(IPCChannelStatuses.CLOSED);
+  });
+});
+
+const ms = (value: number): IDuration => {
+  return { unit: DurationUnits.MILLISECOND, value };
+};
+
+const never = (): Promise<unknown> => {
+  return new Promise(() => {});
+};
+
+/** Mounts `shop` with a server that never answers `hang`, and a remote end that never answers it either. */
+const mountHanging = async (opts: { app?: IDuration; entry?: IDuration }) => {
+  let child: IIPCChannel | undefined;
+  const { provider } = makeProvider({
+    onRender: (options) => {
+      child = options.ipc;
+      child?.handle({ command: 'hang', handler: never });
+    },
+  });
+  const source: IIPCHandlerSource = {
+    commands: new Map([['hang', { command: 'hang', handler: never }]]),
+    events: new Map(),
+  };
+  const server = new IPCServer({ sources: [source], timeout: opts.app });
+  const remotes = makeRemotes({
+    providers: { shop: provider },
+    timeouts: opts.entry ? { shop: opts.entry } : undefined,
+  });
+
+  const mounted = await ForeignMount.mount({
+    remotes,
+    remote: 'shop',
+    container: document.createElement('div'),
+    basePath: '/',
+    ipc: server,
+  });
+  const parent = server.channels.find((channel) => {
+    return channel.remote === 'shop';
+  });
+
+  if (!child || !parent) {
+    throw new Error('the mount opened no channel');
+  }
+
+  return { child, parent, mounted };
+};
+
+const timeOf = async (opts: { task: Promise<unknown> }): Promise<number> => {
+  const started = performance.now();
+
+  await expectIPCError({
+    task: opts.task,
+    statusCode: HTTP.ResultCodes.RS_5.GatewayTimeout,
+    code: IPCErrorCodes.TIMEOUT,
+  });
+
+  return performance.now() - started;
+};
+
+describe('ForeignMount timeout of a remote entry', () => {
+  test('the entry timeout gives the remote 504 at the entry value', async () => {
+    const { child, mounted } = await mountHanging({ entry: ms(30) });
+
+    const elapsed = await timeOf({ task: child.invoke({ command: 'hang' }) });
+
+    expect(elapsed).toBeGreaterThanOrEqual(25);
+    expect(elapsed).toBeLessThan(1000);
+    await mounted.destroy();
+  });
+
+  test('a call timeout beats the entry timeout', async () => {
+    const { child, parent, mounted } = await mountHanging({ entry: ms(20) });
+
+    const fromRemote = await timeOf({
+      task: child.invoke({ command: 'hang', timeout: ms(80) }),
+    });
+    const fromHost = await timeOf({
+      task: parent.invoke({ command: 'hang', timeout: ms(80) }),
+    });
+
+    expect(fromRemote).toBeGreaterThanOrEqual(70);
+    expect(fromHost).toBeGreaterThanOrEqual(70);
+    await mounted.destroy();
+  });
+
+  test('the entry timeout beats the app timeout on the host end', async () => {
+    const { parent, mounted } = await mountHanging({ app: ms(20), entry: ms(80) });
+
+    const elapsed = await timeOf({ task: parent.invoke({ command: 'hang' }) });
+
+    expect(elapsed).toBeGreaterThanOrEqual(70);
+    expect(elapsed).toBeLessThan(1000);
+    await mounted.destroy();
+  });
+
+  test('without an entry timeout the host end keeps the app timeout', async () => {
+    const { parent, mounted } = await mountHanging({ app: ms(30) });
+
+    const elapsed = await timeOf({ task: parent.invoke({ command: 'hang' }) });
+
+    expect(elapsed).toBeGreaterThanOrEqual(25);
+    expect(elapsed).toBeLessThan(1000);
+    await mounted.destroy();
   });
 });

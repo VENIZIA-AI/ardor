@@ -76,6 +76,8 @@ export interface IIPCServerConnectOptions {
   remote: string;
   /** The parent end of the pair: the server's channel validates, the remote's end does not. */
   carrier: IIPCCarrier;
+  /** The default `invoke` timeout of this channel; replaces the server's. */
+  timeout?: IDuration;
 }
 
 /** Options of `IPCServer.disconnect`. */
@@ -160,7 +162,7 @@ export class IPCServer implements IIPCServer {
       remote,
       carrier,
       contract: this.contract,
-      timeout: this.timeout,
+      timeout: opts.timeout ?? this.timeout,
       isValidating: true,
       commands: IPCServer.merge({ sources: this.sources }),
       onError: this.onError,

@@ -1,5 +1,11 @@
 import { createInstance } from '@module-federation/runtime';
-import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import {
+  DurationMultipliers,
+  DurationUnits,
+  HTTP,
+  type IDuration,
+  type TValueOrPromise,
+} from '@venizia/ignis-helpers/common';
 import { type IHTTPRetryOptions, Retry } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
 import {
@@ -43,6 +49,8 @@ export interface IForeignLoadOptions {
 
 type TParsedRemote = { remote: TForeignRemote } | { problem: string };
 
+type TParsedTimeout = { timeout: IDuration | undefined } | { problem: string };
+
 const DEFAULT_EXPOSE = 'application';
 
 const toHTTPURL = (opts: { value: unknown }): URL | undefined => {
@@ -59,6 +67,36 @@ const toHTTPURL = (opts: { value: unknown }): URL | undefined => {
   }
 
   return url;
+};
+
+const TIMEOUT_RULE = 'timeout must be { unit, value } with a known unit and a positive value';
+
+const parseTimeout = (opts: { value: unknown }): TParsedTimeout => {
+  const { value } = opts;
+
+  if (value === undefined) {
+    return { timeout: undefined };
+  }
+
+  if (typeof value !== 'object' || value === null) {
+    return { problem: TIMEOUT_RULE };
+  }
+
+  const unit: unknown = Reflect.get(value, 'unit');
+  const amount: unknown = Reflect.get(value, 'value');
+
+  if (!DurationUnits.isValid(unit) || typeof amount !== 'number') {
+    return { problem: TIMEOUT_RULE };
+  }
+
+  const timeout: IDuration = { unit, value: amount };
+  const ms = DurationMultipliers.toMilliseconds(timeout);
+
+  if (ms === null || !Number.isFinite(ms) || ms <= 0) {
+    return { problem: TIMEOUT_RULE };
+  }
+
+  return { timeout };
 };
 
 const parseRemote = (opts: { value: unknown }): TParsedRemote => {
@@ -87,9 +125,21 @@ const parseRemote = (opts: { value: unknown }): TParsedRemote => {
       return { problem: 'entry must be an http: or https: URL' };
     }
 
-    const remote: TForeignRemote = { type: ForeignRemoteTypes.FEDERATION, name, entry };
+    const parsed = parseTimeout({ value: Reflect.get(value, 'timeout') });
 
-    return { remote: contractVersion === undefined ? remote : { ...remote, contractVersion } };
+    if ('problem' in parsed) {
+      return parsed;
+    }
+
+    const remote: TForeignRemote = {
+      type: ForeignRemoteTypes.FEDERATION,
+      name,
+      entry,
+      ...(contractVersion === undefined ? {} : { contractVersion }),
+      ...(parsed.timeout === undefined ? {} : { timeout: parsed.timeout }),
+    };
+
+    return { remote };
   }
 
   if (type === ForeignRemoteTypes.FRAME) {

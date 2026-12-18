@@ -419,6 +419,33 @@ describe('ForeignRemotes', () => {
     expect(result).toEqual([FEDERATION_REMOTE, framed]);
   });
 
+  test('accepts a FEDERATION entry with a timeout and keeps it', async () => {
+    const timed = { ...FEDERATION_REMOTE, timeout: { unit: 'second', value: 5 } };
+    const remotes = new ForeignRemotes({ name: 'host', remotes: remotesOf(unchecked([timed])) });
+
+    const result = await remotes.list();
+
+    expect(result).toEqual([{ ...FEDERATION_REMOTE, timeout: { unit: 'second', value: 5 } }]);
+  });
+
+  test('refuses a timeout with an unknown unit, a value that is not positive or a shape that is not an object', async () => {
+    const failures = await Promise.all([
+      listFailure([{ ...FEDERATION_REMOTE, timeout: { unit: 'fortnight', value: 1 } }]),
+      listFailure([{ ...FEDERATION_REMOTE, timeout: { unit: 'second', value: 0 } }]),
+      listFailure([{ ...FEDERATION_REMOTE, timeout: { unit: 'second', value: -1 } }]),
+      listFailure([{ ...FEDERATION_REMOTE, timeout: { unit: 'second', value: '5' } }]),
+      listFailure([{ ...FEDERATION_REMOTE, timeout: 5000 }]),
+    ]);
+
+    for (const failure of failures) {
+      expect(failure).toMatchObject({
+        statusCode: 502,
+        normalized: { code: 'foreign.list_unreadable' },
+      });
+      expect(failure instanceof Error ? failure.message : '').toContain('timeout must be');
+    }
+  });
+
   test('refuses a list that is not an array with LIST_UNREADABLE', async () => {
     const failure = await listFailure({ type: 'FEDERATION' });
 

@@ -33,6 +33,9 @@ Every entry the function returns is checked when the list is read, and a bad ent
 | `entry` (FEDERATION), `url` (FRAME) | An `http:` or `https:` URL |
 | `origin` (FRAME) | Equal to the origin of `url` |
 | `contractVersion` | A string, when present |
+| `timeout` (FEDERATION) | When present, an `IDuration` (`{ unit, value }`) with a known unit and a value above 0 |
+
+`timeout` sets how long a call on this remote's channel waits for an answer, in both directions: `{ type: 'FEDERATION', name: 'inventory', entry, timeout: { unit: 'second', value: 30 } }`. A `timeout` passed to one `invoke` beats it, and it beats the `timeout` of `IPCComponent` or `IPCServer`. Without any of them a call waits 10 seconds. The app's `timeout` applies only to the calls the host makes; a remote's own calls use the entry's `timeout`, or the call's.
 
 Serve each `mf-manifest.json` with `cache-control: no-cache`. A cached manifest keeps pointing the host at the old build after a deploy. The host calls the function once per `ForeignRemotes` and keeps the result: a remote removed from the list stays loadable until the page is reloaded.
 
@@ -373,7 +376,7 @@ await application.start();
 export const server = application.get({ key: IPCBindingKeys.SERVER });
 ```
 
-`IPCComponent` finds every controller whose metadata names the IPC transport and ignores the others. It builds one `IPCServer`, binds it under `IPCBindingKeys.SERVER` and gives it each controller. The option `timeout` sets the default call timeout of every channel. The option `onError` is described under the errors of the channel below. The `contract` in `@controller` is not read by `IPCComponent`: the controller's own `bindRoute` and `bindEvent` entries carry the schemas, and the result of a command the host invokes is validated only when you bind an `IPCServer` that has a contract.
+`IPCComponent` finds every controller whose metadata names the IPC transport and ignores the others. It builds one `IPCServer`, binds it under `IPCBindingKeys.SERVER` and gives it each controller. The option `timeout` sets the default timeout of the calls the host makes on every channel; a remote's list entry with its own `timeout` replaces it for that remote. The option `onError` is described under the errors of the channel below. The `contract` in `@controller` is not read by `IPCComponent`: the controller's own `bindRoute` and `bindEvent` entries carry the schemas, and the result of a command the host invokes is validated only when you bind an `IPCServer` that has a contract.
 
 | Rule | Detail |
 |---|---|
@@ -735,7 +738,7 @@ Errors carry a `normalized.code`. They cross the channel with their code and tex
 | `ipc.command_unknown` | 501 | No handler serves the command |
 | `ipc.command_forbidden` | 403 | The remote is not in `authorize.remotes` of the command |
 | `ipc.handler_failed` | 500 | The handler threw. The text is fixed, never the handler's |
-| `ipc.timeout` | 504 | No answer in time. Default 10 seconds, set on the app or on one `invoke` |
+| `ipc.timeout` | 504 | No answer in time. Default 10 seconds, set on the app, on the remote's list entry or on one `invoke` |
 | `ipc.cancelled` | 499 | The `signal` of the call aborted |
 | `ipc.invalid` | 422 | Args, an event or a result does not match its schema |
 

@@ -1,5 +1,7 @@
 import { mock } from 'bun:test';
 
+import type { IDuration } from '@venizia/ignis-helpers/common';
+
 import type {
   IForeignDestroyOptions,
   IForeignProvider,
@@ -35,6 +37,7 @@ export const makeProvider = (opts: {
 export const makeRemotes = (opts: {
   providers: Record<string, IForeignProvider>;
   contractVersions?: Record<string, string>;
+  timeouts?: Record<string, IDuration>;
   /** Holds every load until it settles, so a test can look at the loading state. */
   gate?: Promise<void>;
 }): IForeignRemotesLike => {
@@ -45,6 +48,7 @@ export const makeRemotes = (opts: {
         name: getOptions.remote,
         entry: 'http://localhost/remote.js',
         contractVersion: opts.contractVersions?.[getOptions.remote],
+        timeout: opts.timeouts?.[getOptions.remote],
       };
 
       return Promise.resolve(entry);
