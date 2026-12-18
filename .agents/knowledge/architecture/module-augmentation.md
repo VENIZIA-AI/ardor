@@ -2,7 +2,7 @@
 type: Concept
 title: Module augmentation
 description: How ARDOR types translation keys through TypeScript module augmentation, how binding keys carry their own type instead, and the traps that make augmentation silently fail.
-resource: packages/react/src/hooks/use-injectable.ts
+resource: packages/react/src/injection/use-injectable.ts
 tags: [architecture, typescript, module-augmentation, useInjectable, useTranslate, di]
 ---
 

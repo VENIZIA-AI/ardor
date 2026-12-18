@@ -4,9 +4,9 @@ import React from 'react';
 import { renderToString } from 'react-dom/server';
 
 import { FakeMatchMedia } from '@venizia/ardor-kernel/testing';
-import { useDocumentVisibility } from '@/hooks/use-document-visibility';
-import { useMediaQuery } from '@/hooks/use-media-query';
-import { useOnlineStatus } from '@/hooks/use-online-status';
+import { useDocumentVisibility } from '@/browser/use-document-visibility';
+import { useMediaQuery } from '@/viewport/use-media-query';
+import { useOnlineStatus } from '@/browser/use-online-status';
 
 let visibility: DocumentVisibilityState = 'visible';
 let isOnline = true;

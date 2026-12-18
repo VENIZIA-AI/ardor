@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { MediaQueryStore } from './media-query-store';
+import { MediaQueryStore } from './media-query.store';
 
 /**
  * Whether the media query matches now, and again after each change. `false` in a server render.

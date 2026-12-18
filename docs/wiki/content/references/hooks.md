@@ -94,7 +94,7 @@ export function ContainerStatus() {
 
 - **Parameters**: None.
 - **Return value**: `Container` from `@venizia/ignis-inversion`.
-- **Gotcha**: Throws an error (`[useApplicationContext] must be used within a ApplicationContextProvider`) if called when no container is mounted on `ApplicationContext`. Defined in `packages/react/src/hooks/use-application-context.ts`.
+- **Gotcha**: Throws an error (`[useApplicationContext] must be used within a ApplicationContextProvider`) if called when no container is mounted on `ApplicationContext`. Defined in `packages/react/src/application/use-application-context.ts`.
 
 ### useApplicationContainer
 
@@ -109,7 +109,7 @@ export function ContainerChecker() {
 
 - **Parameters**: Optional `opts?: { container?: Container }`.
 - **Return value**: `Container`.
-- **Gotcha**: Throws an error (`[useApplicationContainer] Failed to determine the application container!`) if neither `opts.container` nor `ApplicationContext.container` is available. Defined in `packages/react/src/hooks/use-injectable.ts`.
+- **Gotcha**: Throws an error (`[useApplicationContainer] Failed to determine the application container!`) if neither `opts.container` nor `ApplicationContext.container` is available. Defined in `packages/react/src/injection/use-injectable.ts`.
 
 ### useInjectable
 
@@ -148,7 +148,7 @@ export function TenantHeaderButton() {
 - **Return value**: for `{ target }`, the instance type of the class. For `{ key }`, the type the key carries (`BindingKeys.build<T>` gives `T`; the three `CoreBindings` providers give `IDataProvider`, `IAuthProvider` and react-admin's `I18nProvider`).
 - **Gotcha**: a plain string is not a key: `{ key: 'x' }` does not compile, and a generic you write with a typed key must be a subtype or a supertype of its type. A key bound by `toValue` or `toProvider` holds the value, not a class: `CoreBindings.DEFAULT_REST_DATA_PROVIDER` holds the `IDataProvider` the provider returns, not a `DefaultRestDataProvider`.
 - **Gotcha**: a hook resolves on every render, as the container does for every `get`. A `BindingScopes.TRANSIENT` binding gives a new instance each time, so keep an instance that holds state in a `SINGLETON` binding (the default).
-- **Gotcha**: when resolving by `{ target }`, the class must have a registered binding key recorded by a stereotype decorator (`@service()`, `@repository()`, etc.) or registration helper; resolving an undecorated class throws an error. If the key is bound to another class (two classes of the same name share `<namespace>.<ClassName>`), the hook throws and names the key and the class. A subclass bound under the key of its parent is accepted. If code minifiers rename classes, keys derived from `<namespace>.<ClassName>` change unless pinned with `binding: { namespace, key }` on the class or resolved by `{ target }` (see [Binding keys](./binding-keys)). Defined in `packages/react/src/hooks/use-injectable.ts`.
+- **Gotcha**: when resolving by `{ target }`, the class must have a registered binding key recorded by a stereotype decorator (`@service()`, `@repository()`, etc.) or registration helper; resolving an undecorated class throws an error. If the key is bound to another class (two classes of the same name share `<namespace>.<ClassName>`), the hook throws and names the key and the class. A subclass bound under the key of its parent is accepted. If code minifiers rename classes, keys derived from `<namespace>.<ClassName>` change unless pinned with `binding: { namespace, key }` on the class or resolved by `{ target }` (see [Binding keys](./binding-keys)). Defined in `packages/react/src/injection/use-injectable.ts`.
 
 ### useService
 
@@ -168,7 +168,7 @@ export function OrderTotal() {
 
 - **Parameters**: `opts: IUseArtifactByTarget<TInstance> | IUseArtifactByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TBindingKey<TValue>; container?: Container }`.
 - **Return value**: `TInstance` (inferred from `target`, or supplied type argument).
-- **Gotcha**: When passing `target`, throws if the class is bound under a namespace other than `services`. Defined in `packages/react/src/hooks/use-artifact.ts`.
+- **Gotcha**: When passing `target`, throws if the class is bound under a namespace other than `services`. Defined in `packages/react/src/injection/use-artifact.ts`.
 
 ### useRepository
 
@@ -188,7 +188,7 @@ export function StockDisplay() {
 
 - **Parameters**: `opts: IUseArtifactByTarget<TInstance> | IUseArtifactByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TBindingKey<TValue>; container?: Container }`.
 - **Return value**: `TInstance` (inferred from `target`, or supplied type argument).
-- **Gotcha**: When passing `target`, throws if the class is bound under a namespace other than `repositories`. Defined in `packages/react/src/hooks/use-artifact.ts`.
+- **Gotcha**: When passing `target`, throws if the class is bound under a namespace other than `repositories`. Defined in `packages/react/src/injection/use-artifact.ts`.
 
 ### useProvider
 
@@ -222,7 +222,7 @@ export function DataProviderWidget() {
 
 - **Parameters**: `opts: IUseArtifactByTarget<TInstance> | IUseArtifactByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TBindingKey<TValue>; container?: Container }`.
 - **Return value**: for `{ target }`, the instance type of the class. For `{ key }` of `CoreBindings.DEFAULT_REST_DATA_PROVIDER`, `DEFAULT_AUTH_PROVIDER` or `DEFAULT_I18N_PROVIDER`, `IDataProvider`, `IAuthProvider` or react-admin's `I18nProvider`; the same for any key made by `BindingKeys.build<T>`, which answers `T`.
-- **Gotcha**: when passing `target`, throws if the class is bound under a namespace other than `providers`. Resolves on every render, like `useInjectable`. Defined in `packages/react/src/hooks/use-artifact.ts`.
+- **Gotcha**: when passing `target`, throws if the class is bound under a namespace other than `providers`. Resolves on every render, like `useInjectable`. Defined in `packages/react/src/injection/use-artifact.ts`.
 
 ### useComponent
 
@@ -242,7 +242,7 @@ export function BannerView() {
 
 - **Parameters**: `opts: IUseArtifactByTarget<TInstance> | IUseArtifactByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TBindingKey<TValue>; container?: Container }`.
 - **Return value**: `TInstance` (inferred from `target`, or supplied type argument).
-- **Gotcha**: When passing `target`, throws if the class is bound under a namespace other than `components`. Defined in `packages/react/src/hooks/use-artifact.ts`.
+- **Gotcha**: When passing `target`, throws if the class is bound under a namespace other than `components`. Defined in `packages/react/src/injection/use-artifact.ts`.
 
 ### useConfiguration
 
@@ -262,7 +262,7 @@ export function EnvironmentLabel() {
 
 - **Parameters**: `opts: IUseArtifactByTarget<TInstance> | IUseArtifactByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TBindingKey<TValue>; container?: Container }`.
 - **Return value**: `TInstance` (inferred from `target`, or supplied type argument).
-- **Gotcha**: When passing `target`, throws if the class is bound under a namespace other than `configurations`. Defined in `packages/react/src/hooks/use-artifact.ts`.
+- **Gotcha**: When passing `target`, throws if the class is bound under a namespace other than `configurations`. Defined in `packages/react/src/injection/use-artifact.ts`.
 
 ### useApplicationLogger
 
@@ -277,7 +277,7 @@ export function LoggerButton() {
 
 - **Parameters**: None.
 - **Return value**: `ILogger` from `@venizia/ignis-helpers/core`.
-- **Gotcha**: Throws an error (`[useApplicationLogger] must be used within a ApplicationContextProvider`) if called when no logger is mounted on `ApplicationContext`. Defined in `packages/react/src/hooks/use-application-context.ts`.
+- **Gotcha**: Throws an error (`[useApplicationLogger] must be used within a ApplicationContextProvider`) if called when no logger is mounted on `ApplicationContext`. Defined in `packages/react/src/application/use-application-context.ts`.
 
 ## Redux
 
@@ -303,7 +303,7 @@ export function useResetAction() {
 
 - **Parameters**: None. The factory accepts a type parameter `TDispatch extends Dispatch<UnknownAction>`.
 - **Return value**: `{ useAppDispatch, useMultipleAppDispatch }` - typed `useDispatch` hook returning `TDispatch`, and callback `(...actions) => void` dispatching non-falsy actions in sequential order.
-- **Gotcha**: Requires a react-redux `Provider` in the tree. Falsy action arguments passed to `useMultipleAppDispatch` are skipped. Defined in `packages/react/src/hooks/redux/use-app-dispatch.ts`.
+- **Gotcha**: Requires a react-redux `Provider` in the tree. Falsy action arguments passed to `useMultipleAppDispatch` are skipped. Defined in `packages/react/src/redux/use-app-dispatch.ts`.
 
 ### SelectorHooks.create
 
@@ -328,7 +328,7 @@ export function useUserState() {
 
 - **Parameters**: None. The factory accepts a type parameter `TState`.
 - **Return value**: `{ useAppSelector, useShallowEqualSelector, useDeepEqualSelector }` using the default comparator, react-redux `shallowEqual`, and a deep comparator. The deep one compares primitives, plain objects, arrays and dates by value (none of them cyclic); any other object, such as a `Map` or a class instance, is equal only to itself.
-- **Gotcha**: Requires a react-redux `Provider` in the tree. Defined in `packages/react/src/hooks/redux/use-app-selector.ts`.
+- **Gotcha**: Requires a react-redux `Provider` in the tree. Defined in `packages/react/src/redux/use-app-selector.ts`.
 
 ## ra-core companions
 
@@ -591,7 +591,7 @@ export function ProductSearch() {
 
 - **Parameters**: `opts: IUseDebounceOptions<TValue>` - `value`, optional `delay` (default `App.DEFAULT_DEBOUNCE_TIME` = 500 ms), optional `enabled` (default `true`).
 - **Return value**: `IUseDebounceReturn<TValue>` containing `{ debouncedValue: TValue }`.
-- **Gotcha**: When `enabled` is `false` or outside the browser (`typeof window === 'undefined'`), the timer does not run and `debouncedValue` keeps the last value it had. Defined in `packages/react/src/hooks/use-debounce.ts`.
+- **Gotcha**: When `enabled` is `false` or outside the browser (`typeof window === 'undefined'`), the timer does not run and `debouncedValue` keeps the last value it had. Defined in `packages/react/src/editing/use-debounce.ts`.
 
 ### useAutosave
 
@@ -608,7 +608,7 @@ export function NotePad(props: { onSave: (text: string) => Promise<void> }) {
 
 - **Parameters**: `opts: IUseAutosaveOptions<TData, TReturn>` - `data`, `onSave`, optional `interval` (default `2000`), optional `enableSaveOnUnmount`, optional `enabled` (default `true`).
 - **Return value**: `void`.
-- **Gotcha**: The initial render is skipped. Rejections from `onSave` are logged through a logger scoped `useAutosave` and swallowed without propagating. Defined in `packages/react/src/hooks/use-autosave.ts`.
+- **Gotcha**: The initial render is skipped. Rejections from `onSave` are logged through a logger scoped `useAutosave` and swallowed without propagating. Defined in `packages/react/src/editing/use-autosave.ts`.
 
 ### useConfirm
 
@@ -634,7 +634,7 @@ export function DeleteConfirmation(props: { onDelete: () => Promise<void> }) {
 
 - **Parameters**: None.
 - **Return value**: `IUseConfirmReturn` - `{ message?, confirm, handleClose, handleConfirm, handleAbort }`.
-- **Gotcha**: `handleConfirm` resolves `true`, `handleAbort` resolves `false`, `handleClose` clears the state without resolving. Calling `confirm` again while a prior confirmation is pending resolves the previous Promise with `false` and shows the new message. Defined in `packages/react/src/hooks/use-confirm.ts`.
+- **Gotcha**: `handleConfirm` resolves `true`, `handleAbort` resolves `false`, `handleClose` clears the state without resolving. Calling `confirm` again while a prior confirmation is pending resolves the previous Promise with `false` and shows the new message. Defined in `packages/react/src/editing/use-confirm.ts`.
 
 ### useCopyToClipboard
 
@@ -650,7 +650,7 @@ export function CopyShareLink(props: { url: string }) {
 
 - **Parameters**: optional `opts: IUseCopyToClipboardOptions` - `resetMs`: milliseconds after which `isCopied` goes back to `false` (default `0`: it stays as the last copy left it, and a value of `0` or less never resets). Returned `copy` callback takes `{ value: string }`.
 - **Return value**: `IUseCopyToClipboardReturn`: `{ copy: (opts: { value: string }) => Promise<boolean>; isCopied: boolean }`. `isCopied` is the result of the last copy; a new copy restarts the timer, and a refused copy sets it to `false`. `copy` keeps its identity as long as `resetMs` does not change, and the timer is cleared on unmount. The app puts its own message on `isCopied` or on the result of `copy`.
-- **Gotcha**: A `copy` still waiting for the clipboard when the component unmounts starts a timer that sets nothing visible. `copy` resolves to `false` and logs a warning through a logger scoped `useCopyToClipboard` whenever the text is not on the clipboard: no `navigator` (a server render), no `navigator.clipboard` (non-HTTPS environments, an old WebView), a denied permission or a failed write. It never throws. The write is [`BrowserClipboard.writeText`](./index#browser-clipboard), which is also what to call from code outside React. Defined in `packages/react/src/hooks/use-copy-to-clipboard.ts`.
+- **Gotcha**: A `copy` still waiting for the clipboard when the component unmounts starts a timer that sets nothing visible. `copy` resolves to `false` and logs a warning through a logger scoped `useCopyToClipboard` whenever the text is not on the clipboard: no `navigator` (a server render), no `navigator.clipboard` (non-HTTPS environments, an old WebView), a denied permission or a failed write. It never throws. The write is [`BrowserClipboard.writeText`](./index#browser-clipboard), which is also what to call from code outside React. Defined in `packages/react/src/browser/use-copy-to-clipboard.ts`.
 
 ### useBeforeUnload
 
@@ -667,7 +667,7 @@ export function EditFormGuard() {
 
 - **Parameters**: `opts: IUseBeforeUnloadOptions` - optional `enabled` (default `true`). There is no `message` option.
 - **Return value**: `void`.
-- **Gotcha**: The hook calls `event.preventDefault()` on `beforeunload`, which is how current browsers decide to ask. They show their own generic text, so the hook sets none. Defined in `packages/react/src/hooks/use-before-unload.ts`.
+- **Gotcha**: The hook calls `event.preventDefault()` on `beforeunload`, which is how current browsers decide to ask. They show their own generic text, so the hook sets none. Defined in `packages/react/src/editing/use-before-unload.ts`.
 
 ### useElementSize
 
@@ -697,7 +697,7 @@ export function Panel({ open }: { open: boolean }) {
 
 - **Parameters**: `opts?: IUseElementSizeOptions` - optional `ref: React.RefObject<Element | null>`, optional `box`: `content-box` (default) or `border-box`, optional `round`: `true` rounds width and height to whole pixels (default `false`).
 - **Return value**: `IUseElementSizeReturn`: `{ width: number; height: number; measured: boolean }`, `0` by `0` with `measured` `false` until the first measure. Without a `ref` option the return is `IUseElementSizeRefReturn`, which adds `ref: React.RefCallback<Element>`; its identity never changes.
-- **Gotcha**: The state changes once per animation frame, and not at all when the size is the same. `measured` tells an element measured at `0` by `0` from one not read yet. With the returned `ref`, the hook follows an element that mounts later, is replaced or is removed. With a `ref` object the element is read when the effect runs, so the hook follows a new `ref`, `box` or `round` (and starts again from `0` by `0` with `measured` `false`), not a `ref.current` replaced later. Pass a stable `ref`, as `useRef` gives. To test a component that uses it, see [`FakeResizeObserver`](./testing#fake-the-browser-apis-your-code-reads). With `box: 'border-box'` a browser without `borderBoxSize` (Safari before 15.4) reports the content size. On a host with no `ResizeObserver` it stays at `0` by `0` and observes nothing. Defined in `packages/react/src/hooks/use-element-size.ts`.
+- **Gotcha**: The state changes once per animation frame, and not at all when the size is the same. `measured` tells an element measured at `0` by `0` from one not read yet. With the returned `ref`, the hook follows an element that mounts later, is replaced or is removed. With a `ref` object the element is read when the effect runs, so the hook follows a new `ref`, `box` or `round` (and starts again from `0` by `0` with `measured` `false`), not a `ref.current` replaced later. Pass a stable `ref`, as `useRef` gives. To test a component that uses it, see [`FakeResizeObserver`](./testing#fake-the-browser-apis-your-code-reads). With `box: 'border-box'` a browser without `borderBoxSize` (Safari before 15.4) reports the content size. On a host with no `ResizeObserver` it stays at `0` by `0` and observes nothing. Defined in `packages/react/src/viewport/use-element-size.ts`.
 
 ### useResizeEffect
 
@@ -762,7 +762,7 @@ export function Popover({ open }: { open: boolean }) {
 
 - **Parameters**: `opts: IUseResizeEffectOptions` - `targets: Array<React.RefObject<Element | null> | Element | null>` (an element, a ref to one, or `null`, which is skipped), `onResize: (entries: ResizeObserverEntry[]) => void`, optional `box`: `content-box` (default) or `border-box`, optional `children`: `true` also observes the direct children of each target (default `false`), optional `beforePaint`: `true` calls `onResize` inside the `ResizeObserver` callback, after layout and before paint, so what it draws or styles directly shows in the frame that resized (default `false`: once per animation frame). A state update set in it renders later, and resizing an observed element from it can report "ResizeObserver loop completed with undelivered notifications".
 - **Return value**: `void`.
-- **Gotcha**: One `ResizeObserver` watches all the elements, and `onResize` runs at most once per animation frame (with `beforePaint`, once per observer callback) with the latest entry of each element that resized since the last call. The hook keeps the latest `onResize`, so a new function each render does not observe again. The targets are read after every render and the observer follows the set: a new element is observed, one that is gone is not, and an element that is already observed is left alone, so a list made anew in each render observes nothing again. Pass an element held in state (`useState` with the setter as `ref`) for one that mounts conditionally or is found by a query, or a ref whose `current` is read at each render; a `null` is skipped. A ref whose `current` changes without a render of this component is not seen until its next render. The first entries are delivered as the browser delivers them, so `onResize` runs once when observing starts. With `children`, a child added later is observed, and so delivers its first entry, and a removed child is not observed any more; a grandchild is never observed, and a `MutationObserver` exists only with `children`. Where there is no `ResizeObserver` the hook does nothing. To test a component that uses it, see [`FakeResizeObserver`](./testing#fake-the-browser-apis-your-code-reads). Defined in `packages/react/src/hooks/use-resize-effect.ts`.
+- **Gotcha**: One `ResizeObserver` watches all the elements, and `onResize` runs at most once per animation frame (with `beforePaint`, once per observer callback) with the latest entry of each element that resized since the last call. The hook keeps the latest `onResize`, so a new function each render does not observe again. The targets are read after every render and the observer follows the set: a new element is observed, one that is gone is not, and an element that is already observed is left alone, so a list made anew in each render observes nothing again. Pass an element held in state (`useState` with the setter as `ref`) for one that mounts conditionally or is found by a query, or a ref whose `current` is read at each render; a `null` is skipped. A ref whose `current` changes without a render of this component is not seen until its next render. The first entries are delivered as the browser delivers them, so `onResize` runs once when observing starts. With `children`, a child added later is observed, and so delivers its first entry, and a removed child is not observed any more; a grandchild is never observed, and a `MutationObserver` exists only with `children`. Where there is no `ResizeObserver` the hook does nothing. To test a component that uses it, see [`FakeResizeObserver`](./testing#fake-the-browser-apis-your-code-reads). Defined in `packages/react/src/viewport/use-resize-effect.ts`.
 
 ### useIntersection
 
@@ -793,7 +793,7 @@ Use it to know whether an element is in view: lazy content, a "load more" sentin
 
 - **Parameters**: `opts: IUseIntersectionOptions` - `target: Element | React.RefObject<Element | null> | null`, or an array of them (read after every render; `null` observes nothing), optional `root`: the scrolling container, an element or a ref to one (a ref with no element yet observes nothing until it has one; `null` or left out is the viewport), optional `rootMargin` (default `'0px'`), optional `threshold`: a number or an array of numbers from `0` to `1` (default `0`).
 - **Return value**: the latest `IntersectionObserverEntry`, or `undefined`. With an array as `target`, an array in target order: the entry of each target, `undefined` for one with no element or not reported yet.
-- **Gotcha**: The value is `undefined` before the first entry, where there is no `IntersectionObserver` (a server render), while `target` is `null`, and again right after a new element, `root`, `rootMargin` or `threshold` starts a new observation; with an array, the change starts every target again, and the browser reports each at once. The state changes only when `isIntersecting` or `intersectionRatio` changed, so the rectangles of the entry can be one delivery old. The viewport is the root: an app with a scrolling root passes `rootMargin`. A list of targets is watched by one observer, and a list made anew in each render observes nothing again while it holds the same elements; a `threshold` array is compared by value. For one delivery only, write an `IntersectionObserver` of your own. The load-more example calls `onLoad` once each time the sentinel enters view, through a ref that holds the latest one; the caller still guards against a load already in flight, and asks again after a load ends with the sentinel still in view (for example by keying on the item count). Defined in `packages/react/src/hooks/use-intersection.ts`.
+- **Gotcha**: The value is `undefined` before the first entry, where there is no `IntersectionObserver` (a server render), while `target` is `null`, and again right after a new element, `root`, `rootMargin` or `threshold` starts a new observation; with an array, the change starts every target again, and the browser reports each at once. The state changes only when `isIntersecting` or `intersectionRatio` changed, so the rectangles of the entry can be one delivery old. The viewport is the root: an app with a scrolling root passes `rootMargin`. A list of targets is watched by one observer, and a list made anew in each render observes nothing again while it holds the same elements; a `threshold` array is compared by value. For one delivery only, write an `IntersectionObserver` of your own. The load-more example calls `onLoad` once each time the sentinel enters view, through a ref that holds the latest one; the caller still guards against a load already in flight, and asks again after a load ends with the sentinel still in view (for example by keying on the item count). Defined in `packages/react/src/viewport/use-intersection.ts`.
 
 ### useStoredState
 
@@ -825,7 +825,7 @@ export function SidebarWidth() {
 
 - **Parameters**: `opts: IUseStoredStateOptions<TValue>` - `key`: `string | null` (used as it is: name it `@app/prefs/<name>` to keep it after a sign-out, `@app/store/<name>` for the user's data, which sign-out removes), `defaultValue`, optional `storage` (`local`, the default, or `session`), optional `codec` (JSON by default; [`StorageCodecs.text()`](./index#a-bare-string-as-the-stored-text) for a key whose data is a bare string), optional `writeDelayMs` (default `0`: write at once). `key` may be `null`: see the last paragraph of this section.
 - **Return value**: `IUseStoredStateReturn<TValue>`: `value`, `setValue(next | updater)` and `remove()`.
-- **Gotcha**: An updater passed to `setValue` runs against the value at the moment you call it (the stored one, or the one the hook keeps after a refused write), not the value of the last render, so several updaters in one tick compose like a functional `setState`. The one value the hook cannot see is a write it is not told about: after the storage refused a write, the hook keeps its own value, and an updater builds on that kept value, not on a raw `localStorage.setItem` made meanwhile that fired no event. A write through `BrowserStorage`, or a `storage` event from another tab, replaces the kept value. Hooks on the same key follow each other in one tab, code that writes through [`BrowserStorage`](./#browser-storage) reaches them, and a change in another tab arrives through the `storage` event. Where storage is missing or throws, `value` is `defaultValue`. A `setValue` or `remove` that the storage refuses (private mode, a full quota) is kept in the hook until the storage next changes, so the UI still reacts, but it is not stored and other hooks do not see it. With `writeDelayMs` above `0`, `value` changes at once and the storage is written once, that many milliseconds after the last `setValue`; the value waits in the hook in the meantime, the place a refused write is kept, so an updater builds on it and other hooks and tabs see it only after the write. `remove()` cancels the pending write, and so does any change of the storage from outside (a write through `BrowserStorage`, or a `storage` event from another tab): the later write wins. An unmount, or a new `key` or `storage`, writes the pending value at once, to the key it was set for. A `pagehide` event, or the page turning hidden, writes the pending value at once, so a tab closed inside the delay loses nothing. Two hooks on one key in a tab each keep their own timer, and the first write to land cancels the pending write of the other, so the earlier timer wins, not the last `setValue`; give a key one writer. Pass a stable `defaultValue` and `codec`. On a server the first render is `defaultValue`. Defined in `packages/react/src/hooks/use-stored-state.ts`.
+- **Gotcha**: An updater passed to `setValue` runs against the value at the moment you call it (the stored one, or the one the hook keeps after a refused write), not the value of the last render, so several updaters in one tick compose like a functional `setState`. The one value the hook cannot see is a write it is not told about: after the storage refused a write, the hook keeps its own value, and an updater builds on that kept value, not on a raw `localStorage.setItem` made meanwhile that fired no event. A write through `BrowserStorage`, or a `storage` event from another tab, replaces the kept value. Hooks on the same key follow each other in one tab, code that writes through [`BrowserStorage`](./#browser-storage) reaches them, and a change in another tab arrives through the `storage` event. Where storage is missing or throws, `value` is `defaultValue`. A `setValue` or `remove` that the storage refuses (private mode, a full quota) is kept in the hook until the storage next changes, so the UI still reacts, but it is not stored and other hooks do not see it. With `writeDelayMs` above `0`, `value` changes at once and the storage is written once, that many milliseconds after the last `setValue`; the value waits in the hook in the meantime, the place a refused write is kept, so an updater builds on it and other hooks and tabs see it only after the write. `remove()` cancels the pending write, and so does any change of the storage from outside (a write through `BrowserStorage`, or a `storage` event from another tab): the later write wins. An unmount, or a new `key` or `storage`, writes the pending value at once, to the key it was set for. A `pagehide` event, or the page turning hidden, writes the pending value at once, so a tab closed inside the delay loses nothing. Two hooks on one key in a tab each keep their own timer, and the first write to land cancels the pending write of the other, so the earlier timer wins, not the last `setValue`; give a key one writer. Pass a stable `defaultValue` and `codec`. On a server the first render is `defaultValue`. Defined in `packages/react/src/browser/use-stored-state.ts`.
 
 **A key that is not known yet.** A hook call cannot be conditional, so pass `key: null` until the key is known (a user id, a flag). With `null` the hook reads, writes and watches nothing: `value` starts from `defaultValue`, `setValue` keeps the value in memory only, as `useState` does, and `remove()` returns to `defaultValue`. When the key becomes a string the hook reads that key and the value held in memory is dropped; when it goes back to `null` the stored value is left alone, `value` is `defaultValue`, and a delayed write that was still pending is written to the old key.
 
@@ -848,7 +848,7 @@ export function ViewportInfo() {
 
 - **Parameters**: None.
 - **Return value**: `{ width: number; height: number }`.
-- **Gotcha**: Reads `window.innerWidth` and `window.innerHeight` during initial state evaluation, and again once the effect runs. Where `window` is undefined (server-side rendering) the first render is `0` by `0`. Defined in `packages/react/src/hooks/use-window-dimensions.ts`.
+- **Gotcha**: Reads `window.innerWidth` and `window.innerHeight` during initial state evaluation, and again once the effect runs. Where `window` is undefined (server-side rendering) the first render is `0` by `0`. Defined in `packages/react/src/viewport/use-window-dimensions.ts`.
 
 ### useMediaQuery
 
@@ -863,7 +863,7 @@ export function Layout() {
 
 - **Parameters**: `opts: { query: string }`.
 - **Return value**: `boolean`: whether the query matches now, and again after each change. A new `query` is read at once and the old one is no longer listened to.
-- **Gotcha**: In a server render it is `false` and `window.matchMedia` is not called; the browser value arrives on the client render. Defined in `packages/react/src/hooks/use-media-query.ts`.
+- **Gotcha**: In a server render it is `false` and `window.matchMedia` is not called; the browser value arrives on the client render. Defined in `packages/react/src/viewport/use-media-query.ts`.
 
 ### useBreakpoint
 
@@ -878,7 +878,7 @@ export function Navigation() {
 
 - **Parameters**: none, or `opts: { breakpoints: Record<string, number> }`, a table of names and widths in CSS pixels. The default table follows Tailwind: `sm` 640, `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536 (`DefaultBreakpoints`).
 - **Return value**: `{ name, isAtLeast(name), isBelow(name) }`. `name` is the widest name reached, and `null` below the smallest. `isAtLeast(name)` is true from the width of `name` up, and `isBelow(name)` is its opposite. The names are the keys of the table, so `isAtLeast('xxl')` on a table with no `xxl` does not compile. The table is read by width, not by key order.
-- **Gotcha**: it reads the viewport through one `(min-width)` media query per breakpoint, as CSS does, so browser zoom (which changes the CSS width) moves the name with the layout. It re-renders only when the name changes, and an inline table, new on every render, is not subscribed again. In a server render `name` is `null` and `window.matchMedia` is not called. Defined in `packages/react/src/hooks/use-breakpoint.ts`; it shares its `matchMedia` code with `useMediaQuery`.
+- **Gotcha**: it reads the viewport through one `(min-width)` media query per breakpoint, as CSS does, so browser zoom (which changes the CSS width) moves the name with the layout. It re-renders only when the name changes, and an inline table, new on every render, is not subscribed again. In a server render `name` is `null` and `window.matchMedia` is not called. Defined in `packages/react/src/viewport/use-breakpoint.ts`; it shares its `matchMedia` code with `useMediaQuery`.
 
 ### useDocumentVisibility
 
@@ -893,7 +893,7 @@ export function StopWhenHidden() {
 
 - **Parameters**: None.
 - **Return value**: `'visible' | 'hidden'`, the value of `document.visibilityState`, kept by the `visibilitychange` event.
-- **Gotcha**: In a server render it is `'visible'` and the document is not read. Defined in `packages/react/src/hooks/use-document-visibility.ts`.
+- **Gotcha**: In a server render it is `'visible'` and the document is not read. Defined in `packages/react/src/browser/use-document-visibility.ts`.
 
 ### useOnlineStatus
 
@@ -908,7 +908,7 @@ export function OfflineBanner() {
 
 - **Parameters**: None.
 - **Return value**: `boolean`: `navigator.onLine`, kept by the `online` and `offline` events.
-- **Gotcha**: `navigator.onLine` says whether the browser has a network connection, not whether your server answers. In a server render it is `true` and `navigator` is not read. Defined in `packages/react/src/hooks/use-online-status.ts`.
+- **Gotcha**: `navigator.onLine` says whether the browser has a network connection, not whether your server answers. In a server render it is `true` and `navigator` is not read. Defined in `packages/react/src/browser/use-online-status.ts`.
 
 ## Related
 

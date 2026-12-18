@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { ElementTargets, type TElementTarget } from './element-target';
-import { type IIntersectionScope, IntersectionStore } from './intersection-store';
+import { type IIntersectionScope, IntersectionStore } from './intersection.store';
 
 /** The element or elements `useIntersection` watches, against which root, and when it delivers an entry. */
 export interface IUseIntersectionOptions {

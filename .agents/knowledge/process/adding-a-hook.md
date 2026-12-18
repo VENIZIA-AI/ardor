@@ -2,17 +2,17 @@
 type: Playbook
 title: Adding a hook
 description: Step-by-step process for adding a new React hook to ARDOR's react or admin package, wired into ApplicationContext and exported correctly.
-resource: packages/react/src/hooks/use-injectable.ts
+resource: packages/react/src/injection/use-injectable.ts
 tags: [process, hooks, react, testing, playbook]
 ---
 
-Adding a hook to ARDOR follows a fixed shape. Use `useInjectable` in `packages/react/src/hooks/use-injectable.ts` as the reference implementation for structure, options, tests, and exports.
+Adding a hook to ARDOR follows a fixed shape. Use `useInjectable` in `packages/react/src/injection/use-injectable.ts` as the reference implementation for structure, options, tests, and exports.
 
 ## Decide where it lives
 
 ARDOR has two hook-bearing packages, split by dependency on `ra-core`:
 
-- Hooks that are plain React and have no react-admin dependency go in `packages/react/src/hooks/`.
+- Hooks that are plain React and have no react-admin dependency go in `packages/react/src/`, in the domain folder they serve: `application/`, `injection/`, `redux/`, `viewport/`, `browser/` or `editing/`. A new domain folder is one line in the react list of `TOP_LEVEL` in `scripts/checks/package-layout.ts` (see [Package layout](/conventions/package-layout.md)).
 - Hooks that depend on react-admin primitives (ra-core) go in the admin package instead.
 
 Check what the hook actually touches before picking a home - if it only needs the DI container or plain React state, it belongs in react. See [react package](/packages/react.md) and [admin package](/packages/admin.md).
@@ -25,7 +25,7 @@ If the hook exposes an extensible key space (like `useTranslate`), declare an em
 
 ## Access ApplicationContext
 
-A hook that needs the DI container accepts an optional `container` in its options object and calls `useApplicationContainer({ container: opts.container })` from `packages/react/src/hooks/use-injectable.ts`, never a fresh container instance. `useApplicationContainer` applies the override pattern - the passed `container`, else `applicationContext.container` - and throws when neither exists. This lets tests and unusual call sites bypass the ambient context while normal application code just relies on the provider set up during [Application lifecycle](/architecture/application-lifecycle.md).
+A hook that needs the DI container accepts an optional `container` in its options object and calls `useApplicationContainer({ container: opts.container })` from `packages/react/src/injection/use-injectable.ts`, never a fresh container instance. `useApplicationContainer` applies the override pattern - the passed `container`, else `applicationContext.container` - and throws when neither exists. This lets tests and unusual call sites bypass the ambient context while normal application code just relies on the provider set up during [Application lifecycle](/architecture/application-lifecycle.md).
 
 Do not re-derive the container with your own `React.useContext(ApplicationContext)` plus fallback. A hook that checks the container and then resolves through `useInjectable` would otherwise check one container and resolve from another - see the per-stereotype hooks in [react package](/packages/react.md). Take the logger from `useApplicationLogger`; the metadata registry is `container.getMetadataRegistry()`, not a context field. Read more on the general pattern in [Hooks and context](/architecture/hooks-and-context.md) and [DI in the browser](/architecture/di-in-the-browser.md).
 
@@ -33,7 +33,7 @@ Fail loudly and specifically. `useInjectable` throws via `getError` with a `[use
 
 ## Write tests with renderHook
 
-Tests go in `packages/react/src/__tests__/hooks/<hook>.test.ts` (or `packages/admin/src/__tests__/<domain>/` for an admin hook), not next to the hook file, and use `renderHook` from `@testing-library/react` under happy-dom, per [Testing conventions](/conventions/testing-conventions.md) and [Testing](/process/testing.md). The standard pattern:
+Tests go in `packages/react/src/__tests__/<domain>/<hook>.test.ts`, the same domain folder as the hook (or `packages/admin/src/__tests__/<domain>/` for an admin hook), not next to the hook file, and use `renderHook` from `@testing-library/react` under happy-dom, per [Testing conventions](/conventions/testing-conventions.md) and [Testing](/process/testing.md). The standard pattern:
 
 1. Build a real `Container` from `@venizia/ignis-inversion` and bind test values into it with a small helper (`bindConstantValue` in the reference test).
 2. Create a `wrapper` component that renders `ApplicationContext.Provider` with `{ container, logger }` as the value.
@@ -43,7 +43,7 @@ Cover at minimum: the happy path resolving from ApplicationContext, and the over
 
 ## Export from the barrel
 
-Add the new hook file to `packages/react/src/hooks/index.ts` (or, for an admin hook, the barrel of its domain folder, such as `packages/admin/src/i18n/index.ts`) with a plain `export * from './use-your-hook'` line, keeping the list alphabetically grouped as it already is. Barrel exports are how the hook becomes part of the package's public surface - see [Public surface](/reference/public-surface.md).
+Add the new hook file to the barrel of its domain folder, such as `packages/react/src/editing/index.ts` (or, for an admin hook, the barrel of its domain folder, such as `packages/admin/src/i18n/index.ts`), with a plain `export * from './use-your-hook'` line, keeping the list alphabetical. `packages/react/src/index.ts` re-exports each domain barrel, so a new domain folder also gets a line there. Barrel exports are how the hook becomes part of the package's public surface - see [Public surface](/reference/public-surface.md).
 
 ## Docs and surface-gen
 

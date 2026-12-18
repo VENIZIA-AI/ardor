@@ -10,8 +10,8 @@ import { BindingKeys, BindingScopes, Container } from '@venizia/ignis-inversion'
 import { component, datasource, repository, RepositoryTypes, service } from '@venizia/ardor-kernel';
 import { HttpDataSource, HttpRepository } from '@venizia/ardor-kernel/repository';
 
-import { ApplicationContext } from '@/contexts/application';
-import { useComponent, useProvider, useRepository, useService } from '@/hooks/use-artifact';
+import { ApplicationContext } from '@/application/context';
+import { useComponent, useProvider, useRepository, useService } from '@/injection/use-artifact';
 
 @service()
 class AuditService {

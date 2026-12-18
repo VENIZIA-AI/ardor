@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 
-import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
+import { useCopyToClipboard } from '@/browser/use-copy-to-clipboard';
 
 const advance = async (ms: number): Promise<void> => {
   await act(async () => {

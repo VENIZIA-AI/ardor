@@ -11,15 +11,15 @@ Use this as the fast-lookup index before grepping the whole repo. It groups file
 ## Application lifecycle and bootstrap
 - `packages/kernel/src/application/abstract.ts` - the abstract application base class, the core of [Application lifecycle](/architecture/application-lifecycle.md).
 - `packages/kernel/src/application/index.ts` - application exports.
-- `packages/react/src/contexts/application.ts` and `packages/react/src/hooks/use-application-context.ts` - how React consumes the running application instance, see [Hooks and context](/architecture/hooks-and-context.md).
+- `packages/react/src/application/context.ts` and `packages/react/src/application/use-application-context.ts` - how React consumes the running application instance, see [Hooks and context](/architecture/hooks-and-context.md).
 - `packages/admin/src/application/component.tsx` - `ArdorApplication`, the `CoreAdmin` root that resolves the data, auth and i18n providers from the container and renders the UI.
 
 ## Dependency injection
 - `packages/kernel/src/artifact/metadata.ts` - the artifact stereotypes (`@service`, `@component`, `@injectable`, `inject`, `BindingNamespaces`, ...) re-exported export by export from `@venizia/ignis-kernel/metadata`; ARDOR defines none of its own. Core to [DI in the browser](/architecture/di-in-the-browser.md).
 - `packages/kernel/src/application/abstract.ts` - `bindDefaults()`, `preConfigure()` (which calls IGNIS's `registerDiscoveredArtifacts()`), `bindingList()` and `service()`, where the application binds classes; `packages/admin/src/application/base.ts` binds the default providers, see [Binding key namespaces](/conventions/binding-key-namespaces.md).
 - `packages/kernel/src/common/keys.ts` - the binding key constants, see [Binding keys](/reference/binding-keys.md) and [Binding key namespaces](/conventions/binding-key-namespaces.md).
-- `packages/react/src/hooks/use-injectable.ts` - the hook that resolves bindings inside React components.
-- `packages/react/src/hooks/use-artifact.ts` - the per-stereotype resolution hooks `useService`, `useProvider`, `useComponent`, `useConfiguration`.
+- `packages/react/src/injection/use-injectable.ts` - the hook that resolves bindings inside React components.
+- `packages/react/src/injection/use-artifact.ts` - the per-stereotype resolution hooks `useService`, `useProvider`, `useComponent`, `useConfiguration`.
 
 ## Providers and data flow
 - `packages/kernel/src/artifact/bases.ts` - base provider contracts.
@@ -47,7 +47,7 @@ Use this as the fast-lookup index before grepping the whole repo. It groups file
 - `packages/admin/src/i18n/use-translate.ts` - the translation hook.
 
 ## React hooks (generic, non-admin)
-- `packages/react/src/hooks/` - `use-autosave.ts`, `use-before-unload.ts`, `use-confirm.ts`, `use-copy-to-clipboard.ts`, `use-debounce.ts`, `use-window-dimensions.ts`, `use-stored-state.ts`, `use-element-size.ts`, `use-resize-effect.ts`, `use-intersection.ts`, `use-media-query.ts`, `use-online-status.ts`, `use-document-visibility.ts` (with `resize-observation.ts` behind the resize hooks), and `redux/use-app-dispatch.ts` / `redux/use-app-selector.ts`. See [React hooks conventions](/conventions/react-hooks.md).
+- `packages/react/src/` UI hooks by domain - `editing/` (`use-autosave.ts`, `use-before-unload.ts`, `use-confirm.ts`, `use-debounce.ts`), `browser/` (`use-copy-to-clipboard.ts`, `use-stored-state.ts`, `use-online-status.ts`, `use-document-visibility.ts`), `viewport/` (`use-window-dimensions.ts`, `use-element-size.ts`, `use-resize-effect.ts`, `use-intersection.ts`, `use-media-query.ts`, `use-breakpoint.ts`, with `resize-observation.ts` behind the resize hooks), and `redux/use-app-dispatch.ts` / `redux/use-app-selector.ts`. See [React hooks conventions](/conventions/react-hooks.md).
 
 ## Browser and runtime config
 - `packages/kernel/src/browser/file.ts`, `storage.ts`, `storage-codecs.ts`, `clipboard.ts` and `packages/kernel/src/application/runtime-config.ts` - the static utility classes (`BrowserFile`, `RuntimeConfig` and the storage and clipboard helpers) used throughout the kernel.
@@ -57,6 +57,6 @@ Use this as the fast-lookup index before grepping the whole repo. It groups file
 
 ## Types and constants
 - `packages/kernel/src/common/types.ts`, `constants.ts` - shared kernel-wide types and constants.
-- `packages/admin/src/common/types.ts` - the admin package's shared types. The react package has no `common` folder: its types sit beside the hook that uses them, such as `packages/react/src/hooks/use-injectable.ts`.
+- `packages/admin/src/common/types.ts` - the admin package's shared types. The react package has no `common` folder: its types sit beside the hook that uses them, such as `packages/react/src/injection/use-injectable.ts`.
 
 For a narrower answer to "which file defines X", start at the package entry point, then follow its re-exports down into the concern-specific file listed above rather than searching blind.

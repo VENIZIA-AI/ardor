@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { act, renderHook } from '@testing-library/react';
 
 import { FakeMatchMedia } from '@venizia/ardor-kernel/testing';
-import { DefaultBreakpoints, useBreakpoint } from '@/hooks/use-breakpoint';
+import { DefaultBreakpoints, useBreakpoint } from '@/viewport/use-breakpoint';
 
 let restoreMatchMedia: (() => void) | undefined;
 
