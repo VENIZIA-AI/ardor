@@ -942,6 +942,31 @@ A framed app and its host share four events, named in `ForeignEvents` (from `@ve
 
 The host owns the browser history, because a frame cannot write the host's address bar. A path from a frame is never trusted: it is a plain path: it starts with one `/`, has no query, fragment, control character, backslash or `.` and `..` segment (also percent-encoded) and is at most 2048 characters long; any other path is dropped. The host writes at most one write in each animation frame and the last path wins. It adds a new entry at most every 500 ms: a route sooner than that replaces the last entry, so a page cannot fill the Back button. `RESIZE` accepts at most 100000 pixels. When the browser refuses a write with a `SecurityError`, the host keeps the path and writes it a second later; nothing is thrown to the frame.
 
+### An ARDOR app in a frame
+
+A framed page owns no address bar: the host does. Make the page's router a memory router when it runs in a frame, and tie it to the host with `ForeignFrame.syncRoute`:
+
+```tsx
+import { ForeignFrame } from '@venizia/ardor/remote';
+import { createBrowserRouter, createMemoryRouter } from 'react-router-dom';
+
+const routes = [{ path: '/', element: <h1>Home</h1> }];
+const router = ForeignFrame.isFramed() ? createMemoryRouter(routes) : createBrowserRouter(routes);
+
+if (ForeignFrame.isFramed()) {
+  const channel = await ForeignFrame.connect({ contractVersion: '1' });
+
+  ForeignFrame.syncRoute({ channel, router });
+}
+```
+
+| Member | What it does |
+|---|---|
+| `ForeignFrame.isFramed()` | `true` when the page runs inside any frame, not only an ARDOR host's. |
+| `ForeignFrame.syncRoute({ channel, router })` | Sends `ROUTE` for each new route of the router, and moves the router on `NAVIGATE`. Answers the function that stops it. Call it in the same task as `connect`, with no `await` between them. |
+
+`router` is the router of `react-router-dom` (any object with `state.location.pathname`, `subscribe` and `navigate`). When the frame connects or reloads, the host sends `NAVIGATE` with the page the address bar shows, so a deep link or a reload opens the right page. The `examples/foreign-remote` page `framed.html` is a three-page app that does this; `make e2e-frame` drives it in Chrome, Edge, Firefox and WebKit.
+
 ## What is not built
 
 - `ForeignApplication.fromBridge`.

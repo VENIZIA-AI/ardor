@@ -93,6 +93,7 @@
         "foreign-host": "workspace:*",
         "react": "catalog:",
         "react-dom": "catalog:",
+        "react-router-dom": "catalog:",
         "reflect-metadata": "catalog:",
       },
       "devDependencies": {

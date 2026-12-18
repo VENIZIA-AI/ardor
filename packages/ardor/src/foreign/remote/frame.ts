@@ -1,6 +1,8 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 import { IPCChannel, type IIPCChannel, IPCTimeouts } from '../ipc/channel.ts';
+import { ForeignContract } from '../ipc/foreign-contract.ts';
+import { ForeignEventData, ForeignEvents } from '../ipc/foreign-events.ts';
 import { PortIPCCarrier } from '../ipc/port-carrier.ts';
 import { ForeignErrorCodes, ForeignFrameMessageTypes, ForeignScopes } from '../wire/index.ts';
 
@@ -10,8 +12,72 @@ export interface IForeignFrameConnectOptions {
   contractVersion?: string;
 }
 
+/** The part of a react-router data router (`createMemoryRouter`, `createBrowserRouter`) that `syncRoute` uses. */
+export interface IForeignFrameRouter {
+  readonly state: { readonly location: { readonly pathname: string } };
+  subscribe: (
+    listener: (state: { readonly location: { readonly pathname: string } }) => void,
+  ) => () => void;
+  navigate: (to: string) => unknown;
+}
+
+/** What `ForeignFrame.syncRoute` takes. */
+export interface IForeignFrameSyncRouteOptions {
+  /** The channel `ForeignFrame.connect` answered. */
+  channel: IIPCChannel;
+  router: IForeignFrameRouter;
+}
+
 /** The framed page's side of an iframe remote. */
 export class ForeignFrame {
+  /**
+   * True when this page runs inside any frame, not only an ARDOR host's: use a memory router then, because the host
+   * owns the address bar.
+   */
+  static isFramed(): boolean {
+    const host = globalThis.parent;
+
+    return Boolean(host) && host !== globalThis.window;
+  }
+
+  /**
+   * Keeps the page's router and the host's history in step: every route the router reaches goes to the host as
+   * `ROUTE`, and a `NAVIGATE` from the host (Back, Forward, a deep link) moves the router. Call it in the same task as
+   * `connect`, with no `await` between them: the host sends the deep link as soon as the channel opens, and an event
+   * with no handler is dropped. Answers the function that stops it.
+   */
+  static syncRoute(opts: IForeignFrameSyncRouteOptions): () => void {
+    const { channel, router } = opts;
+    let last = router.state.location.pathname;
+
+    const stopRouter = router.subscribe((state) => {
+      const { pathname } = state.location;
+
+      if (pathname === last) {
+        return;
+      }
+
+      last = pathname;
+      channel.emit({ configs: ForeignContract.events.ROUTE, data: { path: pathname } });
+    });
+    const stopHost = channel.listen({
+      event: ForeignEvents.NAVIGATE,
+      handler: ({ data }) => {
+        const path = ForeignEventData.path({ data });
+
+        if (path !== undefined && path !== last) {
+          last = path;
+          router.navigate(path);
+        }
+      },
+    });
+
+    return () => {
+      stopRouter();
+      stopHost();
+    };
+  }
+
   /**
    * Answers the host's handshake and gives the page its end of the channel, to pass to `IPCChannelProvider`.
    * Rejects with `503 foreign.frame_unreachable` when the page is not in a frame or the host does not answer
@@ -20,7 +86,7 @@ export class ForeignFrame {
   static connect(opts?: IForeignFrameConnectOptions): Promise<IIPCChannel> {
     const host = globalThis.parent;
 
-    if (!host || host === globalThis.window) {
+    if (!ForeignFrame.isFramed()) {
       return Promise.reject(
         getError({
           statusCode: HTTP.ResultCodes.RS_5.ServiceUnavailable,

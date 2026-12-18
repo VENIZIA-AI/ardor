@@ -14,120 +14,24 @@
  */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 
 import type { Subprocess } from 'bun';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { E2EServers } from './servers.ts';
 import { type Browser, type CDPSession, chromium, type Page } from 'playwright-core';
 
-const ROOT = resolve(import.meta.dir, '..', '..');
-const HOST_DIR = join(ROOT, 'examples', 'foreign-host');
-const REMOTE_DIR = join(ROOT, 'examples', 'foreign-remote');
-const CONFIG = ['--config', '.configs/builders/vite.config.ts'];
-const HOST_URL = 'http://localhost:5173/';
-const MANIFEST_URL = 'http://localhost:5174/mf-manifest.json';
+const { HOST_DIR, REMOTE_DIR, HOST_URL, MANIFEST_URL, SERVER_TIMEOUT } = E2EServers;
 const TOKEN = 'demo-token-for-inventory';
 const CYCLES = 100;
-const SERVER_TIMEOUT = 120_000;
 const TEST_TIMEOUT = 60_000;
 
-// @module-federation/vite returns no plugins under NODE_ENV=test, which bun test sets: the servers get none.
-const childEnv = { ...process.env };
-delete childEnv.NODE_ENV;
-
-const servers = new Set<Subprocess>();
 const pageErrors: string[] = [];
 let browser: Browser | undefined;
 let profileDir: string | undefined;
 let page: Page;
 let cdp: CDPSession;
 let remote: Subprocess | undefined;
-
-/** Whether `url` answers 200; a refused connection is "not up yet", any other failure is thrown. */
-const answers = async (opts: { url: string }): Promise<boolean> => {
-  try {
-    const response = await fetch(opts.url);
-
-    return response.ok;
-  } catch (error) {
-    if (Reflect.get(Object(error), 'code') === 'ECONNREFUSED') {
-      return false;
-    }
-
-    throw error;
-  }
-};
-
-/** Polls `check` until it holds; fails after `timeoutMs`, or at once when the watched server has exited. */
-const waitUntil = async (opts: {
-  label: string;
-  check: () => Promise<boolean>;
-  server?: Subprocess;
-  timeoutMs?: number;
-}): Promise<void> => {
-  const deadline = Date.now() + (opts.timeoutMs ?? SERVER_TIMEOUT);
-
-  while (Date.now() < deadline) {
-    if (opts.server?.exitCode !== undefined && opts.server.exitCode !== null) {
-      throw new Error(`[e2e] the server exited with ${opts.server.exitCode} before ${opts.label}`);
-    }
-
-    const isReady = await opts.check();
-
-    if (isReady) {
-      return;
-    }
-
-    await Bun.sleep(100);
-  }
-
-  throw new Error(`[e2e] timed out waiting for ${opts.label}`);
-};
-
-const vite = (opts: { cwd: string; args: string[] }): string[] => {
-  return [join(opts.cwd, 'node_modules', '.bin', 'vite'), ...opts.args, ...CONFIG];
-};
-
-/** Starts a Vite server on a port that must be free, and waits until `url` answers 200. */
-const startServer = async (opts: {
-  cwd: string;
-  args: string[];
-  url: string;
-}): Promise<Subprocess> => {
-  const isTaken = await answers({ url: opts.url });
-
-  if (isTaken) {
-    throw new Error(`[e2e] ${opts.url} already answers: stop what runs on that port first`);
-  }
-
-  const server = Bun.spawn(vite(opts), {
-    cwd: opts.cwd,
-    env: childEnv,
-    stdout: 'ignore',
-    stderr: 'inherit',
-  });
-
-  servers.add(server);
-  await waitUntil({
-    label: opts.url,
-    server,
-    check: () => {
-      return answers({ url: opts.url });
-    },
-  });
-
-  return server;
-};
-
-const stopServer = async (opts: { server: Subprocess | undefined }): Promise<void> => {
-  if (!opts.server) {
-    return;
-  }
-
-  opts.server.kill();
-  await opts.server.exited;
-  servers.delete(opts.server);
-};
 
 /** Opens the host page and waits until the remote has rendered into it. */
 const openHost = async (): Promise<void> => {
@@ -274,7 +178,7 @@ beforeAll(async () => {
   const session = await opened.context().newCDPSession(opened);
   cdp = session;
   await cdp.send('Performance.enable');
-  await startServer({ cwd: HOST_DIR, args: [], url: HOST_URL });
+  await E2EServers.start({ cwd: HOST_DIR, args: [], url: HOST_URL });
 }, SERVER_TIMEOUT);
 
 afterAll(async () => {
@@ -284,9 +188,7 @@ afterAll(async () => {
     rmSync(profileDir, { recursive: true, force: true });
   }
 
-  for (const server of servers) {
-    await stopServer({ server });
-  }
+  await E2EServers.stopAll();
 }, SERVER_TIMEOUT);
 
 const styles = new Map<string, Awaited<ReturnType<typeof readStyles>>>();
@@ -295,24 +197,15 @@ const modes = [
   {
     name: 'preview',
     start: async (): Promise<Subprocess> => {
-      const built = Bun.spawnSync(vite({ cwd: REMOTE_DIR, args: ['build'] }), {
-        cwd: REMOTE_DIR,
-        env: childEnv,
-        stdout: 'ignore',
-        stderr: 'pipe',
-      });
+      E2EServers.build({ cwd: REMOTE_DIR, label: 'remote' });
 
-      if (built.exitCode !== 0) {
-        throw new Error(`[e2e] the remote build failed: ${built.stderr.toString()}`);
-      }
-
-      return startServer({ cwd: REMOTE_DIR, args: ['preview'], url: MANIFEST_URL });
+      return E2EServers.start({ cwd: REMOTE_DIR, args: ['preview'], url: MANIFEST_URL });
     },
   },
   {
     name: 'dev',
     start: (): Promise<Subprocess> => {
-      return startServer({ cwd: REMOTE_DIR, args: [], url: MANIFEST_URL });
+      return E2EServers.start({ cwd: REMOTE_DIR, args: [], url: MANIFEST_URL });
     },
   },
 ];
@@ -320,11 +213,11 @@ const modes = [
 for (const mode of modes) {
   describe(`the remote on vite ${mode.name}`, () => {
     beforeAll(async () => {
-      await stopServer({ server: remote });
-      await waitUntil({
+      await E2EServers.stop({ server: remote });
+      await E2EServers.waitUntil({
         label: 'port 5174 to close',
         check: async () => {
-          const isOpen = await answers({ url: MANIFEST_URL });
+          const isOpen = await E2EServers.answers({ url: MANIFEST_URL });
 
           return !isOpen;
         },

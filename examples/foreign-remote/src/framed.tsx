@@ -2,7 +2,9 @@ import { ForeignFrame, IPCChannelProvider } from '@venizia/ardor/remote';
 import { getError } from '@venizia/ignis-inversion';
 import { InventoryCommands } from 'foreign-host/contract';
 import { createRoot } from 'react-dom/client';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 
+import { About, FramedLayout, Orders } from '#src/framed-pages';
 import { Notes } from '#src/notes';
 
 // The page of an untrusted remote: it runs in the host's iframe and talks to it only through the channel.
@@ -21,8 +23,25 @@ channel.handle({
   },
 });
 
+const routes = [
+  {
+    path: '/',
+    element: <FramedLayout />,
+    children: [
+      { index: true, element: <Notes /> },
+      { path: 'orders', element: <Orders /> },
+      { path: 'about', element: <About /> },
+    ],
+  },
+];
+
+// In a frame the host owns the address bar: the page keeps its route in memory and tells the host.
+const router = createMemoryRouter(routes);
+
+ForeignFrame.syncRoute({ channel, router });
+
 createRoot(root).render(
   <IPCChannelProvider channel={channel}>
-    <Notes />
+    <RouterProvider router={router} />
   </IPCChannelProvider>,
 );

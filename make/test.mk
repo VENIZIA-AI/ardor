@@ -5,7 +5,7 @@ TEST_TARGETS := $(addprefix test-,$(PACKAGES))
 PURITY_TARGETS := $(addprefix purity-,$(PACKAGES))
 CLEAN_INSTALL_TARGETS := $(addprefix clean-install-,$(PACKAGES))
 
-.PHONY: test test-examples e2e-foreign test-scripts gates gates-refreshed links-check copies-check purity purity-test clean-install layer-check cycles-check \
+.PHONY: test test-examples e2e-foreign e2e-frame test-scripts gates gates-refreshed links-check copies-check purity purity-test clean-install layer-check cycles-check \
         size-check $(TEST_TARGETS) $(PURITY_TARGETS) $(CLEAN_INSTALL_TARGETS)
 
 # ----------------------------------------------------------------------------
@@ -32,6 +32,12 @@ test-examples:
 e2e-foreign:
 	@echo "🌐 Testing the foreign examples in Chrome..."
 	@bun test ./scripts/e2e/foreign.e2e.ts
+
+# The framed ARDOR app of the foreign examples in one engine (scripts/e2e/frame.e2e.ts): E2E_ENGINE is chrome (the
+# default), chromium, msedge, firefox or webkit; the last two need `playwright-core install` of that browser.
+e2e-frame:
+	@echo "🌐 Testing the framed app in $${E2E_ENGINE:-chrome}..."
+	@bun test ./scripts/e2e/frame.e2e.ts
 
 # The repository gate scripts' own regression tests - nothing else runs them.
 test-scripts:

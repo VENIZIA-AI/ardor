@@ -85,6 +85,10 @@ const Shell = () => {
       <button
         type="button"
         onClick={() => {
+          if (!isNotesShown) {
+            history.pushState(null, '', '/notes');
+          }
+
           setIsNotesShown((shown) => {
             return !shown;
           });
