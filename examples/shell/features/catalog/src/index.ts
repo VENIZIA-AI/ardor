@@ -6,7 +6,7 @@ import {
   CatalogMenu,
   CatalogPaths,
   CatalogPermissions,
-} from './constants';
+} from './common/constants';
 import { CatalogDataSource } from './datasources/catalog.datasource';
 import { catalogEnglish } from './messages/en';
 import { catalogVietnamese } from './messages/vi';
@@ -14,7 +14,7 @@ import { CatalogSharePage } from './pages/share';
 import { ProductListPage } from './pages/product-list';
 import { ProductRepository } from './repositories/product.repository';
 
-export { CatalogAccess, CatalogPaths, CatalogPermissions } from './constants';
+export { CatalogAccess, CatalogPaths, CatalogPermissions } from './common/constants';
 
 export const catalogFeature = Features.define({
   name: CatalogFeature.NAME,
