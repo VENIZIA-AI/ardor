@@ -25,6 +25,12 @@ needs no React.
 - **The host** - `foreign-host` lists the remote as `stock` (`remotes.ts`), authorizes it for `GET_AUTH_TOKEN`
   (`contract.ts`) and has a "Show the Vue remote" button; the Vue remote answers the same `InventoryContract` command.
 
+- **As a frame** - `framed.html` and `src/framed.ts` connect with `ForeignFrame.connect`, keep the route in vue-router's
+  memory history and call `ForeignFrame.syncRoute` through a short adapter in the example (vue-router has
+  `currentRoute`, `afterEach` and `push`; `IForeignFrameRouter` is unchanged). `syncRoute` runs in the same task as
+  `connect`, which is what the host's deep link needs; the link arrives in a later task, after the first navigation of a router with synchronous routes has settled. The adapter ignores a navigation that ended with a failure (cancelled, aborted, duplicate): it left the page where it was. The host
+  lists it as `ledger` (`/ledger`) with a "Show the Vue frame" button.
+
 ## Tests
 
 `src/__tests__/build.test.ts` builds the remote in a child process (`NODE_ENV` removed: `@module-federation/vite`
@@ -41,3 +47,7 @@ React card, light and dark, the scope root is 40px and the host text stays 16px;
 page has the same elements, scope roots and links, and in a Chromium engine the same JS listeners and nodes. Firefox and
 WebKit have no listener counter, so a leaked `window` listener only fails in Chromium. The check fails when the card
 padding changes (C29) and when the component adds a `window` listener it never removes (C30, Chromium).
+
+`scripts/e2e/frame.e2e.ts` (`make e2e-frame`) runs the same Back, Back, Forward, flood, reload and deep-link scenario for
+the React frame (`notes`) and the Vue frame (`ledger`) in the chosen engine (C31). Removing the `syncRoute` call fails
+the Vue scenario.

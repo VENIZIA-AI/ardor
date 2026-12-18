@@ -1,9 +1,9 @@
 /**
- * Drives the framed ARDOR app of the foreign examples in one browser engine: the page inside the iframe keeps its
+ * Drives the framed apps of the foreign examples (the React app and the Vue app) in one browser engine: the page inside the iframe keeps its
  * route in memory, the host owns the address bar and the Back and Forward buttons, a flood of routes cannot break
  * the history, and a reloaded frame opens the page the address bar shows.
  *
- * Needs `make build-all` first. The remote is built and served by `vite preview`, the host by `vite dev`.
+ * Needs `make build-all` first. The remotes are built and served by `vite preview` (:5174, :5175), the host by `vite dev`.
  *
  * Usage: E2E_ENGINE=chrome|chromium|msedge|firefox|webkit make e2e-frame   (default: the installed Google Chrome)
  * Env:   E2E_ENGINE  the engine to drive; firefox and webkit need `playwright-core install` of that browser first
@@ -18,10 +18,32 @@ import type { Browser, Page } from 'playwright-core';
 import { E2EEngine } from './engine.ts';
 import { E2EServers } from './servers.ts';
 
-const { HOST_DIR, REMOTE_DIR, HOST_URL, MANIFEST_URL, SERVER_TIMEOUT } = E2EServers;
+const { HOST_DIR, REMOTE_DIR, VUE_DIR, HOST_URL, MANIFEST_URL, VUE_MANIFEST_URL, SERVER_TIMEOUT } =
+  E2EServers;
 const TEST_TIMEOUT = 60_000;
 const FLOOD = 90;
 const ENGINE = E2EEngine.NAME;
+
+const APPS = [
+  {
+    name: 'React',
+    title: 'notes',
+    show: 'Show the framed remote',
+    base: '/notes',
+    home: 'Notes (framed ARDOR remote)',
+    orders: 'Orders (framed page)',
+    about: 'About (framed page)',
+  },
+  {
+    name: 'Vue',
+    title: 'ledger',
+    show: 'Show the Vue frame',
+    base: '/ledger',
+    home: 'Ledger (framed Vue app)',
+    orders: 'Orders (framed Vue page)',
+    about: 'About (framed Vue page)',
+  },
+];
 
 const pageErrors: string[] = [];
 let browser: Browser | undefined;
@@ -44,7 +66,9 @@ beforeAll(async () => {
     }
   });
   E2EServers.build({ cwd: REMOTE_DIR, label: 'remote' });
+  E2EServers.build({ cwd: VUE_DIR, label: 'Vue remote' });
   await E2EServers.start({ cwd: REMOTE_DIR, args: ['preview'], url: MANIFEST_URL });
+  await E2EServers.start({ cwd: VUE_DIR, args: ['preview'], url: VUE_MANIFEST_URL });
   await E2EServers.start({ cwd: HOST_DIR, args: [], url: HOST_URL });
 }, SERVER_TIMEOUT);
 
@@ -58,92 +82,95 @@ afterAll(async () => {
   await E2EServers.stopAll();
 }, SERVER_TIMEOUT);
 
-describe(`a framed ARDOR app in ${ENGINE}`, () => {
-  test(
-    'the host owns Back and Forward, survives a flood and opens a deep link',
-    async () => {
-      const inFrame = page.frameLocator('iframe[title="notes"]');
+for (const app of APPS) {
+  describe(`a framed ${app.name} app in ${ENGINE}`, () => {
+    test(
+      'the host owns Back and Forward, survives a flood and opens a deep link',
+      async () => {
+        const inFrame = page.frameLocator(`iframe[title="${app.title}"]`);
 
-      const path = (): string => {
-        return new URL(page.url()).pathname;
-      };
+        const path = (): string => {
+          return new URL(page.url()).pathname;
+        };
 
-      await page.goto(HOST_URL);
-      await page.getByRole('button', { name: 'Show the framed remote' }).click();
-      await inFrame.getByRole('heading', { name: 'Notes (framed ARDOR remote)' }).waitFor();
-      expect(path()).toBe('/notes');
+        await page.goto(HOST_URL);
+        await page.getByRole('button', { name: app.show }).click();
+        await inFrame.getByRole('heading', { name: app.home }).waitFor();
+        expect(path()).toBe(app.base);
 
-      await inFrame.getByRole('link', { name: 'Orders' }).click();
-      await inFrame.getByRole('heading', { name: 'Orders (framed page)' }).waitFor();
-      await page.waitForURL('**/notes/orders');
-      // A second entry is written at most every 500 ms: the frame's next route would only replace this one.
-      await Bun.sleep(600);
-      await inFrame.getByRole('link', { name: 'About' }).click();
-      await inFrame.getByRole('heading', { name: 'About (framed page)' }).waitFor();
-      await page.waitForURL('**/notes/about');
+        await inFrame.getByRole('link', { name: 'Orders' }).click();
+        await inFrame.getByRole('heading', { name: app.orders }).waitFor();
+        await page.waitForURL(`**${app.base}/orders`);
+        // A second entry is written at most every 500 ms: the frame's next route would only replace this one.
+        await Bun.sleep(600);
+        await inFrame.getByRole('link', { name: 'About' }).click();
+        await inFrame.getByRole('heading', { name: app.about }).waitFor();
+        await page.waitForURL(`**${app.base}/about`);
 
-      await page.goBack();
-      await inFrame.getByRole('heading', { name: 'Orders (framed page)' }).waitFor();
-      expect(path()).toBe('/notes/orders');
+        await page.goBack();
+        await inFrame.getByRole('heading', { name: app.orders }).waitFor();
+        expect(path()).toBe(`${app.base}/orders`);
 
-      await page.goBack();
-      await inFrame.getByRole('heading', { name: 'Notes (framed ARDOR remote)' }).waitFor();
-      expect(path()).toBe('/notes');
+        await page.goBack();
+        await inFrame.getByRole('heading', { name: app.home }).waitFor();
+        expect(path()).toBe(app.base);
 
-      await page.goForward();
-      await inFrame.getByRole('heading', { name: 'Orders (framed page)' }).waitFor();
-      expect(path()).toBe('/notes/orders');
+        await page.goForward();
+        await inFrame.getByRole('heading', { name: app.orders }).waitFor();
+        expect(path()).toBe(`${app.base}/orders`);
 
-      const frame = page.frames().find((candidate) => {
-        return candidate.url().endsWith('/framed.html');
-      });
-
-      if (!frame) {
-        throw new Error('[e2e] the framed page is not among the frames');
-      }
-
-      const lengthBefore = await page.evaluate(() => {
-        return history.length;
-      });
-
-      await frame.evaluate((count) => {
-        const links = ['Orders', 'About'].map((name) => {
-          return [...document.querySelectorAll('a')].find((link) => {
-            return link.textContent === name;
-          });
+        const frame = page.frames().find((candidate) => {
+          return candidate.url().endsWith('/framed.html');
         });
 
-        for (let index = 0; index < count; index += 1) {
-          links[index % 2]?.click();
+        if (!frame) {
+          throw new Error('[e2e] the framed page is not among the frames');
         }
-      }, FLOOD);
-      await inFrame.getByRole('heading', { name: 'About (framed page)' }).waitFor();
-      await page.waitForURL('**/notes/about');
 
-      const lengthAfter = await page.evaluate(() => {
-        return history.length;
-      });
+        const lengthBefore = await page.evaluate(() => {
+          return history.length;
+        });
 
-      // 90 routes in a loop add at most two entries: one for each 500 ms of the loop.
-      expect(lengthAfter - lengthBefore).toBeLessThanOrEqual(2);
+        await frame.evaluate((count) => {
+          const links = ['Orders', 'About'].map((name) => {
+            return [...document.querySelectorAll('a')].find((link) => {
+              return link.textContent === name;
+            });
+          });
 
-      const navigated = page.waitForEvent('framenavigated', {
-        predicate: (candidate) => {
-          return candidate === frame;
-        },
-      });
+          for (let index = 0; index < count; index += 1) {
+            links[index % 2]?.click();
+          }
+        }, FLOOD);
+        await inFrame.getByRole('heading', { name: app.about }).waitFor();
+        await page.waitForURL(`**${app.base}/about`);
 
-      await frame.evaluate(() => {
-        location.reload();
-      });
-      await navigated;
-      await inFrame.getByRole('heading', { name: 'About (framed page)' }).waitFor();
-      expect(path()).toBe('/notes/about');
-    },
-    TEST_TIMEOUT,
-  );
+        const lengthAfter = await page.evaluate(() => {
+          return history.length;
+        });
 
-  test('no error reached the page', () => {
-    expect(pageErrors).toEqual([]);
+        // 90 routes in a loop add at most two entries (one for each 500 ms of the loop), and the first push drops the
+        // Forward entry the test left behind: the history grows by at most one.
+        expect(lengthAfter - lengthBefore).toBeLessThanOrEqual(1);
+
+        const navigated = page.waitForEvent('framenavigated', {
+          predicate: (candidate) => {
+            return candidate === frame;
+          },
+        });
+
+        await frame.evaluate(() => {
+          location.reload();
+        });
+        await navigated;
+        await inFrame.getByRole('heading', { name: app.about }).waitFor();
+        expect(path()).toBe(`${app.base}/about`);
+      },
+      TEST_TIMEOUT,
+    );
   });
+}
+
+test('no error reached the page', () => {
+  expect(pageErrors).toEqual([]);
 });

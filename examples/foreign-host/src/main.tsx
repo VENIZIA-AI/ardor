@@ -26,6 +26,7 @@ const Shell = () => {
   const [isShown, setIsShown] = useState(true);
   const [isNotesShown, setIsNotesShown] = useState(false);
   const [isStockShown, setIsStockShown] = useState(false);
+  const [isLedgerShown, setIsLedgerShown] = useState(false);
   const [count, setCount] = useState('');
   const channel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
   const notesChannel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
@@ -115,6 +116,20 @@ const Shell = () => {
       <button
         type="button"
         onClick={() => {
+          if (!isLedgerShown) {
+            history.pushState(null, '', '/ledger');
+          }
+
+          setIsLedgerShown((shown) => {
+            return !shown;
+          });
+        }}
+      >
+        {isLedgerShown ? 'Hide the Vue frame' : 'Show the Vue frame'}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
           return countItems({ from: stockChannel });
         }}
       >
@@ -139,6 +154,9 @@ const Shell = () => {
               stockChannel.current = mounted.channel;
             }}
           />
+        ) : null}
+        {isLedgerShown ? (
+          <ForeignOutlet<typeof InventoryContract> remote="ledger" basePath="/ledger" />
         ) : null}
         {isNotesShown ? (
           <ForeignOutlet<typeof InventoryContract>
