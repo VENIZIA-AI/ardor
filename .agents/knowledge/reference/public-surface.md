@@ -488,14 +488,20 @@ generated:
 - `ValueOptionalExcept` type
 - `vietnameseMessages` const
 
-### `@venizia/ardor/host` (6)
+### `@venizia/ardor/host` (7)
 
 - `ForeignOutlet` const
+- `IForeignLoadContext` interface
 - `IForeignRemote` interface
 - `IIPCSchema` interface
 - `IIPCTypedChannel` interface
 - `IPCContract` class
 - `TIPCContract` type
+
+### `@venizia/ardor/federation` (2)
+
+- `ForeignFederation` class
+- `IForeignFederationRemoteOptions` interface
 
 ### `@venizia/ardor/remote` (5)
 

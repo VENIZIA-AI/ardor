@@ -1,8 +1,8 @@
-import { BaseComponent, CoreBindings, type IApplicationInfo } from '@venizia/ardor-kernel';
+import { BaseComponent } from '@venizia/ardor-kernel';
 import { useApplicationContainer } from '@venizia/ardor-react';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IHTTPRetryOptions } from '@venizia/ignis-helpers/core';
-import { type Container, getError, type IContainer, inject } from '@venizia/ignis-inversion';
+import { type Container, getError } from '@venizia/ignis-inversion';
 import { createElement, type ReactElement, type ReactNode } from 'react';
 import { ForeignHostContextProvider } from '../host/context.tsx';
 import { ForeignRemotes } from '../host/remotes.ts';
@@ -35,12 +35,10 @@ interface IForeignHostOptions {
  * channel server is the one `IPCComponent` binds.
  */
 export class ForeignComponent extends BaseComponent<IForeignComponentOptions> {
-  private readonly application: IContainer;
   private resolved: IForeignHostOptions | undefined;
 
-  constructor(@inject({ key: CoreBindings.APPLICATION_INSTANCE }) application: IContainer) {
+  constructor() {
     super({ scope: ForeignComponent.name });
-    this.application = application;
   }
 
   override binding(): void {
@@ -50,11 +48,8 @@ export class ForeignComponent extends BaseComponent<IForeignComponentOptions> {
       return;
     }
 
-    const info = this.application.get<IApplicationInfo>({ key: CoreBindings.APPLICATION_INFO });
-
     this.resolved = {
       remotes: new ForeignRemotes({
-        name: info.name,
         remotes: options.remotes,
         retry: options.retry,
       }),

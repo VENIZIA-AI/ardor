@@ -55,8 +55,15 @@ const boot = async (opts: {
   return application;
 };
 
+const SHOP = {
+  name: 'shop',
+  load: () => {
+    return Promise.resolve(undefined);
+  },
+};
+
 const LIST: IForeignComponentOptions['remotes'] = () => {
-  return [{ name: 'shop', entry: 'http://localhost/remote.js' }];
+  return [SHOP];
 };
 
 /** Puts a stand-in under the loader the component built, so no test reaches Module Federation. */
@@ -196,7 +203,11 @@ describe('ForeignComponent', () => {
     }
 
     const result = await component.host.remotes.list();
-    expect(result).toEqual([{ name: 'shop', entry: 'http://localhost/remote.js' }]);
+    expect(
+      result.map((item) => {
+        return item.name;
+      }),
+    ).toEqual(['shop']);
   });
 
   test('a prop of the host provider beats the option', async () => {

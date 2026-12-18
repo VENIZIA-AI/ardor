@@ -23,7 +23,7 @@ pair; [foreign-remote](/examples/foreign-remote.md) is the other half.
   `ForeignHostProvider` (identity as a prop) and `ForeignOutlet` under `ApplicationContext.Provider`;
   the theme button calls `IPCServer.broadcast` on the server bound under `IPCBindingKeys.SERVER`; a
   "Hide the remote" / "Show the remote" button renders the outlet or nothing, so the outlet unmounts and mounts.
-- **The remote list** - `src/remotes.ts` returns one `IForeignRemote`, `{ name: 'inventory', entry: 'http://localhost:5174/mf-manifest.json', contractVersion: '1' }`;
+- **The remote list** - `src/remotes.ts` returns one `IForeignRemote`, made by `ForeignFederation.remote({ name: 'inventory', entry: 'http://localhost:5174/mf-manifest.json', contractVersion: '1' })` from `@venizia/ardor/federation`;
   `ForeignComponent` takes the function as its `remotes` option and builds the loader itself.
 
 ## How to run

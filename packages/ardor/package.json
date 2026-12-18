@@ -62,6 +62,11 @@
       "import": "./dist/foreign/host/index.js",
       "default": "./dist/foreign/host/index.js"
     },
+    "./federation": {
+      "types": "./dist/foreign/federation/index.d.ts",
+      "import": "./dist/foreign/federation/index.js",
+      "default": "./dist/foreign/federation/index.js"
+    },
     "./remote": {
       "types": "./dist/foreign/remote/index.d.ts",
       "import": "./dist/foreign/remote/index.js",
@@ -189,7 +194,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "6800 B"
+      "limit": "6600 B"
     },
     {
       "path": "dist/foreign/host/index.js",
@@ -218,7 +223,36 @@
         "typescript",
         "vite"
       ],
-      "limit": "6920 B"
+      "limit": "4800 B"
+    },
+    {
+      "path": "dist/foreign/federation/index.js",
+      "import": "*",
+      "ignore": [
+        "@module-federation/runtime",
+        "@reduxjs/toolkit",
+        "@tanstack/react-query",
+        "@venizia/ardor-admin",
+        "@venizia/ardor-kernel",
+        "@venizia/ardor-react",
+        "@venizia/ignis-boot",
+        "@venizia/ignis-connectors",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
+        "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
+        "postcss",
+        "ra-core",
+        "ra-i18n-polyglot",
+        "react",
+        "react-dom",
+        "react-redux",
+        "react-router-dom",
+        "reflect-metadata",
+        "typescript",
+        "vite"
+      ],
+      "limit": "740 B"
     },
     {
       "path": "dist/foreign/remote/index.js",
@@ -369,6 +403,36 @@
     {
       "name": "dist/foreign/host/index.js (empty import)",
       "path": "dist/foreign/host/index.js",
+      "import": "{}",
+      "ignore": [
+        "@module-federation/runtime",
+        "@reduxjs/toolkit",
+        "@tanstack/react-query",
+        "@venizia/ardor-admin",
+        "@venizia/ardor-kernel",
+        "@venizia/ardor-react",
+        "@venizia/ignis-boot",
+        "@venizia/ignis-connectors",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
+        "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
+        "postcss",
+        "ra-core",
+        "ra-i18n-polyglot",
+        "react",
+        "react-dom",
+        "react-redux",
+        "react-router-dom",
+        "reflect-metadata",
+        "typescript",
+        "vite"
+      ],
+      "limit": "1 B"
+    },
+    {
+      "name": "dist/foreign/federation/index.js (empty import)",
+      "path": "dist/foreign/federation/index.js",
       "import": "{}",
       "ignore": [
         "@module-federation/runtime",

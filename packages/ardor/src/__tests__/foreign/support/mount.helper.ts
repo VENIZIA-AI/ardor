@@ -44,7 +44,9 @@ export const makeRemotes = (opts: {
     get: (getOptions) => {
       const entry: IForeignRemote = {
         name: getOptions.remote,
-        entry: 'http://localhost/remote.js',
+        load: () => {
+          return Promise.resolve(undefined);
+        },
         contractVersion: opts.contractVersions?.[getOptions.remote],
         timeout: opts.timeouts?.[getOptions.remote],
       };

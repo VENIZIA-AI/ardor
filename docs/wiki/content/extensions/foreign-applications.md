@@ -14,7 +14,8 @@ To start from zero, follow the two examples in this order: build the remote (`ex
 | Entry | For | Needs |
 |---|---|---|
 | `@venizia/ardor` | An ARDOR app: IPC controllers, `IPCComponent`, `ForeignComponent`, `ForeignHostProvider`. They need the IGNIS kernel. | `react` for `ForeignHostProvider` |
-| `@venizia/ardor/host` | The app that loads others: `ForeignOutlet`, contract helpers, channel types. No ARDOR core, react-admin or IGNIS kernel. | `@module-federation/runtime`, `react` |
+| `@venizia/ardor/host` | The app that loads others: `ForeignOutlet`, contract helpers, channel types. No ARDOR core, react-admin or IGNIS kernel. | `react` |
+| `@venizia/ardor/federation` | Remotes built apart from the host: `ForeignFederation.remote`. | `@module-federation/runtime` |
 | `@venizia/ardor/remote` | The app that is loaded: `ForeignApplication` and the channel hooks. | `react` for the channel hooks |
 | `@venizia/ardor/vite` | The build of the remote. | `vite`; `postcss` only when you use `foreignScope` |
 
@@ -23,20 +24,30 @@ To start from zero, follow the two examples in this order: build the remote (`ex
 
 ## List the remotes
 
-The host reads its remotes from a function you give it: `remotes: () => IForeignRemote[] | Promise<IForeignRemote[]>`. The function returns a literal list or fetches one. Each entry is `{ name, entry, contractVersion?, timeout? }`, and `entry` is the URL of the `mf-manifest.json` of the remote.
+The host reads its remotes from a function you give it: `remotes: () => IForeignRemote[] | Promise<IForeignRemote[]>`. The function returns a literal list or fetches one. Each entry is `{ name, load, contractVersion?, timeout? }`. `load` receives `{ isFresh }` and returns the remote's module (or a promise of it); the module's default export is the provider.
 
-An entry looks like this: `{ name: 'inventory', entry: 'https://inventory.example.com/mf-manifest.json' }`.
+An app of the same build lists itself with a dynamic import: `{ name: 'inventory', load: () => import('./inventory') }`.
+
+A remote built apart comes from `ForeignFederation.remote` in `@venizia/ardor/federation`, which needs `@module-federation/runtime`:
+
+```ts
+import { ForeignFederation } from '@venizia/ardor/federation';
+
+ForeignFederation.remote({ name: 'inventory', entry: 'https://inventory.example.com/mf-manifest.json' });
+```
+
+`ForeignFederation.remote({ name, entry, contractVersion?, timeout? })` throws when `entry` is not an `http:` or `https:` URL, the URL of the remote's `mf-manifest.json`.
 
 Every entry the function returns is checked when the list is read, and a bad entry rejects with `foreign.list_unreadable`:
 
 | Field | Rule |
 |---|---|
 | `name` | Starts with a lower-case letter; then lower-case letters, digits, `_` and `-`. Names are unique. |
-| `entry` | An `http:` or `https:` URL |
+| `load` | A function |
 | `contractVersion` | A string, when present |
 | `timeout` | When present, an `IDuration` (`{ unit, value }`) with a known unit and a value above 0 |
 
-`timeout` sets how long a call on this remote's channel waits for an answer, in both directions: `{ name: 'inventory', entry, timeout: { unit: 'second', value: 30 } }`. A `timeout` passed to one `invoke` beats it, and it beats the `timeout` of `IPCComponent`. Without any of them a call waits 10 seconds. The app's `timeout` applies to the calls of both ends of the mount.
+`timeout` sets how long a call on this remote's channel waits for an answer, in both directions: `{ name: 'inventory', load, timeout: { unit: 'second', value: 30 } }`. A `timeout` passed to one `invoke` beats it, and it beats the `timeout` of `IPCComponent`. Without any of them a call waits 10 seconds. The app's `timeout` applies to the calls of both ends of the mount.
 
 Serve each `mf-manifest.json` with `cache-control: no-cache`. A cached manifest keeps pointing the host at the old build after a deploy. The host calls the function once and keeps the result: a remote removed from the list stays loadable until the page is reloaded.
 
@@ -90,7 +101,7 @@ export class Application extends AbstractArdorApplication {
 | `fallback` | `loading` and `error({ error, retry })`, shown by every outlet |
 | `onError` | `({ remote, error })`, called for every failure of an outlet |
 
-`remotes` is called once, and a failed call is tried again on the next use; `retry` covers the loading of a remote, not this call, so retry inside your function if you need it. Fetch the list from your own origin: the host loads whatever it returns. A literal list works as well: `remotes: () => [{ name: 'inventory', entry }]`. A remote is registered in the host's own Module Federation instance, its `application` module is loaded, and the provider factory the remote exports is called. A provider has two functions, `render({ dom, basename })` and `destroy({ dom })`: this is the wire of the Module Federation bridge, so a remote built with the bridge loads too.
+`remotes` is called once, and a failed call is tried again on the next use; `retry` covers the loading of a remote, not this call, so retry inside your function if you need it. Fetch the list from your own origin: the host loads whatever it returns. A literal list works as well: `remotes: () => [{ name: 'inventory', load: () => import('./inventory') }]`. The host calls `load({ isFresh })` inside `retry`: `isFresh` is true on a forced reload and on every try after the first, so a loader that caches can skip its cache. `ForeignFederation.remote` registers the remote in one Module Federation instance of its own, forcing the registration when `isFresh` is true, and loads its `application` module. The host then calls the provider factory that is the module's default export. A provider has two functions, `render({ dom, basename })` and `destroy({ dom })`: this is the wire of the Module Federation bridge, so a remote built with the bridge loads too.
 
 Loading and listing fail with a `normalized.code`:
 
@@ -711,7 +722,7 @@ validated in the remote.
 
 Before the host navigates away from a remote, it can ask the remote whether the user may leave, for example because a form has unsaved changes. ARDOR defines the command `foreign.check_leave` for it. It takes no args, and the remote answers `{ isAllowed: boolean }`.
 
-A remote serves it with the option `canLeave` of `ForeignApplication.from` and `ForeignApplication.fromArdor`: a function that answers a boolean, or a promise of one. The application registers the command when it renders, on the channel the host handed over. A remote without `canLeave` serves no such command, and the host reads that as yes.
+A remote serves it with the option `canLeave` of `ForeignApplication.from` and `ForeignApplication.fromArdor`: a function that answers a boolean, or a promise of one. The application registers the command when it renders, on the channel the host handed over. A remote without `canLeave` serves no such command, and the host reads that as yes. A controller of the remote that also serves the command `CHECK_LEAVE` replaces `canLeave`: the last handler registered wins, so use one of the two.
 
 ```tsx
 import { ForeignApplication } from '@venizia/ardor/remote';

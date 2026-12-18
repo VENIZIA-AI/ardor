@@ -1,5 +1,5 @@
 export { ForeignOutlet } from './outlet.tsx';
-export type { IForeignRemote } from '../wire/index.ts';
+export type { IForeignLoadContext, IForeignRemote } from '../wire/index.ts';
 export {
   type IIPCSchema,
   type IIPCTypedChannel,

@@ -51,7 +51,6 @@ describe('ForeignMount', () => {
     await ForeignMount.mount({
       remotes,
       remote: 'shop',
-      expose: 'app',
       container,
       basePath: '/shop',
       props: { theme: 'dark' },
@@ -61,7 +60,6 @@ describe('ForeignMount', () => {
     expect(render.mock.calls[0]?.[0]).toMatchObject({
       dom: container,
       basename: '/shop',
-      moduleName: 'app',
       theme: 'dark',
     });
     expect(render.mock.calls[0]?.[0].ipc).toBeUndefined();

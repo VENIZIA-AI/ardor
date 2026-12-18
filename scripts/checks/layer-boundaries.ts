@@ -74,6 +74,12 @@ export const LAYER_RULES: ILayerRule[] = [
     ],
   },
   {
+    label: 'ardor/federation',
+    directory: 'packages/ardor/dist/foreign/federation',
+    forbidden: ARDOR_FORBIDDEN,
+    relativeRoots: ['packages/ardor/dist/foreign/federation', 'packages/ardor/dist/foreign/wire'],
+  },
+  {
     label: 'ardor/remote',
     directory: 'packages/ardor/dist/foreign/remote',
     forbidden: ARDOR_FORBIDDEN,
