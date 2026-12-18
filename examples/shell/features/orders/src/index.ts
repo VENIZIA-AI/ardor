@@ -7,7 +7,7 @@ import {
   OrdersMenu,
   OrdersPaths,
   OrdersPermissions,
-} from './constants';
+} from './common/constants';
 import { OrdersDataSource } from './datasources/orders.datasource';
 import { ordersEnglish } from './messages/en';
 import { OrderListPage } from './pages/order-list';
@@ -15,7 +15,7 @@ import { OrderShowPage } from './pages/order-show';
 import { OrderRepository } from './repositories/order.repository';
 import { OrderService } from './services/order.service';
 
-export { OrdersAccess, OrdersPaths, OrdersPermissions } from './constants';
+export { OrdersAccess, OrdersPaths, OrdersPermissions } from './common/constants';
 
 export const ordersFeature = Features.define({
   name: OrdersFeature.NAME,

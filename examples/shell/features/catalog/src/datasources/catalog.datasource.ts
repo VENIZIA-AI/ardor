@@ -1,7 +1,7 @@
 import { CoreBindings, datasource, type IDataProvider, inject } from '@venizia/ardor';
 import { HttpDataSource } from '@venizia/ardor/repository';
 
-import { CatalogFeature } from '../constants';
+import { CatalogFeature } from '../common/constants';
 
 @datasource()
 export class CatalogDataSource extends HttpDataSource {

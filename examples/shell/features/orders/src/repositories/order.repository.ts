@@ -1,7 +1,7 @@
 import { repository, RepositoryTypes } from '@venizia/ardor';
 import { HttpRepository } from '@venizia/ardor/repository';
 
-import { type IOrder, OrdersAccess, type TOrderStatus } from '../constants';
+import { type IOrder, OrdersAccess, type TOrderStatus } from '../common/constants';
 import { OrdersDataSource } from '../datasources/orders.datasource';
 
 @repository({ type: RepositoryTypes.REMOTE, dataSource: OrdersDataSource })

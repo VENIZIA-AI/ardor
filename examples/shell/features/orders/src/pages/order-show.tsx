@@ -1,6 +1,6 @@
 import { ShowBase, useRecordContext } from 'ra-core';
 
-import { type IOrder, OrdersAccess } from '../constants';
+import { type IOrder, OrdersAccess } from '../common/constants';
 
 const OrderDetails = () => {
   const order = useRecordContext<IOrder>();

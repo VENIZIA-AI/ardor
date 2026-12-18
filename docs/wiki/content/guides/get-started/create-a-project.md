@@ -49,7 +49,7 @@ demo/
     src/configurations/admin.configuration.ts
     src/pages/home.tsx
     src/components/shadcn/{button,card}.tsx
-    src/themes/index.css  src/utilities/tw.utility.ts
+    src/themes/index.css  src/themes/cn.ts
 ```
 
 `vulcan project sync` also writes `.mcp.json`, `.agents/vulcan.manifest.json` and your agent files (`CLAUDE.md`, `.claude/`); `.gitignore` keeps the per-machine ones out of git. The compile check leaves `apps/admin/dist/`. Where things live:

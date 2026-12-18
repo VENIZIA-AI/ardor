@@ -2,7 +2,7 @@ import { useRepository, useTranslate } from '@venizia/ardor';
 import { ListBase, useListContext } from 'ra-core';
 import { useEffect, useState } from 'react';
 
-import { CatalogAccess, type IProduct } from '../constants';
+import { CatalogAccess, type IProduct } from '../common/constants';
 import { ProductRepository } from '../repositories/product.repository';
 
 const ProductRows = () => {
