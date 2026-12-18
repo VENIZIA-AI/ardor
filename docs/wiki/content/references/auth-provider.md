@@ -59,7 +59,7 @@ To replace the provider, subclass it and bind the subclass under `CoreBindings.D
 | `LocalStorageKeys` | class | `localStorage` key constants: `KEY_AUTH_TOKEN`, `KEY_AUTH_IDENTITY`, `KEY_AUTH_PERMISSION` |
 | `CoreBindings` | class | Container keys: `DEFAULT_AUTH_PROVIDER`, `AUTH_PROVIDER_OPTIONS`, `DEFAULT_AUTH_SERVICE` |
 
-`DefaultAuthProvider` is in `packages/admin/src/providers/auth.ts`. `DefaultAuthService` is in `packages/kernel/src/services/auth.ts`.
+`DefaultAuthProvider` is in `packages/admin/src/providers/auth.ts`. `DefaultAuthService` is in `packages/kernel/src/auth/service.ts`.
 
 ## Options
 

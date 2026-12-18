@@ -52,9 +52,9 @@
       "default": "./dist/index.js"
     },
     "./repository": {
-      "types": "./dist/repositories/index.d.ts",
-      "import": "./dist/repositories/index.js",
-      "default": "./dist/repositories/index.js"
+      "types": "./dist/repository/index.d.ts",
+      "import": "./dist/repository/index.js",
+      "default": "./dist/repository/index.js"
     },
     "./testing": {
       "types": "./dist/testing/index.d.ts",
@@ -114,7 +114,7 @@
       "limit": "11870 B"
     },
     {
-      "path": "dist/repositories/index.js",
+      "path": "dist/repository/index.js",
       "import": "*",
       "ignore": [
         "@venizia/ignis-connectors",
@@ -154,8 +154,8 @@
       "limit": "1 B"
     },
     {
-      "name": "dist/repositories/index.js (empty import)",
-      "path": "dist/repositories/index.js",
+      "name": "dist/repository/index.js (empty import)",
+      "path": "dist/repository/index.js",
       "import": "{}",
       "ignore": [
         "@venizia/ignis-connectors",

@@ -103,7 +103,7 @@ The `version` the preset writes into `getAppInfo()` is the placeholder `'0.0.0'`
 
 ## The bind order
 
-During `application.start()`, `preConfigure()` in `packages/kernel/src/applications/abstract.ts` executes in exact order:
+During `application.start()`, `preConfigure()` in `packages/kernel/src/application/abstract.ts` executes in exact order:
 
 1. `this.bind({ key: CoreBindings.APPLICATION_INSTANCE }).toValue(this)` - Binds the application container instance itself. Bound directly by `preConfigure()`.
 2. `CoreBindings.APPLICATION_INFO` - Calls `getAppInfo()`, waits for it when it returns a promise, checks the result, and binds it: `start()` rejects an empty `name`, a `version` that is not a string and an invalid `id`. Bound directly by `preConfigure()`.

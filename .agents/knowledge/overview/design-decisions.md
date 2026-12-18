@@ -34,7 +34,7 @@ ARDOR has no logger of its own. A class takes a `scope` and reads `this.logger`,
 
 ## Stereotypes come from IGNIS
 
-ARDOR defines no stereotype decorators of its own. Its `metadata` barrel re-exports `@venizia/ignis-kernel/metadata`, so a class written for a worker and a class written for a browser register the same way - one mechanism for the whole VENIZIA family. The re-export is listed name by name rather than with `export *`: a name added upstream is published on purpose, and a collision with ARDOR's own surface is caught at that line instead of in a consumer. `CoreBindings` is the collision that already happened: IGNIS's and ARDOR's share a member with different values, so it is left out of the list and only ARDOR's is reachable - see [Binding key namespaces](/conventions/binding-key-namespaces.md).
+ARDOR defines no stereotype decorators of its own. Its `artifact/metadata.ts` re-exports `@venizia/ignis-kernel/metadata`, so a class written for a worker and a class written for a browser register the same way - one mechanism for the whole VENIZIA family. The re-export is listed name by name rather than with `export *`: a name added upstream is published on purpose, and a collision with ARDOR's own surface is caught at that line instead of in a consumer. `CoreBindings` is the collision that already happened: IGNIS's and ARDOR's share a member with different values, so it is left out of the list and only ARDOR's is reachable - see [Binding key namespaces](/conventions/binding-key-namespaces.md).
 
 ## Fetch only, no socket client
 

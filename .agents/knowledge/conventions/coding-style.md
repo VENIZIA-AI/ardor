@@ -2,7 +2,7 @@
 type: Convention
 title: Coding style
 description: Hard style rules that apply to every file in the ARDOR monorepo.
-resource: packages/kernel/src/applications/abstract.ts
+resource: packages/kernel/src/application/abstract.ts
 tags: [conventions, style]
 ---
 

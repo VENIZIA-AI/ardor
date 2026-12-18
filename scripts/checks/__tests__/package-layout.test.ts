@@ -96,8 +96,10 @@ describe('package-layout', () => {
       return `packages/${pkg}/src/utilities/x.ts`;
     });
 
-    expect(MIGRATED).toEqual(['react']);
+    expect(MIGRATED).toEqual(['kernel', 'react']);
     expect(findLayoutViolations({ files: broken })).toEqual([
+      'L1 packages/kernel/src/utilities/ - not in the kernel top-level list',
+      'L2 packages/kernel/src/utilities/ - catch-all folder',
       'L1 packages/react/src/utilities/ - not in the react top-level list',
       'L2 packages/react/src/utilities/ - catch-all folder',
     ]);

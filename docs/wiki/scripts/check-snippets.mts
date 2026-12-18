@@ -197,9 +197,7 @@ const compilerOptions: ts.CompilerOptions = {
     '@venizia/ardor/vite': [join(REPO, 'packages/ardor/dist/vite/index.d.ts')],
     vite: [join(REPO, 'packages/ardor/node_modules/vite/dist/node/index.d.ts')],
     '@venizia/ardor-kernel': [join(REPO, 'packages/kernel/dist/index.d.ts')],
-    '@venizia/ardor-kernel/repository': [
-      join(REPO, 'packages/kernel/dist/repositories/index.d.ts'),
-    ],
+    '@venizia/ardor-kernel/repository': [join(REPO, 'packages/kernel/dist/repository/index.d.ts')],
     '@venizia/ardor-react': [join(REPO, 'packages/react/dist/index.d.ts')],
     '@venizia/ardor-admin': [join(REPO, 'packages/admin/dist/index.d.ts')],
   },

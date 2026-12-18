@@ -9,33 +9,33 @@ tags: [reference, source-map, navigation]
 Use this as the fast-lookup index before grepping the whole repo. It groups files by concern, not by package, so an agent chasing a behavior knows exactly where to look first.
 
 ## Application lifecycle and bootstrap
-- `packages/kernel/src/applications/abstract.ts` - the abstract application base class, the core of [Application lifecycle](/architecture/application-lifecycle.md).
-- `packages/kernel/src/applications/index.ts` - application exports.
+- `packages/kernel/src/application/abstract.ts` - the abstract application base class, the core of [Application lifecycle](/architecture/application-lifecycle.md).
+- `packages/kernel/src/application/index.ts` - application exports.
 - `packages/react/src/application/context.ts` and `packages/react/src/application/use-application-context.ts` - how React consumes the running application instance, see [Hooks and context](/architecture/hooks-and-context.md).
 - `packages/admin/src/components/application.tsx` - `ArdorApplication`, the `CoreAdmin` root that resolves the data, auth and i18n providers from the container and renders the UI.
 
 ## Dependency injection
-- `packages/kernel/src/metadata/index.ts` - the artifact stereotypes (`@service`, `@component`, `@injectable`, `inject`, `BindingNamespaces`, ...) re-exported export by export from `@venizia/ignis-kernel/metadata`; ARDOR defines none of its own. Core to [DI in the browser](/architecture/di-in-the-browser.md).
-- `packages/kernel/src/applications/abstract.ts` - `bindDefaults()`, `preConfigure()` (which calls IGNIS's `registerDiscoveredArtifacts()`), `bindingList()` and `service()`, where the application binds classes; `packages/admin/src/applications/base.ts` binds the default providers, see [Binding key namespaces](/conventions/binding-key-namespaces.md).
+- `packages/kernel/src/artifact/metadata.ts` - the artifact stereotypes (`@service`, `@component`, `@injectable`, `inject`, `BindingNamespaces`, ...) re-exported export by export from `@venizia/ignis-kernel/metadata`; ARDOR defines none of its own. Core to [DI in the browser](/architecture/di-in-the-browser.md).
+- `packages/kernel/src/application/abstract.ts` - `bindDefaults()`, `preConfigure()` (which calls IGNIS's `registerDiscoveredArtifacts()`), `bindingList()` and `service()`, where the application binds classes; `packages/admin/src/applications/base.ts` binds the default providers, see [Binding key namespaces](/conventions/binding-key-namespaces.md).
 - `packages/kernel/src/common/keys.ts` - the binding key constants, see [Binding keys](/reference/binding-keys.md) and [Binding key namespaces](/conventions/binding-key-namespaces.md).
 - `packages/react/src/injection/use-injectable.ts` - the hook that resolves bindings inside React components.
 - `packages/react/src/injection/use-artifact.ts` - the per-stereotype resolution hooks `useService`, `useProvider`, `useComponent`, `useConfiguration`.
 
 ## Providers and data flow
-- `packages/kernel/src/providers/base.ts` and `packages/kernel/src/providers/index.ts` - base provider contracts.
+- `packages/kernel/src/artifact/bases.ts` - base provider contracts.
 - `packages/admin/src/providers/rest-data.ts`, `packages/admin/src/providers/count-rest-data.ts` (react-admin object in `src/utilities/react-admin-data.ts`) - the data provider pipeline implementations, see [Data provider pipeline](/architecture/data-provider-pipeline.md).
 - `packages/admin/src/providers/auth.ts` (types in `auth-types.ts`; its sign-in readers in `src/utilities/sign-in-response.ts`, session checks in `session-check.ts`, react-admin object in `react-admin-auth.ts`, session-hook queue in `src/utilities/session-hook-queue.ts`) - the auth provider, tied to [Auth recovery](/architecture/auth-recovery.md) and [No-auth paths](/architecture/no-auth-paths.md).
 - `packages/admin/src/providers/i18n.ts` - the i18n provider, see [i18n](/architecture/i18n.md).
 - `packages/admin/src/providers/index.ts` - provider exports.
 
 ## Services
-- `packages/kernel/src/services/base.ts`, `auth.ts`, `network-request.ts`, `network-request-base.ts` - the kernel service layer: base service class, auth service, network request wrapper and its base class (no-auth paths, token, headers, body).
+- `packages/kernel/src/artifact/bases.ts`, `packages/kernel/src/auth/service.ts`, `packages/kernel/src/network/request.service.ts`, `packages/kernel/src/network/abstract-request.service.ts` - the kernel service layer: base service class, auth service, network request wrapper and its base class (no-auth paths, token, headers, body).
 - See [Public surface](/reference/public-surface.md) for the full inventory.
 
 ## Networking
 
 ## Error handling
-- `packages/kernel/src/decorators/api.ts` - the `@api()` method decorator that logs a failing service call and rethrows it unchanged.
+- `packages/kernel/src/artifact/api.decorator.ts` - the `@api()` method decorator that logs a failing service call and rethrows it unchanged.
 - `packages/admin/src/hooks/use-notify-error.ts` - the hook surfacing errors to the UI, see [Error flow](/architecture/error-flow.md) and [Error handling](/conventions/error-handling.md).
 
 ## Auth-adjacent hooks
@@ -49,8 +49,8 @@ Use this as the fast-lookup index before grepping the whole repo. It groups file
 ## React hooks (generic, non-admin)
 - `packages/react/src/` UI hooks by domain - `editing/` (`use-autosave.ts`, `use-before-unload.ts`, `use-confirm.ts`, `use-debounce.ts`), `browser/` (`use-copy-to-clipboard.ts`, `use-stored-state.ts`, `use-online-status.ts`, `use-document-visibility.ts`), `viewport/` (`use-window-dimensions.ts`, `use-element-size.ts`, `use-resize-effect.ts`, `use-intersection.ts`, `use-media-query.ts`, `use-breakpoint.ts`, with `resize-observation.ts` behind the resize hooks), and `redux/use-app-dispatch.ts` / `redux/use-app-selector.ts`. See [React hooks conventions](/conventions/react-hooks.md).
 
-## Utilities
-- `packages/kernel/src/utilities/browser-file.ts`, `runtime-config.ts`, `browser-storage.ts`, `storage-codecs.ts`, `browser-clipboard.ts` - the static utility classes (`BrowserFile`, `RuntimeConfig` and the storage and clipboard helpers) used throughout the kernel.
+## Browser and runtime config
+- `packages/kernel/src/browser/file.ts`, `storage.ts`, `storage-codecs.ts`, `clipboard.ts` and `packages/kernel/src/application/runtime-config.ts` - the static utility classes (`BrowserFile`, `RuntimeConfig` and the storage and clipboard helpers) used throughout the kernel.
 
 ## Package entry points
 - `packages/kernel/src/index.ts`, `packages/react/src/index.ts`, `packages/admin/src/index.ts`, `packages/ardor/src/index.ts` - always check these first since they are the root entries of what each package exports publicly; the `exports` map in each `package.json` adds any sub-path, such as `./repository` in kernel and ARDOR. Cross-reference with [Kernel package](/packages/kernel.md), [React package](/packages/react.md), [Admin package](/packages/admin.md), and [ARDOR package](/packages/ardor.md).
