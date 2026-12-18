@@ -86,8 +86,8 @@ export class ForeignFrame {
 
   /**
    * Answers the host's handshake and gives the page its end of the channel, to pass to `IPCChannelProvider`.
-   * Rejects with `503 foreign.frame_unreachable` when the page is not in a frame or the host does not answer
-   * in time, and with `409 foreign.contract_mismatch` when the host refuses the contract version.
+   * Rejects with `503 foreign.frame_unreachable` when the page is not in a frame, with `504
+   * foreign.frame_unreachable` when the host does not answer in time, and with `409 foreign.contract_mismatch` when the host refuses the contract version.
    */
   static connect(opts?: IForeignFrameConnectOptions): Promise<IIPCChannel> {
     const host = globalThis.parent;
