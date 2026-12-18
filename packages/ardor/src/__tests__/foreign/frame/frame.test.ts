@@ -21,6 +21,7 @@ afterAll(async () => {
 });
 
 const URL_OF_FRAME = 'https://widgets.example/app';
+
 const ORIGIN = 'https://widgets.example';
 
 interface IPosted {

@@ -4,6 +4,7 @@ import type { IForeignRemote } from '@venizia/ardor/host';
 
 /** The remote's dev server or preview; see the remote's README. */
 const INVENTORY_ENTRY = 'http://localhost:5174/mf-manifest.json';
+
 /** A page of the same server, in an iframe: its origin (the port) differs from the host's. */
 const NOTES_URL = 'http://localhost:5174/framed.html';
 

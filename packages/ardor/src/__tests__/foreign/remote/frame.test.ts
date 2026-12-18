@@ -23,6 +23,7 @@ afterEach(() => {
 });
 
 const posted: unknown[] = [];
+
 const fakeParent = {
   postMessage: (data: unknown) => {
     return posted.push(data);
