@@ -517,7 +517,7 @@ describe('canLeave', () => {
 
   for (const { title, make } of factories) {
     const answer = async (opts: {
-      canLeave?: () => boolean | Promise<boolean>;
+      canLeave?: () => TValueOrPromise<boolean>;
     }): Promise<{ isAllowed: boolean }> => {
       const { host, remote } = pair();
       const provider = make(opts.canLeave);

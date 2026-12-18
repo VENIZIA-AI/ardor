@@ -24,7 +24,7 @@ To start from zero, follow the two examples in this order: build the remote (`ex
 
 ## List the remotes
 
-The host reads its remotes from a function you give it: `remotes: () => IForeignRemote[] | Promise<IForeignRemote[]>`. The function returns a literal list or fetches one. Each entry is `{ name, load, contractVersion?, timeout? }`. `load` receives `{ isFresh }` and returns the remote's module (or a promise of it); the module's default export is the provider.
+The host reads its remotes from a function you give it: `remotes: () => TValueOrPromise<IForeignRemote[]>`. The function returns a literal list or fetches one. Each entry is `{ name, load, contractVersion?, timeout? }`. `load` receives `{ isFresh }` and returns the remote's module (or a promise of it); the module's default export is the provider.
 
 An app of the same build lists itself with a dynamic import: `{ name: 'inventory', load: () => import('./inventory') }`.
 
