@@ -5,7 +5,7 @@ TEST_TARGETS := $(addprefix test-,$(PACKAGES))
 PURITY_TARGETS := $(addprefix purity-,$(PACKAGES))
 CLEAN_INSTALL_TARGETS := $(addprefix clean-install-,$(PACKAGES))
 
-.PHONY: test test-examples e2e-foreign e2e-frame e2e-vue e2e-svelte test-scripts gates gates-refreshed links-check copies-check purity purity-test clean-install layer-check cycles-check \
+.PHONY: test test-examples e2e-foreign e2e-frame e2e-vue e2e-svelte e2e-preact test-scripts gates gates-refreshed links-check copies-check purity purity-test clean-install layer-check cycles-check \
         size-check $(TEST_TARGETS) $(PURITY_TARGETS) $(CLEAN_INSTALL_TARGETS)
 
 # ----------------------------------------------------------------------------
@@ -41,7 +41,7 @@ e2e-frame:
 
 # A remote in another framework next to the React remote in the foreign host, in one engine (scripts/e2e/remote.e2e.ts):
 # E2E_ENGINE as for e2e-frame. The test builds and serves both remotes (:5174 and :5175 Vue or :5176 Svelte) and the host (:5173).
-e2e-vue e2e-svelte: e2e-%:
+e2e-vue e2e-svelte e2e-preact: e2e-%:
 	@echo "🌐 Testing the $* remote in $${E2E_ENGINE:-chrome}..."
 	@E2E_REMOTE=$* bun test ./scripts/e2e/remote.e2e.ts
 

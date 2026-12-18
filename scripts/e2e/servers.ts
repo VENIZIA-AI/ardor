@@ -9,10 +9,12 @@ export class E2EServers {
   static readonly REMOTE_DIR = join(E2EServers.ROOT, 'examples', 'foreign-remote');
   static readonly VUE_DIR = join(E2EServers.ROOT, 'examples', 'foreign-vue-remote');
   static readonly SVELTE_DIR = join(E2EServers.ROOT, 'examples', 'foreign-svelte-remote');
+  static readonly PREACT_DIR = join(E2EServers.ROOT, 'examples', 'foreign-preact-remote');
   static readonly HOST_URL = 'http://localhost:5173/';
   static readonly MANIFEST_URL = 'http://localhost:5174/mf-manifest.json';
   static readonly VUE_MANIFEST_URL = 'http://localhost:5175/mf-manifest.json';
   static readonly SVELTE_MANIFEST_URL = 'http://localhost:5176/mf-manifest.json';
+  static readonly PREACT_MANIFEST_URL = 'http://localhost:5177/mf-manifest.json';
   static readonly SERVER_TIMEOUT = 120_000;
 
   private static readonly CONFIG = ['--config', '.configs/builders/vite.config.ts'];

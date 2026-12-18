@@ -1,13 +1,13 @@
 /**
- * Drives a remote written in another framework (E2E_REMOTE: vue, svelte) next to the React remote in the foreign
+ * Drives a remote written in another framework (E2E_REMOTE: vue, svelte, preact) next to the React remote in the foreign
  * host, in one browser engine: the channel works both ways, its CSS equals the React remote's under @scope, and a
  * hundred show and hide cycles leave nothing behind. The remote is built and served by `vite preview` on its port
- * (:5175 Vue, :5176 Svelte), the React remote the same on :5174, the host by `vite dev` on :5173.
+ * (:5175 Vue, :5176 Svelte, :5177 Preact), the React remote the same on :5174, the host by `vite dev` on :5173.
  *
  * Needs `make build-all` first. A cycle check reads Chrome's own counters (listeners and nodes) in a Chromium
  * based engine; Firefox and WebKit have none, so there it counts the nodes, scope roots and links of the page.
  *
- * Usage: E2E_REMOTE=vue|svelte E2E_ENGINE=chrome|chromium|msedge|firefox|webkit make e2e-vue|e2e-svelte
+ * Usage: E2E_REMOTE=vue|svelte|preact E2E_ENGINE=chrome|chromium|msedge|firefox|webkit make e2e-vue|e2e-svelte|e2e-preact
  * Env:   E2E_REMOTE  the remote to drive
  *        E2E_ENGINE  the engine to drive (default: the installed Google Chrome); firefox and webkit need
  *                    `playwright-core install` of that browser first
@@ -40,6 +40,14 @@ const REMOTES = {
     scope: 'tally',
     title: 'Tally',
     count: 5,
+  },
+  preact: {
+    label: 'Preact',
+    dir: E2EServers.PREACT_DIR,
+    manifestUrl: E2EServers.PREACT_MANIFEST_URL,
+    scope: 'counter',
+    title: 'Counter',
+    count: 11,
   },
 };
 

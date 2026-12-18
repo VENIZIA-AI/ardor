@@ -1,0 +1,29 @@
+:root {
+  font-size: 40px;
+}
+
+.card {
+  border: 2px solid oklch(0.577 0.245 27.325);
+  border-radius: 0.5rem;
+  padding: 1rem;
+  color: oklch(0.577 0.245 27.325);
+}
+
+.dark .card {
+  background-color: #000;
+  color: #fff;
+}
+
+h2 {
+  font-size: inherit;
+  font-weight: 700;
+}
+
+button {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
