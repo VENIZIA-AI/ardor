@@ -90,3 +90,4 @@ lint-scripts:
 	@node_modules/.bin/eslint -c scripts/.configs/lints/eslint.config.mjs scripts
 	@cd scripts && bun fmt --no-script --check $(FMT_GLOB)
 	@bun check --no-pretty -p scripts/tsconfig.json
+	@bun check --no-pretty -p scripts/e2e/tsconfig.json

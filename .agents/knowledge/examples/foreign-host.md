@@ -52,12 +52,11 @@ In each mode: the remote's scope root and card compute to 40px while `.shell-tex
 `postcss.config.mjs` marker applies; "Ask the host for a token" shows `demo-token-for-inventory`; the theme
 button turns the card to white text on black and back; a `dark` class on `<html>` also turns it dark (the
 `.dark *` variant matches an ancestor outside the `@scope` root); the portal dialog is white with the card's
-red, its overlay is `position: fixed` and covers the viewport, and its scoped portal host is outside `<main>`;
-no `pageerror`. In preview only, 100 hide and show cycles after one warm cycle leave Chrome's `JSEventListeners`
+text colour, its overlay is `position: fixed` and covers the viewport, and its scoped portal host is outside `<main>`;
+no `pageerror` and no `console.error`; the cycle test runs first, so the token, theme and dialog checks run on a remote that was mounted 102 times. In preview only, 100 hide and show cycles after one warm cycle leave Chrome's `JSEventListeners`
 and `Nodes` (after `HeapProfiler.collectGarbage`), the stylesheet links and the `[data-foreign-scope]` count
 equal to the baseline. Last, the computed styles of preview and dev are equal.
 
-Measured on 18/12 (Chrome 159, about 12 s): listeners 167 and nodes 44 before and after the cycles, 313 and
-62 while shown; 2 stylesheet links while shown and 1 after hiding, because the link Vite's preload helper adds
+Measured on 18/12 (Chrome 159): 2 stylesheet links while shown and 1 after hiding, because the link Vite's preload helper adds
 for the expose chunk stays after unmount (scoped, so it styles nothing of the host). Not covered: two outlets
 of the same remote and a tenant switch, which this host does not have.

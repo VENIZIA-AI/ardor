@@ -16,5 +16,5 @@
     "noEmit": true
   },
   "include": ["./**/*.ts"],
-  "exclude": ["./checks/purity/__tests__/fixtures"]
+  "exclude": ["./checks/purity/__tests__/fixtures", "./e2e"]
 }

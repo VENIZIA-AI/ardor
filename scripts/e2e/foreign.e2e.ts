@@ -1,15 +1,18 @@
-/// <reference lib="dom" />
 /**
  * Drives the foreign-host and foreign-remote examples in Chrome: the host's dev server on :5173 loads the
  * remote from :5174, first from `vite build` + `vite preview`, then from `vite dev`. The ports are the
  * examples' own (both configs set `strictPort`, the remote's `base` and the host's remote list name them),
  * so a port in use stops the run. Every server is a child process of this file, stopped in `afterAll`.
  *
+ * The tests of a mode share one page and run in order: a failure early can fail the ones after it. The preview mode
+ * runs `vite build`, which overwrites `examples/foreign-remote/dist`.
+ *
  * Needs `make build-all` first: the examples resolve the packages through dist.
  *
  * Usage: make e2e-foreign
  * Env:   CHROME_BIN  the Chrome to launch (default: the installed Google Chrome, `channel: 'chrome'`)
  */
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import type { Subprocess } from 'bun';
@@ -34,6 +37,7 @@ delete childEnv.NODE_ENV;
 const servers = new Set<Subprocess>();
 const pageErrors: string[] = [];
 let browser: Browser | undefined;
+let profileDir: string | undefined;
 let page: Page;
 let cdp: CDPSession;
 let remote: Subprocess | undefined;
@@ -245,9 +249,14 @@ const toggleRemote = async (opts: { isShown: boolean }): Promise<void> => {
 
 beforeAll(async () => {
   const executablePath = process.env.CHROME_BIN;
+  const scratch = join(ROOT, '.agents', 'local', 'tmp');
+
+  mkdirSync(scratch, { recursive: true });
+  profileDir = mkdtempSync(join(scratch, 'e2e-'));
 
   const launched = await chromium.launch({
     executablePath,
+    env: { ...process.env, TMPDIR: profileDir },
     channel: executablePath === undefined ? 'chrome' : undefined,
     headless: true,
   });
@@ -257,6 +266,11 @@ beforeAll(async () => {
   page.on('pageerror', (error) => {
     pageErrors.push(error.message);
   });
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      pageErrors.push(message.text());
+    }
+  });
   const session = await opened.context().newCDPSession(opened);
   cdp = session;
   await cdp.send('Performance.enable');
@@ -265,6 +279,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await browser?.close();
+
+  if (profileDir) {
+    rmSync(profileDir, { recursive: true, force: true });
+  }
 
   for (const server of servers) {
     await stopServer({ server });
@@ -313,11 +331,41 @@ for (const mode of modes) {
       });
       const started = await mode.start();
       remote = started;
-      // The first load can make Vite optimize dependencies and reload the page: warm up, then load afresh.
-      await openHost();
+      // The first load can make Vite optimize dependencies and reload the page: warm up and drop its errors, then load afresh; errors of that second load count.
       await openHost();
       pageErrors.length = 0;
+      await openHost();
     }, SERVER_TIMEOUT);
+
+    if (mode.name === 'preview') {
+      test(`${CYCLES} hide and show cycles leave listeners, nodes and links flat`, async () => {
+        await toggleRemote({ isShown: false });
+        await toggleRemote({ isShown: true });
+
+        const shown = await measure();
+
+        await toggleRemote({ isShown: false });
+
+        const baseline = await measure();
+
+        for (let cycle = 0; cycle < CYCLES; cycle += 1) {
+          await toggleRemote({ isShown: true });
+          await toggleRemote({ isShown: false });
+        }
+
+        const after = await measure();
+
+        expect(baseline.listeners).toBeGreaterThan(0);
+        expect(baseline.nodes).toBeGreaterThan(0);
+        expect(after).toEqual(baseline);
+        expect(baseline.scopes).toBe(0);
+        expect(shown.links).toBeGreaterThan(baseline.links);
+
+        await toggleRemote({ isShown: true });
+        const reshown = await measure();
+        expect(reshown.links).toBe(shown.links);
+      }, 180_000);
+    }
 
     test(
       'the remote renders at 40px while the host text stays 16px',
@@ -390,10 +438,9 @@ for (const mode of modes) {
 
         const dialog = await readDialog();
 
-        expect(dialog).toEqual({
-          color: dialog?.cardColor ?? '',
+        expect(dialog?.color).toBe(dialog?.cardColor);
+        expect(dialog).toMatchObject({
           background: 'rgb(255, 255, 255)',
-          cardColor: dialog?.cardColor ?? '',
           overlayPosition: 'fixed',
           coversViewport: true,
           outsideCard: true,
@@ -413,36 +460,6 @@ for (const mode of modes) {
       },
       TEST_TIMEOUT,
     );
-
-    if (mode.name === 'preview') {
-      test(`${CYCLES} hide and show cycles leave listeners, nodes and links flat`, async () => {
-        await toggleRemote({ isShown: false });
-        await toggleRemote({ isShown: true });
-
-        const shown = await measure();
-
-        await toggleRemote({ isShown: false });
-
-        const baseline = await measure();
-
-        for (let cycle = 0; cycle < CYCLES; cycle += 1) {
-          await toggleRemote({ isShown: true });
-          await toggleRemote({ isShown: false });
-        }
-
-        const after = await measure();
-
-        expect(baseline.listeners).toBeGreaterThan(0);
-        expect(baseline.nodes).toBeGreaterThan(0);
-        expect(after).toEqual(baseline);
-        expect(baseline.scopes).toBe(0);
-        expect(shown.links).toBeGreaterThan(baseline.links);
-
-        await toggleRemote({ isShown: true });
-        const reshown = await measure();
-        expect(reshown.links).toBe(shown.links);
-      }, 180_000);
-    }
 
     test('no error reached the page', () => {
       expect(pageErrors).toEqual([]);

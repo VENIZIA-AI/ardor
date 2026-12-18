@@ -35,7 +35,9 @@ const Shell = () => {
       <button
         type="button"
         onClick={() => {
-          setIsShown(!isShown);
+          setIsShown((shown) => {
+            return !shown;
+          });
         }}
       >
         {isShown ? 'Hide the remote' : 'Show the remote'}

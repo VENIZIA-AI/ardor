@@ -31,7 +31,7 @@ test-examples:
 # Chrome (CHROME_BIN overrides). A .e2e.ts name is never picked up by a plain `bun test`.
 e2e-foreign:
 	@echo "🌐 Testing the foreign examples in Chrome..."
-	@bun test --max-concurrency=10 ./scripts/e2e/foreign.e2e.ts
+	@bun test ./scripts/e2e/foreign.e2e.ts
 
 # The repository gate scripts' own regression tests - nothing else runs them.
 test-scripts:
