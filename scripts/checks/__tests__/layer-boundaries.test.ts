@@ -44,7 +44,7 @@ describe('the UI stack and the ignis boot layers', () => {
     expect(
       check({
         label: 'ardor/host',
-        folder: 'packages/ardor/dist/host',
+        folder: 'packages/ardor/dist/foreign/host',
         text: "import '@venizia/ignis-boot';\nimport '@venizia/ignis-connectors/x';\n",
       }),
     ).toHaveLength(2);
@@ -55,19 +55,19 @@ describe('ardor foreign layers', () => {
   test('a relative import that leaves host/ is reported', () => {
     const found = check({
       label: 'ardor/host',
-      folder: 'packages/ardor/dist/host',
+      folder: 'packages/ardor/dist/foreign/host',
       text: "import { x } from '../remote/foreign-stylesheets.js';\n",
     });
 
     expect(found).toEqual([
-      "packages/ardor/dist/host/file.js imports '../remote/foreign-stylesheets.js' - forbidden in ardor/host",
+      "packages/ardor/dist/foreign/host/file.js imports '../remote/foreign-stylesheets.js' - forbidden in ardor/host",
     ]);
   });
 
   test('a react-admin import in remote/ is reported, and react is allowed', () => {
     const found = check({
       label: 'ardor/remote',
-      folder: 'packages/ardor/dist/remote',
+      folder: 'packages/ardor/dist/foreign/remote',
       text: "import React from 'react';\nimport 'react-dom/client';\nimport { x } from 'ra-core';\n",
     });
 
@@ -82,7 +82,7 @@ describe('ardor foreign layers', () => {
     for (const folder of folders) {
       const found = check({
         label: `ardor/${folder}`,
-        folder: `packages/ardor/dist/${folder}`,
+        folder: `packages/ardor/dist/foreign/${folder}`,
         text,
       });
 
@@ -94,16 +94,18 @@ describe('ardor foreign layers', () => {
     const text =
       "import { a } from '../wire/index.js';\nimport { c } from '../ipc/index.js';\nimport { b } from './local.js';\n";
 
-    expect(check({ label: 'ardor/host', folder: 'packages/ardor/dist/host', text })).toEqual([]);
-    expect(check({ label: 'ardor/remote', folder: 'packages/ardor/dist/remote', text })).toEqual(
-      [],
-    );
+    expect(
+      check({ label: 'ardor/host', folder: 'packages/ardor/dist/foreign/host', text }),
+    ).toEqual([]);
+    expect(
+      check({ label: 'ardor/remote', folder: 'packages/ardor/dist/foreign/remote', text }),
+    ).toEqual([]);
   });
 
   test('wire may import only itself', () => {
     const found = check({
       label: 'ardor/wire',
-      folder: 'packages/ardor/dist/wire',
+      folder: 'packages/ardor/dist/foreign/wire',
       text: "import { a } from '../host/index.js';\nimport { b } from './x.js';\n",
     });
 

@@ -65,35 +65,35 @@ export const LAYER_RULES: ILayerRule[] = [
   },
   {
     label: 'ardor/host',
-    directory: 'packages/ardor/dist/host',
+    directory: 'packages/ardor/dist/foreign/host',
     forbidden: ARDOR_FORBIDDEN,
     relativeRoots: [
-      'packages/ardor/dist/host',
-      'packages/ardor/dist/ipc',
-      'packages/ardor/dist/wire',
+      'packages/ardor/dist/foreign/host',
+      'packages/ardor/dist/foreign/ipc',
+      'packages/ardor/dist/foreign/wire',
     ],
   },
   {
     label: 'ardor/remote',
-    directory: 'packages/ardor/dist/remote',
+    directory: 'packages/ardor/dist/foreign/remote',
     forbidden: ARDOR_FORBIDDEN,
     relativeRoots: [
-      'packages/ardor/dist/remote',
-      'packages/ardor/dist/ipc',
-      'packages/ardor/dist/wire',
+      'packages/ardor/dist/foreign/remote',
+      'packages/ardor/dist/foreign/ipc',
+      'packages/ardor/dist/foreign/wire',
     ],
   },
   {
     label: 'ardor/wire',
-    directory: 'packages/ardor/dist/wire',
+    directory: 'packages/ardor/dist/foreign/wire',
     forbidden: ARDOR_FORBIDDEN,
-    relativeRoots: ['packages/ardor/dist/wire', 'packages/ardor/dist/ipc'],
+    relativeRoots: ['packages/ardor/dist/foreign/wire', 'packages/ardor/dist/foreign/ipc'],
   },
   {
     label: 'ardor/ipc',
-    directory: 'packages/ardor/dist/ipc',
+    directory: 'packages/ardor/dist/foreign/ipc',
     forbidden: ARDOR_FORBIDDEN,
-    relativeRoots: ['packages/ardor/dist/ipc', 'packages/ardor/dist/wire'],
+    relativeRoots: ['packages/ardor/dist/foreign/ipc', 'packages/ardor/dist/foreign/wire'],
   },
 ];
 

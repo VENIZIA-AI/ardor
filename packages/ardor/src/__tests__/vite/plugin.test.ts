@@ -6,7 +6,7 @@ import type { IBuildInfoFile } from '@venizia/ardor-kernel';
 import { BuildInfoEnvironmentKeys, BuildInfoResolver } from '@venizia/ignis-boot/build-info';
 import { build, createServer, type ViteDevServer } from 'vite';
 
-import { buildInfoFile } from '@/vite/plugin';
+import { buildInfoFile } from '@/vite/build-info.plugin';
 
 import { makeScratch, removeScratch, writeFiles } from './fixture';
 

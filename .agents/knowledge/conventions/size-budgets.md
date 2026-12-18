@@ -37,8 +37,8 @@ A raised limit is the measured size x 1.02, rounded up to 10 B, at most.
 | react | `.` | `dist/index.js` | 4 620 B |
 | admin | `.` | `dist/index.js` | 15 590 B |
 | ardor | `.` | `dist/index.js` | 5 770 B |
-| ardor | `./host` | `dist/host/index.js` | 6 530 B |
-| ardor | `./remote` | `dist/remote/index.js` | 3 520 B |
+| ardor | `./host` | `dist/foreign/host/index.js` | 6 530 B |
+| ardor | `./remote` | `dist/foreign/remote/index.js` | 3 520 B |
 | ardor | `./repository` | `dist/repository/index.js` | 350 B |
 | ardor | `./testing` | `dist/testing/index.js` | 1 170 B |
 | ardor | `./vite` | `dist/vite/index.js` | 1 850 B |

@@ -33,7 +33,7 @@
     "directory": "packages/ardor"
   },
   "bin": {
-    "ardor": "./dist/codemod/bin.js"
+    "ardor": "./dist/codemod/cli/bin.js"
   },
   "files": [
     "README.md",
@@ -55,14 +55,14 @@
       "default": "./dist/index.js"
     },
     "./host": {
-      "types": "./dist/host/index.d.ts",
-      "import": "./dist/host/index.js",
-      "default": "./dist/host/index.js"
+      "types": "./dist/foreign/host/index.d.ts",
+      "import": "./dist/foreign/host/index.js",
+      "default": "./dist/foreign/host/index.js"
     },
     "./remote": {
-      "types": "./dist/remote/index.d.ts",
-      "import": "./dist/remote/index.js",
-      "default": "./dist/remote/index.js"
+      "types": "./dist/foreign/remote/index.d.ts",
+      "import": "./dist/foreign/remote/index.js",
+      "default": "./dist/foreign/remote/index.js"
     },
     "./repository": {
       "types": "./dist/repository/index.d.ts",
@@ -190,7 +190,7 @@
       "limit": "5770 B"
     },
     {
-      "path": "dist/host/index.js",
+      "path": "dist/foreign/host/index.js",
       "import": "*",
       "ignore": [
         "@module-federation/runtime",
@@ -219,7 +219,7 @@
       "limit": "6530 B"
     },
     {
-      "path": "dist/remote/index.js",
+      "path": "dist/foreign/remote/index.js",
       "import": "*",
       "ignore": [
         "@module-federation/runtime",
@@ -365,8 +365,8 @@
       "limit": "1 B"
     },
     {
-      "name": "dist/host/index.js (empty import)",
-      "path": "dist/host/index.js",
+      "name": "dist/foreign/host/index.js (empty import)",
+      "path": "dist/foreign/host/index.js",
       "import": "{}",
       "ignore": [
         "@module-federation/runtime",
@@ -395,8 +395,8 @@
       "limit": "1 B"
     },
     {
-      "name": "dist/remote/index.js (empty import)",
-      "path": "dist/remote/index.js",
+      "name": "dist/foreign/remote/index.js (empty import)",
+      "path": "dist/foreign/remote/index.js",
       "import": "{}",
       "ignore": [
         "@module-federation/runtime",

@@ -27,7 +27,7 @@ The allowed folders of each package are `TOP_LEVEL` in `scripts/checks/package-l
 
 ## Rollout
 
-The script holds `MIGRATED`, which started empty, and each rule applies only to the packages it lists. Each layout slice adds its own package. Migrated so far: `kernel`, `react`, `admin`. Slice 6 deletes the list, and from then on every package is checked. The hook slices H1 and H2 each add one folder to the react list: `keyboard` and `time`.
+The script holds `MIGRATED`, which started empty, and each rule applies only to the packages it lists. Each layout slice adds its own package. Migrated so far: `kernel`, `react`, `admin`, `ardor`. Slice 6 deletes the list, and from then on every package is checked. The hook slices H1 and H2 each add one folder to the react list: `keyboard` and `time`.
 
 ## File names
 

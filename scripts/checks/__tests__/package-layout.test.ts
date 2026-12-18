@@ -96,7 +96,7 @@ describe('package-layout', () => {
       return `packages/${pkg}/src/utilities/x.ts`;
     });
 
-    expect(MIGRATED).toEqual(['kernel', 'react', 'admin']);
+    expect(MIGRATED).toEqual(['kernel', 'react', 'admin', 'ardor']);
     expect(findLayoutViolations({ files: broken })).toEqual([
       'L1 packages/kernel/src/utilities/ - not in the kernel top-level list',
       'L2 packages/kernel/src/utilities/ - catch-all folder',
@@ -104,6 +104,8 @@ describe('package-layout', () => {
       'L2 packages/react/src/utilities/ - catch-all folder',
       'L1 packages/admin/src/utilities/ - not in the admin top-level list',
       'L2 packages/admin/src/utilities/ - catch-all folder',
+      'L1 packages/ardor/src/utilities/ - not in the ardor top-level list',
+      'L2 packages/ardor/src/utilities/ - catch-all folder',
     ]);
   });
 });

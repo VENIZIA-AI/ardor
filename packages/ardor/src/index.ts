@@ -23,7 +23,7 @@
  * };
  * ```
  */
-export * as Ardor from './ardor';
+export * as Ardor from './namespace';
 export * from '@venizia/ardor-kernel';
 export * from '@venizia/ardor-react';
 export * from '@venizia/ardor-admin';
@@ -38,7 +38,7 @@ export {
   ForeignShellProvider,
   type IForeignComponentOptions,
   type IForeignShellProviderProps,
-} from './foreign-component';
+} from './foreign/component';
 export {
   BaseIPCController,
   type IIPCComponentOptions,
@@ -51,5 +51,5 @@ export {
   IPCRouteBinder,
   type TIPCEventRouteHandler,
   type TIPCRouteHandler,
-} from './ipc-controllers';
-export type { IIPCErrorContext, IIPCServer, TIPCErrorHandler } from './ipc';
+} from './foreign/controller';
+export type { IIPCErrorContext, IIPCServer, TIPCErrorHandler } from './foreign/ipc';

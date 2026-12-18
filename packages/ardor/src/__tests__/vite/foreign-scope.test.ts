@@ -5,7 +5,7 @@ import { describe, expect, test } from 'bun:test';
 
 import postcss from 'postcss';
 
-import { foreignScope } from '@/vite/foreign-scope';
+import { foreignScope } from '@/vite/foreign-scope.plugin';
 import { foreignScopeCss } from '@/vite/foreign-scope-css';
 
 const run = async (css: string): Promise<string> => {
@@ -255,7 +255,7 @@ describe('foreignScope', () => {
   });
 
   test('does not import postcss at runtime at the top of its modules', () => {
-    const files = ['foreign-scope.ts', 'foreign-scope-css.ts'];
+    const files = ['foreign-scope.plugin.ts', 'foreign-scope-css.ts'];
 
     for (const name of files) {
       const source = readFileSync(join(import.meta.dir, '..', '..', 'vite', name), 'utf8');

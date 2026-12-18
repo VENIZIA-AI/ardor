@@ -145,9 +145,9 @@ describe('PURITY_MANIFEST derivation', () => {
     // budget.
     expect(entries).toEqual([
       'packages/admin/dist/index.js',
-      'packages/ardor/dist/host/index.js',
+      'packages/ardor/dist/foreign/host/index.js',
+      'packages/ardor/dist/foreign/remote/index.js',
       'packages/ardor/dist/index.js',
-      'packages/ardor/dist/remote/index.js',
       'packages/ardor/dist/repository/index.js',
       'packages/ardor/dist/testing/index.js',
       'packages/kernel/dist/index.js',
