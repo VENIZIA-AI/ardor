@@ -19,6 +19,7 @@ import {
   CoreBindings,
   DefaultAuthService,
   type IApplicationInfo,
+  type IFeatureBase,
   provide,
   type TAuthProviderOptions,
 } from '@venizia/ardor-kernel';
@@ -50,6 +51,7 @@ const sourceOf = (opts: { application: BaseArdorApplication }): unknown => {
 interface ITestApplicationOptions {
   auth?: TAuthProviderOptions;
   listed?: Record<string, TClass<unknown>>;
+  features?: Array<IFeatureBase>;
   context?: (application: BaseArdorApplication) => void;
 }
 
@@ -61,6 +63,10 @@ const createApplication = (opts: ITestApplicationOptions = {}) => {
 
     override bindingList() {
       return opts.listed ?? {};
+    }
+
+    override features(): Array<IFeatureBase> {
+      return opts.features ?? [];
     }
 
     bindContext(): void {
@@ -133,7 +139,7 @@ describe('BaseArdorApplication binds the default providers', () => {
 });
 
 describe('an application overrides a default', () => {
-  // Decorating a class adds it to the process-wide discovery list: put the list back after each test.
+  // Decorating a class adds it to the process-wide list: put the list back after each test.
   restoreArtifactsAfterEach();
 
   test('with one toProvider line in bindContext', async () => {
@@ -172,7 +178,9 @@ describe('an application overrides a default', () => {
       }
     }
 
-    const application = await started();
+    const application = await started({
+      features: [{ name: 'data', configurations: [DataConfiguration] }],
+    });
 
     expect(DataConfiguration.name).toBe('DataConfiguration');
     expect(sourceOf({ application })).toBe(Sources.PROVIDE);
@@ -194,7 +202,9 @@ describe('an application overrides a default', () => {
       }
     }
 
-    const application = await started();
+    const application = await started({
+      features: [{ name: 'hand-wired', configurations: [HandWiredConfiguration] }],
+    });
 
     expect(HandWiredConfiguration.name).toBe('HandWiredConfiguration');
     expect(sourceOf({ application })).toBe(Sources.OLD_PATTERN);

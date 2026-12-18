@@ -28,6 +28,7 @@
     "@types/bun": "catalog:",
     "@types/react": "catalog:",
     "@venizia/dev-configs": "catalog:",
+    "@venizia/ignis-boot": "catalog:",
     "eslint": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",

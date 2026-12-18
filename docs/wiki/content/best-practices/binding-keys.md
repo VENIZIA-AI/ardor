@@ -1,6 +1,6 @@
 ---
 title: Binding keys and registration
-description: The two ways to register a class, as in IGNIS - discovery by stereotype and registration by hand - how keys are built, the singleton default, and injecting the data provider.
+description: The two ways to register a class, as in IGNIS - listing it in artifacts() and registration by hand - how keys are built, the singleton default, and injecting the data provider.
 ---
 
 # Binding keys and registration
@@ -18,7 +18,7 @@ An application class that extends `BaseArdorApplication` (see [Application](../r
 | Export | Kind | Role on this page |
 | --- | --- | --- |
 | `service`, `repository`, `dataSource`, `component` | application methods | Register one class by hand under `<namespace>.<ClassName>` |
-| `@service()`, `@component()`, `@datasource()`, `@repository()` | decorators | Stereotypes the application discovers and binds at `start()` |
+| `@service()`, `@component()`, `@datasource()`, `@repository()` | decorators | Stereotypes that mark a class; the application binds it when `artifacts()` or a feature lists it |
 | `@configuration()`, `@provide()`, `@provide()` | decorators | A class that binds the keys of values with no class |
 | `RepositoryTypes` | class | `REMOTE` declares a repository with no model, such as an `HTTPRepository` |
 | `bindingList()` | application method | Classes under literal keys, before `bindContext()` |
@@ -30,12 +30,12 @@ An application class that extends `BaseArdorApplication` (see [Application](../r
 
 ## Two ways to register
 
-The same two IGNIS offers: let the application discover decorated classes, or register them by hand. Mix them freely.
+The same two IGNIS offers: list the decorated classes in `artifacts()` (usually as `AutoArtifacts`), or register them by hand. A decorator alone registers nothing. Mix the two freely.
 
-| Aspect | Discovery | By hand |
+| Aspect | Listed | By hand |
 | --- | --- | --- |
-| How | Decorate the class: `@service()`, `@component()`, `@datasource()`, `@repository(...)` | In `bindContext()`: `this.service(X)`, `this.repository(X)`, `this.dataSource(X)`, `this.component(X)` |
-| When | `start()` binds every stereotyped class that has been imported | When you call it |
+| How | Decorate the class (`@service()`, `@component()`, `@datasource()`, `@repository(...)`) and list it: `AutoArtifacts` lists the decorated classes of this package | In `bindContext()`: `this.service(X)`, `this.repository(X)`, `this.dataSource(X)`, `this.component(X)` |
+| When | `start()` binds every class that `artifacts()` and `features()` list | When you call it |
 | Key | Recorded by the stereotype: `<namespace>.<ClassName>` | `opts.binding`, else the class's stereotype, else `<namespace>.<ClassName>` |
 | Scope | The stereotype's `scope`, else singleton | The stereotype's `scope`, else singleton |
 | Resolve | `@inject({ target })`, `Ardor.useService({ target })`, `Ardor.useRepository({ target })` | Same |
@@ -45,7 +45,7 @@ Both record the key on the class, so nothing resolves a class by a typed string:
 ```ts
 import { BaseArdorApplication, component, type IApplicationInfo } from '@venizia/ardor';
 
-// Discovery: bound at start(), because this module was imported.
+// Listed: bound at start() when artifacts() lists it (for example through AutoArtifacts).
 @component()
 export class AuditComponent {}
 
@@ -104,7 +104,7 @@ export class App extends BaseArdorApplication {
 }
 ```
 
-`start()` discovers `APIConfiguration` through its stereotype and binds each provided key as lazy and singleton. `{ use: true }` turns sign-in on; `{ use: false }`, or no binding, is a guest application.
+`start()` binds `APIConfiguration`, because `artifacts()` lists it, and binds each provided key as lazy and singleton. `{ use: true }` turns sign-in on; `{ use: false }`, or no binding, is a guest application.
 
 To replace a default, bind your provider class under its key in `bindContext()`, which runs last:
 
@@ -136,7 +136,7 @@ export class App extends BaseArdorApplication {
 
 A bare `bind({ key })` is transient unless you add `.setScope(BindingScopes.SINGLETON)`, and it records nothing on a class, so the key is the only handle. Reserve it for replacing a default.
 
-Ordinary classes need none of this: a stereotype, or the by-hand method `service()`, derives and records the key.
+Ordinary classes need none of this: a stereotype, or the by-hand method `service()`, derives and records the key; the application registers the class when it lists it.
 
 ```ts no-check
 // In bindContext() - ordinary classes, not framework slots.
@@ -269,7 +269,7 @@ const dataProviderKey: string = CoreBindings.DEFAULT_REST_DATA_PROVIDER;
 const tokenKey: string = LocalStorageKeys.scoped({ id: 'shop' }).token;
 ```
 
-Your own classes have no entry in `CoreBindings`: a stereotype or a by-hand method registers them, and you resolve them by class. A class that needs a key of its own takes `binding: { namespace, key }` on its stereotype and is still resolved by `{ target }`. Only a value with no class takes a literal key; keep that literal in a `static readonly` constants class (see [Module augmentation](./module-augmentation)).
+Your own classes have no entry in `CoreBindings`: a stereotype records the key and a listing or a by-hand method registers them, and you resolve them by class. A class that needs a key of its own takes `binding: { namespace, key }` on its stereotype and is still resolved by `{ target }`. Only a value with no class takes a literal key; keep that literal in a `static readonly` constants class (see [Module augmentation](./module-augmentation)).
 
 ## Common pitfalls
 
@@ -277,7 +277,7 @@ Your own classes have no entry in `CoreBindings`: a stereotype or a by-hand meth
 - **Hand-wiring a default provider.** `BaseArdorApplication` already binds `DefaultRestDataProvider`, `DefaultAuthService`, `DefaultAuthProvider` and `DefaultI18nProvider`. Bind their options and nothing else.
 - **Resolving before `start()`.** `preConfigure()` binds `APPLICATION_INSTANCE` and `APPLICATION_INFO`, then calls `bindContext()`. Until `start()` has run, none of these keys exist.
 - **Assuming `bind().toClass()` is a singleton.** Stereotypes, the by-hand methods and `bindingList()` default to singleton; `bind()` is transient unless you call `setScope`.
-- **Two classes with the same name.** Two stereotyped classes deriving one key make `start()` throw. Only registration by hand replaces silently: pass `allowOverride: false` to refuse the replacement.
+- **Two classes with the same name.** Two listed classes deriving one key make `start()` throw. Only registration by hand replaces silently: pass `allowOverride: false` to refuse the replacement.
 - **Two classes pinned to one key.** `start()` throws and names both. Give one of them another key, select one with `when`, or bind the intended one in `bindContext()`.
 - **Using `@api()` outside a `BaseService`.** The decorator needs `this.logger`. It will not type-check on another class.
 - **Expecting `@api()` to swallow errors.** It logs and rethrows. Callers still need their own handling.

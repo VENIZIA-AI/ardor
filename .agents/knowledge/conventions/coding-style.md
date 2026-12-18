@@ -67,8 +67,8 @@ No single-statement `if` without `{ }` - it removes a whole class of dangling-el
 ## Early return over nesting
 
 Guard clauses at the top of a function or loop body, not a pyramid of nested `if`.
-IGNIS's `registerDiscoveredArtifacts()`, which `AbstractArdorApplication.preConfigure()` calls,
-skips a discovered class that carries no binding key before it touches the container:
+The pattern, as IGNIS's registration of a stereotyped class uses it, skips a class that carries no
+binding key before it touches the container:
 
 ```typescript
 const key = registry.getBindingKey({ target });

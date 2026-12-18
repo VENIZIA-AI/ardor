@@ -321,18 +321,17 @@ export interface IFeatureBase {
   /** Unique within an application. */
   name: string;
   /**
-   * The feature's `@configuration()` classes, by value. Referencing them keeps a bundler from
-   * dropping a module nothing else imports, and `start()` checks each was discovered.
+   * The feature's `@configuration()` classes, by value. They register with the application's own,
+   * and referencing them keeps a bundler from dropping a module nothing else imports.
    * @default []
    */
   configurations?: Array<TClass<unknown>>;
   /**
-   * The feature's own stereotyped classes, by value, in the shape of the application's
-   * `artifacts()` index. Importing the feature module imports them, so discovery binds them, and
-   * `start()` checks each was discovered.
+   * The feature's own stereotyped classes, by value, as an index. They register with the
+   * application's own `artifacts()`.
    * @default {}
    */
-  artifacts?: IArdorArtifactIndex;
+  artifacts?: Ignis.IArtifactIndex;
   /**
    * The permission names the feature's pages use, in the application's vocabulary: metadata for a
    * role editor to list. Descriptive only, it enforces nothing; `access` on a route or a menu entry
@@ -340,19 +339,6 @@ export interface IFeatureBase {
    */
   permissions?: Array<string>;
 }
-
-/**
- * The index `ignis-artifacts generate` (from `@venizia/ignis-boot`) emits: every stereotyped class,
- * by value, per kind. Referencing them keeps a bundler from dropping a module nothing else imports,
- * and `start()` checks each was discovered. `controllers` stays empty in a browser application.
- *
- * The field names come from the installed IGNIS. A group a newer IGNIS adds passes this type, but
- * `start()` does not check it.
- */
-export interface IArdorArtifactIndex
-  extends
-    Partial<Record<Exclude<keyof Ignis.IArtifactIndex, 'custom'>, ReadonlyArray<TClass<unknown>>>>,
-    Pick<Ignis.IArtifactIndex, 'custom'> {}
 
 /**
  * Answers whether the current actor may act on a resource. Bound by the application under

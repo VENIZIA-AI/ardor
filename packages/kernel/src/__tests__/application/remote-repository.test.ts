@@ -3,7 +3,7 @@ import 'reflect-metadata';
 import { describe, expect, test } from 'bun:test';
 import { BindingKey, inject } from '@venizia/ignis-inversion';
 
-import { TestArdorApplication } from './test-application.ts';
+import { DiscoveringTestApplication } from './test-application.ts';
 import { datasource, repository, RepositoryTypes } from '#src/artifact/metadata';
 import { HTTPDataSource, HTTPRepository } from '#src/repository/index';
 import type { IApplicationInfo } from '#src/common/index';
@@ -71,7 +71,7 @@ class PinnedByTargetRepository extends HTTPRepository<{ id: string }> {
   }
 }
 
-class RemoteApplication extends TestArdorApplication {
+class RemoteApplication extends DiscoveringTestApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'remote', version: '1.0.0', description: 'REMOTE repositories' };
   }

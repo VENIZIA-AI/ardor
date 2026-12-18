@@ -20,7 +20,7 @@ classes and messages. It shows, end to end:
 - **Features that carry their own classes** - the Vite plugin lists only the shell's `src/`, so
   `AutoArtifacts` holds the shell's two configurations and nothing of a feature. Each feature lists its
   datasource, repository and service in `artifacts`; importing the feature imports them, which
-  decorates and so discovers them, and `start()` checks each was discovered. The bundle of
+  decorates them, and `start()` registers each from the feature's `artifacts`. The bundle of
   `bun run compile` keeps the names of the feature classes (`Object.defineProperty(this, 'name', ...)`),
   so their derived binding keys hold in production.
 - **A role table** - `RolePermissionProvider` bound with one line in `bindContext()`, its grants in

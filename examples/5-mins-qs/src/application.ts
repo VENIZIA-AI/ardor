@@ -5,7 +5,7 @@ import AutoArtifacts from '@venizia/ignis-boot/auto';
 import {
   BaseArdorApplication,
   type IApplicationInfo,
-  type IArdorArtifactIndex,
+  type TArtifactIndexInput,
 } from '@venizia/ardor';
 
 // The decorated classes live in their own files and this module imports none of them: the build lists
@@ -15,7 +15,7 @@ export class Application extends BaseArdorApplication {
     return { name: 'quickstart', version: '0.0.0', description: 'ARDOR 5-minute quickstart' };
   }
 
-  override artifacts(): Array<IArdorArtifactIndex> {
+  override artifacts(): TArtifactIndexInput {
     return [AutoArtifacts];
   }
 

@@ -37,13 +37,13 @@ compiles.
 
 ## Registration
 
-`AbstractArdorApplication.features()` returns the list; `preConfigure()` calls `registerFeatures()`
-after `registerDiscoveredArtifacts()` and before `bindingList()` (`packages/kernel/src/application/abstract.ts`).
-It throws on a duplicate `name`, and on a listed configuration class, or a class in the feature's
-`artifacts` (`IArdorArtifactIndex`, the shape of the application's `artifacts()`), absent from the discovered list:
-every ARDOR package is `sideEffects: false`, so a configuration module nothing references by value can
-be dropped by the bundler, and its bindings vanish silently. The list is that reference. Then it binds
-the list under `CoreBindings.FEATURES` - always, empty included, so readers never check `isBound`.
+`AbstractArdorApplication.features()` returns the list; `preConfigure()` registers what each feature lists
+through IGNIS's `registerArtifacts()`: the feature's `configurations` (plain classes, registered first) and its
+`artifacts` (an `IArtifactIndex`, the same shape one index of the application's `artifacts()` has), after the
+application's own `artifacts()` and before `bindingList()` (`packages/kernel/src/application/abstract.ts`).
+`registerFeatures()` throws on a duplicate `name`. Every ARDOR package is `sideEffects: false`, so a configuration
+module nothing references by value can be dropped by the bundler; the list is that reference, and the application
+registers exactly what it holds. Then it binds the list under `CoreBindings.FEATURES` - always, empty included, so readers never check `isBound`.
 
 ## Mounting
 
@@ -55,7 +55,7 @@ equal to `/<resource name>` (the leading slash is ignored), throws the same way;
 `id` nor `path` throws, since `id ?? path` is its React key. Only `FeatureMessagesHelper` and
 `MountedFeaturesContext` are internal to admin (imported by path, not exported); the public surface is
 `TFeature`, `TFeatureMessages`, `TArdorRoute`, `IRouteAccess`, `IMenuEntry`, the `Feature` class (`define`,
-`read`, `mount`), `useFeatures`, `useMenuEntries`, plus the kernel's types (`IArdorArtifactIndex` among them) and keys.
+`read`, `mount`), `useFeatures`, `useMenuEntries`, plus the kernel's types (`IArtifactIndex` and `TArtifactIndexInput` among them) and keys.
 
 A route entry is `RouteProps` plus three optional toggles (`TArdorRoute`): `access: { resource, action }`,
 `auth: { use: boolean }` and `layout: { use: false }`. react-admin runs neither `checkAuth` nor

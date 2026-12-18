@@ -681,6 +681,8 @@ The contract above is the remote's, written the way the page writes the host's. 
 
 A remote exposes a module whose default export is a provider. `ForeignApplication.fromArdor` makes one for a remote that is an ARDOR application: it starts the application, calls your `render`, and stops the application on destroy. `render` gets the container, the portal container, the base path, the props and `ipc`, the remote's end of the channel, which is absent when the host opens none. It answers the function that removes what it rendered. `IPCChannelHook.create` returns the React hook itself, typed by two contracts: `target` is the host's, whose commands it calls and whose events it listens to, and `source` is its own, whose events it emits. `IPCChannelProvider` is one component for every hook: give it the `ipc` that `render` received.
 
+Each application is its own DI container, and a host and a remote share one page. An application registers only what its `artifacts()` and `features()` list, so neither binds the other's classes. The host and the remote each return `[AutoArtifacts]` from `artifacts()`, which lists the classes of their own `src`, and each adds `IgnisArtifactsVitePlugin.create()` to its own vite config.
+
 The remote validates the args of the commands its controllers serve (see Serve commands in the remote); the host checks the args of its own commands and the events it receives, and nobody checks a result, so the data a remote's `listen` handler gets is trusted as the host sent it. The remote needs the contract only for its types. The example below repeats the contracts so it runs alone. In a project both sides import them from one package. `renderReact` stands for your own function that renders into the container.
 
 ```tsx

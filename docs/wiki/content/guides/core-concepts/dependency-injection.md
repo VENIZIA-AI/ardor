@@ -1,6 +1,6 @@
 ---
 title: Dependency Injection
-description: How IGNIS dependency injection works in the browser - stereotyped classes, build-time discovery, constructor injection, and hooks that resolve a class.
+description: How IGNIS dependency injection works in the browser - stereotyped classes, build-time listing, constructor injection, and hooks that resolve a class.
 ---
 
 # Dependency Injection
@@ -29,13 +29,13 @@ export function PriceDisplay(props: { amount: number }) {
 }
 ```
 
-`@service()` decorates the class and the build finds it (see [Build discovery](#build-discovery-autoartifacts-and-vite)); `Ardor.useService({ target })` resolves it and infers its type. `Ardor.useService` is the same function as `useService`: the `Ardor` namespace of `@venizia/ardor` gathers every hook under one name, and this page uses it for hooks.
+`@service()` decorates the class and the build lists it in `AutoArtifacts` (see [Build discovery](#build-discovery-autoartifacts-and-vite)); `Ardor.useService({ target })` resolves it and infers its type. `Ardor.useService` is the same function as `useService`: the `Ardor` namespace of `@venizia/ardor` gathers every hook under one name, and this page uses it for hooks.
 
 ## The container is the application
 
 `AbstractArdorApplication` in `packages/kernel/src/application/abstract.ts` extends the IGNIS `ArtifactApplication` (from `@venizia/ignis-kernel/application`), which extends `Container` from `@venizia/ignis-inversion`. `BaseArdorApplication` (`packages/admin/src/application/base.ts`) extends `AbstractArdorApplication`. The application instance is the container.
 
-`preConfigure()` binds `CoreBindings.APPLICATION_INSTANCE` and `CoreBindings.APPLICATION_INFO`, then the base application binds the default providers, then stereotype discovery in `registerDiscoveredArtifacts()` binds your classes, `registerFeatures()` binds `CoreBindings.FEATURES`, and last come `bindingList()` and `bindContext()`. The order is "least explicit first, so the most explicit wins" (see [Configuration](./configuration#the-bind-order)).
+`preConfigure()` binds `CoreBindings.APPLICATION_INSTANCE` and `CoreBindings.APPLICATION_INFO`, then the base application binds the default providers, then `registerArtifacts()` binds the classes that `artifacts()` and `features()` list, `registerFeatures()` binds `CoreBindings.FEATURES`, and last come `bindingList()` and `bindContext()`. The order is "least explicit first, so the most explicit wins" (see [Configuration](./configuration#the-bind-order)).
 
 ## Stereotype decorators and derived keys
 
@@ -104,12 +104,12 @@ A key locked with `allowOverride: false` takes only the second way: any other cl
 
 ## Build discovery: AutoArtifacts and Vite
 
-In the browser, ARDOR finds decorated classes at build time: a Vite plugin scans `src/`, builds the list of classes with a stereotype, and keeps their names from being renamed; `src/application.ts` returns `AutoArtifacts` from `artifacts()`, and `start()` binds every class it finds, in the scope its stereotype declares (a singleton when it declares none). The full guide, with the setup, what is discovered and skipped, kits and features, and every `[artifacts]` error, is [Auto boot](./auto-boot).
+In the browser, ARDOR lists decorated classes at build time: a Vite plugin scans `src/`, builds the list of classes with a stereotype, and keeps their names from being renamed; `src/application.ts` returns `AutoArtifacts` from `artifacts()`, and `start()` binds exactly the classes it lists, in the scope its stereotype declares (a singleton when it declares none). The full guide, with the setup, what the scan lists and skips, kits and features, and every `[artifacts]` message, is [Auto boot](./auto-boot).
 
 > [!WARNING]
 > Keep `src/application.ts` free of decorated classes. The module that imports `AutoArtifacts` must never declare decorated classes or be imported by modules that declare decorated classes, which creates an import cycle at startup.
 
-To register a class without build discovery, give it no stereotype and register it by hand in `bindContext()`:
+To register a class without listing it, give it no stereotype and register it by hand in `bindContext()`:
 
 ```ts
 import { BaseArdorApplication, type IApplicationInfo } from '@venizia/ardor';
@@ -227,7 +227,7 @@ A hook resolves on every render, as the container does for every `get`. A `TRANS
 
 ## Common startup errors and how to fix them
 
-The `[artifacts]` errors at startup (a group with no content, an import cycle in the index, a class that was never discovered) and the errors of the scan are listed with their cause and fix in [Auto boot](./auto-boot#when-it-does-not-work).
+The startup messages (a group that resolved to no class, the warning about decorated classes the application did not register) and the errors of the scan are listed with their cause and fix in [Auto boot](./auto-boot#when-it-does-not-work).
 
 ## Related
 

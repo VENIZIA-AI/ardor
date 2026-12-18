@@ -2,7 +2,7 @@ import 'reflect-metadata';
 
 import { beforeEach, describe, expect, test } from 'bun:test';
 
-import { TestArdorApplication } from './test-application.ts';
+import { DiscoveringTestApplication } from './test-application.ts';
 import {
   component,
   configuration,
@@ -15,7 +15,7 @@ import type { IApplicationInfo } from '#src/common/index';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { restoreArtifactsAfterEach } from '#src/__tests__/support/artifact-registry';
 
-class TestApplication extends TestArdorApplication {
+class TestApplication extends DiscoveringTestApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'artifact-test', version: '1.0.0', description: 'stereotype registration' };
   }

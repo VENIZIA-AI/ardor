@@ -1,8 +1,9 @@
 import {
   ArtifactBindingKey,
-  ArtifactGroup,
+  ArtifactTypes,
   MetadataRegistry,
 } from '@venizia/ignis-kernel/metadata';
+import type { BaseConfiguration, IArtifactIndex, TArtifactIndexInput } from '@venizia/ignis-kernel';
 import { ArtifactApplication } from '@venizia/ignis-kernel/application';
 import {
   type Binding,
@@ -17,34 +18,21 @@ import {
 import {
   CoreBindings,
   type IApplicationInfo,
-  type IArdorArtifactIndex,
   type IFeatureBase,
   type TValueOrPromise,
 } from '#src/common/index';
 import { ApplicationInfoGuard } from './info.guard.ts';
 
-/** How an index or a feature words the error of an entry that is not a class, or was never discovered. */
-interface IListOwner {
-  prefix: string;
-  subject: string;
-  place: string;
-  notClassHint: string;
-  missingHint: string;
-}
-
-/** The six kinds of an artifact index, as `ignis-artifacts generate` emits them. */
-const ArtifactIndexKinds = [
-  'configurations',
-  'dataSources',
-  'components',
-  'repositories',
-  'services',
-  'controllers',
-] as const satisfies ReadonlyArray<keyof IArdorArtifactIndex>;
+/** IGNIS types an index's configuration as `BaseConfiguration`; a plain `@configuration()` class has no such base, so the stereotype decides. */
+const isConfigurationClass = (target: TClass<unknown>): target is TClass<BaseConfiguration> => {
+  return (
+    MetadataRegistry.getInstance().artifacts.get({ target })?.type === ArtifactTypes.CONFIGURATION
+  );
+};
 
 /**
- * IGNIS's `ArtifactApplication` for a browser host: stereotype discovery, or `component()`, `service()`,
- * `repository()` and `dataSource()` by hand, with options at registration. Every kind defaults to
+ * IGNIS's `ArtifactApplication` for a browser host: what `artifacts()` and `features()` list, or
+ * `component()`, `service()`, `repository()` and `dataSource()` by hand, with options at registration. Each class defaults to
  * SINGLETON (`getDefaultScope`, IGNIS's server uses transient): a hook resolves on every render.
  */
 export abstract class AbstractArdorApplication extends ArtifactApplication {
@@ -55,21 +43,21 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
     });
   }
 
-  /** The application's own bindings; `preConfigure` runs it last, so they win over discovered and feature bindings. */
+  /** The application's own bindings; `preConfigure` runs it last, so they win over the listed and feature bindings. */
   abstract bindContext(): TValueOrPromise<void>;
   /** The `IApplicationInfo` that `preConfigure` binds under `CoreBindings.APPLICATION_INFO`. */
   abstract getAppInfo(): TValueOrPromise<IApplicationInfo>;
 
-  /** What `start()` resolved from `artifacts()`; unset when `preConfigure()` runs without it. */
-  private resolvedIndexes: Array<IArdorArtifactIndex> | undefined;
-
   /** The keys bound with `allowOverride: false`, each with the class that holds it; only `bindContext()` may replace them. */
   private readonly lockedKeys = new Map<TBindingKey, Function>();
+
+  /** Every class this application registered, to tell a decorated class it never registered. */
+  private readonly registered = new Set<unknown>();
 
   private hasStarted = false;
 
   /**
-   * Binds the application, its info, the discovered classes, the features, `bindingList()` and
+   * Binds the application, its info, the classes `artifacts()` and `features()` list, the features, `bindingList()` and
    * `bindContext()`. It does not run the sweeps that configure components: only `start()` does.
    */
   preConfigure(): TValueOrPromise<void> {
@@ -88,19 +76,18 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
     ApplicationInfoGuard.assert({ info: opts.info });
     this.bind({ key: CoreBindings.APPLICATION_INFO }).toValue(opts.info);
 
-    // Least explicit first, so the most explicit wins: defaults, stereotypes and @provide, features,
-    // bindingList(), bindContext().
+    // Least explicit first, so the most explicit wins: defaults, the listed classes and @provide,
+    // features, bindingList(), bindContext().
     this.bindDefaults();
-    this.assertIndexed({
-      indexes: this.resolvedIndexes ?? this.artifacts(),
-      discovered: new Set(MetadataRegistry.getInstance().artifacts.list()),
-    });
-    await this.registerDiscoveredArtifacts();
-    this.registerFeatures({ features: this.features() });
+    const features = this.features();
 
-    const listed = Object.entries(this.bindingList());
+    await this.registerArtifacts([this.artifacts(), ...this.featureIndexes({ features })]);
+    const listedCount = this.registered.size;
+    this.registerFeatures({ features });
 
-    for (const [name, target] of listed) {
+    const bound = Object.entries(this.bindingList());
+
+    for (const [name, target] of bound) {
       const key = BindingKey.build<unknown>({ key: name });
       const holder = this.lockedKeys.get(key);
 
@@ -111,10 +98,33 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
       }
 
       this.getMetadataRegistry().setBindingKey({ target, key });
+      this.registered.add(target);
       this.bind({ key }).toClass(target).setScope(BindingScopes.SINGLETON);
     }
 
     await this.bindContext();
+    this.warnUnregistered({ listedCount });
+  }
+
+  /** A decorated class this application did not register is a binding never made; on a page with several applications the list holds their classes too, so it is a warning only when `artifacts()` and `features()` registered nothing. */
+  private warnUnregistered(opts: { listedCount: number }): void {
+    const names = MetadataRegistry.getInstance()
+      .artifacts.list()
+      .filter((target) => {
+        return !this.registered.has(target);
+      })
+      .map((target) => {
+        return typeof target === 'function' ? target.name : String(target);
+      });
+
+    if (names.length === 0) {
+      return;
+    }
+
+    const log = opts.listedCount === 0 ? 'warn' : 'debug';
+    this.logger[log](
+      `[artifacts] ${this.constructor.name} did not register ${names.length} decorated class(es): ${names.join(', ')} | List them in artifacts() (AutoArtifacts lists the classes of this package's src) or register them by hand; a class of another application on the same page is listed too`,
+    );
   }
 
   /**
@@ -126,10 +136,11 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
   }
 
   /**
-   * The generated artifact indexes (`ignis-artifacts generate`). Discovery still binds every
-   * stereotyped class; an index only holds each class by value and has `start()` check it.
+   * What this application registers, exactly: an index, a group such as `AutoArtifacts`, a
+   * `{ when, index }` entry, or arrays of them, the same input as IGNIS's `configs.artifacts`.
+   * Returning nothing registers nothing; stereotypes alone do not register a class.
    */
-  artifacts(): Array<IArdorArtifactIndex> {
+  artifacts(): TArtifactIndexInput {
     return [];
   }
 
@@ -138,132 +149,31 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
     return [];
   }
 
-  /**
-   * `artifacts()` with each group replaced by its index. Resolving imports the modules, which
-   * decorates their classes: it must finish before `registerArtifacts()` reads the discovery list.
-   */
-  private async resolveArtifactIndexes(): Promise<Array<IArdorArtifactIndex>> {
-    const resolved: Array<IArdorArtifactIndex> = [];
-    const entries = this.artifacts();
+  /** The index of each feature: the classes it lists in `artifacts`, and its `configurations` as the index's configurations, so IGNIS applies `when` and `after` to them as to the application's own. */
+  private featureIndexes(opts: { features: Array<IFeatureBase> }): Array<IArtifactIndex> {
+    return opts.features.map((feature) => {
+      const configurations: Array<TClass<BaseConfiguration>> = [];
 
-    for (const entry of entries) {
-      if (!ArtifactGroup.isGroup(entry)) {
-        resolved.push(entry);
-        continue;
+      for (const target of feature.configurations ?? []) {
+        if (!isConfigurationClass(target)) {
+          throw getError({
+            message: `[features] '${feature.name}' lists ${target.name} in configurations, which is not a @configuration() class | Decorate it with @configuration()`,
+          });
+        }
+
+        configurations.push(target);
       }
 
-      const index = await ArtifactGroup.resolveContent({ group: entry });
-      resolved.push(index);
-    }
-
-    return resolved;
-  }
-
-  /**
-   * Every class a flat index lists must be discovered, or its binding is silently never made. An
-   * artifact group (`isArtifactGroup`) is not an index - its kind fields throw when read - so only
-   * its inlined `content` is checked.
-   */
-  private assertIndexed(opts: {
-    indexes: Array<IArdorArtifactIndex>;
-    discovered: Set<unknown>;
-  }): void {
-    const { indexes, discovered } = opts;
-
-    for (const entry of indexes) {
-      const index: IArdorArtifactIndex | undefined = ArtifactGroup.isGroup(entry)
-        ? entry.content
-        : entry;
-
-      if (!index) {
-        continue;
-      }
-
-      const lists = AbstractArdorApplication.listsOf({ index });
-
-      for (const { field, targets } of lists) {
-        AbstractArdorApplication.assertListed({
-          owner: AbstractArdorApplication.indexOwner({ field }),
-          field,
-          targets,
-          discovered,
-        });
-      }
-    }
-  }
-
-  /** Every class list of an index: the six built-in fields, then `custom.<type>` for each defined type. */
-  private static listsOf(opts: {
-    index: IArdorArtifactIndex;
-  }): Array<{ field: string; targets: ReadonlyArray<unknown> }> {
-    const { index } = opts;
-    const builtIn = ArtifactIndexKinds.map((field) => {
-      return { field, targets: index[field] ?? [] };
+      return {
+        ...feature.artifacts,
+        configurations: [...(feature.artifacts?.configurations ?? []), ...configurations],
+      };
     });
-    const custom = Object.entries(index.custom ?? {}).map(([type, targets]) => {
-      return { field: `custom.${type}`, targets };
-    });
-
-    return [...builtIn, ...custom];
   }
 
-  private static indexOwner(opts: { field: string }): IListOwner {
-    return {
-      prefix: '[artifacts]',
-      subject: `'${opts.field}'`,
-      place: '',
-      notClassHint:
-        'Usually an import cycle: the module that imports the index (or @venizia/ignis-boot/auto) must not define decorated classes or be imported by them',
-      missingHint: 'Decorate it with its stereotype and regenerate the index',
-    };
-  }
-
-  private static featureOwner(opts: { feature: IFeatureBase; field: string }): IListOwner {
-    return {
-      prefix: '[features]',
-      subject: `'${opts.feature.name}'`,
-      place: ` in artifacts.${opts.field}`,
-      notClassHint:
-        'Usually an import cycle: the feature module must not be imported by the classes it lists',
-      missingHint: 'Decorate it with its stereotype and import its module before start()',
-    };
-  }
-
-  /** One check for an index and for a feature: every entry is a class, and was discovered. The owner words the message. */
-  private static assertListed(opts: {
-    owner: IListOwner;
-    field: string;
-    targets: ReadonlyArray<unknown>;
-    discovered: Set<unknown>;
-  }): void {
-    const { owner, targets, discovered } = opts;
-    const positions = targets.entries();
-
-    for (const [position, target] of positions) {
-      // A cycle leaves `undefined` here: a bundler's eager class list is built while the module of
-      // the class is still evaluating. Say so, rather than fail on `.name` below.
-      if (typeof target !== 'function') {
-        throw getError({
-          message: `${owner.prefix} ${owner.subject} lists an entry${owner.place} that is not a class (position ${position}) | ${owner.notClassHint}`,
-        });
-      }
-
-      if (!discovered.has(target)) {
-        throw getError({
-          message: `${owner.prefix} ${owner.subject} lists ${target.name}${owner.place}, which was never discovered | ${owner.missingHint}`,
-        });
-      }
-    }
-  }
-
-  /**
-   * Binds the features after the stereotypes, so `bindingList()` and `bindContext()` still override
-   * what a feature provides. A name is unique, and every configuration and artifact a feature lists
-   * must have been discovered: one that was not means its binding was silently never made.
-   */
+  /** Binds the features after the application's artifacts, so `bindingList()` and `bindContext()` still override what a feature provides. A name is unique. */
   private registerFeatures(opts: { features: Array<IFeatureBase> }): void {
     const { features } = opts;
-    const discovered = new Set(MetadataRegistry.getInstance().artifacts.list());
     const names = new Set<string>();
 
     for (const feature of features) {
@@ -274,33 +184,9 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
       }
 
       names.add(feature.name);
-      this.assertFeatureListed({ feature, discovered });
     }
 
     this.bind({ key: CoreBindings.FEATURES }).toValue(features);
-  }
-
-  private assertFeatureListed(opts: { feature: IFeatureBase; discovered: Set<unknown> }): void {
-    const { feature, discovered } = opts;
-    const configurations = feature.configurations ?? [];
-    const lists = AbstractArdorApplication.listsOf({ index: feature.artifacts ?? {} });
-
-    for (const target of configurations) {
-      if (!discovered.has(target)) {
-        throw getError({
-          message: `[features] '${feature.name}' lists ${target.name}, which was never discovered | Decorate it with @configuration() and import its module before start()`,
-        });
-      }
-    }
-
-    for (const { field, targets } of lists) {
-      AbstractArdorApplication.assertListed({
-        owner: AbstractArdorApplication.featureOwner({ feature, field }),
-        field,
-        targets,
-        discovered,
-      });
-    }
   }
 
   /** Runs after `preConfigure` in `start()`; empty by default, for a subclass to override. */
@@ -315,7 +201,7 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
   protected bindDefaults(): void {}
 
   /**
-   * Resolves the artifact indexes, runs `preConfigure` (which binds everything, `bindContext()` last),
+   * Runs `preConfigure` (which binds everything, `bindContext()` last),
    * then the shared sweeps in IGNIS's order so each component's `configure(options)` and `binding()`
    * run, then `postConfigure`. A class registered after the sweeps is never configured. An application
    * starts once: a second call throws, because the sweeps would skip every key they already hold.
@@ -328,8 +214,6 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
     }
 
     this.hasStarted = true;
-    const result = await this.resolveArtifactIndexes();
-    this.resolvedIndexes = result;
     await this.runApplicationHook({
       name: 'preConfigure',
       hook: () => {
@@ -364,6 +248,7 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
     const { target, namespace } = opts;
     const declared = MetadataRegistry.getInstance().artifacts.get({ target });
     const binding = opts.opts?.binding ?? declared?.binding;
+    this.registered.add(target);
     const { key } = ArtifactBindingKey.resolve({ target, namespace, binding });
     const holder = this.lockedKeys.get(key);
 

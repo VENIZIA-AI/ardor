@@ -16,16 +16,12 @@ class InventoryConfiguration {
   }
 }
 
-// Never decorated: a feature that lists it has lost its bindings.
-class ForgottenConfiguration {}
-
 @service()
 class OrderLedgerService {}
 
-class OrderService {}
-
-// Never decorated: a feature that lists it under a defined type has lost its binding.
-class ForgottenEmitter {}
+// Decorated, and listed by no feature and no index: nothing registers it.
+@service()
+class UnlistedFeatureService {}
 
 const inventory: IFeatureBase = {
   name: 'inventory',
@@ -88,20 +84,7 @@ describe('AbstractArdorApplication.features', () => {
     });
   });
 
-  test('throws when a feature lists a configuration that was never discovered', async () => {
-    const application = createApplication({
-      features: [{ name: 'billing', configurations: [ForgottenConfiguration] }],
-    });
-
-    const result = await Rejection.of({ task: application.start() });
-    expect(result).toMatchObject({
-      message: expect.stringMatching(
-        /\[features\] 'billing' lists ForgottenConfiguration, which was never discovered/,
-      ),
-    });
-  });
-
-  test('binds the classes a feature lists in artifacts, which discovery found', async () => {
+  test('registers the classes a feature lists in artifacts', async () => {
     const application = createApplication({
       features: [{ name: 'orders', artifacts: { services: [OrderLedgerService] } }],
     });
@@ -112,35 +95,18 @@ describe('AbstractArdorApplication.features', () => {
     ).toBeInstanceOf(OrderLedgerService);
   });
 
-  test('throws when a feature lists a class in artifacts that was never discovered', async () => {
+  test('registers only what a feature lists: a decorated class nobody lists stays unbound', async () => {
     const application = createApplication({
-      features: [{ name: 'orders', artifacts: { services: [OrderService] } }],
+      features: [{ name: 'orders', artifacts: { services: [OrderLedgerService] } }],
     });
+    await application.start();
 
-    const result = await Rejection.of({ task: application.start() });
-    expect(result).toMatchObject({
-      message: expect.stringContaining(
-        "[features] 'orders' lists OrderService in artifacts.services, which was never discovered | Decorate it with its stereotype and import its module before start()",
-      ),
-    });
-  });
-
-  test('throws when a feature lists a class of a defined type that was never discovered', async () => {
-    const application = createApplication({
-      features: [
-        {
-          name: 'orders',
-          artifacts: { custom: { 'feature-index-emitter': [ForgottenEmitter] } },
-        },
-      ],
-    });
-
-    const result = await Rejection.of({ task: application.start() });
-    expect(result).toMatchObject({
-      message: expect.stringContaining(
-        "[features] 'orders' lists ForgottenEmitter in artifacts.custom.feature-index-emitter, which was never discovered",
-      ),
-    });
+    expect(
+      application.get({
+        key: BindingKey.build<unknown>({ key: `services.${UnlistedFeatureService.name}` }),
+        isOptional: true,
+      }),
+    ).toBeUndefined();
   });
 
   test('bindContext still overrides what a feature provides', async () => {
