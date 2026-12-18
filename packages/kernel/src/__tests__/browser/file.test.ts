@@ -119,7 +119,7 @@ describe('BrowserFile.save', () => {
   });
 });
 
-describe('file utilities', () => {
+describe('BrowserFile.toDataURL and the file readers', () => {
   // Bun has no FileReader, so a stub stands in: it reports a result (or an error) on the next tick,
   // like the browser's. The suite also removes Promise.withResolvers (ES2024), which a Chrome 101
   // WebView lacks, to prove toDataURL does not need it.
