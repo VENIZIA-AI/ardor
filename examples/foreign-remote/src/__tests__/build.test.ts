@@ -1,5 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
@@ -8,6 +7,8 @@ import postcss, { type Node } from 'postcss';
 const BUILD_SCRIPT = join(import.meta.dir, 'build-remote.ts');
 const SCOPE_PARAMS = /^\(\[data-foreign-scope="?inventory"?\]\)$/;
 const TIMEOUT = 120_000;
+// Scratch lives inside the repository (V-B-08), never in the system temp folder.
+const SCRATCH_ROOT = join(import.meta.dir, '..', '..', '..', '..', '.agents', 'local', 'tmp');
 
 interface IBuilt {
   outDir: string;
@@ -27,11 +28,15 @@ const field = (opts: { value: unknown; path: string[] }): unknown => {
  * second build in one process differs from the first. It also turns itself off under NODE_ENV=test,
  * which bun test sets, unless MFE_VITE_NO_TEST_ENV_CHECK is true.
  */
-const buildRemote = async (opts: { variant: 'first' | 'changed' }): Promise<IBuilt> => {
-  const outDir = mkdtempSync(join(tmpdir(), 'foreign-remote-build-'));
+const buildRemote = async (opts: {
+  root: string;
+  name: string;
+  variant: 'first' | 'changed';
+}): Promise<IBuilt> => {
+  const outDir = join(opts.root, opts.name);
   const child = Bun.spawn(['bun', BUILD_SCRIPT, outDir, opts.variant], {
     env: { ...process.env, MFE_VITE_NO_TEST_ENV_CHECK: 'true' },
-    stdout: 'pipe',
+    stdout: 'ignore',
     stderr: 'pipe',
   });
   const exitCode = await child.exited;
@@ -106,25 +111,27 @@ const rulesOf = (opts: { sheets: string[] }) => {
   });
 };
 
+let root: string;
 let first: IBuilt;
 let unchanged: IBuilt;
 let changed: IBuilt;
 
 beforeAll(async () => {
+  mkdirSync(SCRATCH_ROOT, { recursive: true });
+  root = mkdtempSync(join(SCRATCH_ROOT, 'foreign-remote-build-'));
+
   const builds = await Promise.all([
-    buildRemote({ variant: 'first' }),
-    buildRemote({ variant: 'first' }),
-    buildRemote({ variant: 'changed' }),
+    buildRemote({ root, name: 'first', variant: 'first' }),
+    buildRemote({ root, name: 'unchanged', variant: 'first' }),
+    buildRemote({ root, name: 'changed', variant: 'changed' }),
   ]);
 
   [first, unchanged, changed] = builds;
 }, TIMEOUT);
 
 afterAll(() => {
-  for (const built of [first, unchanged, changed]) {
-    if (built) {
-      rmSync(built.outDir, { recursive: true, force: true });
-    }
+  if (root) {
+    rmSync(root, { recursive: true, force: true });
   }
 });
 
@@ -175,6 +182,19 @@ describe('the remote CSS', () => {
         utility,
       ).toBe(true);
     }
+  });
+
+  test('the :root rule of the source becomes :scope and the 40px font size stays', () => {
+    const roots = rulesOf({ sheets: first.sheets }).filter((rule) => {
+      return rule.selector.split(',').some((selector) => {
+        return selector.trim() === ':scope';
+      });
+    });
+    const css = first.sheets.join('\n');
+
+    expect(roots.length).toBeGreaterThan(0);
+    expect(css).toMatch(/:scope\s*\{[^}]*font-size:\s*40px/);
+    expect(css).not.toMatch(/:root\s*\{[^}]*font-size:\s*40px/);
   });
 
   test('no rule of the remote sits outside @scope, keyframes aside', () => {

@@ -52,16 +52,25 @@ beforeAll(async () => {
   const container = document.createElement('div');
 
   document.body.append(container);
-  const mount = await ForeignMount.mount({
+  const result = await ForeignMount.mount({
     remotes,
     remote: 'inventory',
     container,
     basePath: '/inventory',
     ipc: server,
   });
+  mounted = result;
 
-  mounted = mount;
+  expect(channel).toBeDefined();
 });
+
+const remoteEnd = (): IIPCChannel => {
+  if (!channel) {
+    throw new Error('the remote end of the channel is missing: the mount failed');
+  }
+
+  return channel;
+};
 
 afterAll(async () => {
   await mounted.destroy();
@@ -69,14 +78,14 @@ afterAll(async () => {
 
 describe('the shell over a direct channel', () => {
   test('the IPC controller answers GET_AUTH_TOKEN for the inventory remote', async () => {
-    const result = await channel?.invoke({ command: ShellCommands.GET_AUTH_TOKEN });
+    const result = await remoteEnd().invoke({ command: ShellCommands.GET_AUTH_TOKEN });
 
     expect(result).toEqual({ token: 'demo-token-for-inventory' });
   });
 
   test('a THEME_CHANGED broadcast reaches the remote end', async () => {
     const received = new Promise<unknown>((resolve) => {
-      channel?.listen({
+      remoteEnd().listen({
         event: ShellEvents.THEME_CHANGED,
         handler: ({ data }) => {
           resolve(data);
