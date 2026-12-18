@@ -1,13 +1,15 @@
 import React from 'react';
 
+import { DurationMultipliers, type IDuration } from '@venizia/ignis-helpers/common';
+
 import { App } from '@venizia/ardor-kernel';
 
 /** The value `useDebounce` follows, how long it waits, and when it runs. */
 export interface IUseDebounceOptions<TValue> {
   /** The value to follow; the output changes once it has been still for `delay`. */
   value: TValue;
-  /** Milliseconds to wait after the last change. @default 500 */
-  delay?: number;
+  /** How long to wait after the last change. @default 500 milliseconds */
+  delay?: IDuration;
   /** @default true */
   enabled?: boolean;
 }
@@ -24,7 +26,9 @@ export interface IUseDebounceReturn<TValue> {
 export const useDebounce = <TValue>(
   opts: IUseDebounceOptions<TValue>,
 ): IUseDebounceReturn<TValue> => {
-  const { value, delay, enabled = true } = opts;
+  const { value, enabled = true } = opts;
+  const delayMs =
+    DurationMultipliers.toMilliseconds(opts.delay ?? null) ?? App.DEFAULT_DEBOUNCE_TIME;
 
   const [debouncedValue, setDebouncedValue] = React.useState<TValue>(value);
 
@@ -35,12 +39,12 @@ export const useDebounce = <TValue>(
 
     const timer = setTimeout(() => {
       setDebouncedValue(value);
-    }, delay ?? App.DEFAULT_DEBOUNCE_TIME);
+    }, delayMs);
 
     return () => {
       clearTimeout(timer);
     };
-  }, [value, delay, enabled]);
+  }, [value, delayMs, enabled]);
 
   return { debouncedValue };
 };

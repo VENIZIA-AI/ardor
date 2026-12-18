@@ -192,3 +192,31 @@ artifacts-register-what-is-listed:
       - 'The codemod has no reverse mode, so this step is by hand.'
   data: Nothing stored changes. A class that was found before and is listed nowhere is not registered now, and its key is not bound.
   codemod: namespace
+
+hook-duration-options:
+  symbols:
+    [
+      IUseCopyToClipboardOptions.resetMs,
+      IUseStoredStateOptions.writeDelayMs,
+      IUseDebounceOptions.delay,
+      IUseAutosaveOptions.interval,
+    ]
+  upgrade:
+    steps:
+      - 'Rename `resetMs` to `reset` and `writeDelayMs` to `writeDelay`, and pass `{ value, unit }` with a `DurationUnits` from `@venizia/ignis-helpers/common`. `bun check` reports each old key.'
+      - 'Pass an `IDuration` to `delay` of `useDebounce` and to `interval` of `useAutosave`. `bun check` reports each number.'
+      - 'There is no codemod: the unit of a number is yours to choose.'
+    before: |-
+      useCopyToClipboard({ resetMs: 2000 });
+      useStoredState({ key, defaultValue, writeDelayMs: 200 });
+      useDebounce({ value, delay: 400 });
+      useAutosave({ data, onSave, interval: 2000 });
+    after: |-
+      useCopyToClipboard({ reset: { value: 2, unit: DurationUnits.SECOND } });
+      useStoredState({ key, defaultValue, writeDelay: { value: 200, unit: DurationUnits.MILLISECOND } });
+      useDebounce({ value, delay: { value: 400, unit: DurationUnits.MILLISECOND } });
+      useAutosave({ data, onSave, interval: { value: 2, unit: DurationUnits.SECOND } });
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to the version before this one, and pass milliseconds as numbers again: `resetMs`, `writeDelayMs`, `delay` and `interval`.'
+  data: Nothing stored changes. A number left in `delay` or `interval` is a type error, so no timer runs with a wrong unit.
