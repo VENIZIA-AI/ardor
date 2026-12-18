@@ -25,14 +25,17 @@ export class E2EServers {
     return env;
   })();
 
-  /** Whether `url` answers 200; a refused connection is "not up yet", any other failure is thrown. */
+  /** Connection errors of a server that is starting: nothing listens yet, or it closes the socket before it answers. */
+  private static readonly notUpCodes = ['ECONNREFUSED', 'ECONNRESET'];
+
+  /** Whether `url` answers 200; a refused or reset connection is "not up yet", any other failure is thrown. */
   static async answers(opts: { url: string }): Promise<boolean> {
     try {
       const response = await fetch(opts.url);
 
       return response.ok;
     } catch (error) {
-      if (Reflect.get(Object(error), 'code') === 'ECONNREFUSED') {
+      if (E2EServers.notUpCodes.includes(String(Reflect.get(Object(error), 'code')))) {
         return false;
       }
 
