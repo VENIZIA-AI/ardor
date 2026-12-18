@@ -929,9 +929,21 @@ Some errors have no caller to answer, so the channel hands them to an `onError` 
 
 A timeout or an abort only stops the caller from waiting: the handler on the other side keeps running, and no cancel message is sent yet. The remote's end of a channel names the other side `'host'`, so a handler there receives `remote = 'host'`; a handler on the host receives the remote's name from the list.
 
+### Events and history of a framed app
+
+A framed app and its host share four events, named in `ForeignEvents` (from `@venizia/ardor/host` and `@venizia/ardor/remote`) and described by `ForeignContract` (from `@venizia/ardor/host`). An app that needs more declares its own events in its own contract.
+
+| Event | Direction | What the host does |
+|---|---|---|
+| `ROUTE` `{ path }` | frame to host | Writes one history entry under the remote's `basename`. |
+| `NAVIGATE` `{ path }` | host to frame | Sent when the user goes Back or Forward; the page moves to `path`. |
+| `RESIZE` `{ height }` | frame to host | Sets the height of the `<iframe>` in pixels. |
+| `ERROR` `{ message }` | frame to host | Logs the message. |
+
+The host owns the browser history, because a frame cannot write the host's address bar. A path from a frame is never trusted: it is a plain path: it starts with one `/`, has no query, fragment, control character, backslash or `.` and `..` segment (also percent-encoded) and is at most 2048 characters long; any other path is dropped. The host writes at most one write in each animation frame and the last path wins. It adds a new entry at most every 500 ms: a route sooner than that replaces the last entry, so a page cannot fill the Back button. `RESIZE` accepts at most 100000 pixels. When the browser refuses a write with a `SecurityError`, the host keeps the path and writes it a second later; nothing is thrown to the frame.
+
 ## What is not built
 
 - `ForeignApplication.fromBridge`.
 - The plain CSS set for browsers without `@scope`.
 - Heartbeats for the frame channel.
-- Events and history of a framed app.

@@ -1,0 +1,230 @@
+import { afterAll, afterEach, beforeAll, describe, expect, mock, spyOn, test } from 'bun:test';
+
+import { FrameHistory } from '../../../foreign/frame/history.ts';
+import { ForeignContract } from '../../../foreign/ipc/foreign-contract.ts';
+import { ForeignEvents } from '../../../foreign/ipc/foreign-events.ts';
+import { IPCMessageTypes, type TIPCMessage } from '../../../foreign/ipc/messages.ts';
+import { registerDom, unregisterDom } from '../support/dom.helper.ts';
+
+beforeAll(() => {
+  registerDom({ stylesheetsLoad: true });
+});
+
+afterAll(async () => {
+  await unregisterDom();
+});
+
+const open = (): {
+  history: FrameHistory;
+  frame: HTMLIFrameElement;
+  sent: TIPCMessage[];
+} => {
+  const sent: TIPCMessage[] = [];
+  const frame = document.createElement('iframe');
+  const history = new FrameHistory({
+    basePath: '/notes',
+    frame,
+    send: ({ message }) => {
+      sent.push(message);
+    },
+  });
+
+  return { history, frame, sent };
+};
+
+const route = (path: unknown): TIPCMessage => {
+  return { type: IPCMessageTypes.EMIT, event: ForeignEvents.ROUTE, data: { path } };
+};
+
+const settle = (): Promise<void> => {
+  return Bun.sleep(50);
+};
+
+afterEach(() => {
+  mock.restore();
+});
+
+describe('FrameHistory', () => {
+  test('writes the route of the frame under the base path', async () => {
+    const push = spyOn(globalThis.history, 'pushState');
+    const { history } = open();
+
+    history.handle({ message: route('/orders') });
+    await settle();
+
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(globalThis.location.pathname).toBe('/notes/orders');
+    history.close();
+  });
+
+  test('200 routes in a loop make at most one write for each animation frame and the last path wins', async () => {
+    const push = spyOn(globalThis.history, 'pushState');
+    const { history } = open();
+
+    for (let index = 0; index < 200; index += 1) {
+      history.handle({ message: route(`/page-${index}`) });
+    }
+
+    await settle();
+
+    expect(push.mock.calls.length).toBeLessThan(5);
+    expect(globalThis.location.pathname).toBe('/notes/page-199');
+    history.close();
+  });
+
+  test('a SecurityError from the browser is kept and written later, never thrown', async () => {
+    const real = globalThis.history.pushState.bind(globalThis.history);
+    let remaining = 1;
+
+    spyOn(globalThis.history, 'pushState').mockImplementation((state, title, url) => {
+      if (remaining > 0) {
+        remaining -= 1;
+        throw new DOMException('too many', 'SecurityError');
+      }
+
+      real(state, title, url);
+    });
+
+    const { history } = open();
+
+    history.handle({ message: route('/late') });
+    await Bun.sleep(1100);
+
+    expect(globalThis.location.pathname).toBe('/notes/late');
+    history.close();
+  });
+
+  test('drops a path that is not a plain absolute path of the host', async () => {
+    const push = spyOn(globalThis.history, 'pushState');
+    const { history } = open();
+
+    for (const path of [
+      '//evil.example',
+      'https://evil.example',
+      'no-slash',
+      '/a\\b',
+      '/a\nb',
+      '/../admin',
+      '/a/%2e%2e/admin',
+      '/a/%2E%2E/admin',
+      '/a%2fb',
+      '/a%5cb',
+      '/x?redirect=https://evil.example',
+      '/x#frag',
+      '/a/%zz',
+      7,
+      undefined,
+    ]) {
+      history.handle({ message: route(path) });
+    }
+
+    history.handle({ message: route(`/${'x'.repeat(2100)}`) });
+    await settle();
+
+    expect(push).not.toHaveBeenCalled();
+    history.close();
+  });
+
+  test('a second route within the push interval replaces the entry, so the frame cannot fill Back', async () => {
+    const push = spyOn(globalThis.history, 'pushState');
+    const replace = spyOn(globalThis.history, 'replaceState');
+    const { history } = open();
+
+    history.handle({ message: route('/one') });
+    await settle();
+    history.handle({ message: route('/two') });
+    await settle();
+
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(globalThis.location.pathname).toBe('/notes/two');
+    history.close();
+  });
+
+  test('a Back before the write drops the route that waited', async () => {
+    const push = spyOn(globalThis.history, 'pushState');
+    const { history } = open();
+
+    history.handle({ message: route('/late') });
+    globalThis.history.replaceState(null, '', '/notes/back');
+    globalThis.dispatchEvent(new PopStateEvent('popstate'));
+    await settle();
+
+    expect(push).not.toHaveBeenCalled();
+    expect(globalThis.location.pathname).toBe('/notes/back');
+    history.close();
+  });
+
+  test('a route equal to the address already shown writes nothing', async () => {
+    globalThis.history.replaceState(null, '', '/notes/same');
+
+    const push = spyOn(globalThis.history, 'pushState');
+    const { history } = open();
+
+    history.handle({ message: route('/same') });
+    await settle();
+
+    expect(push).not.toHaveBeenCalled();
+    history.close();
+  });
+
+  test('RESIZE refuses a height over the limit', () => {
+    const { history, frame } = open();
+
+    history.handle({
+      message: { type: IPCMessageTypes.EMIT, event: ForeignEvents.RESIZE, data: { height: 1e9 } },
+    });
+
+    expect(frame.style.height).toBe('');
+    history.close();
+  });
+
+  test('RESIZE sets the height of the iframe and ignores a value that is not a size', () => {
+    const { history, frame } = open();
+
+    history.handle({
+      message: { type: IPCMessageTypes.EMIT, event: ForeignEvents.RESIZE, data: { height: 320 } },
+    });
+    history.handle({
+      message: { type: IPCMessageTypes.EMIT, event: ForeignEvents.RESIZE, data: { height: -5 } },
+    });
+
+    expect(frame.style.height).toBe('320px');
+    history.close();
+  });
+
+  test('Back and Forward send NAVIGATE with the path under the base', () => {
+    const { history, sent } = open();
+
+    globalThis.history.pushState(null, '', '/notes/two');
+    globalThis.dispatchEvent(new PopStateEvent('popstate'));
+
+    expect(sent).toEqual([
+      { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/two' } },
+    ]);
+    history.close();
+  });
+
+  test('a popstate outside the base path says nothing to the frame', () => {
+    const { history, sent } = open();
+
+    globalThis.history.pushState(null, '', '/elsewhere');
+    globalThis.dispatchEvent(new PopStateEvent('popstate'));
+
+    expect(sent).toEqual([]);
+    history.close();
+  });
+
+  test('the contract schemas accept a valid payload and refuse an invalid one', async () => {
+    const { ROUTE, RESIZE, ERROR } = ForeignContract.events;
+
+    const result = await ROUTE.schema['~standard'].validate({ path: '/a' });
+    expect(result).toEqual({ value: { path: '/a' } });
+    const result2 = await ROUTE.schema['~standard'].validate({ path: '//a' });
+    expect(result2).toHaveProperty('issues');
+    const result3 = await RESIZE.schema['~standard'].validate({ height: 0 });
+    expect(result3).toHaveProperty('issues');
+    const result4 = await ERROR.schema['~standard'].validate({ message: 'x' });
+    expect(result4).toEqual({ value: { message: 'x' } });
+  });
+});
