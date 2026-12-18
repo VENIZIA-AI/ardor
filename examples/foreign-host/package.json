@@ -1,0 +1,48 @@
+{
+  "name": "foreign-host",
+  "version": "0.0.0",
+  "private": true,
+  "description": "An ARDOR shell that loads an ARDOR remote through Module Federation and serves it a command and an event over IPC",
+  "type": "module",
+  "imports": {
+    "#src/*.json": "./src/*.json",
+    "#src/*": "./src/*.js"
+  },
+  "exports": {
+    "./contract": "./src/contract.ts"
+  },
+  "scripts": {
+    "server:dev": "vite --config .configs/builders/vite.config.ts",
+    "compile": "sh scripts/compile.sh",
+    "typecheck": "bun check --no-pretty -p tsconfig.json",
+    "lint": "devz lint",
+    "lint:fix": "devz lint --fix",
+    "test": "NODE_ENV=test bun test --max-concurrency=10 --preload ./src/__tests__/setup.ts",
+    "clean": "sh scripts/clean.sh"
+  },
+  "dependencies": {
+    "@module-federation/runtime": "catalog:",
+    "@venizia/ardor": "workspace:*",
+    "@venizia/ignis-helpers": "catalog:",
+    "@venizia/ignis-inversion": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "reflect-metadata": "catalog:"
+  },
+  "devDependencies": {
+    "@happy-dom/global-registrator": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@venizia/dev-configs": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "eslint": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  },
+  "engines": {
+    "bun": ">=1.4"
+  }
+}
