@@ -207,19 +207,20 @@ Signature: `artifacts(): TArtifactIndexInput`
 Returns what the application registers (default `[]`). `TArtifactIndexInput` is the same input as IGNIS's `configs.artifacts`: an `IArtifactIndex`, a group such as `AutoArtifacts`, a `{ when, index }` entry, or an array of them. Both types are exported from `@venizia/ardor`.
 
 ```ts
-import { AutoArtifacts } from '@venizia/ignis-boot/auto';
 import { type TArtifactIndexInput } from '@venizia/ardor';
+
+class OrderService {}
 
 class Shape {
   artifacts(): TArtifactIndexInput {
-    return [AutoArtifacts];
+    return [{ services: [OrderService] }];
   }
 }
 ```
 
 An `IArtifactIndex` groups classes by kind (`configurations`, `dataSources`, `components`, `repositories`, `services`, `controllers`). Its field names come from the installed IGNIS. A hand-written index types a component as IGNIS's `BaseComponent` and a configuration as `BaseConfiguration`; a feature's `configurations` stay plain classes.
 
-`AutoArtifacts` lists the decorated classes of the package's own `src`, and needs `IgnisArtifactsVitePlugin.create()` in the Vite config (see the [Quickstart](../guides/get-started/5-minute-quickstart)). The `ignis-artifacts generate` command emits an index by hand instead. An artifact group with `isArtifactGroup: true` provides inlined `content` or a `resolve()` function that IGNIS awaits when it registers.
+In an app the usual list is `[AutoArtifacts]` (from `@venizia/ignis-boot/auto`). It lists the decorated classes of the package's own `src`, and needs `IgnisArtifactsVitePlugin.create()` in the Vite config (see the [Quickstart](../guides/get-started/5-minute-quickstart)). The `ignis-artifacts generate` command emits an index by hand instead. An artifact group with `isArtifactGroup: true` provides inlined `content` or a `resolve()` function that IGNIS awaits when it registers.
 
 ### features()
 

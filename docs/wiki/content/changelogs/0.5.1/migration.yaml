@@ -162,7 +162,13 @@ ignis-uppercase-names:
   data: 'Nothing stored changes. A `baseUrl` left in a settings object that is not type checked is ignored, so the data source reads no base URL. Search for it.'
 
 artifacts-register-what-is-listed:
-  symbols: [AbstractArdorApplication.artifacts, AbstractArdorApplication.start, IArdorArtifactIndex, IFeatureBase.artifacts]
+  symbols:
+    [
+      AbstractArdorApplication.artifacts,
+      AbstractArdorApplication.start,
+      IArdorArtifactIndex,
+      IFeatureBase.artifacts,
+    ]
   upgrade:
     steps:
       - 'Run `bun run ardor codemod namespace --write` inside the package. It renames `IArdorArtifactIndex` to `IArtifactIndex` where an ARDOR package exports it.'

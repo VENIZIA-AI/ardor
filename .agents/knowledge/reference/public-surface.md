@@ -12,7 +12,7 @@ generated:
 
 ## kernel
 
-### `@venizia/ardor-kernel` (102)
+### `@venizia/ardor-kernel` (104)
 
 - `AbstractArdorApplication` class
 - `api` const
@@ -40,7 +40,8 @@ generated:
 - `Environments` class
 - `IApplicationInfo` interface
 - `IArdorApplication` interface
-- `IArdorArtifactIndex` interface
+- `IArtifactGroup` interface
+- `IArtifactIndex` interface
 - `IArtifactMetadata` interface
 - `IArtifactRegistrationOptions` interface
 - `IAuthChange` interface
@@ -94,6 +95,7 @@ generated:
 - `SESSION_CHANGED_CODE` const
 - `StorageAreas` class
 - `StorageCodec` class
+- `TArtifactIndexInput` type
 - `TAuthProviderOptions` type
 - `TBindingNamespace` type
 - `TBindingScope` type
@@ -263,7 +265,7 @@ generated:
 
 ## ardor
 
-### `@venizia/ardor` (229)
+### `@venizia/ardor` (231)
 
 - `AbstractArdorApplication` class
 - `AccessDeniedPage` const
@@ -315,7 +317,8 @@ generated:
 - `IApplicationInfo` interface
 - `IArdorApplication` interface
 - `IArdorApplicationProps` interface
-- `IArdorArtifactIndex` interface
+- `IArtifactGroup` interface
+- `IArtifactIndex` interface
 - `IArtifactMetadata` interface
 - `IArtifactRegistrationOptions` interface
 - `IAuthChange` interface
@@ -419,6 +422,7 @@ generated:
 - `StorageAreas` class
 - `StorageCodec` class
 - `TArdorRoute` type
+- `TArtifactIndexInput` type
 - `TAuthProviderOptions` type
 - `TBindingNamespace` type
 - `TBindingScope` type
