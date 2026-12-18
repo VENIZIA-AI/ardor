@@ -247,7 +247,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "3520 B"
+      "limit": "3600 B"
     },
     {
       "path": "dist/repository/index.js",

@@ -45,7 +45,7 @@ export interface IIPCRouteBinder<C extends IIPCCommand> {
 
 /** The second half of `bindEvent`: names the handler of an event. */
 export interface IIPCEventBinder<E extends IIPCEvent> {
-  /** The handler is typed from the event's schema; the channel has already validated the data it receives. */
+  /** The handler is typed from the event's schema; the host's channel has validated the data it receives, a remote's channel has not. */
   to(opts: { handler: TIPCEventRouteHandler<E> }): void;
 }
 
@@ -90,8 +90,9 @@ export class IPCEventBinder<E extends IIPCEvent> implements IIPCEventBinder<E> {
   }
 
   /**
-   * The handler is typed from the event's schema; the channel has already validated the data it receives with
-   * the same entry, which is what makes the narrower signature true.
+   * The handler is typed from the event's schema; the host's channel has validated the data it receives with
+   * the same entry, which makes the narrower signature true there. A remote's channel validates no events, so
+   * there the data is what the host sent.
    */
   to(opts: { handler: TIPCEventRouteHandler<E> }): void;
   to(opts: { handler: TIPCEventHandler }): void {

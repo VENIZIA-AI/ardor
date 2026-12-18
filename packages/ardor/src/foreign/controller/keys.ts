@@ -1,12 +1,12 @@
 import { ConstClass } from '@venizia/ignis-helpers/common';
 import { BindingKey } from '@venizia/ignis-inversion';
-import type { IIPCServer } from '../ipc/index.ts';
+import { IPCServerKeys } from '../ipc/index.ts';
 import type { IIPCComponentOptions } from './component.ts';
 
 /** The container keys of the IPC component. */
 export class IPCBindingKeys extends ConstClass {
   /** The one server of the application: the component reads it when it is bound, else creates and binds it. */
-  static readonly SERVER = BindingKey.build<IIPCServer>({ key: '@app/ipc/server' });
+  static readonly SERVER = IPCServerKeys.SERVER;
 
   /** The options of the component, read when none were handed over at registration. */
   static readonly OPTIONS = BindingKey.build<IIPCComponentOptions>({ key: '@app/ipc/options' });
