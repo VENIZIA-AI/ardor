@@ -70,3 +70,5 @@ After `start()`, when the host handed a channel, `fromArdor` calls the optional 
 ## Not built yet
 
 `ForeignApplication.fromBridge`, the plain CSS set, the frame path (`FRAME` entries), the channel handshake, heartbeats, rate limits. `ForeignComponent` is built.
+
+Testing (wiki page `Test a host and a remote`): a remote's controllers are tested by mounting the app into an `IPCServer` host and invoking from `server.channels[0]` (bad args answer `422 ipc.invalid`); a host is tested against a fake `IForeignRemotesLike` whose `render` keeps the channel (`examples/foreign-host/src/__tests__/shell-controller.test.ts`); `ForeignLeave.check` is a plain async function over a channel; `make e2e-foreign` (`scripts/e2e/foreign.e2e.ts`, Chrome, CI job "Browser test (Chrome)") checks the real pair, including 100 hide and show cycles with exact listener, node and scope-root counts.
