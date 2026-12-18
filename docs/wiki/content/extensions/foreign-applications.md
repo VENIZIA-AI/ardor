@@ -7,7 +7,7 @@ description: Load an app built by another team or framework into an ARDOR host a
 
 A foreign application is an app that is built and deployed on its own and loaded into a host at run time through Module Federation. It can be an ARDOR app or any other app. The host keeps one list of remotes and loads the one a user opens; the remote keeps its own build, its own release and its own CSS.
 
-This page covers what is built: the remote list and loader of the host, the component that shows a remote, the typed channel between host and remote (commands with an answer, and events), the helpers a remote uses to start, the stylesheet side of the remote, and the Vite plugin that scopes a remote's CSS. The iframe path for untrusted apps is not built yet.
+This page covers what is built: the remote list and loader of the host, the component that shows a remote, the typed channel between host and remote (commands with an answer, and events), the helpers a remote uses to start, the stylesheet side of the remote, and the Vite plugin that scopes a remote's CSS. The iframe path for untrusted apps is not built yet. The repository holds a runnable pair: `examples/foreign-host`, an ARDOR shell, and `examples/foreign-remote`, an ARDOR remote with Tailwind 4; each README gives the run steps.
 
 | Entry | For | Needs |
 |---|---|---|
@@ -107,7 +107,7 @@ export default defineConfig({
 
 A remote that does not use the ARDOR plugin (a Vue or React app) takes the same step as a PostCSS plugin, `foreignScopeCss({ name })` from the same entry, in its `postcss.config`.
 
-Build the remote with its CSS left as files (`cssInjection: 'manual'` on each expose), a manifest (`manifest: true`) and an entry file name that changes with each build. These are options of the federation plugin; the ARDOR plugin cannot set them. `@module-federation/vite` names the entry `remoteEntry-[hash]` when you leave `filename` out, so leave it out (read in its source, version 1.26.1; not run in a browser).
+Build the remote with its CSS left as files (`cssInjection: 'manual'` on each expose), a manifest (`manifest: true`) and an entry file name that changes when the build's output changes. These are options of the federation plugin; the ARDOR plugin cannot set them. `@module-federation/vite` names the entry `remoteEntry-[hash]` when you leave `filename` out, so leave it out. The hash follows the content: a rebuild of unchanged source keeps the name, and a change to the source gives a new one (measured on version 1.26.1 by the build test of `examples/foreign-remote`).
 
 ```ts
 import { federation } from '@module-federation/vite';
