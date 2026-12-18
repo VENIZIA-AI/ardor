@@ -8,6 +8,7 @@
     "server:dev": "next dev -p 5178",
     "compile": "next build",
     "start": "next start -p 5178",
+    "test": "bun test --max-concurrency=10",
     "typecheck": "bun check --no-pretty -p tsconfig.json",
     "lint": "devz lint",
     "lint:fix": "devz lint --fix",
