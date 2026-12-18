@@ -92,7 +92,7 @@ export const isDebug: boolean = RuntimeConfig.get({
 });
 ```
 
-`RUNTIME_CONFIG_REQUIRED_CODE` is `'ardor.runtime_config.required'`, `RUNTIME_CONFIG_INVALID_CODE` is `'ardor.runtime_config.invalid'`, and `RUNTIME_CONFIG_GLOBAL` is `'__APP_CONFIG__'`. The source is `packages/kernel/src/utilities/runtime-config.ts`.
+`RUNTIME_CONFIG_REQUIRED_CODE` is `'ardor.runtime_config.required'`, `RUNTIME_CONFIG_INVALID_CODE` is `'ardor.runtime_config.invalid'`, and `RUNTIME_CONFIG_GLOBAL` is `'__APP_CONFIG__'`. The source is `packages/kernel/src/application/runtime-config.ts`.
 
 ## Browser storage
 
@@ -139,7 +139,7 @@ const theme = BrowserStorage.get({ key: '@app/prefs/theme', fallback: 'light', c
 
 Create the codec once, outside a component: `useStoredState` asks for a stable `codec`. The error of a refused value names no value, because a stored text can be a token.
 
-Keys are used as you give them. Two prefixes are yours (`@app/prefs/locale` and `@app/prefs/<id>/locale` hold the chosen language of the i18n provider, so do not use those keys): `@app/prefs/<name>` for what outlives a sign-out (a theme, a sidebar width) and `@app/store/<name>` (`LocalStorageKeys.PREFIX_STORE`) for the data of the signed-in user, which sign-out removes in `localStorage` and `sessionStorage` so the next user does not see it (override `DefaultAuthProvider.clearStoredData` to change that). Never write under `@app/auth/`: that prefix is the session, sign-out clears it, and `BrowserStorage` refuses it. The React side is [`useStoredState`](./hooks#usestoredstate). The source is `packages/kernel/src/utilities/browser-storage.ts`.
+Keys are used as you give them. Two prefixes are yours (`@app/prefs/locale` and `@app/prefs/<id>/locale` hold the chosen language of the i18n provider, so do not use those keys): `@app/prefs/<name>` for what outlives a sign-out (a theme, a sidebar width) and `@app/store/<name>` (`LocalStorageKeys.PREFIX_STORE`) for the data of the signed-in user, which sign-out removes in `localStorage` and `sessionStorage` so the next user does not see it (override `DefaultAuthProvider.clearStoredData` to change that). Never write under `@app/auth/`: that prefix is the session, sign-out clears it, and `BrowserStorage` refuses it. The React side is [`useStoredState`](./hooks#usestoredstate). The source is `packages/kernel/src/browser/storage.ts`.
 
 ## Browser clipboard
 
@@ -159,7 +159,7 @@ const pasted = await BrowserClipboard.readText();
 
 Reading needs a permission and a user gesture, and some browsers do not offer it, so `undefined` is a normal answer.
 
-There is no fallback to `document.execCommand('copy')`: it is deprecated and needs a DOM node, so a refusal returns `false` and the caller decides what to show. The helper logs nothing; [`useCopyToClipboard`](./hooks#usecopytoclipboard) calls it and keeps its warning. The source is `packages/kernel/src/utilities/browser-clipboard.ts`.
+There is no fallback to `document.execCommand('copy')`: it is deprecated and needs a DOM node, so a refusal returns `false` and the caller decides what to show. The helper logs nothing; [`useCopyToClipboard`](./hooks#usecopytoclipboard) calls it and keeps its warning. The source is `packages/kernel/src/browser/clipboard.ts`.
 
 ## Find the Exact API
 

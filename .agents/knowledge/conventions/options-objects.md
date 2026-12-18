@@ -37,7 +37,7 @@ The kernel utilities take one options object (`BrowserFile.save({ blob, filename
 shapes are positional on purpose:
 
 - **Registration on the application.** `service(target, opts?)` and the other per-kind methods
-  (`packages/kernel/src/applications/abstract.ts`) take the class first, as IGNIS does.
+  (`packages/kernel/src/application/abstract.ts`) take the class first, as IGNIS does.
 - **The react-admin contract.** The object `DefaultRestDataProvider.value()` hands to react-admin
   implements react-admin's own positional interface (`getList(resource, params)`). ARDOR does not
   own that contract, so `value()` only forwards to the options-object methods - see

@@ -151,7 +151,7 @@ describe('PURITY_MANIFEST derivation', () => {
       'packages/ardor/dist/repository/index.js',
       'packages/ardor/dist/testing/index.js',
       'packages/kernel/dist/index.js',
-      'packages/kernel/dist/repositories/index.js',
+      'packages/kernel/dist/repository/index.js',
       'packages/kernel/dist/testing/index.js',
       'packages/react/dist/index.js',
     ]);

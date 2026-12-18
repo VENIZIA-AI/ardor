@@ -2,7 +2,7 @@
 type: Playbook
 title: Adding a provider
 description: Step-by-step process for creating a new provider in ARDOR by subclassing BaseProvider, injecting its options, and binding it into the IGNIS container.
-resource: packages/kernel/src/providers/base.ts
+resource: packages/kernel/src/artifact/bases.ts
 tags: [providers, kernel, di, playbook, testing]
 ---
 
@@ -10,7 +10,7 @@ A provider in ARDOR is a small class that produces a value the rest of the app d
 
 ## 1. Subclass BaseProvider<T>
 
-`BaseProvider<T>` lives in the kernel (`packages/kernel/src/providers/base.ts`) and extends IGNIS's `BaseHelper` (`@venizia/ignis-helpers/core`: `{ scope }` in, `this.logger` out), implementing IGNIS's `IProvider<T>` interface. It declares one abstract method:
+`BaseProvider<T>` lives in the kernel (`packages/kernel/src/artifact/bases.ts`) and extends IGNIS's `BaseHelper` (`@venizia/ignis-helpers/core`: `{ scope }` in, `this.logger` out), implementing IGNIS's `IProvider<T>` interface. It declares one abstract method:
 
 ```ts
 export abstract class BaseProvider<T> extends BaseHelper implements IProvider<T> {

@@ -14,8 +14,8 @@ and [ardor](/packages/ardor.md).
 ## Layout
 
 Tests live under a package's `src/__tests__/`, mirroring the structure of the modules they
-exercise. A test for `src/applications/abstract.ts` lands under
-`src/__tests__/applications/`, and so on. This mirroring is what lets an agent find or add a
+exercise. A test for `src/application/abstract.ts` lands under
+`src/__tests__/application/`, and so on. This mirroring is what lets an agent find or add a
 test for a given source file without guessing - the path under `__tests__` is the same path as
 the module, just rooted differently.
 

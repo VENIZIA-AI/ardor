@@ -244,19 +244,19 @@ Every message below comes from the code; `<...>` stands for a value filled in at
 
 ### `` [artifacts] A group has neither content nor resolve | Return AutoArtifacts from @venizia/ignis-boot/auto, or build with IgnisArtifactsPlugin so the group arrives with its content ``
 
-- **Where:** `packages/kernel/src/applications/abstract.ts`
+- **Where:** `packages/kernel/src/application/abstract.ts`
 - **Why:** `artifacts()` returned a group that carries no class lists, which happens when the plugin did not run on the file that defines it.
 - **Fix:** Add `IgnisArtifactsVitePlugin.create()` to `plugins` in `vite.config.ts` (the Bun plugin named in the message is for a Bun build), return `AutoArtifacts` from `artifacts()`, and define the group in a file the build reaches with `ArtifactGroup.define({ folder: '<name>' })` or `ArtifactGroup.application()`.
 
 ### `` [artifacts] '<kind>' lists an entry that is not a class (position <n>) | Usually an import cycle: the module that imports the index (or @venizia/ignis-boot/auto) must not define decorated classes or be imported by them ``
 
-- **Where:** `packages/kernel/src/applications/abstract.ts`
+- **Where:** `packages/kernel/src/application/abstract.ts`
 - **Why:** A class list holds `undefined`: the module of a class was still being evaluated when the index was built.
 - **Fix:** Move every decorated class out of `src/application.ts`, one class per file, and make sure no class module imports `application.ts`.
 
 ### `` [artifacts] '<kind>' lists <Class>, which was never discovered | Decorate it with its stereotype and regenerate the index ``
 
-- **Where:** `packages/kernel/src/applications/abstract.ts`
+- **Where:** `packages/kernel/src/application/abstract.ts`
 - **Why:** The index lists a class that has no stereotype, or whose decorator was lost.
 - **Fix:** Add the decorator (`@service()`, `@repository(...)`, `@datasource()`, `@component()` or `@configuration()`). In `vite dev`, restart the server so the scan runs again.
 
@@ -322,19 +322,19 @@ Every message below comes from the code; `<...>` stands for a value filled in at
 
 ### `` [registerArtifacts] '<key>' is held by <Class> with allowOverride false, and <Other> would replace it | Give one of them another key, or bind the intended one in bindContext() ``
 
-- **Where:** `packages/kernel/src/applications/abstract.ts`
+- **Where:** `packages/kernel/src/application/abstract.ts`
 - **Why:** A class declared `allowOverride: false`, by hand or by stereotype, holds the key, and another class (a subclass included) registers under it.
 - **Fix:** Give one of them another key, or bind the intended class in `bindContext()` with `this.bind`. Registering the same class again does not throw.
 
 ### `` [bindingList] '<key>' is held by <Class> with allowOverride false, and bindingList() would replace it with <Other> | Bind it in bindContext() to override on purpose, or drop allowOverride: false ``
 
-- **Where:** `packages/kernel/src/applications/abstract.ts`
+- **Where:** `packages/kernel/src/application/abstract.ts`
 - **Why:** `bindingList()` names a key held by a class declared `allowOverride: false`.
 - **Fix:** Override it in `bindContext()`, or drop `allowOverride: false`.
 
 ### `` [start] <Name> was already started | A start that failed leaves the application half bound too: create a new instance to start again ``
 
-- **Where:** `packages/kernel/src/applications/abstract.ts`
+- **Where:** `packages/kernel/src/application/abstract.ts`
 - **Why:** `start()` was called a second time on one instance, or after a first call that threw.
 - **Fix:** Create a new application instance.
 
@@ -352,19 +352,19 @@ Every message below comes from the code; `<...>` stands for a value filled in at
 
 ### `` [features] '<feature>' lists <Class>, which was never discovered | Decorate it with @configuration() and import its module before start() ``
 
-- **Where:** `packages/kernel/src/applications/abstract.ts`
+- **Where:** `packages/kernel/src/application/abstract.ts`
 - **Why:** A feature lists a configuration class that no decorator registered, usually because its module was never imported.
 - **Fix:** Decorate it with `@configuration()` and import its module before `start()`.
 
 ### `` [features] '<feature>' lists <Class> in artifacts.<kind>, which was never discovered | Decorate it with its stereotype and import its module before start() ``
 
-- **Where:** `packages/kernel/src/applications/abstract.ts`
+- **Where:** `packages/kernel/src/application/abstract.ts`
 - **Why:** A feature lists a class in `artifacts` that carries no stereotype, or whose module was never imported.
 - **Fix:** Decorate the class and import its module where the feature is defined.
 
 ### `` [features] '<feature>' lists an entry in artifacts.<kind> that is not a class (position <n>) | Usually an import cycle: the feature module must not be imported by the classes it lists ``
 
-- **Where:** `packages/kernel/src/applications/abstract.ts`
+- **Where:** `packages/kernel/src/application/abstract.ts`
 - **Why:** The classes of the feature import the module that defines the feature, so the list holds `undefined` while it is built.
 - **Fix:** Keep the feature definition in a file that no listed class imports.
 
