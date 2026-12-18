@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TValueOrPromise } from '@venizia/ignis-inversion';
 import type { IForeignProvider } from '../../../foreign/wire/index.ts';
-import { checkLeave } from '../../../foreign/host/components/outlet.component.tsx';
+import { checkLeave } from '../../../foreign/host/outlet/outlet.component.tsx';
 import {
   DirectIPCTransport,
   type IIPCChannel,

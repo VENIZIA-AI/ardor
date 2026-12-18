@@ -20,7 +20,7 @@ import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 import { makeProvider, makeRemotes } from '../support/mount.helper.ts';
 import { useForeignHost } from '../../../foreign/host/contexts/host.context.tsx';
 import type { IForeignRemotesLike } from '../../../foreign/host/common/types.ts';
-import { ForeignOutlet } from '../../../foreign/host/components/outlet.component.tsx';
+import { ForeignOutlet } from '../../../foreign/host/outlet/outlet.component.tsx';
 
 const boot = async (opts: {
   options?: IForeignComponentOptions;
