@@ -39,4 +39,4 @@ CI runs it in Chrome. Firefox and WebKit run with `E2E_ENGINE=firefox` or `webki
 
 `scripts/e2e/remote.e2e.ts` (`make e2e-preact` runs it with `E2E_REMOTE=preact`) checks C28 (the channel both ways), C29
 (the Preact card has the computed styles of the React card, light and dark) and C30 (100 show and hide cycles leave the
-page as it was, after three warm-up cycles: Chrome keeps one extra node of Preact's first cycles, constant at 10 and at 300 cycles).
+page as it was, after three warm-up cycles: on a clean tree Chrome counted one extra node after the first cycles, the same at 10 and at 300 cycles, so not a leak; its cause is not known). The check fails when the card padding changes (C29) and when the component adds a `window` listener it never removes (C30, Chromium).

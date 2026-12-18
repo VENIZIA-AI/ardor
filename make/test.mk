@@ -40,7 +40,7 @@ e2e-frame:
 	@bun test ./scripts/e2e/frame.e2e.ts
 
 # A remote in another framework next to the React remote in the foreign host, in one engine (scripts/e2e/remote.e2e.ts):
-# E2E_ENGINE as for e2e-frame. The test builds and serves both remotes (:5174 and :5175 Vue or :5176 Svelte) and the host (:5173).
+# E2E_ENGINE as for e2e-frame. The test builds and serves both remotes (:5174 and :5175 Vue, :5176 Svelte or :5177 Preact) and the host (:5173).
 e2e-vue e2e-svelte e2e-preact: e2e-%:
 	@echo "🌐 Testing the $* remote in $${E2E_ENGINE:-chrome}..."
 	@E2E_REMOTE=$* bun test ./scripts/e2e/remote.e2e.ts
