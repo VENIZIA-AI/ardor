@@ -33,6 +33,8 @@ const BROWSER_FORBIDDEN = [
   'ra-core',
   'react-admin',
   'ra-i18n-polyglot',
+  'react-router-dom',
+  '@tanstack/react-query',
 ];
 
 const ARDOR_FORBIDDEN = [
@@ -43,6 +45,8 @@ const ARDOR_FORBIDDEN = [
   '@venizia/ardor-react',
   '@venizia/ardor-admin',
   '@venizia/ignis-kernel',
+  '@venizia/ignis-boot',
+  '@venizia/ignis-connectors',
 ];
 
 export const LAYER_RULES: ILayerRule[] = [
@@ -50,7 +54,14 @@ export const LAYER_RULES: ILayerRule[] = [
   {
     label: 'react',
     directory: 'packages/react/dist',
-    forbidden: ['ra-core', 'react-admin', 'ra-i18n-polyglot'],
+    forbidden: [
+      'ra-core',
+      'react-admin',
+      'ra-i18n-polyglot',
+      'react-router-dom',
+      '@tanstack/react-query',
+      '@venizia/ardor-admin',
+    ],
   },
   {
     label: 'ardor/host',

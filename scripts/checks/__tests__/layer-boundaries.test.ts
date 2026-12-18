@@ -20,6 +20,37 @@ const check = (opts: { label: string; folder: string; text: string }) => {
   });
 };
 
+describe('the UI stack and the ignis boot layers', () => {
+  test('kernel and react may not import the router or the query client', () => {
+    for (const label of ['kernel', 'react']) {
+      const found = check({
+        label,
+        folder: `packages/${label}/dist`,
+        text: "import { useQuery } from '@tanstack/react-query';\nimport 'react-router-dom';\n",
+      });
+
+      expect(found).toHaveLength(2);
+    }
+  });
+
+  test('react may not import the admin package, the foreign layers may not import ignis boot', () => {
+    expect(
+      check({
+        label: 'react',
+        folder: 'packages/react/dist',
+        text: "import 'ardor-admin';\nimport '@venizia/ardor-admin';\n",
+      }),
+    ).toHaveLength(1);
+    expect(
+      check({
+        label: 'ardor/host',
+        folder: 'packages/ardor/dist/host',
+        text: "import '@venizia/ignis-boot';\nimport '@venizia/ignis-connectors/x';\n",
+      }),
+    ).toHaveLength(2);
+  });
+});
+
 describe('ardor foreign layers', () => {
   test('a relative import that leaves host/ is reported', () => {
     const found = check({
