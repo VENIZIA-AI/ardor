@@ -19,6 +19,7 @@ const refusals = new Map<string, IRefusal>([
 ]);
 
 let server: ReturnType<typeof Bun.serve>;
+
 let url = '';
 
 beforeAll(() => {

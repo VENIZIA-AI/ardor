@@ -34,6 +34,7 @@ type THandler = (opts: { req: Request }) => Response;
 const APPLICATION_INFO = { name: 'parity-app', version: '1.0.0', description: 'parity' };
 
 let server: ReturnType<typeof Bun.serve>;
+
 let baseURL = '';
 
 let handler: THandler = () => {

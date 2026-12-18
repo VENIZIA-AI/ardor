@@ -5,6 +5,7 @@ import { build, type Plugin } from 'vite';
 // Builds the remote with its own Vite config into the folder given first. The second argument
 // `changed` edits one string of the source on the way in, so the output differs; no file is touched.
 const ROOT = join(import.meta.dir, '..', '..');
+
 const [outDir, variant] = process.argv.slice(2);
 
 const changeSource: Plugin = {

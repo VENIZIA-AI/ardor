@@ -13,17 +13,27 @@ export interface IForeignScopeCssOptions {
 }
 
 const KEYFRAMES_PATTERN = /keyframes$/;
+
 const ANIMATION_PROPERTY_PATTERN = /^(-\w+-)?animation(-name)?$/;
+
 const VALUE_TOKEN_PATTERN = /url\([^)]*\)|"[^"]*"|'[^']*'|[\w./-]+/g;
+
 const QUOTES_PATTERN = /^["']|["']$/g;
+
 const WHITESPACE_PATTERN = /\s+/g;
+
 const PROTECTED_START_PATTERN = /^["'[]/;
+
 const ROOT_OR_ELEMENT_PATTERN =
   /"[^"]*"|'[^']*'|\[[^\]]*\]|:root|:host(?![\w-(])|(?:^|[\s,>+~(])(?:html|body)(?![\w-])/g;
+
 const SCOPE_FOLD_PATTERN =
   /"[^"]*"|'[^']*'|\[[^\]]*\]|:scope(?:\s*>\s*:scope|\s+:scope)+(?![\w-])/g;
+
 const ELEMENT_NAME_PATTERN = /(html|body)$/;
+
 const KEYFRAMES_SEPARATOR = '__';
+
 const OUTSIDE_AT_RULES = new Set([
   'charset',
   'import',

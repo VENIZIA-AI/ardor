@@ -27,6 +27,7 @@ import {
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 
 const NAME = 'inventory';
+
 const EXPOSE = './application';
 
 class RecordingApplication extends AbstractForeignApplication {

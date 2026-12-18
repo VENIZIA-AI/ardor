@@ -9,23 +9,34 @@ const MEMBER_OF: ReadonlyMap<string, string> = new Map([
   ['noAuthPaths', 'paths'],
   ['noAuthPathRegex', 'regex'],
 ]);
+
 const GROUP = 'noAuth';
 
 const NOT_ARDOR =
   'the file imports nothing from ARDOR: move it into noAuth: { paths, regex } by hand';
+
 const SPREAD =
   'the literal has a spread, which may carry the other half: merge noAuth: { paths, regex } by hand';
+
 const MERGED =
   'the literal is spread or assigned into another object, where one noAuth replaces another: merge noAuth by hand';
+
 const SPLIT =
   'this file makes a noAuth elsewhere or holds the other half alone, and a merge would keep one noAuth: write one noAuth: { paths, regex } by hand';
+
 const HAS_GROUP = 'the literal already has noAuth: move it inside by hand';
+
 const NOT_VALUE = 'not a plain value: move it into noAuth by hand';
+
 const COMMENT = 'a comment sits inside what would move: move it into noAuth by hand';
+
 const OLD_TYPE =
   'INoAuthOptions is now the type of noAuth: write { paths, regex } there and put it under noAuth where it is used';
+
 const PATTERN = 'a destructuring: read it from noAuth by hand';
+
 const TYPE_MEMBER = 'a type or class member: declare noAuth?: { paths?, regex? } by hand';
+
 const MERGE_NOTE =
   'rewritten: if it is later merged with another object that sets noAuth, only the last noAuth stays, so merge paths and regex there';
 

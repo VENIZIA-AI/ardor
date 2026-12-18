@@ -46,7 +46,9 @@ class ExposedProvider extends DefaultRestDataProvider {
 const info: IApplicationInfo = { name: 'ardor-admin-test', version: '1.0.0', description: 'x' };
 
 let server: ReturnType<typeof Bun.serve>;
+
 let baseURL = '';
+
 const recorded: IRecorded[] = [];
 
 beforeAll(() => {

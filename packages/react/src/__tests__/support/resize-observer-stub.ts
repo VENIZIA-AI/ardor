@@ -13,7 +13,9 @@ export const observerAt = (index: number): FakeResizeObserver => {
 };
 
 export const frames = new Map<number, FrameRequestCallback>();
+
 export const cancelled: Array<number> = [];
+
 let nextFrame = 1;
 
 export const flushFrames = () => {

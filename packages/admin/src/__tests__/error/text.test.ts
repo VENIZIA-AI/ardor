@@ -9,6 +9,7 @@ import { useNotifyError } from '#src/error/use-notify-error';
 import { DefaultI18nProvider } from '#src/i18n/provider';
 
 type TNotifyError = Parameters<ReturnType<typeof useNotifyError>>[0];
+
 type TNotifyOptions = Parameters<ReturnType<typeof useNotifyError>>[1];
 
 const GENERIC = 'ra.notification.http_error';

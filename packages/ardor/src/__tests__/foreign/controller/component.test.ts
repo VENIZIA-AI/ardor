@@ -64,6 +64,7 @@ class StartedApplication extends AbstractArdorApplication {
 }
 
 const channels: IIPCChannel[] = [];
+
 const servers: IIPCServer[] = [];
 
 const boot = async (opts: {

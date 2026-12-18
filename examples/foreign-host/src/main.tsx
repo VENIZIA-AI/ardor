@@ -16,6 +16,7 @@ import {
 } from '#src/contract';
 
 const application = new Application();
+
 await application.start();
 
 const server = application.get({ key: IPCBindingKeys.SERVER });

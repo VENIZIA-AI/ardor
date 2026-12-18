@@ -18,6 +18,7 @@ import { makeScratch, removeScratch, writeFiles } from '../../vite/fixture.ts';
 
 const OLD =
   "import { getRuntimeConfig } from '@venizia/ardor';\nexport const a = getRuntimeConfig(1);\n";
+
 const NEW =
   "import { RuntimeConfig } from '@venizia/ardor';\nexport const a = RuntimeConfig.get(1);\n";
 

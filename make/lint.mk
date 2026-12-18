@@ -20,7 +20,7 @@ LINT_PKG_TARGETS := $(addprefix lint-,$(PACKAGES))
 FIX_PKG_TARGETS := $(addprefix lint-fix-,$(PACKAGES))
 
 # changelog-check is not in lint-packages: it reads the changelog folder, not a package.
-.PHONY: layout-check package-layout-check lint lint-all lint-packages lint-wiki lint-examples lint-scripts lint-files changelog-check lint-fix lint-fix-packages lint-fix-wiki \
+.PHONY: layout-check package-layout-check lint lint-all lint-packages lint-wiki lint-examples lint-scripts lint-files changelog-check lint-fix lint-fix-packages lint-fix-wiki lint-fix-examples \
         fmt-files fmt-scripts \
         $(LINT_PKG_TARGETS) $(FIX_PKG_TARGETS)
 
@@ -45,7 +45,7 @@ package-layout-check:
 changelog-check: codemod-bin
 	@$(VULCAN) check changelog
 
-lint-fix: lint-fix-packages lint-fix-wiki fmt-files fmt-scripts
+lint-fix: lint-fix-packages lint-fix-wiki lint-fix-examples fmt-files fmt-scripts
 
 lint-fix-packages: $(FIX_PKG_TARGETS)
 
@@ -71,6 +71,9 @@ lint-examples:
 
 lint-fix-wiki:
 	@$(call FIX_PROJECT,docs/wiki)
+
+lint-fix-examples:
+	@$(foreach e,$(EXAMPLES),($(call FIX_PROJECT,examples/$(e))) &&) true
 
 lint-files:
 	@echo "🔍 Linting the files outside the projects..."

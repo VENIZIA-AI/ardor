@@ -21,6 +21,7 @@ interface IIntersectionSnapshot {
 }
 
 const NO_ENTRIES: TEntries = new Map();
+
 const EMPTY_SNAPSHOT: IIntersectionSnapshot = {
   scope: { elements: [], root: null, isRootPending: false },
   entries: NO_ENTRIES,

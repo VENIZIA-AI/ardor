@@ -1,6 +1,7 @@
 import { act, screen, type ByRoleOptions } from '@testing-library/react';
 
 const MAX_TURNS = 200;
+
 const TURN_MS = 5;
 
 /**

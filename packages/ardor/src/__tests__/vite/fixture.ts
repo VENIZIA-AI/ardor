@@ -15,6 +15,7 @@ import { build, type InlineConfig, type PluginOption } from 'vite';
 export const REPOSITORY_ROOT = resolve(import.meta.dir, '../../../../..');
 
 const SCRATCH_ROOT = join(REPOSITORY_ROOT, '.agents', 'local', 'tmp');
+
 const PACKAGE_NODE_MODULES = resolve(import.meta.dir, '../../../node_modules');
 
 // The rule of scripts/scratch.ts, which a package cannot import (its rootDir is src): scratch lives

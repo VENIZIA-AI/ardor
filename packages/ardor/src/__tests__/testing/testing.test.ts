@@ -36,7 +36,9 @@ class Detached {
 }
 
 const authProvider = {};
+
 const dataProvider = {};
+
 const i18nProvider = {
   getLocale: () => {
     return 'en';

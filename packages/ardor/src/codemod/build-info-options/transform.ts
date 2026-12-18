@@ -5,7 +5,9 @@ import { CodemodSource, type ISourceEdit } from '../engine/source.ts';
 import type { IFinding } from '../namespace/transform.ts';
 
 const VITE_MODULE = '@venizia/ardor/vite';
+
 const EXPORT_NAME = 'buildInfoFile';
+
 const REMOVED_OPTIONS = new Set(['onUnresolved', 'frameworkScope']);
 
 const NOT_LITERAL =

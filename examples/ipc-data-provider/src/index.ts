@@ -164,6 +164,7 @@ class Application extends BaseArdorApplication {
 }
 
 const application = new Application();
+
 await application.start();
 
 const dataProvider = application.get<IDataProvider>({

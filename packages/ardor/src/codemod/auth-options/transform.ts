@@ -7,14 +7,20 @@ import type { IFinding, TTypeScript } from '../namespace/transform.ts';
 
 /** The value of `CoreBindings.AUTH_PROVIDER_OPTIONS`, so a key written as a string is found too. */
 const AUTH_OPTIONS_VALUE = '@app/application/options/auth';
+
 const AUTH_OPTIONS_MEMBER = 'AUTH_PROVIDER_OPTIONS';
+
 const USE = 'use';
 
 const NOT_LITERAL = 'the options are not a plain object literal: add use: true to them by hand';
+
 const NO_RETURN = 'the method does not return the options: add use: true to them by hand';
+
 const SPREAD_ONLY = 'the options are only a spread: add use: true to them by hand';
+
 const NO_USE_TYPE =
   'it has no use, so the options no longer fit it: type them as TAuthProviderOptions';
+
 const SIGN_IN_ON =
   'use: true was added, so sign-in is on. An app with no sign-in binds { use: false } or no options';
 
