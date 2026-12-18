@@ -2,9 +2,12 @@ import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bu
 
 import { act, type ReactElement, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { ForeignHostContextProvider, useForeignHost } from '../../../foreign/host/context.tsx';
-import type { IForeignIdentity, IForeignRemotesLike } from '../../../foreign/host/types.ts';
-import { ForeignOutlet } from '../../../foreign/host/outlet.tsx';
+import {
+  ForeignHostContextProvider,
+  useForeignHost,
+} from '../../../foreign/host/contexts/host.context.tsx';
+import type { IForeignIdentity, IForeignRemotesLike } from '../../../foreign/host/common/types.ts';
+import { ForeignOutlet } from '../../../foreign/host/components/outlet.component.tsx';
 import { ForeignErrorCodes } from '../../../foreign/wire/index.ts';
 import { rejectionOf } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';

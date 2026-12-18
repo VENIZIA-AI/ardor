@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { IPCChannelStatuses, IPCErrorCodes, IPCServer } from '../../../foreign/ipc/index.ts';
-import { ForeignMount, type IForeignMounted } from '../../../foreign/host/mount.ts';
+import { ForeignMount, type IForeignMounted } from '../../../foreign/host/mount/mount.ts';
 import { TestCommands, type TestContract } from '../ipc/ipc.fixture.ts';
 import { expectIPCError, flush } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';

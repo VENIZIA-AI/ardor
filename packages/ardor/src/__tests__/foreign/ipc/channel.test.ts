@@ -4,7 +4,7 @@ import { DurationUnits, HTTP, type IDuration } from '@venizia/ignis-helpers/comm
 import { LoggerFactory, LogLevels } from '@venizia/ignis-helpers/core';
 
 import {
-  DirectIPCCarrier,
+  DirectIPCTransport,
   type IIPCChannel,
   type IIPCErrorContext,
   IPCChannel,
@@ -26,7 +26,7 @@ import {
   flush,
   RecordingLogger,
   rejectionOf,
-  TestIPCCarrier,
+  TestIPCTransport,
 } from './ipc.helper.ts';
 
 const opened: IIPCChannel[] = [];
@@ -37,10 +37,10 @@ const THEME_CHANGED = TestContract.events.THEME_CHANGED;
 const open = (
   opts: { errors?: IIPCErrorContext[] } = {},
 ): { host: IIPCChannel; remote: IIPCChannel } => {
-  const { parent, child } = DirectIPCCarrier.pair();
+  const { parent, child } = DirectIPCTransport.pair();
   const host = new IPCChannel({
     remote: 'billing',
-    carrier: parent,
+    transport: parent,
     contract: TestContract,
     isValidating: true,
     onError: (context) => {
@@ -49,7 +49,7 @@ const open = (
   });
   const remote = new IPCChannel({
     remote: 'host',
-    carrier: child,
+    transport: child,
     contract: TestContract,
   });
 
@@ -204,18 +204,18 @@ describe('IPCChannel commands', () => {
 
   test('an onError that throws on a command is called once and logged once; the caller still gets 500', async () => {
     const logger = recordLogs();
-    const { parent, child } = DirectIPCCarrier.pair();
+    const { parent, child } = DirectIPCTransport.pair();
     let calls = 0;
     const host: IIPCChannel = new IPCChannel({
       remote: 'billing',
-      carrier: parent,
+      transport: parent,
       onError: () => {
         calls += 1;
 
         throw new Error('onError broke');
       },
     });
-    const remote: IIPCChannel = new IPCChannel({ remote: 'host', carrier: child });
+    const remote: IIPCChannel = new IPCChannel({ remote: 'host', transport: child });
 
     opened.push(host, remote);
     host.handle({
@@ -496,12 +496,12 @@ describe('IPCChannel close of a busy or closed end', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a channel over a closed carrier is CLOSED at once and invoke rejects with 503', async () => {
-    const { parent } = DirectIPCCarrier.pair();
+  test('a channel over a closed transport is CLOSED at once and invoke rejects with 503', async () => {
+    const { parent } = DirectIPCTransport.pair();
 
     parent.close();
 
-    const channel: IIPCChannel = new IPCChannel({ remote: 'billing', carrier: parent });
+    const channel: IIPCChannel = new IPCChannel({ remote: 'billing', transport: parent });
 
     opened.push(channel);
 
@@ -601,9 +601,9 @@ describe('IPCChannel events', () => {
 
   test('an event handler that throws with no onError is logged, naming the remote and the event but not the data', async () => {
     const logger = recordLogs();
-    const { parent, child } = DirectIPCCarrier.pair();
-    const host: IIPCChannel = new IPCChannel({ remote: 'billing', carrier: parent });
-    const remote: IIPCChannel = new IPCChannel({ remote: 'host', carrier: child });
+    const { parent, child } = DirectIPCTransport.pair();
+    const host: IIPCChannel = new IPCChannel({ remote: 'billing', transport: parent });
+    const remote: IIPCChannel = new IPCChannel({ remote: 'host', transport: child });
     const received: unknown[] = [];
 
     opened.push(host, remote);
@@ -636,18 +636,18 @@ describe('IPCChannel events', () => {
 
   test('an onError that throws on an event is logged once and breaks nothing', async () => {
     const logger = recordLogs();
-    const { parent, child } = DirectIPCCarrier.pair();
+    const { parent, child } = DirectIPCTransport.pair();
     let calls = 0;
     const host: IIPCChannel = new IPCChannel({
       remote: 'billing',
-      carrier: parent,
+      transport: parent,
       onError: () => {
         calls += 1;
 
         throw new Error('onError broke');
       },
     });
-    const remote: IIPCChannel = new IPCChannel({ remote: 'host', carrier: child });
+    const remote: IIPCChannel = new IPCChannel({ remote: 'host', transport: child });
     const received: unknown[] = [];
 
     opened.push(host, remote);
@@ -674,8 +674,8 @@ describe('IPCChannel events', () => {
   });
 
   test('no event queued before close is dispatched after it', async () => {
-    const carrier = new TestIPCCarrier();
-    const channel: IIPCChannel = new IPCChannel({ remote: 'billing', carrier });
+    const transport = new TestIPCTransport();
+    const channel: IIPCChannel = new IPCChannel({ remote: 'billing', transport });
     const received: unknown[] = [];
 
     channel.listen({
@@ -685,10 +685,10 @@ describe('IPCChannel events', () => {
       },
     });
 
-    carrier.push({
+    transport.push({
       message: { type: IPCMessageTypes.EMIT, event: THEME_CHANGED.event, data: { mode: 'dark' } },
     });
-    carrier.push({
+    transport.push({
       message: { type: IPCMessageTypes.EMIT, event: THEME_CHANGED.event, data: { mode: 'light' } },
     });
     channel.close({ reason: IPCCloseReasons.HOST_CLOSED });
@@ -718,14 +718,14 @@ describe('IPCChannel events', () => {
 
 describe('IPCChannel authorize', () => {
   test('a command served by handle takes authorize from its contract entry: another remote gets 403', async () => {
-    const { parent, child } = DirectIPCCarrier.pair();
+    const { parent, child } = DirectIPCTransport.pair();
     const host = new IPCChannel({
       remote: 'reports',
-      carrier: parent,
+      transport: parent,
       contract: GuardedContract,
       isValidating: true,
     });
-    const remote = new IPCChannel({ remote: 'host', carrier: child });
+    const remote = new IPCChannel({ remote: 'host', transport: child });
     let calls = 0;
 
     opened.push(host, remote);

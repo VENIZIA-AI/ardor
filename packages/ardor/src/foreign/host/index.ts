@@ -1,4 +1,4 @@
-export { ForeignOutlet } from './outlet.tsx';
+export { ForeignOutlet } from './components/outlet.component.tsx';
 export type { IForeignLoadContext, IForeignRemote } from '../wire/index.ts';
 export {
   ForeignContract,

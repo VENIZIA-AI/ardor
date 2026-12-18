@@ -4,8 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { act } from 'react';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { DirectIPCCarrier, IPCChannel, IPCErrorCodes } from '../../../foreign/ipc/index.ts';
-import { type IIPCChannelHandle } from '../../../foreign/remote/ipc-hooks.ts';
+import { DirectIPCTransport, IPCChannel, IPCErrorCodes } from '../../../foreign/ipc/index.ts';
+import { type IIPCChannelHandle } from '../../../foreign/remote/react/ipc.hook.ts';
 import { IPCChannelHook, IPCChannelProvider } from '../../../foreign/remote/index.ts';
 import { TestCommands, TestContract, TestEvents } from '../ipc/ipc.fixture.ts';
 import { expectIPCError, flush } from '../ipc/ipc.helper.ts';
@@ -25,14 +25,14 @@ const useShellChannel = IPCChannelHook.create<{
 }>();
 
 const pair = () => {
-  const carriers = DirectIPCCarrier.pair();
+  const transports = DirectIPCTransport.pair();
   const host = new IPCChannel({
     remote: 'inventory',
-    carrier: carriers.parent,
+    transport: transports.parent,
   });
   const remote = new IPCChannel({
     remote: 'shell',
-    carrier: carriers.child,
+    transport: transports.child,
   });
 
   return { host, remote };

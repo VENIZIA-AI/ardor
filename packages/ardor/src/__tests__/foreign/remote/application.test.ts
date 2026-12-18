@@ -2,9 +2,9 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TValueOrPromise } from '@venizia/ignis-inversion';
 import type { IForeignProvider } from '../../../foreign/wire/index.ts';
-import { checkLeave } from '../../../foreign/host/outlet.tsx';
+import { checkLeave } from '../../../foreign/host/components/outlet.component.tsx';
 import {
-  DirectIPCCarrier,
+  DirectIPCTransport,
   type IIPCChannel,
   IPCChannel,
   IPCCloseReasons,
@@ -13,12 +13,12 @@ import {
 import {
   AbstractForeignApplication,
   ForeignApplication,
-} from '../../../foreign/remote/application.ts';
+} from '../../../foreign/remote/application/application.ts';
+import { ForeignStatuses } from '../../../foreign/remote/common/constants.ts';
 import {
-  ForeignStatuses,
   type IForeignApplication,
   type IForeignDoMountOptions,
-} from '../../../foreign/remote/types.ts';
+} from '../../../foreign/remote/common/types.ts';
 import {
   ForeignAttributes,
   ForeignErrorCodes,
@@ -181,8 +181,8 @@ describe('AbstractForeignApplication', () => {
   });
 
   test('the ipc channel of the host reaches the subclass', async () => {
-    const { child } = DirectIPCCarrier.pair();
-    const channel = new IPCChannel({ remote: NAME, carrier: child });
+    const { child } = DirectIPCTransport.pair();
+    const channel = new IPCChannel({ remote: NAME, transport: child });
     const application = new RecordingApplication({ name: NAME, expose: EXPOSE });
 
     await application.mount({ container: newContainer(), basePath: '/', ipc: channel });
@@ -379,8 +379,8 @@ describe('ForeignApplication', () => {
         return Promise.resolve();
       },
     };
-    const { child } = DirectIPCCarrier.pair();
-    const channel = new IPCChannel({ remote: NAME, carrier: child });
+    const { child } = DirectIPCTransport.pair();
+    const channel = new IPCChannel({ remote: NAME, transport: child });
     let seen: { basePath: string; ipc: IIPCChannel | undefined; inside: boolean } | undefined;
     const dom = newContainer();
     const provider = ForeignApplication.fromArdor({
@@ -477,9 +477,9 @@ describe('canLeave', () => {
   };
 
   const pair = (): { host: IIPCChannel; remote: IIPCChannel } => {
-    const { parent, child } = DirectIPCCarrier.pair();
-    const host = new IPCServer({}).connect({ remote: NAME, carrier: parent });
-    const remote = new IPCChannel({ remote: ForeignScopes.HOST, carrier: child });
+    const { parent, child } = DirectIPCTransport.pair();
+    const host = new IPCServer({}).connect({ remote: NAME, transport: parent });
+    const remote = new IPCChannel({ remote: ForeignScopes.HOST, transport: child });
 
     return { host, remote };
   };

@@ -3,9 +3,9 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
 
 import { BaseIPCController } from '../../../foreign/controller/index.ts';
-import { checkLeave } from '../../../foreign/host/outlet.tsx';
+import { checkLeave } from '../../../foreign/host/components/outlet.component.tsx';
 import {
-  DirectIPCCarrier,
+  DirectIPCTransport,
   type IIPCChannel,
   type IIPCCommand,
   type IIPCHandlerSource,
@@ -23,11 +23,11 @@ const opened: IIPCChannel[] = [];
 const open = (
   opts: { commands?: IIPCHandlerSource } = {},
 ): { host: IIPCChannel; remote: IIPCChannel } => {
-  const { parent, child } = DirectIPCCarrier.pair();
-  const host = new IPCServer({}).connect({ remote: 'billing', carrier: parent });
+  const { parent, child } = DirectIPCTransport.pair();
+  const host = new IPCServer({}).connect({ remote: 'billing', transport: parent });
   const remote = new IPCChannel({
     remote: ForeignScopes.HOST,
-    carrier: child,
+    transport: child,
     commands: opts.commands,
   });
 

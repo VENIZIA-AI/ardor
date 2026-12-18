@@ -56,11 +56,11 @@ describe('ardor foreign layers', () => {
     const found = check({
       label: 'ardor/host',
       folder: 'packages/ardor/dist/foreign/host',
-      text: "import { x } from '../remote/stylesheets.js';\n",
+      text: "import { x } from '../remote/stylesheet/stylesheet.js';\n",
     });
 
     expect(found).toEqual([
-      "packages/ardor/dist/foreign/host/file.js imports '../remote/stylesheets.js' - forbidden in ardor/host",
+      "packages/ardor/dist/foreign/host/file.js imports '../remote/stylesheet/stylesheet.js' - forbidden in ardor/host",
     ]);
   });
 
