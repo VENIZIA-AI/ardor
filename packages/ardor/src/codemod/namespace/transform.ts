@@ -38,7 +38,7 @@ interface IRename {
 }
 
 /** What a file binds: names it declares itself, and names it imports (with the module and `type`). */
-interface IBindings {
+export interface IBindings {
   declared: Set<string>;
   imported: Map<string, { module: string; typeOnly: boolean }>;
 }
@@ -351,23 +351,7 @@ export class NamespaceTransform {
     const start = node.getStart(sourceFile);
     const end = node.getEnd();
 
-    // A name, not a use: a property, a member, a key, a label.
-    const isName =
-      (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
-      (ts.isQualifiedName(parent) && parent.right === node) ||
-      (ts.isBindingElement(parent) && parent.propertyName === node) ||
-      ((ts.isPropertyAssignment(parent) ||
-        ts.isPropertyDeclaration(parent) ||
-        ts.isPropertySignature(parent) ||
-        ts.isMethodDeclaration(parent) ||
-        ts.isMethodSignature(parent) ||
-        ts.isGetAccessorDeclaration(parent) ||
-        ts.isSetAccessorDeclaration(parent) ||
-        ts.isEnumMember(parent) ||
-        ts.isJsxAttribute(parent)) &&
-        parent.name === node);
-
-    if (isName) {
+    if (CodemodSource.isName({ ts, node })) {
       return;
     }
 

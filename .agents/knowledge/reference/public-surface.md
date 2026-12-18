@@ -93,7 +93,7 @@ generated:
 - `service` const
 - `SESSION_CHANGED_CODE` const
 - `StorageAreas` class
-- `StorageCodecs` class
+- `StorageCodec` class
 - `TAuthProviderOptions` type
 - `TBindingNamespace` type
 - `TBindingScope` type
@@ -153,7 +153,7 @@ generated:
 
 - `ApplicationContext` const
 - `DefaultBreakpoints` const
-- `DispatchHooks` class
+- `DispatchHook` class
 - `IApplicationContextValue` interface
 - `IBreakpoint` interface
 - `IUseArtifactByKey` interface
@@ -175,7 +175,7 @@ generated:
 - `IUseStoredState` interface
 - `IUseStoredStateOptions` interface
 - `IUseStoredStateReturn` interface
-- `SelectorHooks` class
+- `SelectorHook` class
 - `TElementTarget` type
 - `TUseInjectableOptions` type
 - `useApplicationContainer` const
@@ -207,7 +207,7 @@ generated:
 ### `@venizia/ardor-admin` (54)
 
 - `AccessDeniedPage` const
-- `ApplicationProviders` class
+- `ApplicationProvider` class
 - `ArdorApplication` const
 - `BaseArdorApplication` class
 - `CountRestDataProvider` class
@@ -217,7 +217,7 @@ generated:
 - `DefaultRestDataProvider` class
 - `englishMessages` const
 - `ErrorText` class
-- `Features` class
+- `Feature` class
 - `IArdorApplicationProps` interface
 - `IAuthProvider` interface
 - `IAuthRejection` interface
@@ -270,7 +270,7 @@ generated:
 - `api` const
 - `App` class
 - `ApplicationContext` const
-- `ApplicationProviders` class
+- `ApplicationProvider` class
 - `Ardor` namespace
 - `ArdorApplication` const
 - `ArtifactApplication` class
@@ -303,11 +303,11 @@ generated:
 - `DefaultI18nProvider` class
 - `DefaultNetworkRequestService` class
 - `DefaultRestDataProvider` class
-- `DispatchHooks` class
+- `DispatchHook` class
 - `englishMessages` const
 - `Environments` class
 - `ErrorText` class
-- `Features` class
+- `Feature` class
 - `ForeignComponent` class
 - `ForeignComponentBindings` class
 - `ForeignShellProvider` const
@@ -412,12 +412,12 @@ generated:
 - `RUNTIME_CONFIG_INVALID_CODE` const
 - `RUNTIME_CONFIG_REQUIRED_CODE` const
 - `RuntimeConfig` class
-- `SelectorHooks` class
+- `SelectorHook` class
 - `service` const
 - `SESSION_CHANGED_CODE` const
 - `SessionClearReasons` class
 - `StorageAreas` class
-- `StorageCodecs` class
+- `StorageCodec` class
 - `TArdorRoute` type
 - `TAuthProviderOptions` type
 - `TBindingNamespace` type

@@ -18,6 +18,7 @@ const memberOf = (opts: { owner: unknown; member: string }): unknown => {
   return typeof owner === 'function' ? Reflect.get(owner, member) : undefined;
 };
 
+// OptionRenames has no table check here: its rows are constructor options, which only reading the .d.ts can confirm.
 // The codemod is the only upgrade path for a removed name: these tests keep its tables true to the
 // packages, so a name removed or renamed without a table row (or the reverse) fails here.
 describe('the codemod tables match the packages', () => {

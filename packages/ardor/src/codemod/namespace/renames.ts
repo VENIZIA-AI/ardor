@@ -150,6 +150,7 @@ export class MemberRenames {
 /**
  * Constructor options renamed in place, by class, with the field of the same name: the key in
  * `new Owner({ ... })`, in `super({ ... })` of a subclass the file declares, and `this.key` there.
+ * Any other key or property with an old name, in a file that imports the class, is listed.
  */
 export class OptionRenames {
   static readonly TARGETS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
@@ -160,10 +161,15 @@ export class OptionRenames {
     return Object.hasOwn(this.TARGETS, opts.name);
   }
 
-  static find(opts: { owner: string; option: string }): string | undefined {
-    const options = Object.hasOwn(this.TARGETS, opts.owner) ? this.TARGETS[opts.owner] : undefined;
+  /** The renamed options of a class, old name to new; empty for a class with none. */
+  static optionsOf(opts: { owner: string }): Readonly<Record<string, string>> {
+    return (Object.hasOwn(this.TARGETS, opts.owner) ? this.TARGETS[opts.owner] : undefined) ?? {};
+  }
 
-    return options && Object.hasOwn(options, opts.option) ? options[opts.option] : undefined;
+  static find(opts: { owner: string; option: string }): string | undefined {
+    const options = OptionRenames.optionsOf({ owner: opts.owner });
+
+    return Object.hasOwn(options, opts.option) ? options[opts.option] : undefined;
   }
 }
 

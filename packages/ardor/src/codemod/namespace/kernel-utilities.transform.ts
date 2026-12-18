@@ -126,7 +126,7 @@ export class KernelUtilitiesTransform {
 
       const entry = ts.isIdentifier(node) ? byLocal.get(node.text) : undefined;
 
-      if (entry && ts.isIdentifier(node) && !KernelUtilitiesTransform.isName({ ts, node })) {
+      if (entry && ts.isIdentifier(node) && !CodemodSource.isName({ ts, node })) {
         total.set(entry.local, (total.get(entry.local) ?? 0) + 1);
 
         const use = KernelUtilitiesTransform.classify({ ts, sourceFile, node, entry, findings });
@@ -206,24 +206,6 @@ export class KernelUtilitiesTransform {
     const name = KernelUtilitiesTransform.FILE_REPLACEMENT;
 
     return bindings.declared.has(name) || bindings.imported.has(name);
-  }
-
-  /** A name, not a use: a property, a member, a key. */
-  static isName(opts: { ts: TTypeScript; node: TS.Identifier }): boolean {
-    const { ts, node } = opts;
-    const { parent } = node;
-
-    return (
-      (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
-      (ts.isQualifiedName(parent) && parent.right === node) ||
-      (ts.isBindingElement(parent) && parent.propertyName === node) ||
-      ((ts.isPropertyAssignment(parent) ||
-        ts.isPropertyDeclaration(parent) ||
-        ts.isPropertySignature(parent) ||
-        ts.isMethodDeclaration(parent) ||
-        ts.isMethodSignature(parent)) &&
-        parent.name === node)
-    );
   }
 
   private static classify(opts: {

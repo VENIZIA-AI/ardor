@@ -2,11 +2,8 @@ import type * as TS from 'typescript';
 
 import type { ICodemodInput, ICodemodResult } from '../cli/command';
 import { CodemodSource, type IArdorImport, type ISourceEdit } from '../engine/source';
-import { KernelUtilitiesTransform } from './kernel-utilities.transform';
 import { ClassRenames, MemberRenames, NamespaceModules, OptionRenames } from './renames';
-import { type IFinding, NamespaceTransform, type TTypeScript } from './transform';
-
-type TBindings = ReturnType<typeof NamespaceTransform.collectBindings>;
+import { type IBindings, type IFinding, NamespaceTransform, type TTypeScript } from './transform';
 
 /** One import of a renamed class and the name it takes. */
 interface IClassEntry {
@@ -14,14 +11,29 @@ interface IClassEntry {
   next: string;
 }
 
+/** A class whose constructor takes renamed options: an imported one, or a class of the file that extends it. */
+interface IOptionOwner {
+  owner: string;
+  /** `new` on it hands its options to the owner: neither it nor a class of the file between declares a constructor. */
+  passesOptions: boolean;
+}
+
+/** The imported classes with a renamed static member, and the classes with renamed options, by local name. */
+interface IOwners {
+  members: Map<string, string>;
+  options: Map<string, IOptionOwner>;
+}
+
 /**
  * Renames the classes the ARDOR packages now export under another name (`Features` becomes
  * `Feature`) in the import and at each use, and the static members renamed in place
  * (`BrowserFile.toDataUrl` becomes `BrowserFile.toDataURL`), and the constructor options renamed in
  * place (`new DefaultNetworkRequestService({ baseUrl })`, with `super({ baseUrl })` and `this.baseUrl` in
- * a subclass the file declares). An aliased import keeps its alias and
- * a re-export by name keeps the exported name. It reads syntax only: a file that declares the old name
- * itself, or holds the new name from somewhere else, is listed in `findings` and left alone.
+ * a subclass the file declares; `new` on that subclass only when no constructor stands between). An
+ * aliased import keeps its alias (an alias equal to the new name is dropped) and a re-export by name keeps the exported name. It reads syntax only:
+ * a file that declares the old name itself, or holds the new name from somewhere else, a subclass that
+ * declares a field with an old option name, and every key or property with an old option name it did
+ * not rename, in a file that imports the class, are listed in `findings` and left alone.
  */
 export class ClassRenameTransform {
   static run(opts: ICodemodInput): ICodemodResult {
@@ -36,12 +48,15 @@ export class ClassRenameTransform {
     const imports = CodemodSource.ardorImports({ ts, sourceFile });
     const bindings = NamespaceTransform.collectBindings({ ts, sourceFile });
     const classes = ClassRenameTransform.acceptClasses({ sourceFile, imports, bindings, findings });
-    const owners = ClassRenameTransform.memberOwners({ imports, bindings });
-    const optionOwners = ClassRenameTransform.optionOwners({ ts, sourceFile, imports, bindings });
-
-    if (classes.length === 0 && owners.size === 0 && optionOwners.size === 0) {
-      return { text, renamed: 0, findings };
-    }
+    const handled = new Set<number>();
+    const owners = ClassRenameTransform.owners({
+      ts,
+      sourceFile,
+      imports,
+      bindings,
+      findings,
+      handled,
+    });
 
     // An aliased import changes only in the import: its uses read the alias.
     const byLocal = new Map(
@@ -61,7 +76,7 @@ export class ClassRenameTransform {
       }
 
       const edit =
-        ClassRenameTransform.memberEdit({ ts, sourceFile, node, owners }) ??
+        ClassRenameTransform.memberEdit({ ts, sourceFile, node, owners: owners.members }) ??
         ClassRenameTransform.classEdit({ ts, sourceFile, node, byLocal, findings });
 
       if (edit) {
@@ -69,7 +84,14 @@ export class ClassRenameTransform {
       }
 
       edits.push(
-        ...ClassRenameTransform.optionEdits({ ts, sourceFile, node, owners: optionOwners }),
+        ...ClassRenameTransform.optionEdits({
+          ts,
+          sourceFile,
+          node,
+          owners: owners.options,
+          findings,
+          handled,
+        }),
       );
       ts.forEachChild(node, visit);
     };
@@ -77,6 +99,12 @@ export class ClassRenameTransform {
     visit(sourceFile);
 
     const renamed = edits.length;
+
+    for (const done of edits) {
+      handled.add(done.start);
+    }
+
+    findings.push(...ClassRenameTransform.leftOptions({ ts, sourceFile, imports, handled }));
 
     edits.push(...ClassRenameTransform.importEdits({ ts, sourceFile, classes, bindings }));
 
@@ -87,7 +115,7 @@ export class ClassRenameTransform {
   private static acceptClasses(opts: {
     sourceFile: TS.SourceFile;
     imports: IArdorImport[];
-    bindings: TBindings;
+    bindings: IBindings;
     findings: IFinding[];
   }): IClassEntry[] {
     const { sourceFile, imports, bindings, findings } = opts;
@@ -114,7 +142,7 @@ export class ClassRenameTransform {
   private static conflict(opts: {
     entry: IArdorImport;
     next: string;
-    bindings: TBindings;
+    bindings: IBindings;
   }): string | undefined {
     const { entry, next, bindings } = opts;
 
@@ -134,36 +162,34 @@ export class ClassRenameTransform {
     return undefined;
   }
 
-  /** The local names of the imported classes that have a renamed member, to the class they name. */
-  private static memberOwners(opts: {
-    imports: IArdorImport[];
-    bindings: TBindings;
-  }): Map<string, string> {
-    const { imports, bindings } = opts;
-    const owners = new Map<string, string>();
-
-    for (const { imported, local, typeOnly } of imports) {
-      if (!typeOnly && MemberRenames.isOwner({ name: imported }) && !bindings.declared.has(local)) {
-        owners.set(local, imported);
-      }
-    }
-
-    return owners;
-  }
-
-  /** The imported classes with a renamed option, and the classes of the file that extend one, to the class they extend. */
-  private static optionOwners(opts: {
+  /**
+   * The local names of the imported classes with a renamed member or renamed options, and the
+   * classes of the file that extend an options owner. A class that declares a field with an old
+   * option name is listed and left out, with the classes that extend it.
+   */
+  private static owners(opts: {
     ts: TTypeScript;
     sourceFile: TS.SourceFile;
     imports: IArdorImport[];
-    bindings: TBindings;
-  }): Map<string, string> {
-    const { ts, sourceFile, imports, bindings } = opts;
-    const owners = new Map<string, string>();
+    bindings: IBindings;
+    findings: IFinding[];
+    handled: Set<number>;
+  }): IOwners {
+    const { ts, sourceFile, imports, bindings, findings, handled } = opts;
+    const members = new Map<string, string>();
+    const options = new Map<string, IOptionOwner>();
 
     for (const { imported, local, typeOnly } of imports) {
-      if (!typeOnly && OptionRenames.isOwner({ name: imported }) && !bindings.declared.has(local)) {
-        owners.set(local, imported);
+      if (typeOnly || bindings.declared.has(local)) {
+        continue;
+      }
+
+      if (MemberRenames.isOwner({ name: imported })) {
+        members.set(local, imported);
+      }
+
+      if (OptionRenames.isOwner({ name: imported })) {
+        options.set(local, { owner: imported, passesOptions: true });
       }
     }
 
@@ -171,14 +197,65 @@ export class ClassRenameTransform {
 
     for (const declaration of declarations) {
       const base = ClassRenameTransform.baseName({ ts, declaration });
-      const owner = base === undefined ? undefined : owners.get(base);
+      const found = base === undefined ? undefined : options.get(base);
 
-      if (owner && declaration.name) {
-        owners.set(declaration.name.text, owner);
+      if (!found || !declaration.name) {
+        continue;
       }
+
+      const field = ClassRenameTransform.ownField({ ts, declaration, owner: found.owner });
+
+      if (field) {
+        handled.add(field.getStart(sourceFile));
+        findings.push({
+          line: CodemodSource.lineOf({ sourceFile, node: declaration.name }),
+          name: declaration.name.text,
+          reason: `declares its own "${field.text}", so its uses cannot be told apart from the option of ${found.owner} without types; rename what belongs to ${found.owner} by hand`,
+        });
+        continue;
+      }
+
+      options.set(declaration.name.text, {
+        owner: found.owner,
+        passesOptions:
+          found.passesOptions && !declaration.members.some(ts.isConstructorDeclaration),
+      });
     }
 
-    return owners;
+    return { members, options };
+  }
+
+  /** The field, accessor or parameter property of a class named after an option of `owner`. */
+  private static ownField(opts: {
+    ts: TTypeScript;
+    declaration: TS.ClassLikeDeclaration;
+    owner: string;
+  }): TS.Identifier | undefined {
+    const { ts, declaration, owner } = opts;
+    const names = declaration.members.flatMap((member): TS.Node[] => {
+      if (ts.isConstructorDeclaration(member)) {
+        return member.parameters
+          .filter((parameter) => {
+            return ts.isParameterPropertyDeclaration(parameter, member);
+          })
+          .map((parameter) => {
+            return parameter.name;
+          });
+      }
+
+      const isField =
+        ts.isPropertyDeclaration(member) ||
+        ts.isGetAccessorDeclaration(member) ||
+        ts.isSetAccessorDeclaration(member);
+
+      return isField ? [member.name] : [];
+    });
+
+    return names.find((name): name is TS.Identifier => {
+      return (
+        ts.isIdentifier(name) && OptionRenames.find({ owner, option: name.text }) !== undefined
+      );
+    });
   }
 
   /** The name a class extends, when it is a plain identifier. */
@@ -195,30 +272,34 @@ export class ClassRenameTransform {
     return base && ts.isIdentifier(base) ? base.text : undefined;
   }
 
-  /** `new Owner({ key })`, and `super({ key })` and `this.key` in a class that extends an owner. */
+  /**
+   * `new Owner({ key })`, and `super({ key })` and `this.key` in a class that extends an owner. A
+   * `new` on a class whose options may not reach the owner is listed, not renamed.
+   */
   private static optionEdits(opts: {
     ts: TTypeScript;
     sourceFile: TS.SourceFile;
     node: TS.Node;
-    owners: Map<string, string>;
+    owners: Map<string, IOptionOwner>;
+    findings: IFinding[];
+    handled: Set<number>;
   }): ISourceEdit[] {
-    const { ts, sourceFile, node, owners } = opts;
+    const { ts, sourceFile, node, owners, findings, handled } = opts;
 
     if (owners.size === 0) {
       return [];
     }
 
     if (ts.isNewExpression(node) && ts.isIdentifier(node.expression)) {
-      const owner = owners.get(node.expression.text);
-
-      return owner
-        ? ClassRenameTransform.literalEdits({
-            ts,
-            sourceFile,
-            owner,
-            argument: node.arguments?.[0],
-          })
-        : [];
+      return ClassRenameTransform.newEdits({
+        ts,
+        sourceFile,
+        node,
+        name: node.expression,
+        owners,
+        findings,
+        handled,
+      });
     }
 
     const isSuperCall =
@@ -239,21 +320,121 @@ export class ClassRenameTransform {
       });
     }
 
-    const next =
-      owner && ts.isPropertyAccessExpression(node)
-        ? OptionRenames.find({ owner, option: node.name.text })
-        : undefined;
+    if (!owner || !ts.isPropertyAccessExpression(node)) {
+      return [];
+    }
 
-    return next && ts.isPropertyAccessExpression(node)
+    const next = OptionRenames.find({ owner, option: node.name.text });
+
+    return next
       ? [{ start: node.name.getStart(sourceFile), end: node.name.getEnd(), text: next }]
       : [];
   }
 
-  /** The owner the nearest class around `node` extends, directly or through a class of the file. */
+  /** The options of `new Owner({ key })`, or a finding when they may not reach the owner. */
+  private static newEdits(opts: {
+    ts: TTypeScript;
+    sourceFile: TS.SourceFile;
+    node: TS.NewExpression;
+    name: TS.Identifier;
+    owners: Map<string, IOptionOwner>;
+    findings: IFinding[];
+    handled: Set<number>;
+  }): ISourceEdit[] {
+    const { ts, sourceFile, node, name, owners, findings, handled } = opts;
+    const found = owners.get(name.text);
+    const edits = found
+      ? ClassRenameTransform.literalEdits({
+          ts,
+          sourceFile,
+          owner: found.owner,
+          argument: node.arguments?.[0],
+        })
+      : [];
+
+    if (!found || found.passesOptions || edits.length === 0) {
+      return edits;
+    }
+
+    for (const skipped of edits) {
+      handled.add(skipped.start);
+    }
+
+    findings.push({
+      line: CodemodSource.lineOf({ sourceFile, node }),
+      name: `new ${name.text}`,
+      reason: `${name.text} or a class of the file it extends declares its own constructor, so these options may not reach ${found.owner}; rename them by hand where they do`,
+    });
+
+    return [];
+  }
+
+  /** Each key or property named after a renamed option, in a file that imports its class, that no edit renamed. */
+  private static leftOptions(opts: {
+    ts: TTypeScript;
+    sourceFile: TS.SourceFile;
+    imports: IArdorImport[];
+    handled: Set<number>;
+  }): IFinding[] {
+    const { ts, sourceFile, imports, handled } = opts;
+    const renamed = new Map<string, { owner: string; next: string }>();
+
+    for (const { imported } of imports) {
+      const optionEntries = Object.entries(OptionRenames.optionsOf({ owner: imported }));
+
+      for (const [option, next] of optionEntries) {
+        renamed.set(option, { owner: imported, next });
+      }
+    }
+
+    const findings: IFinding[] = [];
+
+    if (renamed.size === 0) {
+      return findings;
+    }
+
+    const visit = (node: TS.Node): void => {
+      const key = ClassRenameTransform.optionKey({ ts, node });
+      const found = key ? renamed.get(key.text) : undefined;
+      const start = key?.getStart(sourceFile);
+
+      if (key && found && start !== undefined && !handled.has(start)) {
+        handled.add(start);
+        findings.push({
+          line: CodemodSource.lineOf({ sourceFile, node: key }),
+          name: `.${key.text}`,
+          reason: `${found.owner} now takes "${found.next}": rename this one if it is that option or field (the options of doRequest, an options object built apart, a subclass in another file); a ${key.text} of another class, such as an IGNIS HttpDataSource, stays`,
+        });
+      }
+
+      ts.forEachChild(node, visit);
+    };
+
+    visit(sourceFile);
+
+    return findings;
+  }
+
+  /** A key or property name, or the name of a declared field or property signature. */
+  private static optionKey(opts: {
+    ts: TTypeScript;
+    node: TS.Node;
+  }): TS.Identifier | TS.StringLiteral | undefined {
+    const { ts, node } = opts;
+    const isDeclared = ts.isPropertyDeclaration(node) || ts.isPropertySignature(node);
+
+    if (isDeclared && (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name))) {
+      return node.name;
+    }
+
+    return CodemodSource.propertyKey({ ts, node });
+  }
+
+  /** The owner the nearest class around `node` extends, directly or through a class of the file, unless that class declares an option name as a field. */
   private static enclosingOwner(opts: {
     ts: TTypeScript;
     node: TS.Node;
-    owners: Map<string, string>;
+    owners: Map<string, IOptionOwner>;
   }): string | undefined {
     const { ts, owners } = opts;
     let current: TS.Node | undefined = opts.node.parent;
@@ -263,8 +444,11 @@ export class ClassRenameTransform {
     }
 
     const base = current ? ClassRenameTransform.baseName({ ts, declaration: current }) : undefined;
+    const owner = base === undefined ? undefined : owners.get(base)?.owner;
 
-    return base === undefined ? undefined : owners.get(base);
+    return current && owner && !ClassRenameTransform.ownField({ ts, declaration: current, owner })
+      ? owner
+      : undefined;
   }
 
   /** The renamed keys of the options object literal; a shorthand keeps its value. */
@@ -331,7 +515,7 @@ export class ClassRenameTransform {
     const { ts, sourceFile, node, byLocal, findings } = opts;
     const found = ts.isIdentifier(node) ? byLocal.get(node.text) : undefined;
 
-    if (!found || !ts.isIdentifier(node) || KernelUtilitiesTransform.isName({ ts, node })) {
+    if (!found || !ts.isIdentifier(node) || CodemodSource.isName({ ts, node })) {
       return undefined;
     }
 
@@ -386,7 +570,7 @@ export class ClassRenameTransform {
     ts: TTypeScript;
     sourceFile: TS.SourceFile;
     classes: IClassEntry[];
-    bindings: TBindings;
+    bindings: IBindings;
   }): ISourceEdit[] {
     const { ts, sourceFile, classes, bindings } = opts;
     const edits: ISourceEdit[] = [];
@@ -426,7 +610,7 @@ export class ClassRenameTransform {
     sourceFile: TS.SourceFile;
     element: TS.ImportSpecifier;
     classes: IClassEntry[];
-    bindings: TBindings;
+    bindings: IBindings;
   }): string[] {
     const { sourceFile, element, classes, bindings } = opts;
     const found = classes.find((candidate) => {
@@ -440,7 +624,9 @@ export class ClassRenameTransform {
     const prefix = element.isTypeOnly ? 'type ' : '';
 
     if (element.propertyName) {
-      return [`${prefix}${found.next} as ${element.name.text}`];
+      const alias = element.name.text === found.next ? '' : ` as ${element.name.text}`;
+
+      return [`${prefix}${found.next}${alias}`];
     }
 
     return bindings.imported.has(found.next) ? [] : [`${prefix}${found.next}`];
