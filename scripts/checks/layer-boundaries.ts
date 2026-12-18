@@ -23,6 +23,8 @@ export interface ILayerRule {
   forbidden: string[];
   /** When set, a relative specifier must resolve inside one of these directories (relative to the package dist). */
   relativeRoots?: string[];
+  /** Folders under `directory` that a more specific rule checks instead (relative to the repository). */
+  skip?: string[];
 }
 
 const BROWSER_FORBIDDEN = [
@@ -48,6 +50,9 @@ const ARDOR_FORBIDDEN = [
   '@venizia/ignis-boot',
   '@venizia/ignis-connectors',
 ];
+
+/** A layer that must run where React is not loaded: the host needs React, nothing else here does. */
+const ARDOR_NO_REACT = [...ARDOR_FORBIDDEN, 'react', 'react-dom'];
 
 export const LAYER_RULES: ILayerRule[] = [
   { label: 'kernel', directory: 'packages/kernel/dist', forbidden: BROWSER_FORBIDDEN },
@@ -76,13 +81,13 @@ export const LAYER_RULES: ILayerRule[] = [
   {
     label: 'ardor/federation',
     directory: 'packages/ardor/dist/foreign/federation',
-    forbidden: ARDOR_FORBIDDEN,
+    forbidden: ARDOR_NO_REACT,
     relativeRoots: ['packages/ardor/dist/foreign/federation', 'packages/ardor/dist/foreign/wire'],
   },
   {
     label: 'ardor/frame',
     directory: 'packages/ardor/dist/foreign/frame',
-    forbidden: ARDOR_FORBIDDEN,
+    forbidden: ARDOR_NO_REACT,
     relativeRoots: [
       'packages/ardor/dist/foreign/frame',
       'packages/ardor/dist/foreign/ipc',
@@ -92,6 +97,17 @@ export const LAYER_RULES: ILayerRule[] = [
   {
     label: 'ardor/remote',
     directory: 'packages/ardor/dist/foreign/remote',
+    forbidden: ARDOR_NO_REACT,
+    relativeRoots: [
+      'packages/ardor/dist/foreign/remote',
+      'packages/ardor/dist/foreign/ipc',
+      'packages/ardor/dist/foreign/wire',
+    ],
+    skip: ['packages/ardor/dist/foreign/remote/react'],
+  },
+  {
+    label: 'ardor/remote/react',
+    directory: 'packages/ardor/dist/foreign/remote/react',
     forbidden: ARDOR_FORBIDDEN,
     relativeRoots: [
       'packages/ardor/dist/foreign/remote',
@@ -102,13 +118,13 @@ export const LAYER_RULES: ILayerRule[] = [
   {
     label: 'ardor/wire',
     directory: 'packages/ardor/dist/foreign/wire',
-    forbidden: ARDOR_FORBIDDEN,
+    forbidden: ARDOR_NO_REACT,
     relativeRoots: ['packages/ardor/dist/foreign/wire', 'packages/ardor/dist/foreign/ipc'],
   },
   {
     label: 'ardor/ipc',
     directory: 'packages/ardor/dist/foreign/ipc',
-    forbidden: ARDOR_FORBIDDEN,
+    forbidden: ARDOR_NO_REACT,
     relativeRoots: ['packages/ardor/dist/foreign/ipc', 'packages/ardor/dist/foreign/wire'],
   },
 ];
@@ -187,7 +203,10 @@ if (import.meta.main) {
   const violations: string[] = [];
 
   for (const rule of LAYER_RULES) {
-    const files = listJavaScript(resolve(REPO, rule.directory));
+    const skipped = (rule.skip ?? []).map((folder) => resolve(REPO, folder));
+    const files = listJavaScript(resolve(REPO, rule.directory)).filter((file) => {
+      return !skipped.some((folder) => file.startsWith(`${folder}${sep}`));
+    });
 
     for (const file of files) {
       const text = readFileSync(file, 'utf8');

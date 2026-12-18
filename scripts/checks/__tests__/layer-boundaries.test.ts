@@ -64,15 +64,41 @@ describe('ardor foreign layers', () => {
     ]);
   });
 
-  test('a react-admin import in remote/ is reported, and react is allowed', () => {
+  test('a react-admin import in remote/react is reported, and react is allowed', () => {
     const found = check({
-      label: 'ardor/remote',
-      folder: 'packages/ardor/dist/foreign/remote',
+      label: 'ardor/remote/react',
+      folder: 'packages/ardor/dist/foreign/remote/react',
       text: "import React from 'react';\nimport 'react-dom/client';\nimport { x } from 'ra-core';\n",
     });
 
     expect(found).toHaveLength(1);
     expect(found[0]).toContain("imports 'ra-core'");
+  });
+
+  test('React is forbidden in remote, federation, frame, wire and ipc, and allowed in host', () => {
+    const text = "import React from 'react';\nimport 'react-dom/client';\n";
+    const folders = ['remote', 'federation', 'frame', 'wire', 'ipc'];
+
+    for (const folder of folders) {
+      const found = check({
+        label: `ardor/${folder}`,
+        folder: `packages/ardor/dist/foreign/${folder}`,
+        text,
+      });
+
+      expect(found).toHaveLength(2);
+    }
+
+    expect(
+      check({ label: 'ardor/host', folder: 'packages/ardor/dist/foreign/host', text }),
+    ).toEqual([]);
+  });
+
+  test('the remote rule leaves remote/react to its own rule', () => {
+    const remote = LAYER_RULES.find((rule) => rule.label === 'ardor/remote');
+
+    expect(remote?.skip).toEqual(['packages/ardor/dist/foreign/remote/react']);
+    expect(LAYER_RULES.some((rule) => rule.label === 'ardor/remote/react')).toBe(true);
   });
 
   test('the ignis kernel is forbidden in host, remote, ipc and wire', () => {

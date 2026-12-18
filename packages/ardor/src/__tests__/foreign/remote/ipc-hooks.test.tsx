@@ -5,8 +5,11 @@ import { renderToString } from 'react-dom/server';
 import { act } from 'react';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { DirectIPCTransport, IPCChannel, IPCErrorCodes } from '../../../foreign/ipc/index.ts';
-import { type IIPCChannelHandle } from '../../../foreign/remote/react/ipc.hook.ts';
-import { IPCChannelHook, IPCChannelProvider } from '../../../foreign/remote/index.ts';
+import {
+  type IIPCChannelHandle,
+  IPCChannelHook,
+  IPCChannelProvider,
+} from '../../../foreign/remote/react/index.ts';
 import { TestCommands, TestContract, TestEvents } from '../ipc/ipc.fixture.ts';
 import { expectIPCError, flush } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';

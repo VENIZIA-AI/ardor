@@ -77,6 +77,11 @@
       "import": "./dist/foreign/remote/index.js",
       "default": "./dist/foreign/remote/index.js"
     },
+    "./remote/react": {
+      "types": "./dist/foreign/remote/react/index.d.ts",
+      "import": "./dist/foreign/remote/react/index.js",
+      "default": "./dist/foreign/remote/react/index.js"
+    },
     "./repository": {
       "types": "./dist/repository/index.d.ts",
       "import": "./dist/repository/index.js",
@@ -315,7 +320,36 @@
         "typescript",
         "vite"
       ],
-      "limit": "6950 B"
+      "limit": "6650 B"
+    },
+    {
+      "path": "dist/foreign/remote/react/index.js",
+      "import": "*",
+      "ignore": [
+        "@module-federation/runtime",
+        "@reduxjs/toolkit",
+        "@tanstack/react-query",
+        "@venizia/ardor-admin",
+        "@venizia/ardor-kernel",
+        "@venizia/ardor-react",
+        "@venizia/ignis-boot",
+        "@venizia/ignis-connectors",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
+        "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
+        "postcss",
+        "ra-core",
+        "ra-i18n-polyglot",
+        "react",
+        "react-dom",
+        "react-redux",
+        "react-router-dom",
+        "reflect-metadata",
+        "typescript",
+        "vite"
+      ],
+      "limit": "1450 B"
     },
     {
       "path": "dist/repository/index.js",
@@ -527,6 +561,36 @@
     {
       "name": "dist/foreign/remote/index.js (empty import)",
       "path": "dist/foreign/remote/index.js",
+      "import": "{}",
+      "ignore": [
+        "@module-federation/runtime",
+        "@reduxjs/toolkit",
+        "@tanstack/react-query",
+        "@venizia/ardor-admin",
+        "@venizia/ardor-kernel",
+        "@venizia/ardor-react",
+        "@venizia/ignis-boot",
+        "@venizia/ignis-connectors",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
+        "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
+        "postcss",
+        "ra-core",
+        "ra-i18n-polyglot",
+        "react",
+        "react-dom",
+        "react-redux",
+        "react-router-dom",
+        "reflect-metadata",
+        "typescript",
+        "vite"
+      ],
+      "limit": "1 B"
+    },
+    {
+      "name": "dist/foreign/remote/react/index.js (empty import)",
+      "path": "dist/foreign/remote/react/index.js",
       "import": "{}",
       "ignore": [
         "@module-federation/runtime",

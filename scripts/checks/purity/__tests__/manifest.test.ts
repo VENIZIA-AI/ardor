@@ -149,6 +149,7 @@ describe('PURITY_MANIFEST derivation', () => {
       'packages/ardor/dist/foreign/frame/index.js',
       'packages/ardor/dist/foreign/host/index.js',
       'packages/ardor/dist/foreign/remote/index.js',
+      'packages/ardor/dist/foreign/remote/react/index.js',
       'packages/ardor/dist/index.js',
       'packages/ardor/dist/repository/index.js',
       'packages/ardor/dist/testing/index.js',
@@ -156,6 +157,17 @@ describe('PURITY_MANIFEST derivation', () => {
       'packages/kernel/dist/repository/index.js',
       'packages/kernel/dist/testing/index.js',
       'packages/react/dist/index.js',
+    ]);
+  });
+
+  test('only the React entry of the remote may leave react out of the measured graph', () => {
+    const withReact = PURITY_MANIFEST.filter((row) => (row.external ?? []).includes('react'))
+      .map((row) => row.entry)
+      .filter((entry) => entry.startsWith('packages/ardor/dist/foreign/'));
+
+    expect(withReact.toSorted()).toEqual([
+      'packages/ardor/dist/foreign/host/index.js',
+      'packages/ardor/dist/foreign/remote/react/index.js',
     ]);
   });
 
