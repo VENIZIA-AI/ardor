@@ -1,4 +1,5 @@
-import { ForeignFrame, IPCChannelProvider } from '@venizia/ardor/remote';
+import { ForeignFrame } from '@venizia/ardor/remote';
+import { IPCChannelProvider } from '@venizia/ardor/remote/react';
 import { getError } from '@venizia/ignis-inversion';
 import { InventoryCommands } from 'foreign-host/contract';
 import { createRoot } from 'react-dom/client';

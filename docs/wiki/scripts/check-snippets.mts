@@ -199,6 +199,9 @@ const compilerOptions: ts.CompilerOptions = {
     '@venizia/ardor/frame': [join(REPO, 'packages/ardor/dist/foreign/frame/index.d.ts')],
     '@venizia/ardor/host': [join(REPO, 'packages/ardor/dist/foreign/host/index.d.ts')],
     '@venizia/ardor/remote': [join(REPO, 'packages/ardor/dist/foreign/remote/index.d.ts')],
+    '@venizia/ardor/remote/react': [
+      join(REPO, 'packages/ardor/dist/foreign/remote/react/index.d.ts'),
+    ],
     '@venizia/ardor/repository': [join(REPO, 'packages/ardor/dist/repository/index.d.ts')],
     '@venizia/ardor/testing': [join(REPO, 'packages/ardor/dist/testing/index.d.ts')],
     '@venizia/ardor/vite': [join(REPO, 'packages/ardor/dist/vite/index.d.ts')],

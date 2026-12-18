@@ -220,3 +220,20 @@ hook-duration-options:
     steps:
       - 'Pin the four ARDOR packages to the version before this one, and pass milliseconds as numbers again: `resetMs`, `writeDelayMs`, `delay` and `interval`.'
   data: Nothing stored changes. A number left in `delay` or `interval` is a type error, so no timer runs with a wrong unit.
+
+remote-react-entry:
+  symbols: [IPCChannelHook, IPCChannelProvider, IIPCChannelHandle]
+  upgrade:
+    steps:
+      - 'Run `bun check`. It reports each import of `IPCChannelHook`, `IPCChannelProvider` and `IIPCChannelHandle` from `@venizia/ardor/remote`.'
+      - 'Move those names to an import from `@venizia/ardor/remote/react`. Keep `ForeignApplication` and `ForeignFrame` on `@venizia/ardor/remote`.'
+      - 'There is no codemod: the import is a one-line edit in each file.'
+    before: |-
+      import { ForeignApplication, IPCChannelProvider } from '@venizia/ardor/remote';
+    after: |-
+      import { ForeignApplication } from '@venizia/ardor/remote';
+      import { IPCChannelProvider } from '@venizia/ardor/remote/react';
+  downgrade:
+    steps:
+      - 'Pin the ARDOR packages to the version before this one, and import the three names from `@venizia/ardor/remote` again.'
+  data: Nothing stored changes.

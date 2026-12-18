@@ -1,6 +1,7 @@
 import './app.css';
 
-import { ForeignApplication, IPCChannelProvider } from '@venizia/ardor/remote';
+import { ForeignApplication } from '@venizia/ardor/remote';
+import { IPCChannelProvider } from '@venizia/ardor/remote/react';
 import { createRoot } from 'react-dom/client';
 
 import { InventoryApplication } from '#src/application';

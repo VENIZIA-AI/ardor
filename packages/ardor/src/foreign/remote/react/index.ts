@@ -1,1 +1,1 @@
-export * from './ipc.hook.ts';
+export { type IIPCChannelHandle, IPCChannelHook, IPCChannelProvider } from './ipc.hook.ts';

@@ -16,7 +16,8 @@ To start from zero, follow the two examples in this order: build the remote (`ex
 | `@venizia/ardor` | An ARDOR app: IPC controllers, `IPCComponent`, `ForeignComponent`, `ForeignHostProvider`. They need the IGNIS kernel. | `react` for `ForeignHostProvider` |
 | `@venizia/ardor/host` | The app that loads others: `ForeignOutlet`, contract helpers, channel types. No ARDOR core, react-admin or IGNIS kernel. | `react` |
 | `@venizia/ardor/federation` | Remotes built apart from the host: `ForeignFederation.remote`. | `@module-federation/runtime` |
-| `@venizia/ardor/remote` | The app that is loaded: `ForeignApplication` and the channel hooks. | `react` for the channel hooks |
+| `@venizia/ardor/remote` | The app that is loaded: `ForeignApplication`, `ForeignFrame.connect` and `syncRoute`. Loads no React. | none |
+| `@venizia/ardor/remote/react` | The channel hooks of a React remote: `IPCChannelHook`, `IPCChannelProvider`. | `react` |
 | `@venizia/ardor/vite` | The build of the remote. | `vite`; `postcss` only when you use `foreignScope` |
 
 > [!WARNING]
@@ -549,11 +550,8 @@ Each application is its own DI container, and a host and a remote share one page
 The remote validates the args of the commands its controllers serve (see Serve commands in the remote); the host checks the args of its own commands and the events it receives, and nobody checks a result, so the data a remote's `listen` handler gets is trusted as the host sent it. The remote needs the contract only for its types. The example below repeats the contracts so it runs alone. In a project both sides import them from one package. `renderReact` stands for your own function that renders into the container.
 
 ```tsx
-import {
-  ForeignApplication,
-  IPCChannelHook,
-  IPCChannelProvider,
-} from '@venizia/ardor/remote';
+import { ForeignApplication } from '@venizia/ardor/remote';
+import { IPCChannelHook, IPCChannelProvider } from '@venizia/ardor/remote/react';
 import { IPCContract } from '@venizia/ardor/host';
 import { ConstClass, DurationUnits } from '@venizia/ignis-helpers/common';
 import { type ReactElement, useEffect, useState } from 'react';
@@ -840,7 +838,8 @@ export const remotes = () => {
 ```
 
 ```tsx
-import { ForeignFrame, IPCChannelProvider } from '@venizia/ardor/remote';
+import { ForeignFrame } from '@venizia/ardor/remote';
+import { IPCChannelProvider } from '@venizia/ardor/remote/react';
 
 const channel = await ForeignFrame.connect({ contractVersion: '1' });
 
