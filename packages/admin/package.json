@@ -115,15 +115,41 @@
         "@venizia/ardor-kernel",
         "@venizia/ardor-react",
         "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
         "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
         "ra-core",
         "ra-i18n-polyglot",
         "react",
         "react-dom",
         "react-redux",
-        "react-router-dom"
+        "react-router-dom",
+        "reflect-metadata"
       ],
       "limit": "15590 B"
+    },
+    {
+      "name": "dist/index.js (empty import)",
+      "path": "dist/index.js",
+      "import": "{}",
+      "ignore": [
+        "@reduxjs/toolkit",
+        "@tanstack/react-query",
+        "@venizia/ardor-kernel",
+        "@venizia/ardor-react",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
+        "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
+        "ra-core",
+        "ra-i18n-polyglot",
+        "react",
+        "react-dom",
+        "react-redux",
+        "react-router-dom",
+        "reflect-metadata"
+      ],
+      "limit": "1 B"
     }
   ],
   "engines": {

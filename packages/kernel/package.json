@@ -104,16 +104,82 @@
       "path": "dist/index.js",
       "import": "*",
       "ignore": [
+        "@venizia/ignis-connectors",
         "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
         "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
         "reflect-metadata"
       ],
-      "limit": "12120 B"
+      "limit": "11870 B"
+    },
+    {
+      "path": "dist/repositories/index.js",
+      "import": "*",
+      "ignore": [
+        "@venizia/ignis-connectors",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
+        "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
+        "reflect-metadata"
+      ],
+      "limit": "380 B"
     },
     {
       "path": "dist/testing/index.js",
       "import": "*",
+      "ignore": [
+        "@venizia/ignis-connectors",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
+        "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
+        "reflect-metadata"
+      ],
       "limit": "1670 B"
+    },
+    {
+      "name": "dist/index.js (empty import)",
+      "path": "dist/index.js",
+      "import": "{}",
+      "ignore": [
+        "@venizia/ignis-connectors",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
+        "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
+        "reflect-metadata"
+      ],
+      "limit": "1 B"
+    },
+    {
+      "name": "dist/repositories/index.js (empty import)",
+      "path": "dist/repositories/index.js",
+      "import": "{}",
+      "ignore": [
+        "@venizia/ignis-connectors",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
+        "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
+        "reflect-metadata"
+      ],
+      "limit": "1 B"
+    },
+    {
+      "name": "dist/testing/index.js (empty import)",
+      "path": "dist/testing/index.js",
+      "import": "{}",
+      "ignore": [
+        "@venizia/ignis-connectors",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
+        "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
+        "reflect-metadata"
+      ],
+      "limit": "1 B"
     }
   ],
   "engines": {
