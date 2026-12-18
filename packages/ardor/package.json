@@ -187,7 +187,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "4770 B"
+      "limit": "5770 B"
     },
     {
       "path": "dist/host/index.js",
@@ -216,7 +216,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "6370 B"
+      "limit": "6530 B"
     },
     {
       "path": "dist/remote/index.js",

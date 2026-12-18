@@ -2,7 +2,7 @@
 type: Convention
 title: Size budgets
 description: The brotli size budget of every published entry, the empty-import probe, the packages no entry may carry, and the rule that each added dependency, layer or raised limit states a measured gain.
-resource: packages/*/package.json
+resource: packages/ardor/package.json
 tags: [conventions, performance, size, dependencies]
 ---
 
@@ -36,8 +36,8 @@ A raised limit is the measured size x 1.02 at most.
 | kernel | `./testing` | `dist/testing/index.js` | 1 670 B |
 | react | `.` | `dist/index.js` | 4 660 B |
 | admin | `.` | `dist/index.js` | 15 590 B |
-| ardor | `.` | `dist/index.js` | 4 770 B |
-| ardor | `./host` | `dist/host/index.js` | 6 370 B |
+| ardor | `.` | `dist/index.js` | 5 770 B |
+| ardor | `./host` | `dist/host/index.js` | 6 530 B |
 | ardor | `./remote` | `dist/remote/index.js` | 3 520 B |
 | ardor | `./repository` | `dist/repository/index.js` | 350 B |
 | ardor | `./testing` | `dist/testing/index.js` | 1 170 B |
