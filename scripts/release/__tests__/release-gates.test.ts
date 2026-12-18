@@ -339,6 +339,7 @@ describe('package-release.yml and release-chain.ts follow IGNIS: gates first, pu
       'purity-test',
       ...names.map((name) => `purity-${name}`),
       'catalog-check',
+      'package-layout-check',
     ];
 
     test('all four packages: the links and copies gates first, the preset smoke last', () => {
