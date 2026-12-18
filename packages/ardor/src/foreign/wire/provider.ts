@@ -1,4 +1,5 @@
 import type { TValueOrPromise } from '@venizia/ignis-inversion';
+import type { IDuration } from '@venizia/ignis-helpers/common';
 import type { IIPCCarrier, IIPCChannel } from '../ipc/index.ts';
 
 /** What a Module Federation bridge provider's `render` receives. `dom` and `basename` are the bridge's own names. */
@@ -11,6 +12,8 @@ export interface IForeignRenderOptions {
   ipc?: IIPCChannel;
   /** The raw end of the wire to the host, given instead of `ipc` to a provider that sets `isRelay`. */
   carrier?: IIPCCarrier;
+  /** The connect and call timeout the host resolved for this remote, given with `carrier`. */
+  timeout?: IDuration;
   [key: string]: unknown;
 }
 

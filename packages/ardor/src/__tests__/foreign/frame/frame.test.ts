@@ -223,6 +223,47 @@ describe('ForeignFrame.remote', () => {
     expect(iframe.isConnected).toBe(false);
   });
 
+  test('a connect that cannot be answered rejects with 502 and removes the iframe', async () => {
+    const { frame, rendered } = startRender({ contractVersion: '1' });
+    const failure = rejectionOf({ task: rendered });
+
+    frame.window.postMessage = () => {
+      throw new Error('detached');
+    };
+
+    sendFromFrame({ frame, data: CONNECT });
+
+    const result4 = await failure;
+    expect(result4).toMatchObject({
+      statusCode: 502,
+      normalized: { code: 'foreign.frame_unreachable' },
+    });
+  });
+
+  test('a reloaded frame with another contract version loses the port', async () => {
+    const { frame, rendered, host } = startRender({ contractVersion: '1' });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    const framePort = new PortIPCCarrier({ port: portOf({ frame, index: 0 }) });
+    const seen: unknown[] = [];
+
+    framePort.subscribe({
+      handler: ({ message }) => {
+        return seen.push(message);
+      },
+    });
+    sendFromFrame({
+      frame,
+      data: { type: ForeignFrameMessageTypes.CONNECT, contractVersion: '2' },
+    });
+    host.parent.send({ message: { type: IPCMessageTypes.EMIT, event: 'tick' } });
+    await Bun.sleep(20);
+
+    expect(seen).toEqual([]);
+  });
+
   test('a reloaded frame replaces the port', async () => {
     const { frame, rendered, host } = startRender({ contractVersion: '1' });
 

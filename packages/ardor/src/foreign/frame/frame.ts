@@ -1,7 +1,7 @@
 import { DurationMultipliers, HTTP, type IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
-import { IPC_DEFAULT_TIMEOUT_MS } from '../ipc/channel.ts';
+import { IPCTimeouts } from '../ipc/channel.ts';
 import { type IIPCCarrier } from '../ipc/carriers.ts';
 import type { TIPCRateLimit } from '../ipc/rate-limit.ts';
 import { PortIPCCarrier } from '../ipc/port-carrier.ts';
@@ -69,7 +69,7 @@ class FrameConnection {
   async ready(): Promise<void> {
     const { name, timeout } = this.opts;
     const milliseconds =
-      DurationMultipliers.toMilliseconds(timeout ?? null) ?? IPC_DEFAULT_TIMEOUT_MS;
+      DurationMultipliers.toMilliseconds(timeout ?? null) ?? IPCTimeouts.DEFAULT_MS;
 
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
@@ -142,6 +142,9 @@ class FrameConnection {
       };
 
       frame.contentWindow?.postMessage(refusal, origin);
+      this.port?.close();
+      this.port = undefined;
+      this.logger.warn('%s', error.message);
       this.settle?.reject(error);
       this.settle = undefined;
 
@@ -167,11 +170,27 @@ class FrameConnection {
     this.port = port;
 
     try {
-      frame.contentWindow?.postMessage({ type: ForeignFrameMessageTypes.CONNECTED }, origin, [
+      if (!frame.contentWindow) {
+        throw getError({ message: 'the frame has no window' });
+      }
+
+      frame.contentWindow.postMessage({ type: ForeignFrameMessageTypes.CONNECTED }, origin, [
         channel.port2,
       ]);
     } catch (error) {
-      this.logger.warn('The frame refused the port | Error: %o', error);
+      port.close();
+      this.port = undefined;
+      this.settle?.reject(
+        getError({
+          statusCode: HTTP.ResultCodes.RS_5.BadGateway,
+          messageCode: ForeignErrorCodes.FRAME_UNREACHABLE,
+          message: `[ForeignFrame] "${this.opts.name}" could not be given the channel | check that the page stays on ${origin}`,
+          cause: error,
+        }),
+      );
+      this.settle = undefined;
+
+      return;
     }
 
     this.settle?.resolve();
@@ -200,12 +219,12 @@ export class ForeignFrame {
         contractVersion,
         isRelay: true,
         render: async (renderOptions: IForeignRenderOptions) => {
-          const { dom, carrier } = renderOptions;
+          const { dom, carrier, timeout: resolved } = renderOptions;
 
           if (!carrier) {
             throw getError({
               statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-              messageCode: ForeignErrorCodes.FRAME_UNREACHABLE,
+              messageCode: ForeignErrorCodes.HOST_MISSING,
               message: `[ForeignFrame] "${name}" needs the host to open a channel | give ForeignHostProvider an ipc server`,
             });
           }
@@ -221,7 +240,7 @@ export class ForeignFrame {
             name,
             origin,
             contractVersion,
-            timeout,
+            timeout: timeout ?? resolved,
             frame: element,
             carrier,
           });

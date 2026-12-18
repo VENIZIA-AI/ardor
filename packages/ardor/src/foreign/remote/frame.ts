@@ -1,6 +1,6 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
-import { IPC_DEFAULT_TIMEOUT_MS, IPCChannel, type IIPCChannel } from '../ipc/channel.ts';
+import { IPCChannel, type IIPCChannel, IPCTimeouts } from '../ipc/channel.ts';
 import { PortIPCCarrier } from '../ipc/port-carrier.ts';
 import { ForeignErrorCodes, ForeignFrameMessageTypes, ForeignScopes } from '../wire/index.ts';
 
@@ -37,13 +37,13 @@ export class ForeignFrame {
         controller.abort();
         reject(
           getError({
-            statusCode: HTTP.ResultCodes.RS_5.ServiceUnavailable,
+            statusCode: HTTP.ResultCodes.RS_5.GatewayTimeout,
             messageCode: ForeignErrorCodes.FRAME_UNREACHABLE,
             message:
               '[ForeignFrame] the host did not answer in time | check that the host lists this page with ForeignFrame.remote',
           }),
         );
-      }, IPC_DEFAULT_TIMEOUT_MS);
+      }, IPCTimeouts.DEFAULT_MS);
 
       const listener = (event: MessageEvent): void => {
         if (event.source !== host) {

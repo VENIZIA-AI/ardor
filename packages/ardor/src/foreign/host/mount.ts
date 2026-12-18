@@ -85,7 +85,9 @@ export class ForeignMount {
         dom: container,
         basename: basePath,
         ipc: ends?.child,
-        ...(provider.isRelay === true && ends ? { carrier: ends.carrier } : {}),
+        ...(provider.isRelay === true && ends
+          ? { carrier: ends.carrier, timeout: entry.timeout ?? ipc?.timeout }
+          : {}),
       });
     } catch (error) {
       ForeignMount.close({ remote, ends, server: ipc });

@@ -153,6 +153,39 @@ describe('the rate limit of a channel', () => {
     expect(received).toEqual([0, 1]);
   });
 
+  test('calls to unknown commands count against the limit too', async () => {
+    const { calling } = open({ rateLimit: limit({ count: 2 }) });
+    const outcomes = await Promise.all(
+      Array.from({ length: 4 }, () => {
+        return rejectionOf({ task: calling.invoke({ command: 'nope' }) });
+      }),
+    );
+    const statuses = outcomes.map((error) => {
+      return Reflect.get(Object(error), 'statusCode');
+    });
+
+    expect(statuses).toEqual([501, 501, 429, 429]);
+  });
+
+  test('a limit that cannot work is refused when the channel is made', () => {
+    const { parent } = DirectIPCCarrier.pair();
+
+    expect(() => {
+      return new IPCChannel({
+        remote: 'frame',
+        carrier: parent,
+        rateLimit: limit({ count: 0 }),
+      });
+    }).toThrow();
+    expect(() => {
+      return new IPCChannel({
+        remote: 'frame',
+        carrier: parent,
+        rateLimit: limit({ count: 5, milliseconds: 0 }),
+      });
+    }).toThrow();
+  });
+
   test('the limit is per channel: a second channel is not affected', async () => {
     const one = open({ rateLimit: limit({ count: 2 }) });
     const two = open({ rateLimit: limit({ count: 2 }) });

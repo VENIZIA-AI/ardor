@@ -16,7 +16,7 @@ import {
   IPCMessageTypes,
   type TIPCMessage,
 } from './messages.ts';
-import { IPC_DEFAULT_RATE_LIMIT, IPCRateCounter, type TIPCRateLimit } from './rate-limit.ts';
+import { IPCRateCounter, IPCRateLimits, type TIPCRateLimit } from './rate-limit.ts';
 import { IPCSchema } from './schema.ts';
 import type {
   IIPCAuthorize,
@@ -131,7 +131,9 @@ interface IPendingCall {
 }
 
 /** The `invoke` timeout of a channel that is given none, in milliseconds. */
-export const IPC_DEFAULT_TIMEOUT_MS = 10 * DurationMultipliers.SECOND;
+export class IPCTimeouts extends ConstClass {
+  static readonly DEFAULT_MS = 10 * DurationMultipliers.SECOND;
+}
 
 /** The logger scopes of the IPC layer. */
 export class IPCLogScopes extends ConstClass {
@@ -200,10 +202,10 @@ export class IPCChannel implements IIPCChannel {
     this.carrier = opts.carrier;
     this.timeoutMs = IPCChannel.toMilliseconds({
       timeout: opts.timeout,
-      fallback: IPC_DEFAULT_TIMEOUT_MS,
+      fallback: IPCTimeouts.DEFAULT_MS,
     });
     this.isValidating = opts.isValidating === true;
-    this.rate = new IPCRateCounter(opts.rateLimit ?? IPC_DEFAULT_RATE_LIMIT);
+    this.rate = new IPCRateCounter({ rateLimit: opts.rateLimit ?? IPCRateLimits.DEFAULT });
     this.onError = opts.onError;
 
     const commandEntries = Object.values(opts.contract?.commands ?? {});
@@ -486,6 +488,8 @@ export class IPCChannel implements IIPCChannel {
     const entry = binding?.schema ?? this.commandEntries.get(command);
     const authorize = binding?.authorize ?? entry?.authorize;
 
+    this.checkRate({ command, entry });
+
     if (!binding) {
       throw IPCErrorFactory.create({
         code: IPCErrorCodes.COMMAND_UNKNOWN,
@@ -499,8 +503,6 @@ export class IPCChannel implements IIPCChannel {
         message: `[IPCChannel] remote '${this.remote}' may not call '${command}' | add it to authorize.remotes`,
       });
     }
-
-    this.checkRate({ command, entry });
 
     const value = await this.checkArgs({
       command,
@@ -520,7 +522,7 @@ export class IPCChannel implements IIPCChannel {
       let own = this.commandRates.get(command);
 
       if (!own) {
-        own = new IPCRateCounter(entry.rateLimit);
+        own = new IPCRateCounter({ rateLimit: entry.rateLimit });
         this.commandRates.set(command, own);
       }
 
