@@ -1,4 +1,4 @@
-import { IPCErrorCodes } from './constants.ts';
+import { IPCErrorCodes } from './constants/index.ts';
 import type { TIPCErrorCode } from './types.ts';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';

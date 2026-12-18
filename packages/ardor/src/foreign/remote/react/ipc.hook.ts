@@ -1,4 +1,4 @@
-import { IPCErrorCodes } from '../../ipc/common/constants.ts';
+import { IPCErrorCodes } from '../../ipc/common/constants/index.ts';
 import { IPCErrorFactory } from '../../ipc/common/errors.ts';
 import type {
   IIPCChannel,

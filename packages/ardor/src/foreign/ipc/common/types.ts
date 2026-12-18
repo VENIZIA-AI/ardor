@@ -18,7 +18,7 @@ import type {
   IPCCloseReasons,
   IPCErrorCodes,
   IPCMessageTypes,
-} from './constants.ts';
+} from './constants/index.ts';
 import type { IIPCWireError } from './errors.ts';
 import type { IDuration, TConstValue, TToggle } from '@venizia/ignis-helpers/common';
 

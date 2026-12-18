@@ -1,6 +1,6 @@
 import type { IIPCTypedChannel, ILooseIPCContract } from '../../ipc/common/types.ts';
 import type { IIPCContract } from '../../ipc/contracts/contract.ts';
-import { ForeignCommands, ForeignScopes } from '../../wire/common/constants.ts';
+import { ForeignCommands, ForeignScopes } from '../../wire/common/constants/index.ts';
 import type { IForeignLeaveAnswer } from '../../wire/common/types.ts';
 import type { IForeignOutletProps } from '../common/types.ts';
 import { useForeignHost } from '../contexts/host.context.tsx';

@@ -1,5 +1,5 @@
 import { IPCChannel } from '../channel/channel.ts';
-import { IPCChannelStatuses, IPCCloseReasons, IPCErrorCodes } from '../common/constants.ts';
+import { IPCChannelStatuses, IPCCloseReasons, IPCErrorCodes } from '../common/constants/index.ts';
 import { IPCErrorFactory } from '../common/errors.ts';
 import type {
   IIPCChannel,

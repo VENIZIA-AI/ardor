@@ -6,7 +6,7 @@ import {
   IPCMessageTypes,
   IPCRateLimits,
   IPCTimeouts,
-} from '../common/constants.ts';
+} from '../common/constants/index.ts';
 import { IPCErrorFactory } from '../common/errors.ts';
 import type {
   IIPCChannel,

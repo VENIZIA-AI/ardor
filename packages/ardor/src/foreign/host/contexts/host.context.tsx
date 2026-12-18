@@ -1,4 +1,4 @@
-import { ForeignErrorCodes } from '../../wire/common/constants.ts';
+import { ForeignErrorCodes } from '../../wire/common/constants/index.ts';
 import type {
   IForeignHostContextProviderProps,
   IForeignHostContextValue,

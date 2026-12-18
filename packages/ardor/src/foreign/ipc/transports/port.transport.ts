@@ -1,4 +1,4 @@
-import { IPCLogScopes, IPCMessageTypes } from '../common/constants.ts';
+import { IPCLogScopes, IPCMessageTypes } from '../common/constants/index.ts';
 import type { TIPCMessage } from '../common/types.ts';
 import { AbstractIPCTransport } from './transport.ts';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';

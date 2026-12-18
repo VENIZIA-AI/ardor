@@ -14,7 +14,7 @@ import {
   AbstractForeignApplication,
   ForeignApplication,
 } from '../../../foreign/remote/application/application.ts';
-import { ForeignStatuses } from '../../../foreign/remote/common/constants.ts';
+import { ForeignStatuses } from '../../../foreign/remote/common/constants/index.ts';
 import {
   type IForeignApplication,
   type IForeignDoMountOptions,

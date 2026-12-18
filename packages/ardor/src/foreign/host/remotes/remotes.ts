@@ -1,5 +1,5 @@
 import type { TIPCRateLimit } from '../../ipc/common/types.ts';
-import { ForeignErrorCodes, ForeignName } from '../../wire/common/constants.ts';
+import { ForeignErrorCodes, ForeignName } from '../../wire/common/constants/index.ts';
 import type {
   IForeignProvider,
   IForeignRemote,

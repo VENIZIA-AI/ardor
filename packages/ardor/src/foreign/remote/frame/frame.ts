@@ -1,5 +1,5 @@
 import { IPCChannel } from '../../ipc/channel/channel.ts';
-import { ForeignEvents, IPCTimeouts } from '../../ipc/common/constants.ts';
+import { ForeignEvents, IPCTimeouts } from '../../ipc/common/constants/index.ts';
 import type { IIPCChannel } from '../../ipc/common/types.ts';
 import { ForeignContract } from '../../ipc/contracts/foreign.contract.ts';
 import { ForeignEventData } from '../../ipc/contracts/foreign.event.ts';
@@ -8,7 +8,7 @@ import {
   ForeignErrorCodes,
   ForeignFrameMessageTypes,
   ForeignScopes,
-} from '../../wire/common/constants.ts';
+} from '../../wire/common/constants/index.ts';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 

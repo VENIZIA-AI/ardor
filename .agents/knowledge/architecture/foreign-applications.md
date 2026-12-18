@@ -46,7 +46,7 @@ A Vite plugin (`ardor:foreign-scope`) of its own, beside `buildInfoFile`. It is 
 |---|---|
 | `ipc/contracts/schema.ts` | `IIPCSchema` (the Standard Schema v1 shape, copied, no library), `IPCSchema.validate` |
 | `ipc/contracts/contract.ts` | `IPCContract.define`, `TIPCContract`, `IIPCCommand`, `IIPCEvent` |
-| `ipc/common/constants.ts`, `ipc/common/errors.ts` | `IPCErrorCodes`, `IPCErrorFactory` (status table, wire form) |
+| `ipc/common/constants/`, `ipc/common/errors.ts` | `IPCErrorCodes`, `IPCErrorFactory` (status table, wire form) |
 | `ipc/common/types.ts`, `ipc/transports/transport.ts` | Wire messages; `IIPCTransport`, `DirectIPCTransport.pair()` |
 | `ipc/channel/channel.ts` | `IPCChannel`: `invoke`, `handle`, `emit`, `listen`, `close`; statuses (`CONNECTED`, `CLOSED`), close reasons (`HOST_CLOSED`, `PEER_CLOSED`), `IPCLogScopes`, `TIPCErrorHandler` |
 | `ipc/server/server.ts` | `IPCServer`: one channel per mount (several per remote), handler sources, `broadcast` |

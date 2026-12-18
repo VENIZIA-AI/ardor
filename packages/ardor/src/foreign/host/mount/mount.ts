@@ -1,5 +1,5 @@
 import { IPCChannel } from '../../ipc/channel/channel.ts';
-import { IPCCloseReasons } from '../../ipc/common/constants.ts';
+import { IPCCloseReasons } from '../../ipc/common/constants/index.ts';
 import type {
   IIPCChannel,
   IIPCTypedChannel,
@@ -10,7 +10,7 @@ import type { IIPCContract } from '../../ipc/contracts/contract.ts';
 import type { IIPCServer } from '../../ipc/server/server.ts';
 import { DirectIPCTransport } from '../../ipc/transports/direct.transport.ts';
 import type { IIPCTransport } from '../../ipc/transports/transport.ts';
-import { ForeignErrorCodes, ForeignScopes } from '../../wire/common/constants.ts';
+import { ForeignErrorCodes, ForeignScopes } from '../../wire/common/constants/index.ts';
 import type { IForeignProvider } from '../../wire/common/types.ts';
 import type { IForeignRemotesLike } from '../common/types.ts';
 import { HTTP } from '@venizia/ignis-helpers/common';

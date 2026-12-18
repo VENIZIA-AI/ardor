@@ -1,7 +1,7 @@
 import { DurationMultipliers, HTTP, type IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
-import { IPCTimeouts } from '../ipc/common/constants.ts';
+import { IPCTimeouts } from '../ipc/common/constants/index.ts';
 import { type IIPCTransport } from '../ipc/transports/transport.ts';
 import type { TIPCRateLimit } from '../ipc/common/types.ts';
 import { FrameHistory } from './history.ts';

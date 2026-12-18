@@ -1,4 +1,4 @@
-import { ForeignEvents } from '../common/constants.ts';
+import { ForeignEvents } from '../common/constants/index.ts';
 import { IPCContract } from './contract.ts';
 import { ForeignEventData } from './foreign.event.ts';
 import type { IIPCSchema } from './schema.ts';

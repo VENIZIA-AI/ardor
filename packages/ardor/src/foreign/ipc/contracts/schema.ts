@@ -1,4 +1,4 @@
-import { IPCErrorCodes } from '../common/constants.ts';
+import { IPCErrorCodes } from '../common/constants/index.ts';
 import { IPCErrorFactory } from '../common/errors.ts';
 import type { TValueOrPromise } from '@venizia/ignis-inversion';
 

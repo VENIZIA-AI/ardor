@@ -1,6 +1,6 @@
 import type { IIPCChannel, TIPCRateLimit } from '../../ipc/common/types.ts';
 import type { IIPCTransport } from '../../ipc/transports/transport.ts';
-import type { ForeignFrameMessageTypes } from './constants.ts';
+import type { ForeignFrameMessageTypes } from './constants/index.ts';
 import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
 
 /** What a remote answers to `CHECK_LEAVE`. */

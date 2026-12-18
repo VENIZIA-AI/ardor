@@ -1,13 +1,13 @@
 import { IPCServerKeys } from '../../ipc/common/keys.ts';
 import type { IIPCChannel } from '../../ipc/common/types.ts';
-import { ForeignCommands, ForeignErrorCodes } from '../../wire/common/constants.ts';
+import { ForeignCommands, ForeignErrorCodes } from '../../wire/common/constants/index.ts';
 import type {
   IForeignMountOptions,
   IForeignProvider,
   TForeignProvider,
 } from '../../wire/common/types.ts';
 import { ForeignWire } from '../../wire/wire.ts';
-import { ForeignStatuses } from '../common/constants.ts';
+import { ForeignStatuses } from '../common/constants/index.ts';
 import type {
   IForeignApplication,
   IForeignApplicationFromArdorOptions,

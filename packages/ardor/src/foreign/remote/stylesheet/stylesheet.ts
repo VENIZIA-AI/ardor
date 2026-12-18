@@ -1,4 +1,4 @@
-import { ForeignAttributes, ForeignErrorCodes } from '../../wire/common/constants.ts';
+import { ForeignAttributes, ForeignErrorCodes } from '../../wire/common/constants/index.ts';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 
