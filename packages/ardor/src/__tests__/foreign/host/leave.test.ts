@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 
 import { DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
 
@@ -102,6 +102,21 @@ describe('checkLeave', () => {
 
     const result3 = await checkLeave({ channel: host });
     expect(result3).toEqual({ isAllowed: false });
+  });
+
+  test('asks with a 3 second timeout unless the caller gives one', async () => {
+    const controller = new LeaveController();
+
+    controller.binding();
+
+    const { host } = open({ commands: controller });
+    const invoke = spyOn(host, 'invoke');
+
+    await checkLeave({ channel: host });
+
+    expect(invoke.mock.calls[0]?.[0]).toMatchObject({
+      timeout: { unit: DurationUnits.SECOND, value: 3 },
+    });
   });
 
   test('a remote that never answers lets the leave go ahead once the timeout passes', async () => {

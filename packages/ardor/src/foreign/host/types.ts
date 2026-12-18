@@ -38,7 +38,10 @@ export interface IForeignHostContextValue {
 }
 
 /** Props of `ForeignHostProvider`. */
-export interface IForeignHostProviderProps extends Omit<IForeignHostContextValue, 'identity'> {
+export interface IForeignHostContextProviderProps extends Omit<
+  IForeignHostContextValue,
+  'identity'
+> {
   identity?: IForeignIdentity;
   children?: ReactNode;
 }

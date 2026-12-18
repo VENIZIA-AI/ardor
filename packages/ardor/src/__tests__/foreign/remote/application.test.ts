@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { HTTP } from '@venizia/ignis-helpers/common';
+import type { TValueOrPromise } from '@venizia/ignis-inversion';
 import type { IForeignProvider } from '../../../foreign/wire/index.ts';
 import { checkLeave } from '../../../foreign/host/outlet.tsx';
 import {
@@ -482,7 +483,7 @@ describe('canLeave', () => {
     return { host, remote };
   };
 
-  type TProviderFactory = (canLeave?: () => boolean | Promise<boolean>) => IForeignProvider;
+  type TProviderFactory = (canLeave?: () => TValueOrPromise<boolean>) => IForeignProvider;
 
   const factories: Array<{ title: string; make: TProviderFactory }> = [
     {

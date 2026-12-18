@@ -312,11 +312,22 @@ export class ForeignRemotes {
 
   /** The runtime is imported on first load, so an application that never loads a remote does not need it. */
   private instance(): Promise<ReturnType<typeof createInstance>> {
-    this.federation ??= import('@module-federation/runtime').then((runtime) => {
+    if (this.federation) {
+      return this.federation;
+    }
+
+    const loading = import('@module-federation/runtime').then((runtime) => {
       return runtime.createInstance({ name: this.options.name, remotes: [] });
     });
 
-    return this.federation;
+    this.federation = loading;
+    loading.catch(() => {
+      if (this.federation === loading) {
+        this.federation = undefined;
+      }
+    });
+
+    return loading;
   }
 
   private async withRetry(opts: {

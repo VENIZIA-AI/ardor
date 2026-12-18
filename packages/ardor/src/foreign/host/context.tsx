@@ -2,7 +2,7 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 import { createContext, type ReactElement, useContext, useMemo } from 'react';
 import { ForeignErrorCodes } from '../wire/index.ts';
-import type { IForeignHostContextValue, IForeignHostProviderProps } from './types.ts';
+import type { IForeignHostContextValue, IForeignHostContextProviderProps } from './types.ts';
 
 const NO_IDENTITY = {};
 
@@ -26,7 +26,9 @@ export const useForeignHost = (): IForeignHostContextValue => {
 };
 
 /** Gives the outlets below it the remote loader, the channel server, the identity and the fallback. */
-export const ForeignHostContextProvider = (props: IForeignHostProviderProps): ReactElement => {
+export const ForeignHostContextProvider = (
+  props: IForeignHostContextProviderProps,
+): ReactElement => {
   const { remotes, ipc, identity, fallback, onError, children } = props;
 
   const value = useMemo((): IForeignHostContextValue => {

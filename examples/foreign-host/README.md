@@ -26,10 +26,10 @@ mounts it again.
 | --- | --- |
 | `src/contract.ts` | `IPCContract.define` twice: `ShellContract` (one command, one event) and `InventoryContract` (the remote's `COUNT_ITEMS`, args checked by its controller); names in `ConstClass` classes, hand-written Standard Schema checks |
 | `src/controllers/shell.controller.ts` | A `BaseIPCController` with `@controller({ transport: ControllerTransports.IPC })` serving `GET_AUTH_TOKEN` |
-| `src/remotes.ts` | `ForeignRemotes` with one `FEDERATION` entry pointing at the remote's `mf-manifest.json` |
+| `src/remotes.ts` | The list of remotes: one entry pointing at the remote's `mf-manifest.json` |
 | `src/application.ts` | The controller, `IPCComponent` and `ForeignComponent` with the remotes and the loading fallback |
-| `src/main.tsx` | `ForeignShellProvider` and `ForeignOutlet` in the application's context; the theme button calls `IPCServer.broadcast`; a button hides and shows the outlet |
-| `src/__tests__/shell-controller.test.ts` | `ForeignMount` with a stand-in remote: the controller answers over the channel, and a broadcast arrives |
+| `src/main.tsx` | `ForeignHostProvider` and `ForeignOutlet` in the application's context; the theme button calls `IPCServer.broadcast`; a button hides and shows the outlet |
+| `src/__tests__/application.test.ts` | The application boots and binds the channel server; the channel itself is checked in Chrome by `make e2e-foreign` |
 
 The shell is an `AbstractArdorApplication` with no react-admin: an app that is a `BaseArdorApplication`
 under `ArdorApplication` registers the same three classes and renders the outlet in a page.

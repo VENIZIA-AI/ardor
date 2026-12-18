@@ -431,15 +431,13 @@ The provider takes `identity`, `fallback` and `onError`, and a prop that is not 
 |---|---|---|
 | `remote` | none | The `name` of a list entry |
 | `basePath` | none | The path the remote is mounted under |
-| `expose` | `application` | The module the remote exposes |
-| `isFresh` | `false` | Registers the remote again with force, so a redeployed build is read |
 | `props` | none | Extra fields for the remote's `render` |
 | `fallback` | the provider's | `loading` and `error({ error, retry })`, merged key by key |
 | `identity` | the provider's | `tenantId` and `userId`, merged key by key |
 | `onMounted` | none | `({ channel })`, called each time the remote mounts; `channel` is the host's end (`undefined` without `IPCComponent`) |
 | `onBeforeLeave` | none | `({ check })`, called each time the remote mounts; `check` asks the remote if the user may leave |
 
-A prop that is `undefined` leaves the provider's value in place; it does not wipe it. The outlet remounts the remote when `remote`, the tenant or the user changes, because its key is `remote:tenantId:userId`. The identity only forms that key: it is not passed to the remote. A change of `expose`, `basePath` or `isFresh` loads it again. A change of `props`, `onMounted` or `onBeforeLeave` does not remount. The `retry` of the error fallback loads the remote again with `isFresh`. `onError({ remote, error })` hears every failure. An outlet outside a provider throws `foreign.host_missing`.
+A prop that is `undefined` leaves the provider's value in place; it does not wipe it. The outlet remounts the remote when `remote`, the tenant or the user changes, because its key is `remote:tenantId:userId`. The identity only forms that key: it is not passed to the remote. A change of `basePath` loads it again. A change of `props`, `onMounted` or `onBeforeLeave` does not remount. The `retry` of the error fallback loads the remote again with `isFresh`. `onError({ remote, error })` hears every failure. An outlet outside a provider throws `foreign.host_missing`.
 
 When a list entry has a `contractVersion`, the remote must report the same one (the `contractVersion` option of `ForeignApplication`). If it differs, nothing renders and the outlet fails with 409 `foreign.contract_mismatch`. An entry without `contractVersion` is not checked.
 
