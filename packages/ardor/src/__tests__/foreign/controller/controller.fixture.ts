@@ -1,7 +1,7 @@
 import { ControllerTransports, controller } from '@venizia/ignis-kernel/metadata';
 
-import { BaseIPCController } from '../../../foreign/controller';
-import { GuardedContract, TestContract } from '../ipc/ipc.fixture';
+import { BaseIPCController } from '../../../foreign/controller/index.ts';
+import { GuardedContract, TestContract } from '../ipc/ipc.fixture.ts';
 
 /** What the event handlers of the fixtures saw: the remote, then the data. */
 export const received: unknown[] = [];

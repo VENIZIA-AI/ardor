@@ -1,7 +1,7 @@
 import { getError } from '@venizia/ignis-inversion';
 import { BaseHelper, type ILogger } from '@venizia/ignis-helpers/core';
 
-import type { TI18nSource } from '@/common';
+import type { TI18nSource } from '#src/common/index';
 
 /**
  * What a loader resolves to is the messages, or an ES module whose default export is the messages

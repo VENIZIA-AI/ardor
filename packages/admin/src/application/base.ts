@@ -1,10 +1,10 @@
 import { BindingScopes } from '@venizia/ignis-inversion';
 
 import { AbstractArdorApplication, CoreBindings, DefaultAuthService } from '@venizia/ardor-kernel';
-import { ApplicationProvider, DefaultBindingTags } from '@/application/providers';
-import { DefaultAuthProvider } from '@/auth/provider';
-import { DefaultI18nProvider } from '@/i18n/provider';
-import { DefaultRestDataProvider } from '@/data/rest.provider';
+import { ApplicationProvider, DefaultBindingTags } from '#src/application/providers';
+import { DefaultAuthProvider } from '#src/auth/provider';
+import { DefaultI18nProvider } from '#src/i18n/provider';
+import { DefaultRestDataProvider } from '#src/data/rest.provider';
 
 /**
  * The base to extend for an application: implement `bindContext` and `getAppInfo`. It binds the

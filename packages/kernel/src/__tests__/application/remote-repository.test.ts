@@ -3,10 +3,10 @@ import 'reflect-metadata';
 import { describe, expect, test } from 'bun:test';
 import { BindingKey, inject } from '@venizia/ignis-inversion';
 
-import { TestArdorApplication } from './test-application';
-import { datasource, repository, RepositoryTypes } from '@/artifact/metadata';
-import { HTTPDataSource, HTTPRepository } from '@/repository';
-import type { IApplicationInfo } from '@/common';
+import { TestArdorApplication } from './test-application.ts';
+import { datasource, repository, RepositoryTypes } from '#src/artifact/metadata';
+import { HTTPDataSource, HTTPRepository } from '#src/repository/index';
+import type { IApplicationInfo } from '#src/common/index';
 
 @datasource()
 class CatalogDataSource extends HTTPDataSource {

@@ -6,9 +6,9 @@ import type { RouteProps } from 'react-router-dom';
 
 import { CoreBindings, type IFeatureBase } from '@venizia/ardor-kernel';
 
-import { FeatureMessagesHelper } from '@/feature/messages.helper';
-import type { TI18nSource } from '@/common';
-import { LazyLocale } from '@/i18n/lazy-locale';
+import { FeatureMessagesHelper } from '#src/feature/messages.helper';
+import type { TI18nSource } from '#src/common/index';
+import { LazyLocale } from '#src/i18n/lazy-locale';
 
 /** What a user must be allowed to do, as the permission provider's `canAccess` is asked. */
 export interface IRouteAccess extends Pick<IAuthorizationRequest, 'resource' | 'action'> {}

@@ -22,7 +22,7 @@ import type {
   TRequestCountData,
   TRequestType,
 } from '@venizia/ardor-kernel';
-import type { TArdorRoute, TFeature } from '@/feature/registry';
+import type { TArdorRoute, TFeature } from '#src/feature/registry';
 
 /** What `DefaultRestDataProvider.request` sends: every react-admin method goes through it. */
 export interface IRestRequestOptions<TResource extends string = string> {

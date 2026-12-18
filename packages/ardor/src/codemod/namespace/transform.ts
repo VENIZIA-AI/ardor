@@ -8,10 +8,10 @@ import {
   RemovedNames,
   TypeExportRenames,
   TypeRenames,
-} from './renames';
-import type { ICodemodInput, ICodemodResult } from '../cli/command';
-import { RemovedMembers } from './removed-members';
-import { CodemodSource, type ISourceEdit } from '../engine/source';
+} from './renames.ts';
+import type { ICodemodInput, ICodemodResult } from '../cli/command.ts';
+import { RemovedMembers } from './removed-members.ts';
+import { CodemodSource, type ISourceEdit } from '../engine/source.ts';
 
 export type TTypeScript = typeof TS;
 

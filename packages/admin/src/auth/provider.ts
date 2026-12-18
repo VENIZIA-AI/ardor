@@ -14,15 +14,15 @@ import {
   type IPermissionProvider,
   StorageAreas,
 } from '@venizia/ardor-kernel';
-import type { IAuthProvider, IAuthRejection, IDataProvider } from '@/common';
-import { SessionCheck } from '@/auth/session-check';
-import { ReactAdminAuthFactory } from '@/auth/react-admin.factory';
-import { SessionHookQueue } from '@/auth/session-hook.queue';
-import { SignInResponse } from '@/auth/sign-in-response';
-import { type ILoginParams, SessionClearReasons, type TSessionClearReason } from './types';
-import { WireMethods } from '@/common/wire-methods';
+import type { IAuthProvider, IAuthRejection, IDataProvider } from '#src/common/index';
+import { SessionCheck } from '#src/auth/session-check';
+import { ReactAdminAuthFactory } from '#src/auth/react-admin.factory';
+import { SessionHookQueue } from '#src/auth/session-hook.queue';
+import { SignInResponse } from '#src/auth/sign-in-response';
+import { type ILoginParams, SessionClearReasons, type TSessionClearReason } from './types.ts';
+import { WireMethods } from '#src/common/wire-methods';
 
-export { type ILoginParams, SessionClearReasons, type TSessionClearReason } from './types';
+export { type ILoginParams, SessionClearReasons, type TSessionClearReason } from './types.ts';
 
 /**
  * The options hold data (`paths`); behaviour is in the protected hooks around `login` and the page

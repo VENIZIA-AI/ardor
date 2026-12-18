@@ -1,2 +1,2 @@
-export * from './use-artifact';
-export * from './use-injectable';
+export * from './use-artifact.ts';
+export * from './use-injectable.ts';

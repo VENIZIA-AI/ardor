@@ -1,10 +1,10 @@
 import { ConstClass, type TConstValue } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { type ReactElement, useEffect, useRef, useState } from 'react';
-import { useForeignHost } from './context';
-import type { IForeignOutletProps } from './types';
-import { ForeignMount, type IForeignMounted } from './mount';
-import { ForeignScopes } from '../wire';
+import { useForeignHost } from './context.tsx';
+import type { IForeignOutletProps } from './types.ts';
+import { ForeignMount, type IForeignMounted } from './mount.ts';
+import { ForeignScopes } from '../wire/index.ts';
 
 class ForeignOutletPhases extends ConstClass {
   static readonly LOADING = 'LOADING';

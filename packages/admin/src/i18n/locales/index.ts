@@ -1,2 +1,2 @@
-export * from './en';
-export * from './vi';
+export * from './en.ts';
+export * from './vi.ts';

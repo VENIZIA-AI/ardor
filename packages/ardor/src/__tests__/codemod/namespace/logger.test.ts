@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import * as ts from 'typescript';
 
-import { Migration } from '@/codemod/namespace/migration';
+import { Migration } from '#src/codemod/namespace/migration';
 
 const run = (text: string, fileName = 'sample.ts') => {
   return Migration.run({ ts, fileName, text, hooks: false });

@@ -3,7 +3,7 @@ export {
   type IForeignGetOptions,
   type IForeignLoadOptions,
   type IForeignRemotesOptions,
-} from './remotes';
+} from './remotes.ts';
 export {
   ForeignErrorCodes,
   ForeignRemoteTypes,
@@ -12,11 +12,11 @@ export {
   type IForeignProvider,
   type TForeignProvider,
   type TForeignRemote,
-} from '../wire';
-export { ArdorHost, ForeignHostProvider } from './context';
-export type * from './types';
-export { ForeignMount, type IForeignHostMountOptions, type IForeignMounted } from './mount';
-export { ForeignOutlet } from './outlet';
+} from '../wire/index.ts';
+export { ArdorHost, ForeignHostProvider } from './context.tsx';
+export type * from './types.ts';
+export { ForeignMount, type IForeignHostMountOptions, type IForeignMounted } from './mount.ts';
+export { ForeignOutlet } from './outlet.tsx';
 export {
   type IIPCCarrier,
   type IIPCChannel,
@@ -57,4 +57,4 @@ export {
   type TIPCEventData,
   type TIPCEventHandler,
   type TIPCSchemaOutput,
-} from '../ipc';
+} from '../ipc/index.ts';

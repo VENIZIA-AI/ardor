@@ -1,7 +1,7 @@
 import { ConstClass } from '@venizia/ignis-helpers/common';
 
-import { type IIPCEvent, IPCContract } from '../../../foreign/ipc';
-import { schemaOf } from './ipc.helper';
+import { type IIPCEvent, IPCContract } from '../../../foreign/ipc/index.ts';
+import { schemaOf } from './ipc.helper.ts';
 
 export class TestCommands extends ConstClass {
   static readonly GET_TOKEN = 'test.get_token';

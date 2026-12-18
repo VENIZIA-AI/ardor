@@ -1,7 +1,7 @@
 import type * as TS from 'typescript';
 
-import { NamespaceModules } from '../namespace/renames';
-import type { TTypeScript } from '../namespace/transform';
+import { NamespaceModules } from '../namespace/renames.ts';
+import type { TTypeScript } from '../namespace/transform.ts';
 
 export interface ISourceEdit {
   start: number;

@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
 import { BindingKey, Container } from '@venizia/ignis-inversion';
 
-import { DefaultAuthService } from '@/auth/service';
-import { CoreBindings, type IApplicationInfo } from '@/common';
-import { FakeStorage } from '@/testing';
+import { DefaultAuthService } from '#src/auth/service';
+import { CoreBindings, type IApplicationInfo } from '#src/common/index';
+import { FakeStorage } from '#src/testing/index';
 
 const serviceOf = (id?: string): DefaultAuthService => {
   const info: IApplicationInfo = { name: 'app', version: '1', description: '', id };

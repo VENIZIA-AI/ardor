@@ -4,6 +4,10 @@
   "private": true,
   "description": "DefaultRestDataProvider.send overridden for a non-HTTP transport - the pattern a desktop (Tauri) shell uses - run as a Bun script with no server",
   "type": "module",
+  "imports": {
+    "#src/*.json": "./src/*.json",
+    "#src/*": "./src/*.js"
+  },
   "scripts": {
     "server:dev": "bun run src/index.ts",
     "compile": "sh scripts/compile.sh",

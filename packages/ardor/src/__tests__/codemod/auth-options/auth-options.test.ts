@@ -3,8 +3,8 @@ import * as ts from 'typescript';
 
 import { CoreBindings } from '@venizia/ardor-kernel';
 
-import { AuthOptionsTransform } from '@/codemod/auth-options/transform';
-import { readUpgradeBlock } from '../support/migration-block';
+import { AuthOptionsTransform } from '#src/codemod/auth-options/transform';
+import { readUpgradeBlock } from '../support/migration-block.ts';
 
 const run = (text: string) => {
   return AuthOptionsTransform.run({ ts, fileName: 'sample.ts', text, hooks: false });

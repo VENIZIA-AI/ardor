@@ -4,9 +4,9 @@ import 'reflect-metadata';
 
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import { TestArdorApplication } from './test-application';
-import { component, configuration, service } from '@/artifact/metadata';
-import type { IApplicationInfo, IArdorArtifactIndex } from '@/common';
+import { TestArdorApplication } from './test-application.ts';
+import { component, configuration, service } from '#src/artifact/metadata';
+import type { IApplicationInfo, IArdorArtifactIndex } from '#src/common/index';
 import { Rejection } from '@venizia/dev-configs/testing';
 
 @service()

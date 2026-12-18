@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { ResizeObservation, type TResizeBox } from './resize-observation';
+import { ResizeObservation, type TResizeBox } from './resize-observation.ts';
 
 /** Which element `useElementSize` measures, which box it reads, and how it rounds. */
 export interface IUseElementSizeOptions {

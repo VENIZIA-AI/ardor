@@ -1,4 +1,4 @@
-import { IPCErrorCodes, IPCErrorFactory } from './error-codes';
+import { IPCErrorCodes, IPCErrorFactory } from './error-codes.ts';
 
 /** One segment of an issue's path, as Standard Schema v1 writes it. */
 export type TIPCSchemaPathSegment = PropertyKey | { readonly key: PropertyKey };

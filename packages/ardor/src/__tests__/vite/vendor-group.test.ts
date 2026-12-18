@@ -9,7 +9,7 @@ import {
   readChunks,
   removeScratch,
   writeFiles,
-} from './fixture';
+} from './fixture.ts';
 
 // The preset has no catch-all `vendor` group in `codeSplitting`: it takes every module under node_modules into one
 // chunk, so the libraries that only a lazy route imports land in a chunk the first screen loads (issue #668,

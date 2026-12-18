@@ -21,22 +21,27 @@ import {
   type IIPCServer,
   IPCChannel,
   IPCCloseReasons,
-} from '../../../foreign/ipc';
+} from '../../../foreign/ipc/index.ts';
 import {
   type IIPCComponentOptions,
   IPCBindingKeys,
   IPCComponent,
   IPCControllerErrorCodes,
-} from '../../../foreign/controller';
-import { GuardedContract, LooseThemeChanged, TestCommands, TestContract } from '../ipc/ipc.fixture';
-import { expectIPCError, flush, rejectionOf } from '../ipc/ipc.helper';
+} from '../../../foreign/controller/index.ts';
+import {
+  GuardedContract,
+  LooseThemeChanged,
+  TestCommands,
+  TestContract,
+} from '../ipc/ipc.fixture.ts';
+import { expectIPCError, flush, rejectionOf } from '../ipc/ipc.helper.ts';
 import {
   GuardedController,
   PingController,
   received,
   RestStubController,
   TokenController,
-} from './controller.fixture';
+} from './controller.fixture.ts';
 
 /** Wires by hand, without `start()`: no discovery, only the controllers a test names. */
 class TestApplication extends AbstractArdorApplication {

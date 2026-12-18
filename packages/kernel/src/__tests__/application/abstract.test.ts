@@ -3,16 +3,16 @@ import 'reflect-metadata';
 import { describe, expect, test } from 'bun:test';
 import { BindingKey, type Binding, BindingScopes } from '@venizia/ignis-inversion';
 
-import { AbstractArdorApplication } from '@/application/abstract';
-import { configuration, provide } from '@/artifact/metadata';
+import { AbstractArdorApplication } from '#src/application/abstract';
+import { configuration, provide } from '#src/artifact/metadata';
 import {
   CoreBindings,
   type IApplicationInfo,
   type IArdorApplication,
   type TValueOrPromise,
-} from '@/common';
+} from '#src/common/index';
 import { Rejection } from '@venizia/dev-configs/testing';
-import { TestArdorApplication } from './test-application';
+import { TestArdorApplication } from './test-application.ts';
 
 class LifecycleSteps {
   static readonly PRE_CONFIGURE = 'preConfigure';

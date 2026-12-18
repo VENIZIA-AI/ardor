@@ -1,5 +1,5 @@
 import { ConstClass } from '@venizia/ignis-helpers/common';
-import type { IIPCWireError } from './error-codes';
+import type { IIPCWireError } from './error-codes.ts';
 
 /** The `type` of a message between two carriers. */
 export class IPCMessageTypes extends ConstClass {

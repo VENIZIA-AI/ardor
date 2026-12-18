@@ -2,10 +2,10 @@ import 'reflect-metadata';
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { BindingScopes } from '@venizia/ignis-inversion';
-import { restoreArtifactsAfterEach } from '@/__tests__/support/artifact-registry';
+import { restoreArtifactsAfterEach } from '#src/__tests__/support/artifact-registry';
 
-import { BaseArdorApplication } from '@/application';
-import type { IAuthProvider } from '@/common';
+import { BaseArdorApplication } from '#src/application/index';
+import type { IAuthProvider } from '#src/common/index';
 import {
   configuration,
   CoreBindings,

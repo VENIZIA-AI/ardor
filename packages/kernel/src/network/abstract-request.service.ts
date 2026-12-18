@@ -16,12 +16,12 @@ import {
   RequestCountData,
   type TNoAuthPathRegex,
   type TRequestTimeoutOptions,
-} from '@/common';
-import { BaseService } from '@/artifact/bases';
-import type { DefaultAuthService } from '@/auth/service';
-import { AuthTokenStore } from '@/auth/token.store';
-import { type IEncodedBody, RequestBodyEncoder } from './request-body.encoder';
-import { NetworkResponseReader } from './response.reader';
+} from '#src/common/index';
+import { BaseService } from '#src/artifact/bases';
+import type { DefaultAuthService } from '#src/auth/service';
+import { AuthTokenStore } from '#src/auth/token.store';
+import { type IEncodedBody, RequestBodyEncoder } from './request-body.encoder.ts';
+import { NetworkResponseReader } from './response.reader.ts';
 
 const isWireMethod = (value: string): value is Uppercase<THTTPMethod> => {
   return Object.values(HTTP.Methods).some((method) => {

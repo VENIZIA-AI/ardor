@@ -2,8 +2,8 @@ import { describe, expect, test } from 'bun:test';
 
 import { HTTP } from '@venizia/ignis-helpers/common';
 
-import { IPCErrorCodes, IPCErrorFactory, IPCSchema } from '../../../foreign/ipc';
-import { rejectionOf, schemaOf } from './ipc.helper';
+import { IPCErrorCodes, IPCErrorFactory, IPCSchema } from '../../../foreign/ipc/index.ts';
+import { rejectionOf, schemaOf } from './ipc.helper.ts';
 
 const isText = (value: unknown): value is string => {
   return typeof value === 'string';

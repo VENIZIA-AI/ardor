@@ -5,9 +5,9 @@ import {
   type TConstValue,
 } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
-import type { IIPCCarrier } from './carriers';
-import type { IIPCCommand, IIPCContract, IIPCEvent, TIPCEventData } from './contracts';
-import { IPCErrorCodes, IPCErrorFactory } from './error-codes';
+import type { IIPCCarrier } from './carriers.ts';
+import type { IIPCCommand, IIPCContract, IIPCEvent, TIPCEventData } from './contracts.ts';
+import { IPCErrorCodes, IPCErrorFactory } from './error-codes.ts';
 import {
   type IIPCEmitMessage,
   type IIPCErrorMessage,
@@ -15,15 +15,15 @@ import {
   type IIPCResultMessage,
   IPCMessageTypes,
   type TIPCMessage,
-} from './messages';
-import { IPCSchema } from './schema';
+} from './messages.ts';
+import { IPCSchema } from './schema.ts';
 import type {
   IIPCAuthorize,
   IIPCCommandBinding,
   IIPCHandlerSource,
   TIPCCommandHandler,
   TIPCEventHandler,
-} from './server';
+} from './server.ts';
 
 /** Where a channel stands. */
 export class IPCChannelStatuses extends ConstClass {

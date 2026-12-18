@@ -1,6 +1,6 @@
 import { describe, expect, mock, test, afterEach } from 'bun:test';
-import { AuthRecoveryHelper } from '@/auth/recovery.helper';
-import { LogWatch } from '@/__tests__/support/log-watch';
+import { AuthRecoveryHelper } from '#src/auth/recovery.helper';
+import { LogWatch } from '#src/__tests__/support/log-watch';
 
 afterEach(() => {
   return LogWatch.restore();

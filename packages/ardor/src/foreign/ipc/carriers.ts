@@ -1,4 +1,4 @@
-import type { TIPCMessage } from './messages';
+import type { TIPCMessage } from './messages.ts';
 
 /** Receives every message that arrives at a carrier. */
 export type TIPCMessageHandler = (opts: { message: TIPCMessage }) => void;

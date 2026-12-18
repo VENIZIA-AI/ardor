@@ -4,6 +4,10 @@
   "private": true,
   "description": "A thin shell over two feature packages: role-based permissions, a menu filtered by access, a gated route, a public page outside the layout, and a lazy locale",
   "type": "module",
+  "imports": {
+    "#src/*.json": "./src/*.json",
+    "#src/*": "./src/*.js"
+  },
   "scripts": {
     "server:dev": "sh scripts/server-dev.sh",
     "compile": "sh scripts/compile.sh",

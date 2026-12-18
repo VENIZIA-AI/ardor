@@ -5,8 +5,8 @@ import { Rejection } from '@venizia/dev-configs/testing';
 import { HTTPDataSource } from '@venizia/ignis-connectors/http';
 import { ApplicationError } from '@venizia/ignis-inversion';
 
-import { DefaultNetworkRequestService } from '@/network/request.service';
-import { type IAuthTokenRecord, RequestTypes } from '@/common';
+import { DefaultNetworkRequestService } from '#src/network/request.service';
+import { type IAuthTokenRecord, RequestTypes } from '#src/common/index';
 
 /**
  * The second HTTP client of ARDOR, IGNIS \`HTTPDataSource\` spread with \`getDataSourceAuth()\`, next to

@@ -5,7 +5,7 @@ import { getError } from '@venizia/ignis-inversion';
 import React from 'react';
 import { Provider } from 'react-redux';
 
-import { SelectorHook } from '@/redux/use-app-selector';
+import { SelectorHook } from '#src/redux/use-app-selector';
 
 interface IState {
   tick: number;

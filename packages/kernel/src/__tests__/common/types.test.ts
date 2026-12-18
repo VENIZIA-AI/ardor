@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { Environments, RequestBodyTypes, RequestCountData, RequestTypes } from '@/common/constants';
+import {
+  Environments,
+  RequestBodyTypes,
+  RequestCountData,
+  RequestTypes,
+} from '#src/common/constants';
 import type {
   TConstValue,
   TEnvironment,
@@ -9,7 +14,7 @@ import type {
   TRequestType,
   TStringConstValue,
   TPaths,
-} from '@/common/types';
+} from '#src/common/types';
 
 class TimeModes {
   static readonly HALF_DAY = '12h';

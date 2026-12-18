@@ -4,10 +4,10 @@ import { describe, expect, test } from 'bun:test';
 import { BindingKey, type Container, inject } from '@venizia/ignis-inversion';
 import { component } from '@venizia/ignis-kernel/metadata';
 
-import { TestArdorApplication } from './test-application';
-import { restoreArtifactsAfterEach } from '@/__tests__/support/artifact-registry';
-import { CoreBindings, type IApplicationInfo } from '@/common';
-import { BaseComponent } from '@/artifact/bases';
+import { TestArdorApplication } from './test-application.ts';
+import { restoreArtifactsAfterEach } from '#src/__tests__/support/artifact-registry';
+import { CoreBindings, type IApplicationInfo } from '#src/common/index';
+import { BaseComponent } from '#src/artifact/bases';
 
 interface ILabelOptions {
   label: string;

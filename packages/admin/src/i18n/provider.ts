@@ -11,13 +11,13 @@ import {
   LocalStorageKeys,
   StorageCodec,
 } from '@venizia/ardor-kernel';
-import type { II18nProviderOptions } from '@/common';
-import { englishMessages } from '@/i18n/locales';
-import { mergeMessages } from '@/i18n/merge-messages';
-import type { TFeature } from '@/feature/registry';
-import { FeatureMessagesHelper } from '@/feature/messages.helper';
-import { LocaleSourcesHelper } from '@/i18n/locale-sources.helper';
-import { LazyLocale } from '@/i18n/lazy-locale';
+import type { II18nProviderOptions } from '#src/common/index';
+import { englishMessages } from '#src/i18n/locales/index';
+import { mergeMessages } from '#src/i18n/merge-messages';
+import type { TFeature } from '#src/feature/registry';
+import { FeatureMessagesHelper } from '#src/feature/messages.helper';
+import { LocaleSourcesHelper } from '#src/i18n/locale-sources.helper';
+import { LazyLocale } from '#src/i18n/lazy-locale';
 
 /**
  * The options hold data (`i18nSources`, `languages`); the hooks are `resolveInitialLocale` and

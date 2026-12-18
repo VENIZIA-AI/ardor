@@ -2,19 +2,19 @@ import 'reflect-metadata';
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { BindingScopes } from '@venizia/ignis-inversion';
-import { restoreArtifactsAfterEach } from '@/__tests__/support/artifact-registry';
+import { restoreArtifactsAfterEach } from '#src/__tests__/support/artifact-registry';
 
-import { configuration, provide } from '@/artifact/metadata';
-import { RolePermissionProvider } from '@/auth/role-permission.provider';
-import { DefaultAuthService } from '@/auth/service';
+import { configuration, provide } from '#src/artifact/metadata';
+import { RolePermissionProvider } from '#src/auth/role-permission.provider';
+import { DefaultAuthService } from '#src/auth/service';
 import {
   CoreBindings,
   type IApplicationInfo,
   LocalStorageKeys,
   type IPermissionProvider,
   type IRolePermissionProviderOptions,
-} from '@/common';
-import { TestArdorApplication } from '../application/test-application';
+} from '#src/common/index';
+import { TestArdorApplication } from '../application/test-application.ts';
 
 class Roles {
   static readonly ADMIN = 'admin';

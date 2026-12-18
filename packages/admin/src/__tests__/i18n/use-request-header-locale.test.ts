@@ -5,7 +5,7 @@ import { CoreAdminContext, useLocaleState } from 'ra-core';
 import { MemoryRouter } from 'react-router-dom';
 import { act, cleanup, renderHook } from '@testing-library/react';
 
-import { useRequestHeaderLocale } from '@/i18n/use-request-header-locale';
+import { useRequestHeaderLocale } from '#src/i18n/use-request-header-locale';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
 import { CoreBindings } from '@venizia/ardor-kernel';
 import { ApplicationContext } from '@venizia/ardor-react';

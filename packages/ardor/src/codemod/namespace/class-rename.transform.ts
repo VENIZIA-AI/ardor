@@ -1,9 +1,14 @@
 import type * as TS from 'typescript';
 
-import type { ICodemodInput, ICodemodResult } from '../cli/command';
-import { CodemodSource, type IArdorImport, type ISourceEdit } from '../engine/source';
-import { ClassRenames, MemberRenames, NamespaceModules, OptionRenames } from './renames';
-import { type IBindings, type IFinding, NamespaceTransform, type TTypeScript } from './transform';
+import type { ICodemodInput, ICodemodResult } from '../cli/command.ts';
+import { CodemodSource, type IArdorImport, type ISourceEdit } from '../engine/source.ts';
+import { ClassRenames, MemberRenames, NamespaceModules, OptionRenames } from './renames.ts';
+import {
+  type IBindings,
+  type IFinding,
+  NamespaceTransform,
+  type TTypeScript,
+} from './transform.ts';
 
 /** One import of a renamed class and the name it takes. */
 interface IClassEntry {

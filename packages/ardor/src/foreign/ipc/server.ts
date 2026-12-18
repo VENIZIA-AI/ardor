@@ -7,10 +7,10 @@ import {
   IPCCloseReasons,
   type TIPCCloseReason,
   type TIPCErrorHandler,
-} from './channel';
-import type { IIPCCarrier } from './carriers';
-import type { IIPCCommand, IIPCContract, IIPCEvent } from './contracts';
-import { IPCErrorCodes, IPCErrorFactory } from './error-codes';
+} from './channel.ts';
+import type { IIPCCarrier } from './carriers.ts';
+import type { IIPCCommand, IIPCContract, IIPCEvent } from './contracts.ts';
+import { IPCErrorCodes, IPCErrorFactory } from './error-codes.ts';
 
 /** What a command handler receives. On the validating side `args` has passed the contract's schema. */
 export interface IIPCCommandContext {

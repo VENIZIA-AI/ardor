@@ -1,6 +1,6 @@
 import { describe, expect, jest, spyOn, test } from 'bun:test';
 import { Rejection } from '@venizia/dev-configs/testing';
-import { BrowserFile } from '@/browser/file';
+import { BrowserFile } from '#src/browser/file';
 
 // BrowserFile keeps the delay private: this is its value.
 const REVOKE_DELAY_MS = 30_000;

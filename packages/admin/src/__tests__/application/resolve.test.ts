@@ -2,11 +2,11 @@ import 'reflect-metadata';
 
 import { describe, expect, mock, test } from 'bun:test';
 
-import { ApplicationProvider, DefaultBindingTags } from '@/application/providers';
+import { ApplicationProvider, DefaultBindingTags } from '#src/application/providers';
 import { Rejection } from '@venizia/dev-configs/testing';
-import { Feature } from '@/feature';
+import { Feature } from '#src/feature/index';
 import { CoreBindings, type TAuthProviderOptions } from '@venizia/ardor-kernel';
-import { DefaultRestDataProvider } from '@/data/rest.provider';
+import { DefaultRestDataProvider } from '#src/data/rest.provider';
 import { BindingKey, Container, getError } from '@venizia/ignis-inversion';
 
 const authProvider = {

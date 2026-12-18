@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { HTTP, type THTTPMethod } from '@venizia/ignis-helpers/common';
 
-import type { IRestRequestOptions } from '@/common';
-import { DefaultRestDataProvider } from '@/data/rest.provider';
+import type { IRestRequestOptions } from '#src/common/index';
+import { DefaultRestDataProvider } from '#src/data/rest.provider';
 
 const options = { url: 'https://api.test', noAuth: { regex: /./ } };
 const info = { name: 'method-test', version: '1.0.0', description: 'test' };

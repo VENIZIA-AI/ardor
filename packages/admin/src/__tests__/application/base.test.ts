@@ -8,12 +8,12 @@ import {
   inject,
   type TClass,
 } from '@venizia/ignis-inversion';
-import { restoreArtifactsAfterEach } from '@/__tests__/support/artifact-registry';
+import { restoreArtifactsAfterEach } from '#src/__tests__/support/artifact-registry';
 
-import { BaseArdorApplication } from '@/application';
-import type { IDataProvider } from '@/common';
-import { ApplicationProvider } from '@/application/providers';
-import { CountRestDataProvider } from '@/data/count-rest.provider';
+import { BaseArdorApplication } from '#src/application/index';
+import type { IDataProvider } from '#src/common/index';
+import { ApplicationProvider } from '#src/application/providers';
+import { CountRestDataProvider } from '#src/data/count-rest.provider';
 import {
   configuration,
   CoreBindings,

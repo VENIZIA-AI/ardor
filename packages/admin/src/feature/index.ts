@@ -7,6 +7,6 @@ export {
   type TArdorRoute,
   type TFeature,
   type TFeatureMessages,
-} from './registry';
-export * from './use-features';
-export * from './use-menu-entries';
+} from './registry.ts';
+export * from './use-features.ts';
+export * from './use-menu-entries.ts';

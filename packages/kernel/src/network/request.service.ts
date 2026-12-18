@@ -20,12 +20,12 @@ import {
   type TRequestTimeoutOptions,
   type TRequestCountData,
   type TRequestType,
-} from '@/common';
-import { AuthRecoveryHelper } from '@/auth/recovery.helper';
-import type { DefaultAuthService } from '@/auth/service';
-import { AbstractNetworkRequestService } from './abstract-request.service';
-import { NetworkResponseReader } from './response.reader';
-import { URLOrigin } from './url-origin';
+} from '#src/common/index';
+import { AuthRecoveryHelper } from '#src/auth/recovery.helper';
+import type { DefaultAuthService } from '#src/auth/service';
+import { AbstractNetworkRequestService } from './abstract-request.service.ts';
+import { NetworkResponseReader } from './response.reader.ts';
+import { URLOrigin } from './url-origin.ts';
 
 /** Who sent a request, and with which token: what a 401 is judged against. */
 interface ISentSession {

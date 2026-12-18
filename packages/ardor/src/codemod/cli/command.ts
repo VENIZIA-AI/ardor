@@ -10,8 +10,8 @@ import {
 } from 'node:fs';
 import { relative, resolve } from 'node:path';
 
-import { CodemodFile } from '../engine/files';
-import type { IFinding, TTypeScript } from '../namespace/transform';
+import { CodemodFile } from '../engine/files.ts';
+import type { IFinding, TTypeScript } from '../namespace/transform.ts';
 
 /** A usage error: nothing was read or written. */
 export const USAGE_ERROR_CODE = 2;

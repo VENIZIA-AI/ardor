@@ -1,11 +1,11 @@
 import { BindingNamespaces } from '@venizia/ardor-kernel';
 
-import { resolveInjectable } from './resolve-injectable';
+import { resolveInjectable } from './resolve-injectable.ts';
 import {
   useApplicationContainer,
   type IUseInjectableByKey,
   type IUseInjectableByTarget,
-} from './use-injectable';
+} from './use-injectable.ts';
 
 /** By class: the return type is inferred from the target. */
 export interface IUseArtifactByTarget<TInstance> extends IUseInjectableByTarget<TInstance> {}

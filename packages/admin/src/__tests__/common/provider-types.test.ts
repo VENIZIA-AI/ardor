@@ -7,13 +7,13 @@ import { BindingKey, Container } from '@venizia/ignis-inversion';
 import { CoreBindings } from '@venizia/ardor-kernel';
 import { ApplicationContext, useInjectable, useProvider } from '@venizia/ardor-react';
 
-import type { TUseTranslateFn } from '@/i18n/use-translate';
+import type { TUseTranslateFn } from '#src/i18n/use-translate';
 import type {
   IAuthProvider,
   IDataProvider,
   TReactAdminAuthProvider,
   TReactAdminDataProvider,
-} from '@/common';
+} from '#src/common/index';
 
 type TDataMethods =
   | 'getList'

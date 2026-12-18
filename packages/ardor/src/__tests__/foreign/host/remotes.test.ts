@@ -6,7 +6,7 @@ import {
   RetryJitterModes,
 } from '@venizia/ignis-helpers/core';
 
-import type { IForeignProvider, TForeignRemote } from '../../../foreign/wire';
+import type { IForeignProvider, TForeignRemote } from '../../../foreign/wire/index.ts';
 
 interface IRegisterCall {
   remotes: unknown;
@@ -37,7 +37,7 @@ await mock.module('@module-federation/runtime', () => {
   };
 });
 
-const { ForeignRemotes } = await import('../../../foreign/host');
+const { ForeignRemotes } = await import('../../../foreign/host/index.ts');
 
 const FEDERATION_REMOTE: TForeignRemote = {
   type: 'FEDERATION',

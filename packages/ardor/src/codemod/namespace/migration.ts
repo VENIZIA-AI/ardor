@@ -1,8 +1,8 @@
-import { ClassRenameTransform } from './class-rename.transform';
-import { KernelUtilitiesTransform } from './kernel-utilities.transform';
-import { LoggerTransform } from './logger.transform';
-import { NamespaceTransform } from './transform';
-import type { ICodemodInput, ICodemodResult } from '../cli/command';
+import { ClassRenameTransform } from './class-rename.transform.ts';
+import { KernelUtilitiesTransform } from './kernel-utilities.transform.ts';
+import { LoggerTransform } from './logger.transform.ts';
+import { NamespaceTransform } from './transform.ts';
+import type { ICodemodInput, ICodemodResult } from '../cli/command.ts';
 
 /**
  * Every pass of `ardor codemod namespace` over one file: the renames to class members and plain

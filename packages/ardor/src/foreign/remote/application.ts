@@ -1,13 +1,13 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
-import type { IIPCChannel } from '../ipc';
+import type { IIPCChannel } from '../ipc/index.ts';
 import {
   ForeignErrorCodes,
   ForeignWire,
   type IForeignProvider,
   type IForeignMountOptions,
   type TForeignProvider,
-} from '../wire';
+} from '../wire/index.ts';
 import {
   ForeignStatuses,
   type IForeignApplication,
@@ -17,8 +17,8 @@ import {
   type IForeignArdorApplication,
   type IForeignDoMountOptions,
   type TForeignStatus,
-} from './types';
-import { ForeignStylesheets, type IForeignStylesheets } from './stylesheets';
+} from './types.ts';
+import { ForeignStylesheets, type IForeignStylesheets } from './stylesheets.ts';
 
 /**
  * The base of a remote application. `mount` attaches the stylesheets, then calls `doMount` with the

@@ -14,7 +14,7 @@ import type { TClass } from '@venizia/ignis-inversion';
 import type * as Ignis from '@venizia/ignis-kernel';
 import type { TExtraRequest } from '@venizia/ignis-kernel/repository';
 
-import type { AbstractArdorApplication } from '@/application/abstract';
+import type { AbstractArdorApplication } from '#src/application/abstract';
 
 import type {
   Environments,
@@ -22,7 +22,7 @@ import type {
   RequestCountData,
   RequestTypes,
   StorageAreas,
-} from './constants';
+} from './constants.ts';
 
 /** A record id: a string or a number. IGNIS's `IdType` without `bigint`, which `JSON.stringify` and react-admin refuse. */
 export type IdType = Ignis.NumberIdType | Ignis.StringIdType;

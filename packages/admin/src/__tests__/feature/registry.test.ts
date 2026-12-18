@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import React from 'react';
 import { cleanup, renderHook } from '@testing-library/react';
 
-import { Feature, type TFeature } from '@/feature/registry';
-import { useFeatures } from '@/feature/use-features';
+import { Feature, type TFeature } from '#src/feature/registry';
+import { useFeatures } from '#src/feature/use-features';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
 import { CoreBindings } from '@venizia/ardor-kernel';
 import { ApplicationContext } from '@venizia/ardor-react';

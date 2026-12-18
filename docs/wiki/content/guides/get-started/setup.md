@@ -76,8 +76,18 @@ ARDOR uses `@venizia/ignis-inversion` for dependency injection, which requires l
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
     "useDefineForClassFields": false,
-    "paths": { "@/*": ["./src/*"] },
     "erasableSyntaxOnly": false
+  }
+}
+```
+
+Your own files import each other as `#src/...`, for example `import { Application } from '#src/application'`. Declare the prefix once in `package.json`; Vite, Bun and `bun check` read it, so no alias and no `paths` are needed:
+
+```json
+{
+  "imports": {
+    "#src/*.json": "./src/*.json",
+    "#src/*": "./src/*.js"
   }
 }
 ```

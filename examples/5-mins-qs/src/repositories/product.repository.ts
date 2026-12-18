@@ -1,7 +1,7 @@
 import { repository, RepositoryTypes } from '@venizia/ardor';
 import { HTTPRepository } from '@venizia/ardor/repository';
 
-import { APIDataSource } from '@/datasources/api.datasource';
+import { APIDataSource } from '#src/datasources/api.datasource';
 
 export interface IProduct {
   id: number;

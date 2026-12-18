@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 
-import { StorageAreas } from '@/common';
+import { StorageAreas } from '#src/common/index';
 import {
   FakeClipboard,
   FakeIntersectionObserver,
   FakeMatchMedia,
   FakeResizeObserver,
   FakeStorage,
-} from '@/testing';
+} from '#src/testing/index';
 
 const targetOf = (): Element => {
   const target: unknown = { tagName: 'DIV' };

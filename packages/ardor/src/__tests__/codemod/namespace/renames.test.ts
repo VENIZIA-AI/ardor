@@ -1,14 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 
-import * as umbrella from '@/index';
-import { Ardor } from '@/index';
+import * as umbrella from '#src/index';
+import { Ardor } from '#src/index';
 import {
   ClassRenames,
   FunctionRenames,
   HookRenames,
   LoggerRenames,
   MemberRenames,
-} from '@/codemod/namespace/renames';
+} from '#src/codemod/namespace/renames';
 
 const exported: Record<string, unknown> = umbrella;
 

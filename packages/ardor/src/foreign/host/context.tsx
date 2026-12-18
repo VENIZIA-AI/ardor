@@ -1,8 +1,8 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 import { createContext, type ReactElement, useContext, useMemo } from 'react';
-import { ForeignErrorCodes } from '../wire';
-import type { IForeignHostContextValue, IForeignHostProviderProps } from './types';
+import { ForeignErrorCodes } from '../wire/index.ts';
+import type { IForeignHostContextValue, IForeignHostProviderProps } from './types.ts';
 
 const NO_IDENTITY = {};
 

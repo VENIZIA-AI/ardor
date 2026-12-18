@@ -11,11 +11,11 @@ import {
   type IScopedKeys,
   LocalStorageKeys,
   StorageAreas,
-} from '@/common';
-import { BaseService } from '@/artifact/bases';
-import { BrowserStorage } from '@/browser/storage';
-import { StorageCodec } from '@/browser/storage-codec';
-import { AuthTokenStore } from './token.store';
+} from '#src/common/index';
+import { BaseService } from '#src/artifact/bases';
+import { BrowserStorage } from '#src/browser/storage';
+import { StorageCodec } from '#src/browser/storage-codec';
+import { AuthTokenStore } from './token.store.ts';
 
 /** What a subscriber of `DefaultAuthService` is told: `isExternal` is a change another tab of the application made. */
 export interface IAuthChange {

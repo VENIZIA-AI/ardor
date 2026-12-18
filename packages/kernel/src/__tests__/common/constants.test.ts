@@ -6,8 +6,8 @@ import {
   RequestChannel,
   RequestCountData,
   RequestTypes,
-} from '@/common/constants';
-import { CoreBindings, LocalStorageKeys } from '@/common/keys';
+} from '#src/common/constants';
+import { CoreBindings, LocalStorageKeys } from '#src/common/keys';
 
 describe('RequestTypes scheme validation and members', () => {
   test('RequestTypes.isValid accepts every declared request type and rejects foreign strings', () => {

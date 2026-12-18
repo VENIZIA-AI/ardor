@@ -20,8 +20,8 @@ import {
   type IArdorArtifactIndex,
   type IFeatureBase,
   type TValueOrPromise,
-} from '@/common';
-import { ApplicationInfoGuard } from './info.guard';
+} from '#src/common/index';
+import { ApplicationInfoGuard } from './info.guard.ts';
 
 /** How an index or a feature words the error of an entry that is not a class, or was never discovered. */
 interface IListOwner {

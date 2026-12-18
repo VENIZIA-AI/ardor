@@ -4,8 +4,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 import { Rejection } from '@venizia/dev-configs/testing';
 import { ApplicationError } from '@venizia/ignis-inversion';
 
-import { DefaultNetworkRequestService, NETWORK_TIMEOUT_CODE } from '@/network/request.service';
-import { RequestTypes, type TRequestTimeoutOptions } from '@/common';
+import { DefaultNetworkRequestService, NETWORK_TIMEOUT_CODE } from '#src/network/request.service';
+import { RequestTypes, type TRequestTimeoutOptions } from '#src/common/index';
 
 const SLOW_MS = 400;
 

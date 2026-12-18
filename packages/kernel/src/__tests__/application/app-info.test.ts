@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { Rejection } from '@venizia/dev-configs/testing';
 
-import { CoreBindings, type IApplicationInfo, type TValueOrPromise } from '@/common';
-import { TestArdorApplication } from './test-application';
+import { CoreBindings, type IApplicationInfo, type TValueOrPromise } from '#src/common/index';
+import { TestArdorApplication } from './test-application.ts';
 
 class InfoApplication extends TestArdorApplication {
   constructor(private readonly info: () => TValueOrPromise<IApplicationInfo>) {

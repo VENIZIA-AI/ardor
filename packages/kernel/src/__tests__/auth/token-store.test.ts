@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { DefaultAuthService } from '@/auth/service';
-import { DefaultNetworkRequestService } from '@/network/request.service';
-import { LocalStorageKeys } from '@/common';
-import { AuthTokenStore } from '@/auth/token.store';
+import { DefaultAuthService } from '#src/auth/service';
+import { DefaultNetworkRequestService } from '#src/network/request.service';
+import { LocalStorageKeys } from '#src/common/index';
+import { AuthTokenStore } from '#src/auth/token.store';
 
 const logger = () => {
   return AuthTokenStore['logger'];

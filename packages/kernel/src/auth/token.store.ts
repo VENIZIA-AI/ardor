@@ -6,7 +6,7 @@ import {
   type IdType,
   type ISignInSession,
   LocalStorageKeys,
-} from '@/common';
+} from '#src/common/index';
 
 /**
  * The one place that reads and writes the stored auth token, with the browser guard.

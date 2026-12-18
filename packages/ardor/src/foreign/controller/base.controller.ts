@@ -12,7 +12,7 @@ import {
   type TIPCCommandResult,
   type TIPCEventData,
   type TIPCEventHandler,
-} from '../ipc';
+} from '../ipc/index.ts';
 
 /** What the handler of a command receives: the caller, the args as the schema parsed them, and the abort signal of the channel. */
 export interface IIPCRouteContext<C extends IIPCCommand> {

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { act, cleanup, renderHook } from '@testing-library/react';
 
 import { FakeIntersectionObserver } from '@venizia/ardor-kernel/testing';
-import { useIntersection } from '@/viewport/use-intersection';
+import { useIntersection } from '#src/viewport/use-intersection';
 
 let restore: (() => void) | undefined;
 

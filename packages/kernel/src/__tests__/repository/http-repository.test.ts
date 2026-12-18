@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
-import { HTTPDataSource, HTTPRepository } from '@/repository';
-import { DefaultNetworkRequestService } from '@/network/request.service';
-import { LocalStorageKeys } from '@/common';
+import { HTTPDataSource, HTTPRepository } from '#src/repository/index';
+import { DefaultNetworkRequestService } from '#src/network/request.service';
+import { LocalStorageKeys } from '#src/common/index';
 import { Rejection } from '@venizia/dev-configs/testing';
 
 /**

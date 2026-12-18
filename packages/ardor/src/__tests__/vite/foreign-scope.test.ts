@@ -5,8 +5,8 @@ import { describe, expect, test } from 'bun:test';
 
 import postcss from 'postcss';
 
-import { foreignScope } from '@/vite/foreign-scope.plugin';
-import { foreignScopeCss } from '@/vite/foreign-scope-css';
+import { foreignScope } from '#src/vite/foreign-scope.plugin';
+import { foreignScopeCss } from '#src/vite/foreign-scope-css';
 
 const run = async (css: string): Promise<string> => {
   const result = await postcss([foreignScopeCss({ name: 'inventory' })]).process(css, {

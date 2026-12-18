@@ -13,15 +13,21 @@ import {
   IPCErrorCodes,
   IPCErrorFactory,
   IPCMessageTypes,
-} from '../../../foreign/ipc';
+} from '../../../foreign/ipc/index.ts';
 import {
   GuardedContract,
   isTokenArgs,
   LooseThemeChanged,
   TestCommands,
   TestContract,
-} from './ipc.fixture';
-import { expectIPCError, flush, RecordingLogger, rejectionOf, TestIPCCarrier } from './ipc.helper';
+} from './ipc.fixture.ts';
+import {
+  expectIPCError,
+  flush,
+  RecordingLogger,
+  rejectionOf,
+  TestIPCCarrier,
+} from './ipc.helper.ts';
 
 const opened: IIPCChannel[] = [];
 

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { ForeignWire } from '../../../foreign/wire';
-import { registerDom, unregisterDom } from '../support/dom.helper';
+import { ForeignWire } from '../../../foreign/wire/index.ts';
+import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 
 describe('ForeignWire', () => {
   beforeAll(() => {

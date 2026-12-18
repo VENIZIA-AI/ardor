@@ -1,7 +1,7 @@
 import { Parser } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
 
-import { RequestBodyTypes } from '@/common';
+import { RequestBodyTypes } from '#src/common/index';
 
 /** A request body as it is sent, with the content type to send it under (none: let `fetch` choose). */
 export interface IEncodedBody {

@@ -1,9 +1,9 @@
 import type * as TS from 'typescript';
 
-import type { ICodemodInput, ICodemodResult } from '../cli/command';
-import { ProvideScan } from '../engine/provide-scan';
-import { CodemodSource, type ISourceEdit } from '../engine/source';
-import type { IFinding, TTypeScript } from '../namespace/transform';
+import type { ICodemodInput, ICodemodResult } from '../cli/command.ts';
+import { ProvideScan } from '../engine/provide-scan.ts';
+import { CodemodSource, type ISourceEdit } from '../engine/source.ts';
+import type { IFinding, TTypeScript } from '../namespace/transform.ts';
 
 /** The value of `CoreBindings.AUTH_PROVIDER_OPTIONS`, so a key written as a string is found too. */
 const AUTH_OPTIONS_VALUE = '@app/application/options/auth';

@@ -1,8 +1,8 @@
 import type * as TS from 'typescript';
 
-import { RemovedNames } from './renames';
-import { CodemodSource } from '../engine/source';
-import type { IFinding, TTypeScript } from './transform';
+import { RemovedNames } from './renames.ts';
+import { CodemodSource } from '../engine/source.ts';
+import type { IFinding, TTypeScript } from './transform.ts';
 
 /** The uses of a member an ARDOR class no longer has, which the codemod lists and leaves alone. */
 export class RemovedMembers {

@@ -6,9 +6,9 @@ import type { IBuildInfoFile } from '@venizia/ardor-kernel';
 import { BuildInfoEnvironmentKeys, BuildInfoResolver } from '@venizia/ignis-boot/build-info';
 import { build, createServer, type ViteDevServer } from 'vite';
 
-import { buildInfoFile } from '@/vite/build-info.plugin';
+import { buildInfoFile } from '#src/vite/build-info.plugin';
 
-import { makeScratch, removeScratch, writeFiles } from './fixture';
+import { makeScratch, removeScratch, writeFiles } from './fixture.ts';
 
 const appFiles = {
   'package.json': JSON.stringify({

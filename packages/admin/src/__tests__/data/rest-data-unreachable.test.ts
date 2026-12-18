@@ -9,8 +9,8 @@ import {
 import { Rejection } from '@venizia/dev-configs/testing';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { ApplicationError, Container, getError } from '@venizia/ignis-inversion';
-import { DefaultAuthProvider } from '@/auth/provider';
-import { DefaultRestDataProvider } from '@/data/rest.provider';
+import { DefaultAuthProvider } from '#src/auth/provider';
+import { DefaultRestDataProvider } from '#src/data/rest.provider';
 
 const info = { name: 'ardor-admin-test', version: '1.0.0', description: 'x' };
 const noAuth = { regex: /./ };

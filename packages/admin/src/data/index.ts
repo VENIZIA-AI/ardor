@@ -1,3 +1,3 @@
-export * from './count-rest.provider';
-export * from './list-filter.builder';
-export * from './rest.provider';
+export * from './count-rest.provider.ts';
+export * from './list-filter.builder.ts';
+export * from './rest.provider.ts';

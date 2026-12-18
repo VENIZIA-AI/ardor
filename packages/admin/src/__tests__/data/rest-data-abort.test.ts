@@ -9,8 +9,8 @@ import {
 } from '@venizia/ardor-kernel';
 import type { GetListParams } from 'ra-core';
 
-import { CountRestDataProvider } from '@/data/count-rest.provider';
-import { DefaultRestDataProvider } from '@/data/rest.provider';
+import { CountRestDataProvider } from '#src/data/count-rest.provider';
+import { DefaultRestDataProvider } from '#src/data/rest.provider';
 
 const SLOW_MS = 400;
 

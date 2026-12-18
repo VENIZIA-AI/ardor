@@ -5,9 +5,9 @@ import type {
   IForeignProvider,
   IForeignRenderOptions,
   TForeignRemote,
-} from '../../../foreign/wire';
-import { ForeignRemoteTypes } from '../../../foreign/wire';
-import type { IForeignRemotesLike } from '../../../foreign/host/types';
+} from '../../../foreign/wire/index.ts';
+import { ForeignRemoteTypes } from '../../../foreign/wire/index.ts';
+import type { IForeignRemotesLike } from '../../../foreign/host/types.ts';
 
 /** A provider that records its calls; `onRender` runs inside `render`. */
 export const makeProvider = (opts: {

@@ -12,7 +12,7 @@ import {
   removeScratch,
   runBuiltEntry,
   writeFiles,
-} from './fixture';
+} from './fixture.ts';
 
 // vitejs/vite#21866: Rolldown can run a split-off chunk before `reflect-metadata`. The fixture is a
 // DI library that needs `Reflect.getMetadata` as it is evaluated (tsyringe and inversify do), in a

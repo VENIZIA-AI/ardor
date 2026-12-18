@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
-import { type IStorageCodec, LocalStorageKeys, StorageAreas } from '@/common';
-import { BrowserStorage, type IStorageChange } from '@/browser/storage';
-import { FakeStorage } from '@/testing';
+import { type IStorageCodec, LocalStorageKeys, StorageAreas } from '#src/common/index';
+import { BrowserStorage, type IStorageChange } from '#src/browser/storage';
+import { FakeStorage } from '#src/testing/index';
 
 class QuotaStorage extends FakeStorage {
   override setItem(_key: string, _value: string): void {

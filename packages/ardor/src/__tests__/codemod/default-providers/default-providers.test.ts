@@ -3,7 +3,7 @@ import * as ts from 'typescript';
 
 import { CoreBindings } from '@venizia/ardor-kernel';
 
-import { DefaultProvidersTransform } from '@/codemod/default-providers/transform';
+import { DefaultProvidersTransform } from '#src/codemod/default-providers/transform';
 
 const run = (text: string) => {
   return DefaultProvidersTransform.run({ ts, fileName: 'sample.ts', text, hooks: false });

@@ -17,8 +17,8 @@ import {
   DefaultNetworkRequestService,
   LocalStorageKeys,
 } from '@venizia/ardor-kernel';
-import { DefaultRestDataProvider } from '@/data/rest.provider';
-import type { IRestRequestOptions } from '@/common';
+import { DefaultRestDataProvider } from '#src/data/rest.provider';
+import type { IRestRequestOptions } from '#src/common/index';
 import { Rejection } from '@venizia/dev-configs/testing';
 
 interface IRecordedRequest {

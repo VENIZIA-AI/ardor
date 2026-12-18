@@ -1,4 +1,4 @@
-import type { IIPCChannel } from '../ipc';
+import type { IIPCChannel } from '../ipc/index.ts';
 
 /** What a Module Federation bridge provider's `render` receives. `dom` and `basename` are the bridge's own names. */
 export interface IForeignRenderOptions {

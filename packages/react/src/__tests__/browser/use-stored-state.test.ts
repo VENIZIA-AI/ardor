@@ -8,7 +8,7 @@ import {
   StorageCodec,
 } from '@venizia/ardor-kernel';
 import { FakeStorage } from '@venizia/ardor-kernel/testing';
-import { useStoredState } from '@/browser/use-stored-state';
+import { useStoredState } from '#src/browser/use-stored-state';
 
 const KEY = '@app/store/theme';
 

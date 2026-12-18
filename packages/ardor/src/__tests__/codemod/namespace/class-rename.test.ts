@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import * as ts from 'typescript';
 
-import { ClassRenameTransform } from '@/codemod/namespace/class-rename.transform';
-import { Migration } from '@/codemod/namespace/migration';
+import { ClassRenameTransform } from '#src/codemod/namespace/class-rename.transform';
+import { Migration } from '#src/codemod/namespace/migration';
 
 const run = (text: string) => {
   return ClassRenameTransform.run({ ts, fileName: 'sample.ts', text, hooks: false });

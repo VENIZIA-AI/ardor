@@ -6,18 +6,18 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { type AuthProvider, useEditController, useShowController, useTranslate } from 'ra-core';
 import { MemoryRouter } from 'react-router-dom';
 
-import { ArdorApplication } from '@/application/component';
-import type { TI18nSource } from '@/common';
-import type { TArdorRoute, TFeature } from '@/feature';
-import { Feature } from '@/feature';
-import { useFeatures } from '@/feature/use-features';
-import { DefaultI18nProvider } from '@/i18n/provider';
+import { ArdorApplication } from '#src/application/component';
+import type { TI18nSource } from '#src/common/index';
+import type { TArdorRoute, TFeature } from '#src/feature/index';
+import { Feature } from '#src/feature/index';
+import { useFeatures } from '#src/feature/use-features';
+import { DefaultI18nProvider } from '#src/i18n/provider';
 import { SelectorHook, useApplicationLogger } from '@venizia/ardor-react';
 import { CoreBindings, DefaultAuthService } from '@venizia/ardor-kernel';
 import { FakeStorage } from '@venizia/ardor-kernel/testing';
 import { type ILogger, LoggerFactory, LogLevels } from '@venizia/ignis-helpers/core';
 import { BindingKey, Container } from '@venizia/ignis-inversion';
-import { ActScreen } from '@/__tests__/support/act-screen';
+import { ActScreen } from '#src/__tests__/support/act-screen';
 
 const ReportList = () => {
   const translate = useTranslate();

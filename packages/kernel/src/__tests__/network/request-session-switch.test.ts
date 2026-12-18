@@ -5,11 +5,11 @@ import { Rejection } from '@venizia/dev-configs/testing';
 import { HTTPDataSource } from '@venizia/ignis-connectors/http';
 import { getError, ApplicationError } from '@venizia/ignis-inversion';
 
-import { DefaultAuthService } from '@/auth/service';
-import { DefaultNetworkRequestService, SESSION_CHANGED_CODE } from '@/network/request.service';
-import { type IDataSourceRequestContext, RequestTypes } from '@/common';
-import { FakeStorage } from '@/testing';
-import { LogWatch } from '@/__tests__/support/log-watch';
+import { DefaultAuthService } from '#src/auth/service';
+import { DefaultNetworkRequestService, SESSION_CHANGED_CODE } from '#src/network/request.service';
+import { type IDataSourceRequestContext, RequestTypes } from '#src/common/index';
+import { FakeStorage } from '#src/testing/index';
+import { LogWatch } from '#src/__tests__/support/log-watch';
 
 afterEach(() => {
   return LogWatch.restore();

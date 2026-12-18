@@ -15,7 +15,7 @@ import {
   RequestTypes,
   type TRequestCountData,
   type TRequestType,
-} from '@/common';
+} from '#src/common/index';
 
 /** A list body that carries its rows and its total: `{ data, count }`. Null and primitives are not one. */
 const isCountedBody = (value: unknown): value is { data: unknown; count?: unknown } => {

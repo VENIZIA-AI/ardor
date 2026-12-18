@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
-import { BrowserStorage } from '@/browser/storage';
-import { StorageCodec } from '@/browser/storage-codec';
-import { FakeStorage } from '@/testing';
+import { BrowserStorage } from '#src/browser/storage';
+import { StorageCodec } from '#src/browser/storage-codec';
+import { FakeStorage } from '#src/testing/index';
 
 const KEY = '@app/store/theme';
 

@@ -2,7 +2,11 @@ import { expect } from 'bun:test';
 
 import { type ILogger, LogLevels, type TLogLevel } from '@venizia/ignis-helpers/core';
 
-import { AbstractIPCCarrier, type IIPCSchema, type TIPCMessage } from '../../../foreign/ipc';
+import {
+  AbstractIPCCarrier,
+  type IIPCSchema,
+  type TIPCMessage,
+} from '../../../foreign/ipc/index.ts';
 
 /** A Standard Schema made by hand: `check` decides, `path` is where a failure points. */
 export const schemaOf = <T>(opts: {
