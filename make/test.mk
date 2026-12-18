@@ -5,7 +5,7 @@ TEST_TARGETS := $(addprefix test-,$(PACKAGES))
 PURITY_TARGETS := $(addprefix purity-,$(PACKAGES))
 CLEAN_INSTALL_TARGETS := $(addprefix clean-install-,$(PACKAGES))
 
-.PHONY: test test-examples test-scripts gates gates-refreshed links-check copies-check purity purity-test clean-install layer-check cycles-check \
+.PHONY: test test-examples e2e-foreign test-scripts gates gates-refreshed links-check copies-check purity purity-test clean-install layer-check cycles-check \
         size-check $(TEST_TARGETS) $(PURITY_TARGETS) $(CLEAN_INSTALL_TARGETS)
 
 # ----------------------------------------------------------------------------
@@ -25,6 +25,13 @@ $(TEST_TARGETS): test-%:
 test-examples:
 	@echo "🧪 Testing the examples..."
 	@$(foreach e,$(EXAMPLES),bun run --cwd examples/$(e) test &&) true
+
+# The foreign-host and foreign-remote examples in Chrome (scripts/e2e/foreign.e2e.ts): the test starts the remote
+# (build + preview, then dev) and the host on their ports 5174 and 5173, and stops them. Needs a build and Google
+# Chrome (CHROME_BIN overrides). A .e2e.ts name is never picked up by a plain `bun test`.
+e2e-foreign:
+	@echo "🌐 Testing the foreign examples in Chrome..."
+	@bun test ./scripts/e2e/foreign.e2e.ts
 
 # The repository gate scripts' own regression tests - nothing else runs them.
 test-scripts:

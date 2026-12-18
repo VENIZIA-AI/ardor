@@ -16,6 +16,7 @@ const server = application.get({ key: IPCBindingKeys.SERVER });
 
 const Shell = () => {
   const [theme, setTheme] = useState<TShellTheme>(ShellThemes.LIGHT);
+  const [isShown, setIsShown] = useState(true);
 
   const toggle = (): void => {
     const next = theme === ShellThemes.LIGHT ? ShellThemes.DARK : ShellThemes.LIGHT;
@@ -31,8 +32,18 @@ const Shell = () => {
       <button type="button" onClick={toggle}>
         Theme: {theme}
       </button>
+      <button
+        type="button"
+        onClick={() => {
+          setIsShown((shown) => {
+            return !shown;
+          });
+        }}
+      >
+        {isShown ? 'Hide the remote' : 'Show the remote'}
+      </button>
       <ForeignShellProvider identity={{ tenantId: 'demo', userId: 'admin' }}>
-        <ForeignOutlet remote="inventory" basePath="/inventory" />
+        {isShown ? <ForeignOutlet remote="inventory" basePath="/inventory" /> : null}
       </ForeignShellProvider>
     </main>
   );

@@ -19,7 +19,8 @@ bun run test                 # the controller answers GET_AUTH_TOKEN, the broadc
 Open <http://localhost:5173>. The host text stays 16px while the remote renders at 40px: the remote's
 CSS is scoped to its own elements. "Ask the host for a token" calls `GET_AUTH_TOKEN`; "Theme" sends
 `THEME_CHANGED` to every open channel; "Open dialog" renders into the remote's portal container at the
-end of `<body>`, still styled by the remote.
+end of `<body>`, still styled by the remote. "Hide the remote" unmounts the outlet and "Show the remote"
+mounts it again.
 
 | File | What it shows |
 | --- | --- |
@@ -27,13 +28,23 @@ end of `<body>`, still styled by the remote.
 | `src/controllers/shell.controller.ts` | A `BaseIPCController` with `@controller({ transport: ControllerTransports.IPC })` serving `GET_AUTH_TOKEN` |
 | `src/remotes.ts` | `ForeignRemotes` with one `FEDERATION` entry pointing at the remote's `mf-manifest.json` |
 | `src/application.ts` | The controller, `IPCComponent` and `ForeignComponent` with the remotes and the loading fallback |
-| `src/main.tsx` | `ForeignShellProvider` and `ForeignOutlet` in the application's context; the theme button calls `IPCServer.broadcast` |
+| `src/main.tsx` | `ForeignShellProvider` and `ForeignOutlet` in the application's context; the theme button calls `IPCServer.broadcast`; a button hides and shows the outlet |
 | `src/__tests__/shell-controller.test.ts` | `ForeignMount` with a stand-in remote: the controller answers over the channel, and a broadcast arrives |
 
 The shell is an `AbstractArdorApplication` with no react-admin: an app that is a `BaseArdorApplication`
 under `ArdorApplication` registers the same three classes and renders the outlet in a page.
 A deployed remote serves `mf-manifest.json` with `cache-control: no-cache`, so a new build is read
 after a deploy (`vite preview` already does).
+
+## Browser test
+
+`make e2e-foreign` from the repository root (after `make build`) runs `scripts/e2e/foreign.e2e.ts` in
+Google Chrome. It starts the remote with `vite build` and `vite preview`, then with `vite dev`, and this
+host with `vite dev`, on the ports above, and stops them at the end, so 5173 and 5174 must be free. In each
+mode it checks the token answer, the theme event, the remote at 40px next to the host at 16px, dark mode from
+the event and from a `dark` class on `<html>`, and the portal dialog; in preview, 100 hide and show cycles
+leave Chrome's listener and node counts and the stylesheet links where they were; and both modes compute the
+same styles. `CHROME_BIN` points it at another Chrome. CI runs it in the job "Browser test (Chrome)".
 
 ---
 

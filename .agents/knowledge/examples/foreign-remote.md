@@ -41,8 +41,9 @@ Two gotchas of `@module-federation/vite` 1.26.1 the test works around: it return
 `NODE_ENV` is `test` (which `bun test` sets) unless `MFE_VITE_NO_TEST_ENV_CHECK=true`, and it numbers its
 virtual modules per process, so a second build in the same process gets other chunk names.
 
-## What a browser showed
+## Browser test
 
-A manual Chrome run (not a test) on 18/12: host text 16px, remote 40px; the token answer, the theme event and the
-portal dialog work in `vite dev` and in `vite preview`. In preview the expose stylesheet is linked twice, once by
-Vite's preload helper and once by `ForeignStylesheets`, as the guide says.
+The pair's Chrome test, `scripts/e2e/foreign.e2e.ts`, runs this remote from `vite build` + `vite preview` and
+from `vite dev`; see [foreign-host](/examples/foreign-host.md#browser-test) for what it checks. In preview the
+expose stylesheet is linked twice while mounted, once by Vite's preload helper and once by `ForeignStylesheets`,
+as the guide says; the preload helper's link stays after unmount.

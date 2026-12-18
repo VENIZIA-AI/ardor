@@ -24,6 +24,7 @@ help:
 	@$(HELP_ROW) "typecheck" "Type-check every package (tests included) without emitting."
 	@$(HELP_ROW) "typecheck-examples" "Type-check every example against the built packages. Needs a build."
 	@$(HELP_ROW) "test-examples" "Run the test script of every example. Needs a build."
+	@$(HELP_ROW) "e2e-foreign" "The foreign-host and foreign-remote examples in Chrome, servers included. Needs a build."
 	@echo ""
 	@echo "Per package - <pkg> is one of:"
 	@echo "  $(PACKAGES)"

@@ -21,7 +21,8 @@ pair; [foreign-remote](/examples/foreign-remote.md) is the other half.
 - **The shell wiring** - an `AbstractArdorApplication` (no react-admin) registers the controller,
   `IPCComponent` and `ForeignComponent` with `{ remotes, fallback }`. `main.tsx` renders
   `ForeignShellProvider` (identity as a prop) and `ForeignOutlet` under `ApplicationContext.Provider`;
-  the theme button calls `IPCServer.broadcast` on the server bound under `IPCBindingKeys.SERVER`.
+  the theme button calls `IPCServer.broadcast` on the server bound under `IPCBindingKeys.SERVER`; a
+  "Hide the remote" / "Show the remote" button renders the outlet or nothing, so the outlet unmounts and mounts.
 - **The remote list** - `ForeignRemotes` with one `FEDERATION` entry, `http://localhost:5174/mf-manifest.json`,
   `contractVersion: '1'`.
 
@@ -36,3 +37,26 @@ Start the remote first (`bun run server:dev` in `examples/foreign-remote`, port 
 `ForeignMount` (an `IForeignRemotesLike` whose provider keeps the `ipc` it is given): the controller
 answers `GET_AUTH_TOKEN` with the remote's name, and a `THEME_CHANGED` broadcast reaches the remote end.
 CI runs it through `make test-examples`.
+
+## Browser test
+
+`scripts/e2e/foreign.e2e.ts` (`make e2e-foreign`, needs a build; CI job "Browser test (Chrome)") drives this
+host and [foreign-remote](/examples/foreign-remote.md) with `playwright-core` in Google Chrome (`channel: 'chrome'`,
+or `CHROME_BIN`). It spawns the examples' own `node_modules/.bin/vite` with `NODE_ENV` removed from the child
+env (`@module-federation/vite` turns itself off under `NODE_ENV=test`, which `bun test` sets): the host on
+5173, the remote on 5174 from `vite build` + `vite preview` and then from `vite dev`. A port that already answers
+stops the run; every server is killed and awaited in `afterAll`; waits poll a condition (an HTTP 200, a role on
+the page). The file name ends in `.e2e.ts`, so neither `make test-examples` nor a bare `bun test` picks it up.
+
+In each mode: the remote's scope root and card compute to 40px while `.shell-text` stays 16px, and the
+`postcss.config.mjs` marker applies; "Ask the host for a token" shows `demo-token-for-inventory`; the theme
+button turns the card to white text on black and back; a `dark` class on `<html>` also turns it dark (the
+`.dark *` variant matches an ancestor outside the `@scope` root); the portal dialog is white with the card's
+text colour, its overlay is `position: fixed` and covers the viewport, and its scoped portal host is outside `<main>`;
+no `pageerror` and no `console.error`; the cycle test runs first, so the token, theme and dialog checks run on a remote that was mounted 102 times. In preview only, 100 hide and show cycles after one warm cycle leave Chrome's `JSEventListeners`
+and `Nodes` (after `HeapProfiler.collectGarbage`), the stylesheet links and the `[data-foreign-scope]` count
+equal to the baseline. Last, the computed styles of preview and dev are equal.
+
+Measured on 18/12 (Chrome 159): 2 stylesheet links while shown and 1 after hiding, because the link Vite's preload helper adds
+for the expose chunk stays after unmount (scoped, so it styles nothing of the host). Not covered: two outlets
+of the same remote and a tenant switch, which this host does not have.

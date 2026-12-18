@@ -14,6 +14,7 @@ bun run preview              # serve it on :5174
 bun run test                 # builds the remote three times and checks the manifest and the CSS
 ```
 
+The browser test of the pair (`make e2e-foreign`, see the host's README) runs this remote in both modes.
 Start the remote before the host (see the host's README). <http://localhost:5174> opens the remote on
 its own page: it renders without a host, and a token request answers that no channel is open.
 
