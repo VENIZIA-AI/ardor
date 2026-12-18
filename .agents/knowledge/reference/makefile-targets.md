@@ -10,7 +10,7 @@ generated:
 
 > Generated from source - do not edit; run `make okf-gen`. Playbook: [build system](/process/build-system.md).
 
-**85 targets.**
+**86 targets.**
 
 | Target | Depends on | Description |
 |---|---|---|
@@ -52,11 +52,12 @@ generated:
 | `make lint-ardor` | - | oxlint + ESLint (naming-convention) + bun fmt check of one package. |
 | `make lint-examples` | - | Lint the examples and check their format (needs a build). |
 | `make lint-files` | - | Format check of the files outside the projects: the root package.json, workflows, .agents, .configs, the presets, the examples. |
-| `make lint-fix` | `lint-fix-packages lint-fix-wiki fmt-files fmt-scripts` | lint-fix-<pkg> for every package. |
+| `make lint-fix` | `lint-fix-packages lint-fix-wiki lint-fix-examples fmt-files fmt-scripts` | lint-fix-<pkg> for every package (lint-fix also runs wiki, examples, files, scripts). |
 | `make lint-fix-admin` | - | Apply oxlint --fix, ESLint --fix and bun fmt to one package. |
 | `make lint-fix-ardor` | - | Apply oxlint --fix, ESLint --fix and bun fmt to one package. |
+| `make lint-fix-examples` | - | Apply the lint fixes and bun fmt to every example. |
 | `make lint-fix-kernel` | - | Apply oxlint --fix, ESLint --fix and bun fmt to one package. |
-| `make lint-fix-packages` | `lint-fix-kernel lint-fix-react lint-fix-admin lint-fix-ardor` | lint-fix-<pkg> for every package. |
+| `make lint-fix-packages` | `lint-fix-kernel lint-fix-react lint-fix-admin lint-fix-ardor` | lint-fix-<pkg> for every package (lint-fix also runs wiki, examples, files, scripts). |
 | `make lint-fix-react` | - | Apply oxlint --fix, ESLint --fix and bun fmt to one package. |
 | `make lint-fix-wiki` | - | Apply the lint fixes and bun fmt to docs/wiki. |
 | `make lint-kernel` | - | oxlint + ESLint (naming-convention) + bun fmt check of one package. |
