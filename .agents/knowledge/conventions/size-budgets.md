@@ -16,7 +16,7 @@ probe in that same block, and the entry rules of `make layer-check`
 Each added runtime `dependencies` or `peerDependencies` entry, each added layer (a wrapper, a store,
 a provider, a build step) and each raised `size-limit` limit states in its pull request what
 measurable gain it buys: bytes, milliseconds or a removed copy, with the number, on a `Gain:` line.
-A raised limit is the measured size x 1.02 at most.
+A raised limit is the measured size x 1.02, rounded up to 10 B, at most.
 
 ## How a budget is set
 
@@ -34,7 +34,7 @@ A raised limit is the measured size x 1.02 at most.
 | kernel | `.` | `dist/index.js` | 11 870 B |
 | kernel | `./repository` | `dist/repositories/index.js` | 380 B |
 | kernel | `./testing` | `dist/testing/index.js` | 1 670 B |
-| react | `.` | `dist/index.js` | 4 660 B |
+| react | `.` | `dist/index.js` | 4 620 B |
 | admin | `.` | `dist/index.js` | 15 590 B |
 | ardor | `.` | `dist/index.js` | 5 770 B |
 | ardor | `./host` | `dist/host/index.js` | 6 530 B |
@@ -64,6 +64,6 @@ naming the entry, the file and the specifier when any reachable file imports a f
 |---|---|
 | kernel `.`, `./repository`, `./testing` | `react`, `react-dom`, `react-redux`, `@reduxjs/toolkit`, `ra-core`, `ra-i18n-polyglot`, `react-router-dom`, `@tanstack/react-query` |
 | react `.` | `ra-core`, `ra-i18n-polyglot`, `react-router-dom`, `@tanstack/react-query`, `@venizia/ardor-admin` |
-| ardor `./host`, `./remote` | `@venizia/ignis-kernel`, `@venizia/ignis-boot`, `@venizia/ignis-connectors`, `react-redux`, `@reduxjs/toolkit`, `ra-core`, `react-router-dom`, `@tanstack/react-query`, `@venizia/ardor-kernel`, `@venizia/ardor-react`, `@venizia/ardor-admin` |
+| ardor `./host`, `./remote` | `@venizia/ignis-kernel`, `@venizia/ignis-boot`, `@venizia/ignis-connectors`, `react-redux`, `@reduxjs/toolkit`, `ra-core`, `ra-i18n-polyglot`, `react-router-dom`, `@tanstack/react-query`, `@venizia/ardor-kernel`, `@venizia/ardor-react`, `@venizia/ardor-admin` |
 
 A bare name also forbids its sub-paths. `make purity` stays the browser-builtin check.

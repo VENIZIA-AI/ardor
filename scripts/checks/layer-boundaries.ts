@@ -19,7 +19,8 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 
 const REPO = resolve(import.meta.dir, '..', '..');
 
-const IMPORT_PATTERN = /^\s*(?:import|export)\s[^;]*?from\s+'([^']+)'|^\s*import\s+'([^']+)'/gm;
+const IMPORT_PATTERN =
+  /^\s*(?:import|export)\s[^;]*?from\s+'([^']+)'|^\s*import\s+'([^']+)'|\bimport\(\s*'([^']+)'\s*\)/gm;
 
 export interface ILayerRule {
   label: string;
@@ -131,7 +132,7 @@ export const findViolations = (opts: {
   const found: string[] = [];
 
   for (const match of text.matchAll(IMPORT_PATTERN)) {
-    const specifier = match[1] ?? match[2] ?? '';
+    const specifier = match[1] ?? match[2] ?? match[3] ?? '';
     const reached =
       isForbidden({ specifier, forbidden: rule.forbidden }) ||
       (roots !== undefined && isOutside({ file, specifier, roots }));
@@ -189,6 +190,7 @@ export const ENTRY_RULES: IEntryRule[] = [
       'react-redux',
       '@reduxjs/toolkit',
       'ra-core',
+      'ra-i18n-polyglot',
       'react-router-dom',
       '@tanstack/react-query',
       '@venizia/ardor-kernel',
@@ -253,7 +255,7 @@ export const findEntryViolations = (opts: {
     visited.add(loaded.path);
 
     for (const match of loaded.text.matchAll(IMPORT_PATTERN)) {
-      const specifier = match[1] ?? match[2] ?? '';
+      const specifier = match[1] ?? match[2] ?? match[3] ?? '';
 
       if (specifier.startsWith('.')) {
         pending.push(resolve(dirname(loaded.path), specifier));

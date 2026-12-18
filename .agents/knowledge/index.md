@@ -85,6 +85,7 @@ How the code is written. Read before writing any.
 - [App script standard](/conventions/app-script-standard.md)
 - [Docs writing style](/conventions/docs-writing-style.md)
 - [Gotchas](/conventions/gotchas.md)
+- [Size budgets](/conventions/size-budgets.md)
 - [File splitting](/conventions/file-splitting.md)
 
 ## Process

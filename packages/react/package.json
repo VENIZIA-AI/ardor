@@ -114,7 +114,7 @@
         "react-redux",
         "reflect-metadata"
       ],
-      "limit": "4660 B"
+      "limit": "4620 B"
     },
     {
       "name": "dist/index.js (empty import)",

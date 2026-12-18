@@ -126,6 +126,20 @@ describe('entry rules', () => {
     ]);
   });
 
+  test('a dynamic import of a forbidden package is reported', () => {
+    const found = walk({
+      label: 'ardor/host+remote',
+      files: {
+        'packages/ardor/dist/host/index.js': "export const load = () => import('ra-core');\n",
+        'packages/ardor/dist/remote/index.js': 'export const x = 1;\n',
+      },
+    });
+
+    expect(found).toEqual([
+      "ardor ./host: packages/ardor/dist/host/index.js imports 'ra-core' - forbidden in ardor/host+remote",
+    ]);
+  });
+
   test('a kernel entry that reaches react is reported', () => {
     const found = walk({
       label: 'kernel',
