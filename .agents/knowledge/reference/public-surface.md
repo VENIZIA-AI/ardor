@@ -495,7 +495,7 @@ generated:
 - `ValueOptionalExcept` type
 - `vietnameseMessages` const
 
-### `@venizia/ardor/host` (62)
+### `@venizia/ardor/host` (67)
 
 - `ArdorHost` class
 - `ForeignErrorCodes` class
@@ -514,6 +514,7 @@ generated:
 - `IForeignIdentity` interface
 - `IForeignLoadOptions` interface
 - `IForeignMounted` interface
+- `IForeignOutletMountedOptions` interface
 - `IForeignOutletProps` interface
 - `IForeignProvider` interface
 - `IForeignRemotesLike` interface
@@ -539,7 +540,9 @@ generated:
 - `IIPCServerConnectOptions` interface
 - `IIPCServerDisconnectOptions` interface
 - `IIPCServerOptions` interface
+- `IIPCTypedChannel` interface
 - `IIPCWireError` interface
+- `ILooseIPCContract` interface
 - `IPCChannelStatuses` class
 - `IPCCloseReasons` class
 - `IPCContract` class
@@ -552,12 +555,14 @@ generated:
 - `TIPCCloseReason` type
 - `TIPCCommandArgs` type
 - `TIPCCommandHandler` type
+- `TIPCCommandNames` type
 - `TIPCCommandResult` type
 - `TIPCContract` type
 - `TIPCErrorCode` type
 - `TIPCErrorHandler` type
 - `TIPCEventData` type
 - `TIPCEventHandler` type
+- `TIPCInvokeOptions` type
 - `TIPCSchemaOutput` type
 
 ### `@venizia/ardor/remote` (60)

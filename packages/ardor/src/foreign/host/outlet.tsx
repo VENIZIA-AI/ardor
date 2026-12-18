@@ -2,6 +2,7 @@ import { ConstClass, type TConstValue } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { useForeignHost } from './context.tsx';
+import type { IIPCContract, ILooseIPCContract } from '../ipc/index.ts';
 import type { IForeignOutletProps } from './types.ts';
 import { ForeignMount, type IForeignMounted } from './mount.ts';
 import { ForeignScopes } from '../wire/index.ts';
@@ -18,6 +19,19 @@ interface IForeignOutletState {
   phase: TForeignOutletPhase;
   error?: unknown;
 }
+
+/** A host callback that throws must not reject the mount queue: `stop` would be skipped and the remote would leak. */
+const callHost = (opts: { name: string; call: () => void }): void => {
+  try {
+    opts.call();
+  } catch (error) {
+    LoggerFactory.getLogger([ForeignScopes.OUTLET]).error(
+      'Host callback %s failed | Error: %o',
+      opts.name,
+      error,
+    );
+  }
+};
 
 const preferDefined = <T,>(opts: { over: T | undefined; base: T | undefined }): T | undefined => {
   if (opts.over === undefined) {
@@ -45,6 +59,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
     ipc,
     remoteProps,
     onError: host.onError,
+    onMounted: props.onMounted,
     hasErrorView,
   });
 
@@ -54,6 +69,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
       ipc,
       remoteProps,
       onError: host.onError,
+      onMounted: props.onMounted,
       hasErrorView,
     };
   });
@@ -111,6 +127,14 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
 
       if (!isCancelled) {
         setState({ phase: ForeignOutletPhases.MOUNTED });
+        const channel = mounted?.channel;
+
+        callHost({
+          name: 'onMounted',
+          call: () => {
+            latestRef.current.onMounted?.({ channel });
+          },
+        });
       }
     };
 
@@ -156,7 +180,9 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
  * its name, the tenant or the user changes. The identity only forms that key: the remote never
  * receives it.
  */
-export const ForeignOutlet = (props: IForeignOutletProps): ReactElement => {
+export const ForeignOutlet = <T extends IIPCContract = ILooseIPCContract>(
+  props: IForeignOutletProps<T>,
+): ReactElement => {
   const host = useForeignHost();
   const tenantId = preferDefined({ over: props.identity?.tenantId, base: host.identity.tenantId });
   const userId = preferDefined({ over: props.identity?.userId, base: host.identity.userId });

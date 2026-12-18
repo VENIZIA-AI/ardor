@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react';
-import type { IIPCServer } from '../ipc/index.ts';
+import type {
+  IIPCContract,
+  IIPCServer,
+  IIPCTypedChannel,
+  ILooseIPCContract,
+} from '../ipc/index.ts';
 import type { IForeignGetOptions, IForeignLoadOptions } from './remotes.ts';
 import type { TForeignProvider, TForeignRemote } from '../wire/index.ts';
 
@@ -37,8 +42,14 @@ export interface IForeignHostProviderProps extends Omit<IForeignHostContextValue
   children?: ReactNode;
 }
 
+/** What `onMounted` of `ForeignOutlet` receives. */
+export interface IForeignOutletMountedOptions<T extends IIPCContract = ILooseIPCContract> {
+  /** The host's end of the remote's channel, closed when the outlet unmounts; absent without a channel server. */
+  channel?: IIPCTypedChannel<T>;
+}
+
 /** Props of `ForeignOutlet`; each one beats the context's. */
-export interface IForeignOutletProps {
+export interface IForeignOutletProps<T extends IIPCContract = ILooseIPCContract> {
   remote: string;
   expose?: string;
   basePath: string;
@@ -49,4 +60,6 @@ export interface IForeignOutletProps {
   fallback?: IForeignFallback;
   /** Merged with the context's identity, key by key. */
   identity?: IForeignIdentity;
+  /** Called once each time the remote mounts; read from the latest render, so a new function does not remount. */
+  onMounted?(opts: IForeignOutletMountedOptions<T>): void;
 }

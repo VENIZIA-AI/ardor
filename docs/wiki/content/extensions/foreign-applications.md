@@ -441,8 +441,9 @@ export const Page = (props: { tenantId: string; userId: string }) => {
 | `ipc` | the provider's | The channel server for this outlet |
 | `fallback` | the provider's | `loading` and `error({ error, retry })`, merged key by key |
 | `identity` | the provider's | `tenantId` and `userId`, merged key by key |
+| `onMounted` | none | `({ channel })`, called once each time the remote mounts, with the host's end of its channel (`undefined` without an `ipc` server) |
 
-A prop that is `undefined` leaves the context's value in place; it does not wipe it. The outlet remounts the remote when `remote`, the tenant or the user changes, because its key is `remote:tenantId:userId`. The identity only forms that key: it is not passed to the remote. A change of `expose`, `basePath` or `isFresh` loads it again. A change of `props` or `ipc` does not remount. The `retry` of the error fallback loads the remote again with `isFresh`. `onError({ remote, error })` on the provider hears every failure. An outlet outside a provider throws `foreign.host_missing`.
+A prop that is `undefined` leaves the context's value in place; it does not wipe it. The outlet remounts the remote when `remote`, the tenant or the user changes, because its key is `remote:tenantId:userId`. The identity only forms that key: it is not passed to the remote. A change of `expose`, `basePath` or `isFresh` loads it again. A change of `props`, `ipc` or `onMounted` does not remount. The `retry` of the error fallback loads the remote again with `isFresh`. `onError({ remote, error })` on the provider hears every failure. An outlet outside a provider throws `foreign.host_missing`.
 
 Read the provider's value in your own component with `ArdorHost.useForeignHost()`. The host entry exports no bare `useForeignHost` and no context.
 
@@ -519,6 +520,159 @@ await mounted.destroy();
 ```
 
 When a list entry has a `contractVersion`, the remote must report the same one (the `contractVersion` option of `ForeignApplication`). If it differs, nothing renders and `mount` rejects with 409 `foreign.contract_mismatch`. An entry without `contractVersion` is not checked.
+
+### Call a command of the remote
+
+Each mount has its own channel. The host reaches its end through the `onMounted` prop of `ForeignOutlet`, or through `channel` on what `ForeignMount.mount` returns. `channel.invoke({ command, args })` calls a command the remote serves. Give the outlet or `mount` the contract of the remote as a type argument, and the compiler checks the command name, the args and the result type. The contract adds nothing at run time: the side that serves a command checks its own args, and the host does not check the result.
+
+```tsx
+import { useRef } from 'react';
+import { ForeignOutlet, IPCContract, type IIPCTypedChannel } from '@venizia/ardor/host';
+import { ConstClass } from '@venizia/ignis-helpers/common';
+
+function schema<T>(check: (value: unknown) => value is T) {
+  const typed = (): { input: T; output: T } | undefined => {
+    return undefined;
+  };
+
+  return {
+    '~standard': {
+      version: 1 as const,
+      vendor: 'hand-written',
+      validate: (value: unknown) => {
+        return check(value) ? { value } : { issues: [{ message: 'does not match' }] };
+      },
+      types: typed(),
+    },
+  };
+}
+
+const isSku = (value: unknown): value is { sku: string } => {
+  return typeof value === 'object' && value !== null && typeof Reflect.get(value, 'sku') === 'string';
+};
+
+const isCount = (value: unknown): value is number => {
+  return typeof value === 'number';
+};
+
+class InventoryCommands extends ConstClass {
+  static readonly COUNT = 'inventory.count';
+}
+
+const InventoryContract = IPCContract.define({ contract: {
+  version: '1',
+  commands: {
+    COUNT: {
+      command: InventoryCommands.COUNT,
+      request: { args: schema(isSku) },
+      response: { schema: schema(isCount) },
+    },
+  },
+  events: {},
+} });
+
+
+export const Inventory = () => {
+  const channel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
+
+  const refresh = async (): Promise<void> => {
+    const count = await channel.current?.invoke({
+      command: InventoryCommands.COUNT,
+      args: { sku: 'A1' },
+    });
+
+    console.info(count);
+  };
+
+  return (
+    <>
+      <button onClick={refresh}>Refresh</button>
+      <ForeignOutlet<typeof InventoryContract>
+        remote="inventory"
+        basePath="/inventory"
+        onMounted={({ channel: mounted }) => {
+          channel.current = mounted;
+        }}
+      />
+    </>
+  );
+};
+```
+
+- `onMounted` runs once each time the remote mounts. A new tenant, user or remote mounts it again, so `onMounted` runs again with a new channel. The outlet reads the prop from its latest render, so a new function on each render does not remount.
+- `channel` is `undefined` when neither the outlet nor the provider has an `ipc` server.
+- The channel closes when the remote unmounts. A call on it then rejects with `503 ipc.channel_closed`.
+- A command the remote does not serve rejects with `501 ipc.command_unknown`.
+- Without a type argument the channel accepts any command name and any args, and the result is `unknown`.
+- A remote that is not an ARDOR app serves the command with `ipc.handle({ command, handler })` on the `ipc` its `render` receives. Nothing checks those args.
+
+Without React, `channel` is on the value `ForeignMount.mount` returns, and `destroy()` closes it:
+
+```ts
+import { ForeignMount, IPCContract, IPCServer, type IForeignRemotesLike } from '@venizia/ardor/host';
+import { ConstClass } from '@venizia/ignis-helpers/common';
+
+function schema<T>(check: (value: unknown) => value is T) {
+  const typed = (): { input: T; output: T } | undefined => {
+    return undefined;
+  };
+
+  return {
+    '~standard': {
+      version: 1 as const,
+      vendor: 'hand-written',
+      validate: (value: unknown) => {
+        return check(value) ? { value } : { issues: [{ message: 'does not match' }] };
+      },
+      types: typed(),
+    },
+  };
+}
+
+const isSku = (value: unknown): value is { sku: string } => {
+  return typeof value === 'object' && value !== null && typeof Reflect.get(value, 'sku') === 'string';
+};
+
+const isCount = (value: unknown): value is number => {
+  return typeof value === 'number';
+};
+
+class InventoryCommands extends ConstClass {
+  static readonly COUNT = 'inventory.count';
+}
+
+const InventoryContract = IPCContract.define({ contract: {
+  version: '1',
+  commands: {
+    COUNT: {
+      command: InventoryCommands.COUNT,
+      request: { args: schema(isSku) },
+      response: { schema: schema(isCount) },
+    },
+  },
+  events: {},
+} });
+
+declare const remotes: IForeignRemotesLike;
+declare const container: HTMLElement;
+
+const mounted = await ForeignMount.mount<typeof InventoryContract>({
+  remotes,
+  remote: 'inventory',
+  container,
+  basePath: '/inventory',
+  ipc: new IPCServer(),
+});
+
+const count = await mounted.channel?.invoke({
+  command: InventoryCommands.COUNT,
+  args: { sku: 'A1' },
+});
+
+await mounted.destroy();
+```
+
+The contract above is the remote's, written the way the page writes the host's. A real project imports both from one shared file.
 
 ## Write the remote application
 

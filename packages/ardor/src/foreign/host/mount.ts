@@ -5,6 +5,9 @@ import {
   DirectIPCCarrier,
   type IIPCChannel,
   type IIPCServer,
+  type IIPCTypedChannel,
+  type ILooseIPCContract,
+  type IIPCContract,
   IPCChannel,
   IPCCloseReasons,
 } from '../ipc/index.ts';
@@ -40,7 +43,12 @@ export interface IForeignHostMountOptions {
 }
 
 /** A remote shown in a container. */
-export interface IForeignMounted {
+export interface IForeignMounted<T extends IIPCContract = ILooseIPCContract> {
+  /**
+   * The host's end of the channel the server opened for this mount: `channel.invoke({ command, args })` calls a
+   * command the remote serves. Closed by `destroy`; absent without `ipc`.
+   */
+  readonly channel?: IIPCTypedChannel<T>;
   /** Destroys the remote and closes its channel; safe to call twice. */
   destroy(): Promise<void>;
 }
@@ -52,7 +60,9 @@ export class ForeignMount {
    * from the list entry's rejects with CONTRACT_MISMATCH (409) before anything renders; a failing
    * `render` closes the channel, destroys what the remote may have drawn, and rejects.
    */
-  static async mount(opts: IForeignHostMountOptions): Promise<IForeignMounted> {
+  static async mount<T extends IIPCContract = ILooseIPCContract>(
+    opts: IForeignHostMountOptions,
+  ): Promise<IForeignMounted<T>> {
     const { remotes, remote, expose, container, basePath, isFresh, props, ipc } = opts;
 
     const [make, entry] = await Promise.all([
@@ -84,6 +94,7 @@ export class ForeignMount {
     let task: Promise<void> | undefined;
 
     return {
+      channel: ends?.parent,
       destroy: () => {
         task ??= ForeignMount.teardown({ provider, container, expose, remote, ends, server: ipc });
 
