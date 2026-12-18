@@ -9,6 +9,8 @@ A foreign application is an app that is built and deployed on its own and loaded
 
 This page covers what is built: the remote list and loader of the host, the component that shows a remote, the typed channel between host and remote (commands with an answer, and events), the helpers a remote uses to start, the stylesheet side of the remote, and the Vite plugin that scopes a remote's CSS. The iframe path for untrusted apps is not built yet. The repository holds a runnable pair: `examples/foreign-host`, an ARDOR shell, and `examples/foreign-remote`, an ARDOR remote with Tailwind 4; each README gives the run steps.
 
+To start from zero, follow the two examples in this order: build the remote (`examples/foreign-remote`: a `ForeignApplication.fromArdor` entry, its contract and the `foreignScope` plugin), list it in the host (`examples/foreign-host/src/remotes.ts`), show it with `ForeignOutlet`, then call across the channel (the example remote asks the host for a token; a command of the remote is called as shown in Call a command of the remote). To test the pair, see Test a host and a remote. Each step has its section below; the examples run as they are. 
+
 | Entry | For | Needs |
 |---|---|---|
 | `@venizia/ardor` | An ARDOR app: IPC controllers, `IPCComponent`, `ForeignComponent`. They need the IGNIS kernel. | `react` for `ForeignComponent` |
@@ -1005,6 +1007,125 @@ export const OrdersPage = () => {
 When the check answers `isAllowed: false`, `blocker.reset()` keeps the user on the page, and the remote shows its own message, such as "You have unsaved changes". A closing browser tab is not a navigation of the router: it needs the browser's `beforeunload` event, which a remote cannot answer asynchronously.
 
 `check({ timeout })` takes another `IDuration` for one call, for example `{ unit: 'millisecond', value: 500 }`.
+
+## Test a host and a remote
+
+Three levels, from the cheapest. The first two run under `bun test` and need no browser; the third runs the real pair in Chrome.
+
+### Test a command of the remote (args to 422)
+
+Mount your remote application into a host server in the test and call it from the host's end of the channel. The remote's controller then answers as it does in production, so a bad argument shows as `422 ipc.invalid`:
+
+```ts
+import { ForeignMount, IPCServer, type IForeignRemotesLike } from '@venizia/ardor/host';
+
+// A loader that serves your ForeignApplication.fromArdor({ ... }) provider under the name 'inventory'.
+declare const remotes: IForeignRemotesLike;
+
+const server = new IPCServer();
+const mounted = await ForeignMount.mount({
+  remotes,
+  remote: 'inventory',
+  container: document.createElement('div'),
+  basePath: '/',
+  ipc: server,
+});
+const [channel] = server.channels; // the host's end of this mount
+
+const failure = await channel
+  ?.invoke({ command: 'inventory.count', args: { sku: 1 } })
+  .then(
+    () => undefined,
+    (error: unknown) => error,
+  );
+// failure carries statusCode 422 and messageCode 'ipc.invalid'
+
+await mounted.destroy();
+```
+
+`packages/ardor/src/__tests__/foreign/remote/controllers.test.ts` in the ARDOR repository does this for a token command: a good call, a bad call (`422`), a command limited to another remote (`403`) and a command nobody binds (`501`).
+
+### Test the host with a fake remote
+
+`ForeignMount.mount` takes any object with `get` and `load`, so a host test serves a fake remote whose `render` keeps the channel it is handed. The test then plays the remote: it calls the host's commands and listens for the host's events, with no network and no federation:
+
+```ts
+import {
+  ForeignMount,
+  ForeignRemoteTypes,
+  IPCServer,
+  type IForeignRemotesLike,
+  type IIPCChannel,
+} from '@venizia/ardor/host';
+
+let remoteEnd: IIPCChannel | undefined;
+
+const remotes: IForeignRemotesLike = {
+  get: () => {
+    return Promise.resolve({
+      type: ForeignRemoteTypes.FEDERATION,
+      name: 'inventory',
+      entry: 'http://localhost/mf-manifest.json',
+    });
+  },
+  load: () => {
+    return Promise.resolve(() => {
+      return {
+        render: ({ ipc }) => {
+          remoteEnd = ipc;
+        },
+        destroy: () => {
+          remoteEnd = undefined;
+        },
+      };
+    });
+  },
+};
+
+await ForeignMount.mount({
+  remotes,
+  remote: 'inventory',
+  container: document.createElement('div'),
+  basePath: '/',
+  ipc: new IPCServer(),
+});
+
+const token = await remoteEnd?.invoke({ command: 'shell.get_token', args: { scope: 'read' } });
+```
+
+`examples/foreign-host/src/__tests__/shell-controller.test.ts` is the complete version. To test the host's own use of a remote's commands, give the fake `render` a `remoteEnd.handle({ command, handler })` and call `channel.invoke` from the host's side.
+
+### Test the leave check
+
+`ForeignLeave.check({ channel, timeout })` is a plain async function. Test it with a fake remote that serves `foreign.check_leave`:
+
+```ts
+import { ForeignLeave, IPCServer } from '@venizia/ardor/host';
+
+declare const server: IPCServer; // the server of a mount whose fake remote serves CHECK_LEAVE
+
+const answer = await ForeignLeave.check({ channel: server.channels[0] });
+// { isAllowed: false } when the remote answers that way; every failure gives { isAllowed: true }
+```
+
+Cover the failure cases too (see the table in Ask before the user leaves a remote): the answer must be `isAllowed: true` for each. `packages/ardor/src/__tests__/foreign/host/leave.test.ts` has them all.
+
+### Check the real pair in Chrome
+
+`make e2e-foreign` (from the ARDOR repository root, after `make build-all`; it needs Google Chrome, or `CHROME_BIN`) builds `examples/foreign-remote`, serves it with `vite preview` and then `vite dev`, opens `examples/foreign-host` in headless Chrome and asserts, in each mode:
+
+| What | How it is checked |
+|---|---|
+| The remote mounts | the remote's heading appears in the host page |
+| Its CSS stays inside | the remote's text computes to 40px and the host's text stays 16px |
+| IPC, remote to host | a button asks the host for a token and the answer shows |
+| IPC, host to remote | a `THEME_CHANGED` broadcast turns the remote dark; a `dark` class on `<html>` does too |
+| A portal | the remote's dialog is styled by the remote and covers the viewport |
+| No leak | 100 hide and show cycles leave listeners, nodes and scope roots at the baseline after a GC |
+| No error | no uncaught error and no `console.error` reaches the page |
+| Same in both modes | the computed styles of `vite dev` and `vite preview` are equal |
+
+The leak check is exact: a remote that is not destroyed on unmount fails it. Copy `scripts/e2e/foreign.e2e.ts` as a start for your own pair; it drives Chrome through `playwright-core`.
 
 ## Errors of the channel
 
