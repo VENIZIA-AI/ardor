@@ -109,7 +109,7 @@ acronym-casing:
       - Pin the four ARDOR packages to 0.5.1-1 or earlier, rename `toDataURL` back to `toDataUrl` and the `baseURL` option back to `baseUrl`.
       - 'In a subclass, rename `this.baseURL` back to `this.baseUrl` and `super({ baseURL })` back to `super({ baseUrl })`.'
       - 'The codemod has no reverse mode, so this step is by hand.'
-  data: 'Nothing stored changes. A partly migrated app can send requests to the wrong base URL: a `baseUrl` key the service no longer reads is ignored. So the list of `baseUrl` findings must be empty, apart from the ones that belong to another class, such as the settings of an IGNIS `HttpDataSource`.'
+  data: 'Nothing stored changes. A partly migrated app can send requests to the wrong base URL: a `baseUrl` key the service no longer reads is ignored. So the list of `baseUrl` findings must be empty, apart from the ones that belong to an unrelated class.'
   codemod: namespace
 
 ignis-uppercase-names:
@@ -127,11 +127,15 @@ ignis-uppercase-names:
       BindingKeys,
       ArtifactBindingKeys,
       IHttpDataSourceSettings.baseUrl,
+      IHttpCallOptions,
+      IHttpRetryOptions,
+      THttpBody,
     ]
   upgrade:
     steps:
-      - 'Update the IGNIS packages to 0.5.1-2 or later. ARDOR re-exports several IGNIS names from `@venizia/ardor-kernel/repository`, so they change there too.'
-      - 'Run `bun check`. It reports each import of an old name.'
+      - 'Update the IGNIS packages to 0.5.1-2 or later, and TypeScript to 6 or later: the IGNIS packages require it. ARDOR re-exports several IGNIS names from `@venizia/ardor-kernel/repository`, so they change there too.'
+      - 'Run `bun node_modules/.bin/devz codemod class-renames --write --all` (it needs `@venizia/dev-configs`). It renames the IGNIS names at the import and at every use.'
+      - 'Run `bun check`. It reports each import of an old name the codemod did not rename.'
       - 'Rename `HttpDataSource`, `HttpRepository`, `HttpReadShapes` and `HttpExtraRequest` to `HTTPDataSource`, `HTTPRepository`, `HTTPReadShapes` and `HTTPExtraRequest`. The `IHttp*` and `THttp*` types of the same module become `IHTTP*` and `THTTP*`.'
       - 'Rename `THttpMethod` to `THTTPMethod`, `HttpResponseReader` to `HTTPResponseReader`, `HttpHeaders` to `HTTPHeader`, `UrlBuilder` to `URLBuilder` and `UuidV4Generator` to `UUIDV4Generator`.'
       - 'Rename `BindingKeys` to `BindingKey` and `ArtifactBindingKeys` to `ArtifactBindingKey`.'
@@ -153,5 +157,6 @@ ignis-uppercase-names:
   downgrade:
     steps:
       - 'Pin the four ARDOR packages to 0.5.1-1 or earlier and the IGNIS packages to 0.5.1-1 or earlier.'
-      - 'Write the old names and the `baseUrl` key again. The codemod has no reverse mode, so this is by hand.'
+      - 'Run `bun node_modules/.bin/devz codemod class-renames --reverse --write --all` for the renamed classes.'
+      - 'Write the `baseUrl` key and the other old names again by hand: only the classes have a reverse mode.'
   data: 'Nothing stored changes. A `baseUrl` left in a settings object that is not type checked is ignored, so the data source reads no base URL. Search for it.'

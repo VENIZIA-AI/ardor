@@ -145,7 +145,7 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
     this.networkRequest = new NativeFetchNetworkRequest({
       name,
       // A filter travels as one JSON parameter, and a null is left out: what an IGNIS server reads.
-      networkOptions: { baseURL: baseURL, queryString: { nullish: 'skip', nested: 'json' } },
+      networkOptions: { baseURL, queryString: { nullish: 'skip', nested: 'json' } },
     });
   }
 
@@ -476,7 +476,7 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
       });
     }
 
-    const url = this.networkRequest.getRequestURL({ baseURL: baseURL, paths });
+    const url = this.networkRequest.getRequestURL({ baseURL, paths });
 
     const timeoutSignal = this.timeout.use
       ? AbortSignal.timeout(this.timeout.milliseconds)
