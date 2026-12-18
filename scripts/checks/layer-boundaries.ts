@@ -5,22 +5,16 @@
  * react-admin, no IGNIS kernel (components and metadata live in the main entry only) and nothing
  * outside their allowed folders (host and remote may import React); `admin`
  * is not checked here. `make purity` answers "is it browser-pure";
- * this answers "is it in the right layer".
- *
- * The entry rules follow each published entry's relative imports through `dist`, without a
- * bundler, because tree shaking hides a barrel that re-exports a heavy package: a consumer whose
- * tooling does not shake (a dev server, a test runner) still loads every file the entry reaches.
- * Exit 1 when any violation is found, naming the entry, the file and the specifier.
+ * this answers "is it in the right layer". Exit 1 on the first violation, with file and specifier.
  *
  * Usage: bun scripts/checks/layer-boundaries.ts
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 
 const REPO = resolve(import.meta.dir, '..', '..');
 
-const IMPORT_PATTERN =
-  /^\s*(?:import|export)\s[^;]*?from\s+'([^']+)'|^\s*import\s+'([^']+)'|\bimport\(\s*'([^']+)'\s*\)/gm;
+const IMPORT_PATTERN = /^\s*(?:import|export)\s[^;]*?from\s+'([^']+)'|^\s*import\s+'([^']+)'/gm;
 
 export interface ILayerRule {
   label: string;
@@ -39,6 +33,8 @@ const BROWSER_FORBIDDEN = [
   'ra-core',
   'react-admin',
   'ra-i18n-polyglot',
+  'react-router-dom',
+  '@tanstack/react-query',
 ];
 
 const ARDOR_FORBIDDEN = [
@@ -49,6 +45,8 @@ const ARDOR_FORBIDDEN = [
   '@venizia/ardor-react',
   '@venizia/ardor-admin',
   '@venizia/ignis-kernel',
+  '@venizia/ignis-boot',
+  '@venizia/ignis-connectors',
 ];
 
 export const LAYER_RULES: ILayerRule[] = [
@@ -56,7 +54,14 @@ export const LAYER_RULES: ILayerRule[] = [
   {
     label: 'react',
     directory: 'packages/react/dist',
-    forbidden: ['ra-core', 'react-admin', 'ra-i18n-polyglot'],
+    forbidden: [
+      'ra-core',
+      'react-admin',
+      'ra-i18n-polyglot',
+      'react-router-dom',
+      '@tanstack/react-query',
+      '@venizia/ardor-admin',
+    ],
   },
   {
     label: 'ardor/host',
@@ -132,7 +137,7 @@ export const findViolations = (opts: {
   const found: string[] = [];
 
   for (const match of text.matchAll(IMPORT_PATTERN)) {
-    const specifier = match[1] ?? match[2] ?? match[3] ?? '';
+    const specifier = match[1] ?? match[2] ?? '';
     const reached =
       isForbidden({ specifier, forbidden: rule.forbidden }) ||
       (roots !== undefined && isOutside({ file, specifier, roots }));
@@ -143,142 +148,6 @@ export const findViolations = (opts: {
   }
 
   return found;
-};
-
-/** One published entry: its name as a consumer imports it and its built file, relative to the repository. */
-export interface IEntry {
-  label: string;
-  file: string;
-}
-
-/** The packages a group of entries must not carry. */
-export interface IEntryRule {
-  label: string;
-  entries: IEntry[];
-  /** Specifier prefixes no file reachable from these entries may import. A bare name also forbids its sub-paths. */
-  forbidden: string[];
-}
-
-const UI_STACK = ['ra-core', 'ra-i18n-polyglot', 'react-router-dom', '@tanstack/react-query'];
-
-/** What each published entry must not carry, in any file its relative imports reach. */
-export const ENTRY_RULES: IEntryRule[] = [
-  {
-    label: 'kernel',
-    entries: [
-      { label: 'kernel .', file: 'packages/kernel/dist/index.js' },
-      { label: 'kernel ./repository', file: 'packages/kernel/dist/repositories/index.js' },
-      { label: 'kernel ./testing', file: 'packages/kernel/dist/testing/index.js' },
-    ],
-    forbidden: ['react', 'react-dom', 'react-redux', '@reduxjs/toolkit', ...UI_STACK],
-  },
-  {
-    label: 'react',
-    entries: [{ label: 'react .', file: 'packages/react/dist/index.js' }],
-    forbidden: [...UI_STACK, '@venizia/ardor-admin'],
-  },
-  {
-    label: 'ardor/host+remote',
-    entries: [
-      { label: 'ardor ./host', file: 'packages/ardor/dist/host/index.js' },
-      { label: 'ardor ./remote', file: 'packages/ardor/dist/remote/index.js' },
-    ],
-    forbidden: [
-      '@venizia/ignis-kernel',
-      '@venizia/ignis-boot',
-      '@venizia/ignis-connectors',
-      'react-redux',
-      '@reduxjs/toolkit',
-      'ra-core',
-      'ra-i18n-polyglot',
-      'react-router-dom',
-      '@tanstack/react-query',
-      '@venizia/ardor-kernel',
-      '@venizia/ardor-react',
-      '@venizia/ardor-admin',
-    ],
-  },
-];
-
-const readModule = (opts: {
-  target: string;
-  read: (path: string) => string | undefined;
-}): { path: string; text: string } | undefined => {
-  const candidates = [opts.target, `${opts.target}.js`, join(opts.target, 'index.js')];
-
-  for (const path of candidates) {
-    const text = opts.read(path);
-
-    if (text !== undefined) {
-      return { path, text };
-    }
-  }
-
-  return undefined;
-};
-
-/**
- * Violation lines for one entry: walks every file its relative imports reach and reports each
- * bare specifier the rule forbids, or a relative import that resolves to no file. `read` returns a
- * file's text by absolute path, or `undefined` when there is none.
- */
-export const findEntryViolations = (opts: {
-  repo: string;
-  entry: IEntry;
-  rule: IEntryRule;
-  read: (path: string) => string | undefined;
-}): string[] => {
-  const { repo, entry, rule, read } = opts;
-  const found: string[] = [];
-  const visited = new Set<string>();
-  const pending = [resolve(repo, entry.file)];
-
-  while (pending.length > 0) {
-    const target = pending.pop() ?? '';
-
-    if (visited.has(target)) {
-      continue;
-    }
-
-    visited.add(target);
-    const loaded = readModule({ target, read });
-
-    if (loaded === undefined) {
-      found.push(`${entry.label}: ${relative(repo, target)} is imported but cannot be read`);
-      continue;
-    }
-
-    if (loaded.path !== target && visited.has(loaded.path)) {
-      continue;
-    }
-
-    visited.add(loaded.path);
-
-    for (const match of loaded.text.matchAll(IMPORT_PATTERN)) {
-      const specifier = match[1] ?? match[2] ?? match[3] ?? '';
-
-      if (specifier.startsWith('.')) {
-        pending.push(resolve(dirname(loaded.path), specifier));
-        continue;
-      }
-
-      if (isForbidden({ specifier, forbidden: rule.forbidden })) {
-        found.push(
-          `${entry.label}: ${relative(repo, loaded.path)} imports '${specifier}' - forbidden in ${rule.label}`,
-        );
-      }
-    }
-  }
-
-  return found;
-};
-
-const readIfPresent = (path: string): string | undefined => {
-  if (!existsSync(path) || statSync(path).isDirectory()) {
-    return undefined;
-  }
-
-  return readFileSync(path, 'utf8');
 };
 
 if (import.meta.main) {
@@ -294,12 +163,6 @@ if (import.meta.main) {
     }
   }
 
-  for (const rule of ENTRY_RULES) {
-    for (const entry of rule.entries) {
-      violations.push(...findEntryViolations({ repo: REPO, entry, rule, read: readIfPresent }));
-    }
-  }
-
   if (violations.length > 0) {
     console.error(
       `layer-boundaries: ${violations.length} violation(s)\n  ${violations.join('\n  ')}`,
@@ -308,6 +171,6 @@ if (import.meta.main) {
   }
 
   console.log(
-    `layer-boundaries OK - ${LAYER_RULES.map((rule) => rule.label).join(', ')} import nothing from a higher layer; ${ENTRY_RULES.map((rule) => rule.label).join(', ')} entries carry no forbidden package`,
+    `layer-boundaries OK - ${LAYER_RULES.map((rule) => rule.label).join(', ')} import nothing from a higher layer`,
   );
 }

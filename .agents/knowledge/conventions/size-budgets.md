@@ -55,15 +55,9 @@ effect added later fails `size-check`. The probe measures ARDOR's own code only.
 
 ## No barrel drags a heavy package into an entry
 
-A tree-shaking bundle hides a barrel that re-exports a heavy package, while a consumer whose tooling
-does not shake (a dev server, a test runner) still loads every file the entry reaches. So
-`layer-boundaries.ts` walks each entry's relative imports through `dist`, with no bundler, and fails
-naming the entry, the file and the specifier when any reachable file imports a forbidden package:
-
-| Entry | Must not carry |
-|---|---|
-| kernel `.`, `./repository`, `./testing` | `react`, `react-dom`, `react-redux`, `@reduxjs/toolkit`, `ra-core`, `ra-i18n-polyglot`, `react-router-dom`, `@tanstack/react-query` |
-| react `.` | `ra-core`, `ra-i18n-polyglot`, `react-router-dom`, `@tanstack/react-query`, `@venizia/ardor-admin` |
-| ardor `./host`, `./remote` | `@venizia/ignis-kernel`, `@venizia/ignis-boot`, `@venizia/ignis-connectors`, `react-redux`, `@reduxjs/toolkit`, `ra-core`, `ra-i18n-polyglot`, `react-router-dom`, `@tanstack/react-query`, `@venizia/ardor-kernel`, `@venizia/ardor-react`, `@venizia/ardor-admin` |
-
+The layer rules of `scripts/checks/layer-boundaries.ts` scan every file of a layer's `dist` folder and fail
+naming the file and the specifier when it imports a forbidden package. The kernel and the foreign layers
+(host, remote, wire, ipc) must not import the React UI stack (`react-router-dom`, `@tanstack/react-query`,
+`ra-core`, `ra-i18n-polyglot`), the react package must not import it or `@venizia/ardor-admin`, and the
+foreign layers must not import `@venizia/ignis-kernel`, `@venizia/ignis-boot` or `@venizia/ignis-connectors`.
 A bare name also forbids its sub-paths. `make purity` stays the browser-builtin check.
