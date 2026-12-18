@@ -48,7 +48,7 @@ e2e-vue:
 # The repository gate scripts' own regression tests - nothing else runs them.
 test-scripts:
 	@echo "🔍 Running the repository gate scripts' regression tests..."
-	@bun test --max-concurrency=10 scripts/release/__tests__ scripts/preset/__tests__ scripts/checks/__tests__
+	@bun test --max-concurrency=10 scripts/release/__tests__ scripts/preset/__tests__ scripts/checks/__tests__ scripts/e2e/__tests__
 
 # ----------------------------------------------------------------------------
 # GATES - what the Test job of package-release.yml runs, in this order: it calls `make gates` for the packages of
