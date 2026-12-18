@@ -39,6 +39,7 @@ help:
 	@$(HELP_ROW) "lint-all" "lint-packages, lint-wiki, lint-examples, lint-scripts, lint-files and changelog-check."
 	@$(HELP_ROW) "changelog-check" "Gate: the version folders from knowledge.migrationFrom on are valid and every Breaking item carries a migration block. Builds codemod-bin first."
 	@$(HELP_ROW) "layout-check" "Gate: no source folder mixes files and folders; a long file is a warning."
+	@$(HELP_ROW) "package-layout-check" "Gate: migrated packages have no catch-all folder, repeated prefix or unknown top-level folder."
 	@$(HELP_ROW) "lint-fix / lint-fix-packages" "lint-fix-<pkg> for every package."
 	@$(HELP_ROW) "test" "test-<pkg> for every package; one with no suite says so and passes."
 	@$(HELP_ROW) "gates" "What the Test job of the release workflow runs: links, copies, build, lint, test, scripts, purity, catalog, preset smoke (with ardor). GATE_PACKAGES=\"kernel react\" limits it. Run without -j."

@@ -10,7 +10,7 @@ generated:
 
 > Generated from source - do not edit; run `make okf-gen`. Playbook: [build system](/process/build-system.md).
 
-**83 targets.**
+**84 targets.**
 
 | Target | Depends on | Description |
 |---|---|---|
@@ -67,6 +67,7 @@ generated:
 | `make okf-check-strict` | - | Gate: okf-check plus links, style, coverage, freshness. |
 | `make okf-coverage` | - | Report bundle coverage against the source inventory. |
 | `make okf-gen` | - | Regenerate source-derived reference content. |
+| `make package-layout-check` | - | Gate: migrated packages have no catch-all folder, repeated prefix or unknown top-level folder. |
 | `make preset-build` | - | Write the VULCAN app preset with this release's versions into packages/ardor/dist/presets/app. Run after the build. |
 | `make preset-smoke` | - | Gate: an app created from the packed preset typechecks, lints, builds and starts. Needs make build-all; ARGS=... as in scripts/preset/preset-smoke.ts. |
 | `make purity` | - | Gate: every entry claimed browser-pure has no node builtin or global. |

@@ -39,7 +39,7 @@ test-scripts:
 # ----------------------------------------------------------------------------
 GATE_PACKAGES ?= $(PACKAGES)
 GATE_TARGETS := links-check copies-check $(GATE_PACKAGES) $(addprefix lint-,$(GATE_PACKAGES)) $(addprefix test-,$(GATE_PACKAGES)) \
-                test-scripts purity-test $(addprefix purity-,$(GATE_PACKAGES)) catalog-check \
+                test-scripts purity-test $(addprefix purity-,$(GATE_PACKAGES)) catalog-check package-layout-check \
                 $(if $(filter ardor,$(GATE_PACKAGES)),preset-smoke)
 
 gates:
