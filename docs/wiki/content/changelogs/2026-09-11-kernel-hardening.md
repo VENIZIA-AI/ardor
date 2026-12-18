@@ -10,8 +10,7 @@ packages: ['@venizia/ardor-kernel']
 
 <Badge type="tip" text="Enhancement" />
 
-**In one line.** The kernel's defaults: one logger per scope, singleton services, an application that binds itself, and request headers and bodies sent as written. The migration guide for ra-core-infra, since removed, listed what differs from the old package.
-
+**In one line.** The kernel's defaults: one logger per scope, singleton services, an application that binds itself, and request headers and bodies sent as written.
 ## What changed
 
 - **One logger per scope.** `Logger.getInstance({ scope })` returns one instance per scope, so a line logged by `DefaultAuthService` says `[DefaultAuthService]`. `enableDebug` stays one switch for every scope.
@@ -26,4 +25,3 @@ packages: ['@venizia/ardor-kernel']
 
 - **Applications on ARDOR.** No action needed. A manual binding of `APPLICATION_INSTANCE` or of a service's scope still applies.
 - **A service that must be transient.** Pass a scope explicitly: `application.bind({ key }).toClass(Class).setScope(BindingScopes.TRANSIENT)`.
-- **Applications moving from ra-core-infra.** The behaviours above differ from the old package; follow the migration guide.
