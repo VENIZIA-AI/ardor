@@ -1,12 +1,12 @@
 import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
-import type { IIPCChannel } from '../ipc/index.ts';
+import type { IIPCTypedChannel, ILooseIPCContract } from '../ipc/index.ts';
 import { ForeignCommands, ForeignScopes, type IForeignLeaveAnswer } from '../wire/index.ts';
 
 /** Options of `ForeignLeave.check`. */
 export interface IForeignLeaveCheckOptions {
   /** The host's end of the remote's channel; without one the user may leave. */
-  channel: IIPCChannel | undefined;
+  channel: IIPCTypedChannel<ILooseIPCContract> | undefined;
   /** How long the remote has to answer; `ForeignLeave.TIMEOUT` (3 s) when absent. */
   timeout?: IDuration;
 }

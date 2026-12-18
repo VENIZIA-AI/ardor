@@ -125,6 +125,34 @@ describe('ForeignLeave.check', () => {
     expect(result4).toEqual({ isAllowed: true });
   });
 
+  test('a handler that throws (500) or an answer that is not isAllowed lets the leave go ahead', async () => {
+    const throwing = open();
+
+    throwing.remote.handle({
+      command: ForeignCommands.CHECK_LEAVE,
+      handler: () => {
+        throw new Error('form crashed');
+      },
+    });
+
+    const afterError = await ForeignLeave.check({ channel: throwing.host });
+
+    expect(afterError).toEqual({ isAllowed: true });
+
+    const malformed = open();
+
+    malformed.remote.handle({
+      command: ForeignCommands.CHECK_LEAVE,
+      handler: () => {
+        return 'not an answer';
+      },
+    });
+
+    const afterNonsense = await ForeignLeave.check({ channel: malformed.host });
+
+    expect(afterNonsense).toEqual({ isAllowed: true });
+  });
+
   test('a closed channel (503) or no channel at all lets the leave go ahead', async () => {
     const { host } = open();
 

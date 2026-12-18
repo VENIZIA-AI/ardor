@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 
 import type { IDuration } from '@venizia/ignis-helpers/common';
-import { act, type ReactElement, StrictMode } from 'react';
+import { act, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { ForeignHostProvider } from '../../../foreign/host/context.tsx';
 import { ForeignOutlet } from '../../../foreign/host/outlet.tsx';
@@ -95,18 +95,21 @@ describe('ForeignOutlet onBeforeLeave', () => {
   test('a remote that answers isAllowed false blocks the leave', async () => {
     const check = await mountWith({ isServed: true, answer: false });
 
-    expect(await check()).toEqual({ isAllowed: false });
+    const result = await check();
+    expect(result).toEqual({ isAllowed: false });
   });
 
   test('a remote that answers isAllowed true lets the user leave', async () => {
     const check = await mountWith({ isServed: true, answer: true });
 
-    expect(await check()).toEqual({ isAllowed: true });
+    const result2 = await check();
+    expect(result2).toEqual({ isAllowed: true });
   });
 
   test('a remote that does not serve the command lets the user leave', async () => {
     const check = await mountWith({ isServed: false });
 
-    expect(await check()).toEqual({ isAllowed: true });
+    const result3 = await check();
+    expect(result3).toEqual({ isAllowed: true });
   });
 });

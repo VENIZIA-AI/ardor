@@ -291,7 +291,7 @@ describe('IPCChannel validation (host side)', () => {
     expect(calls).toEqual([{ scope: 'read' }]);
   });
 
-  test('an invalid result of a command the host invoked is 422', async () => {
+  test('the host does not validate the result of a command it invoked', async () => {
     const { host, remote } = open();
 
     remote.handle({
@@ -301,11 +301,9 @@ describe('IPCChannel validation (host side)', () => {
       },
     });
 
-    await expectIPCError({
-      task: host.invoke({ command: TestCommands.GET_TOKEN, args: { scope: 'read' } }),
-      statusCode: HTTP.ResultCodes.RS_4.UnprocessableEntity,
-      code: IPCErrorCodes.INVALID,
-    });
+    const result = await host.invoke({ command: TestCommands.GET_TOKEN, args: { scope: 'read' } });
+
+    expect(result).toEqual({ token: 42 });
   });
 
   test('the remote side validates nothing', async () => {

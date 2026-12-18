@@ -523,17 +523,17 @@ When a list entry has a `contractVersion`, the remote must report the same one (
 
 ### Call a command of the remote
 
-Each mount has its own channel. The host reaches its end through the `onMounted` prop of `ForeignOutlet`, or through `channel` on what `ForeignMount.mount` returns. `channel.invoke({ command, args })` calls a command the remote serves.
+Each mount has its own channel. The host reaches its end through the `onMounted` prop of `ForeignOutlet`, or through `channel` on what `ForeignMount.mount` returns. `channel.invoke({ command, args })` calls a command the remote serves. Give the outlet or `mount` the contract of the remote as a type argument, and the compiler checks the command name, the args and the result type. The contract adds nothing at run time: the side that serves a command checks its own args, and the host does not check the result.
 
 ```tsx
 import { useRef } from 'react';
-import { ForeignOutlet, type IIPCChannel } from '@venizia/ardor/host';
+import { ForeignOutlet, type IIPCTypedChannel } from '@venizia/ardor/host';
 
 export const Inventory = () => {
-  const channel = useRef<IIPCChannel | undefined>(undefined);
+  const channel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
 
   const refresh = async (): Promise<void> => {
-    const count = await channel.current?.invoke<number>({
+    const count = await channel.current?.invoke({
       command: InventoryCommands.COUNT,
       args: { sku: 'A1' },
     });
@@ -544,7 +544,7 @@ export const Inventory = () => {
   return (
     <>
       <button onClick={refresh}>Refresh</button>
-      <ForeignOutlet
+      <ForeignOutlet<typeof InventoryContract>
         remote="inventory"
         basePath="/inventory"
         onMounted={({ channel: mounted }) => {
@@ -560,13 +560,13 @@ export const Inventory = () => {
 - `channel` is `undefined` when neither the outlet nor the provider has an `ipc` server.
 - The channel closes when the remote unmounts. A call on it then rejects with `503 ipc.channel_closed`.
 - A command the remote does not serve rejects with `501 ipc.command_unknown`.
-- The side that serves a command checks its args. The host does not check the result: type it with `invoke<R>`.
+- Without a type argument the channel accepts any command name and any args, and the result is `unknown`.
 - A remote that is not an ARDOR app serves the command with `ipc.handle({ command, handler })` on the `ipc` its `render` receives. Nothing checks those args.
 
 Without React, `channel` is on the value `ForeignMount.mount` returns, and `destroy()` closes it:
 
 ```ts
-const mounted = await ForeignMount.mount({
+const mounted = await ForeignMount.mount<typeof InventoryContract>({
   remotes,
   remote: 'inventory',
   container,
@@ -574,7 +574,7 @@ const mounted = await ForeignMount.mount({
   ipc: new IPCServer(),
 });
 
-const count = await mounted.channel?.invoke<number>({
+const count = await mounted.channel?.invoke({
   command: InventoryCommands.COUNT,
   args: { sku: 'A1' },
 });
@@ -582,13 +582,13 @@ const count = await mounted.channel?.invoke<number>({
 await mounted.destroy();
 ```
 
-(`InventoryCommands` is the remote's own constant class of command names, the way the page uses `ShellCommands` for the host's.)
+(`InventoryContract` is the contract of the remote, and `InventoryCommands` its constant class of command names, the way the page uses `ShellCommands` for the host's.)
 
 ## Write the remote application
 
 A remote exposes a module whose default export is a provider. `ForeignApplication.fromArdor` makes one for a remote that is an ARDOR application: it starts the application, calls your `render`, and stops the application on destroy. `render` gets the container, the portal container, the base path, the props and `ipc`, the remote's end of the channel, which is absent when the host opens none. It answers the function that removes what it rendered. `IPCChannelHook.create` returns the React hook itself, typed by two contracts: `target` is the host's, whose commands it calls and whose events it listens to, and `source` is its own, whose events it emits. `IPCChannelProvider` is one component for every hook: give it the `ipc` that `render` received.
 
-The remote validates the args of the commands its controllers serve (see Serve commands in the remote); the host checks the args of its own commands, events and results, so the data a remote's `listen` handler gets is trusted as the host sent it. The remote needs the contract only for its types. The example below repeats the contracts so it runs alone. In a project both sides import them from one package. `renderReact` stands for your own function that renders into the container.
+The remote validates the args of the commands its controllers serve (see Serve commands in the remote); the host checks the args of its own commands and the events it receives, and nobody checks a result, so the data a remote's `listen` handler gets is trusted as the host sent it. The remote needs the contract only for its types. The example below repeats the contracts so it runs alone. In a project both sides import them from one package. `renderReact` stands for your own function that renders into the container.
 
 ```tsx
 import {
@@ -845,26 +845,61 @@ On the host, `ForeignLeave.check({ channel, timeout })` sends it and answers `{ 
 | No answer within the timeout (`504 ipc.timeout`); 3 seconds unless you pass `timeout` | `true` |
 | The remote does not serve the command (`501 ipc.command_unknown`) | `true` |
 | The channel is closed (`503 ipc.channel_closed`), or there is none | `true` |
-| Any other failure, such as a handler that throws (`500`) | `true` |
+| Any other failure: a handler that throws (`500`), a failed check of the answer (`422`), an answer that is not `{ isAllowed }` | `true` |
 
-Only an explicit `false` keeps the user, so a slow or broken remote never traps them.
+Only an explicit `false` keeps the user. Every failure lets the user leave, whatever its cause: a timeout, an unserved command, a closed channel, a handler that throws (`500`), an answer that fails the remote's own check (`422`) or an answer that is not `{ isAllowed }`. A slow or broken remote never traps the user.
 
-`ForeignOutlet` hands you the check through its `onBeforeLeave` prop. It calls the prop with `{ check }` each time the remote mounts; keep the latest one and call it from your router guard. A check kept from a remote that has since unmounted finds its channel closed and answers `isAllowed: true`.
+`ForeignOutlet` hands you the check through its `onBeforeLeave` prop. It calls the prop with `{ check }` each time the remote mounts; keep the latest one and call it from your router guard. A check kept from a remote that has since unmounted finds its channel closed and answers `isAllowed: true`. The outlet cannot stop the host's router itself, so the guard is yours. With React Router 7 and a data router, `useBlocker` holds the navigation while the check runs:
 
 ```tsx
-const leaveRef = useRef<(() => Promise<{ isAllowed: boolean }>) | undefined>(undefined);
+import { useEffect, useRef } from 'react';
+import { useBlocker } from 'react-router-dom';
+import { ForeignOutlet } from '@venizia/ardor/host';
 
-<ForeignOutlet
-  remote="orders"
-  basePath="/orders"
-  onBeforeLeave={({ check }) => {
-    leaveRef.current = check;
-  }}
-/>;
+type TCheck = () => Promise<{ isAllowed: boolean }>;
 
-// In the router guard, before leaving /orders:
-const { isAllowed } = leaveRef.current ? await leaveRef.current() : { isAllowed: true };
+export const OrdersPage = () => {
+  const checkRef = useRef<TCheck | undefined>(undefined);
+
+  // Hold every navigation that leaves /orders while the remote is asked.
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    const isLeaving =
+      currentLocation.pathname.startsWith('/orders') && !nextLocation.pathname.startsWith('/orders');
+
+    return isLeaving && checkRef.current !== undefined;
+  });
+
+  useEffect(() => {
+    if (blocker.state !== 'blocked') {
+      return;
+    }
+
+    const ask = async (): Promise<void> => {
+      const { isAllowed } = (await checkRef.current?.()) ?? { isAllowed: true };
+
+      if (isAllowed) {
+        blocker.proceed();
+      } else {
+        blocker.reset();
+      }
+    };
+
+    ask();
+  }, [blocker]);
+
+  return (
+    <ForeignOutlet
+      remote="orders"
+      basePath="/orders"
+      onBeforeLeave={({ check }) => {
+        checkRef.current = check;
+      }}
+    />
+  );
+};
 ```
+
+When the check answers `isAllowed: false`, `blocker.reset()` keeps the user on the page, and the remote shows its own message, such as "You have unsaved changes". A closing browser tab is not a navigation of the router: it needs the browser's `beforeunload` event, which a remote cannot answer asynchronously.
 
 `check({ timeout })` takes another `IDuration` for one call, for example `{ unit: 'millisecond', value: 500 }`.
 
@@ -880,9 +915,9 @@ Errors carry a `normalized.code`. They cross the channel with their code and tex
 | `ipc.handler_failed` | 500 | The handler threw. The text is fixed, never the handler's |
 | `ipc.timeout` | 504 | No answer in time. Default 10 seconds, set on the app, on the remote's list entry or on one `invoke` |
 | `ipc.cancelled` | 499 | The `signal` of the call aborted |
-| `ipc.invalid` | 422 | Args, an event or a result does not match its schema |
+| `ipc.invalid` | 422 | Args or an event does not match its schema |
 
-The host validates args, events and results against the schemas. The error names the paths that failed and never the data. A remote validates the args of the commands its controllers serve; it does not validate events.
+The host validates args and events against the schemas; no side validates a result. The error names the paths that failed and never the data. A remote validates the args of the commands its controllers serve; it does not validate events.
 
 The host opens one channel for each mount, so one remote can have several channels at once (two outlets of the same remote), and a second mount never closes the first. A channel is `CONNECTED` or `CLOSED`. It closes with a reason: `HOST_CLOSED` when this end closed it, `PEER_CLOSED` when the other end did. When one end closes, the other end closes at once, and every call still waiting gets 503 `ipc.channel_closed`. `DirectIPCCarrier`, which moves the messages inside one page, passes them by reference: a mutation of args, a result or event data on one side shows on the other.
 

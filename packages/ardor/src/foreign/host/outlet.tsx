@@ -2,6 +2,7 @@ import { ConstClass, type TConstValue } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { useForeignHost } from './context.tsx';
+import type { IIPCContract, ILooseIPCContract } from '../ipc/index.ts';
 import { ForeignLeave } from './leave.ts';
 import type { IForeignOutletProps } from './types.ts';
 import { ForeignMount, type IForeignMounted } from './mount.ts';
@@ -58,7 +59,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
       remoteProps,
       onError: host.onError,
       onMounted: props.onMounted,
-    onBeforeLeave: props.onBeforeLeave,
+      onBeforeLeave: props.onBeforeLeave,
       hasErrorView,
     };
   });
@@ -169,7 +170,9 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
  * its name, the tenant or the user changes. The identity only forms that key: the remote never
  * receives it.
  */
-export const ForeignOutlet = (props: IForeignOutletProps): ReactElement => {
+export const ForeignOutlet = <T extends IIPCContract = ILooseIPCContract>(
+  props: IForeignOutletProps<T>,
+): ReactElement => {
   const host = useForeignHost();
   const tenantId = preferDefined({ over: props.identity?.tenantId, base: host.identity.tenantId });
   const userId = preferDefined({ over: props.identity?.userId, base: host.identity.userId });

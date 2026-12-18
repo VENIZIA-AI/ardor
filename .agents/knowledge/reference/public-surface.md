@@ -495,11 +495,13 @@ generated:
 - `ValueOptionalExcept` type
 - `vietnameseMessages` const
 
-### `@venizia/ardor/host` (62)
+### `@venizia/ardor/host` (71)
 
 - `ArdorHost` class
+- `ForeignCommands` class
 - `ForeignErrorCodes` class
 - `ForeignHostProvider` const
+- `ForeignLeave` class
 - `ForeignMount` class
 - `ForeignOutlet` const
 - `ForeignRemotes` class
@@ -512,8 +514,11 @@ generated:
 - `IForeignHostMountOptions` interface
 - `IForeignHostProviderProps` interface
 - `IForeignIdentity` interface
+- `IForeignLeaveAnswer` interface
+- `IForeignLeaveCheckOptions` interface
 - `IForeignLoadOptions` interface
 - `IForeignMounted` interface
+- `IForeignOutletMountedOptions` interface
 - `IForeignOutletProps` interface
 - `IForeignProvider` interface
 - `IForeignRemotesLike` interface
@@ -539,7 +544,9 @@ generated:
 - `IIPCServerConnectOptions` interface
 - `IIPCServerDisconnectOptions` interface
 - `IIPCServerOptions` interface
+- `IIPCTypedChannel` interface
 - `IIPCWireError` interface
+- `ILooseIPCContract` interface
 - `IPCChannelStatuses` class
 - `IPCCloseReasons` class
 - `IPCContract` class
@@ -552,19 +559,23 @@ generated:
 - `TIPCCloseReason` type
 - `TIPCCommandArgs` type
 - `TIPCCommandHandler` type
+- `TIPCCommandNames` type
 - `TIPCCommandResult` type
 - `TIPCContract` type
 - `TIPCErrorCode` type
 - `TIPCErrorHandler` type
 - `TIPCEventData` type
 - `TIPCEventHandler` type
+- `TIPCInvokeOptions` type
 - `TIPCSchemaOutput` type
 
-### `@venizia/ardor/remote` (60)
+### `@venizia/ardor/remote` (64)
 
 - `AbstractForeignApplication` class
 - `ForeignApplication` class
+- `ForeignCommands` class
 - `ForeignErrorCodes` class
+- `ForeignLeaveCommand` const
 - `ForeignStatuses` class
 - `ForeignStylesheets` class
 - `ForeignWire` class
@@ -576,6 +587,8 @@ generated:
 - `IForeignArdorRenderOptions` interface
 - `IForeignDestroyOptions` interface
 - `IForeignDoMountOptions` interface
+- `IForeignLeaveAnswer` interface
+- `IForeignLeaveCommand` interface
 - `IForeignMountOptions` interface
 - `IForeignProvider` interface
 - `IForeignRenderOptions` interface

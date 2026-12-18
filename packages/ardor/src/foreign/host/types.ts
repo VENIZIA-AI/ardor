@@ -1,6 +1,11 @@
 import type { IDuration } from '@venizia/ignis-helpers/common';
 import type { ReactNode } from 'react';
-import type { IIPCChannel, IIPCServer } from '../ipc/index.ts';
+import type {
+  IIPCContract,
+  IIPCServer,
+  IIPCTypedChannel,
+  ILooseIPCContract,
+} from '../ipc/index.ts';
 import type { IForeignGetOptions, IForeignLoadOptions } from './remotes.ts';
 import type { IForeignLeaveAnswer, TForeignProvider, TForeignRemote } from '../wire/index.ts';
 
@@ -39,13 +44,13 @@ export interface IForeignHostProviderProps extends Omit<IForeignHostContextValue
 }
 
 /** What `onMounted` of `ForeignOutlet` receives. */
-export interface IForeignOutletMountedOptions {
+export interface IForeignOutletMountedOptions<T extends IIPCContract = ILooseIPCContract> {
   /** The host's end of the remote's channel, closed when the outlet unmounts; absent without a channel server. */
-  channel?: IIPCChannel;
+  channel?: IIPCTypedChannel<T>;
 }
 
 /** Props of `ForeignOutlet`; each one beats the context's. */
-export interface IForeignOutletProps {
+export interface IForeignOutletProps<T extends IIPCContract = ILooseIPCContract> {
   remote: string;
   expose?: string;
   basePath: string;
@@ -57,10 +62,10 @@ export interface IForeignOutletProps {
   /** Merged with the context's identity, key by key. */
   identity?: IForeignIdentity;
   /** Called once each time the remote mounts; read from the latest render, so a new function does not remount. */
-  onMounted?(opts: IForeignOutletMountedOptions): void;
+  onMounted?(opts: IForeignOutletMountedOptions<T>): void;
   /**
    * Called each time the remote mounts with `check`, which asks the remote whether the user may leave (3 s by
-   * default; a timeout, an unserved command or a closed channel mean yes). The host's router guard calls it.
+   * default; any failure, a timeout included, means yes). The host's router guard calls it.
    */
   onBeforeLeave?(opts: {
     check(opts?: { timeout?: IDuration }): Promise<IForeignLeaveAnswer>;
