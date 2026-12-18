@@ -442,8 +442,9 @@ export const Page = (props: { tenantId: string; userId: string }) => {
 | `fallback` | the provider's | `loading` and `error({ error, retry })`, merged key by key |
 | `identity` | the provider's | `tenantId` and `userId`, merged key by key |
 | `onMounted` | none | `({ channel })`, called once each time the remote mounts, with the host's end of its channel (`undefined` without an `ipc` server) |
+| `onBeforeLeave` | none | `({ check })`, called each time the remote mounts; `check` asks the remote if the user may leave |
 
-A prop that is `undefined` leaves the context's value in place; it does not wipe it. The outlet remounts the remote when `remote`, the tenant or the user changes, because its key is `remote:tenantId:userId`. The identity only forms that key: it is not passed to the remote. A change of `expose`, `basePath` or `isFresh` loads it again. A change of `props`, `ipc` or `onMounted` does not remount. The `retry` of the error fallback loads the remote again with `isFresh`. `onError({ remote, error })` on the provider hears every failure. An outlet outside a provider throws `foreign.host_missing`.
+A prop that is `undefined` leaves the context's value in place; it does not wipe it. The outlet remounts the remote when `remote`, the tenant or the user changes, because its key is `remote:tenantId:userId`. The identity only forms that key: it is not passed to the remote. A change of `expose`, `basePath` or `isFresh` loads it again. A change of `props`, `ipc`, `onMounted` or `onBeforeLeave` does not remount. The `retry` of the error fallback loads the remote again with `isFresh`. `onError({ remote, error })` on the provider hears every failure. An outlet outside a provider throws `foreign.host_missing`.
 
 Read the provider's value in your own component with `ArdorHost.useForeignHost()`. The host entry exports no bare `useForeignHost` and no context.
 
@@ -899,6 +900,112 @@ bundle carries the schemas of the commands it serves. A remote that is not an AR
 `ipc.handle({ command, handler })`, and its args are not validated. Event data the host sends is not
 validated in the remote.
 
+## Ask before the user leaves a remote
+
+Before the host navigates away from a remote, it can ask the remote whether the user may leave, for example because a form has unsaved changes. ARDOR defines the command `CHECK_LEAVE` (`ForeignCommands.CHECK_LEAVE`, value `foreign.check_leave`). It takes no args, and the remote answers `{ isAllowed: boolean }`.
+
+An ARDOR remote answers from a `BaseIPCController`, with the contract entry `ForeignLeaveCommand`:
+
+```ts
+import { BaseIPCController } from '@venizia/ardor';
+import { ForeignLeaveCommand } from '@venizia/ardor/remote';
+
+export class OrderFormController extends BaseIPCController {
+  isDirty = false;
+
+  override bindRoutes(): void {
+    this.bindRoute({ configs: ForeignLeaveCommand }).to({
+      handler: () => {
+        return { isAllowed: !this.isDirty };
+      },
+    });
+  }
+
+  override bindEvents(): void {}
+}
+```
+
+A remote that is not an ARDOR app answers with `ipc.handle({ command: ForeignCommands.CHECK_LEAVE, handler })` on the `ipc` its `render` receives.
+
+On the host, `ForeignLeave.check({ channel, timeout })` sends it and answers `{ isAllowed }`:
+
+| What happens | `isAllowed` |
+|---|---|
+| The remote answers `{ isAllowed: false }` | `false`: stay |
+| The remote answers `{ isAllowed: true }`, or anything else | `true` |
+| No answer within the timeout (`504 ipc.timeout`); 3 seconds unless you pass `timeout` | `true` |
+| The remote does not serve the command (`501 ipc.command_unknown`) | `true` |
+| The channel is closed (`503 ipc.channel_closed`), or there is none | `true` |
+| Any other failure: a handler that throws (`500`), an answer that is not `{ isAllowed }` | `true` |
+
+Only an explicit `false` keeps the user. Every failure lets the user leave, whatever its cause: a timeout, an unserved command, a closed channel, a handler that throws (`500`), a `422` from the remote's own check of the args, or an answer that is not `{ isAllowed }`. The answer itself is never validated. A slow or broken remote never traps the user.
+
+`ForeignOutlet` hands you the check through its `onBeforeLeave` prop. It calls the prop with `{ check }` each time the remote mounts; keep the latest one and call it from your router guard. A check kept from a remote that has since unmounted finds its channel closed and answers `isAllowed: true`. The outlet cannot stop the host's router itself, so the guard is yours. With React Router 7 and a data router, `useBlocker` holds the navigation while the check runs:
+
+```tsx
+import { useEffect, useRef } from 'react';
+import { useBlocker } from 'react-router-dom';
+import { ForeignOutlet, type IForeignBeforeLeaveOptions } from '@venizia/ardor/host';
+
+type TCheck = IForeignBeforeLeaveOptions['check'];
+
+export const OrdersPage = () => {
+  const checkRef = useRef<TCheck | undefined>(undefined);
+
+  // Hold every navigation that leaves /orders while the remote is asked.
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    const isLeaving =
+      currentLocation.pathname.startsWith('/orders') && !nextLocation.pathname.startsWith('/orders');
+
+    return isLeaving && checkRef.current !== undefined;
+  });
+
+  useEffect(() => {
+    if (blocker.state !== 'blocked') {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const ask = async (): Promise<void> => {
+      const { isAllowed } = (await checkRef.current?.({ signal: controller.signal })) ?? {
+        isAllowed: true,
+      };
+
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      if (isAllowed) {
+        blocker.proceed();
+      } else {
+        blocker.reset();
+      }
+    };
+
+    ask();
+
+    return () => {
+      controller.abort();
+    };
+  }, [blocker]);
+
+  return (
+    <ForeignOutlet
+      remote="orders"
+      basePath="/orders"
+      onBeforeLeave={({ check }) => {
+        checkRef.current = check;
+      }}
+    />
+  );
+};
+```
+
+When the check answers `isAllowed: false`, `blocker.reset()` keeps the user on the page, and the remote shows its own message, such as "You have unsaved changes". A closing browser tab is not a navigation of the router: it needs the browser's `beforeunload` event, which a remote cannot answer asynchronously.
+
+`check({ timeout })` takes another `IDuration` for one call, for example `{ unit: 'millisecond', value: 500 }`.
+
 ## Errors of the channel
 
 Errors carry a `normalized.code`. They cross the channel with their code and text.
@@ -927,4 +1034,3 @@ A timeout or an abort only stops the caller from waiting: the handler on the oth
 - The plain CSS set for browsers without `@scope`.
 - The iframe path for untrusted apps (`FRAME` entries).
 - The handshake of the channel, heartbeats and rate limits.
-- Child controllers on the remote side that answer commands the host invokes, and the `CHECK_LEAVE` command.

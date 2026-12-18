@@ -495,15 +495,18 @@ generated:
 - `ValueOptionalExcept` type
 - `vietnameseMessages` const
 
-### `@venizia/ardor/host` (67)
+### `@venizia/ardor/host` (72)
 
 - `ArdorHost` class
+- `ForeignCommands` class
 - `ForeignErrorCodes` class
 - `ForeignHostProvider` const
+- `ForeignLeave` class
 - `ForeignMount` class
 - `ForeignOutlet` const
 - `ForeignRemotes` class
 - `ForeignRemoteTypes` class
+- `IForeignBeforeLeaveOptions` interface
 - `IForeignFallback` interface
 - `IForeignFederationRemote` interface
 - `IForeignFrameRemote` interface
@@ -512,6 +515,8 @@ generated:
 - `IForeignHostMountOptions` interface
 - `IForeignHostProviderProps` interface
 - `IForeignIdentity` interface
+- `IForeignLeaveAnswer` interface
+- `IForeignLeaveCheckOptions` interface
 - `IForeignLoadOptions` interface
 - `IForeignMounted` interface
 - `IForeignOutletMountedOptions` interface
@@ -565,11 +570,13 @@ generated:
 - `TIPCInvokeOptions` type
 - `TIPCSchemaOutput` type
 
-### `@venizia/ardor/remote` (60)
+### `@venizia/ardor/remote` (64)
 
 - `AbstractForeignApplication` class
 - `ForeignApplication` class
+- `ForeignCommands` class
 - `ForeignErrorCodes` class
+- `ForeignLeaveCommand` const
 - `ForeignStatuses` class
 - `ForeignStylesheets` class
 - `ForeignWire` class
@@ -581,6 +588,8 @@ generated:
 - `IForeignArdorRenderOptions` interface
 - `IForeignDestroyOptions` interface
 - `IForeignDoMountOptions` interface
+- `IForeignLeaveAnswer` interface
+- `IForeignLeaveCommand` interface
 - `IForeignMountOptions` interface
 - `IForeignProvider` interface
 - `IForeignRenderOptions` interface

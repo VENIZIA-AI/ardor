@@ -1,6 +1,10 @@
 export {
+  ForeignCommands,
   ForeignErrorCodes,
+  ForeignLeaveCommand,
   ForeignWire,
+  type IForeignLeaveAnswer,
+  type IForeignLeaveCommand,
   type IForeignDestroyOptions,
   type IForeignMountOptions,
   type IForeignProvider,

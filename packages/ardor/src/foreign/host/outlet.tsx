@@ -3,6 +3,7 @@ import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { useForeignHost } from './context.tsx';
 import type { IIPCContract, ILooseIPCContract } from '../ipc/index.ts';
+import { ForeignLeave } from './leave.ts';
 import type { IForeignOutletProps } from './types.ts';
 import { ForeignMount, type IForeignMounted } from './mount.ts';
 import { ForeignScopes } from '../wire/index.ts';
@@ -60,6 +61,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
     remoteProps,
     onError: host.onError,
     onMounted: props.onMounted,
+    onBeforeLeave: props.onBeforeLeave,
     hasErrorView,
   });
 
@@ -70,6 +72,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
       remoteProps,
       onError: host.onError,
       onMounted: props.onMounted,
+      onBeforeLeave: props.onBeforeLeave,
       hasErrorView,
     };
   });
@@ -133,6 +136,20 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
           name: 'onMounted',
           call: () => {
             latestRef.current.onMounted?.({ channel });
+          },
+        });
+        callHost({
+          name: 'onBeforeLeave',
+          call: () => {
+            latestRef.current.onBeforeLeave?.({
+              check: (options) => {
+                return ForeignLeave.check({
+                  channel,
+                  timeout: options?.timeout,
+                  signal: options?.signal,
+                });
+              },
+            });
           },
         });
       }
