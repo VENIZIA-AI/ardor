@@ -12,7 +12,10 @@ export default defineConfig({
   base: `${ORIGIN}/`,
   server: { port: PORT, strictPort: true, origin: ORIGIN, cors: true },
   preview: { port: PORT, strictPort: true, cors: true },
-  build: { target: 'esnext' },
+  build: {
+    target: 'esnext',
+    rollupOptions: { input: { main: 'index.html', framed: 'framed.html' } },
+  },
   plugins: [
     foreignScope({ name: 'stock' }),
     vue(),

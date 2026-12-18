@@ -25,7 +25,7 @@ help:
 	@$(HELP_ROW) "typecheck-examples" "Type-check every example against the built packages. Needs a build."
 	@$(HELP_ROW) "test-examples" "Run the test script of every example. Needs a build."
 	@$(HELP_ROW) "e2e-foreign" "The foreign-host and foreign-remote examples in Chrome, servers included. Needs a build."
-	@$(HELP_ROW) "e2e-frame" "The framed ARDOR app in one engine (E2E_ENGINE=chrome|chromium|msedge|firefox|webkit). Needs a build."
+	@$(HELP_ROW) "e2e-frame" "The framed React and Vue apps in one engine (E2E_ENGINE=chrome|chromium|msedge|firefox|webkit). Needs a build."
 	@$(HELP_ROW) "e2e-vue" "The Vue remote beside the React remote in the foreign host, in one engine (E2E_ENGINE as for e2e-frame). Needs a build."
 	@echo ""
 	@echo "Per package - <pkg> is one of:"

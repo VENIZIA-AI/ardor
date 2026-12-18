@@ -8,6 +8,9 @@ const INVENTORY_ENTRY = 'http://localhost:5174/mf-manifest.json';
 /** A Vue remote, written without a bridge: its dev server or preview on its own port. */
 const STOCK_ENTRY = 'http://localhost:5175/mf-manifest.json';
 
+/** A page of the Vue remote's server, in an iframe: its origin differs from the host's. */
+const LEDGER_URL = 'http://localhost:5175/framed.html';
+
 /** A page of the same server, in an iframe: its origin (the port) differs from the host's. */
 const NOTES_URL = 'http://localhost:5174/framed.html';
 
@@ -15,6 +18,7 @@ export const remotes = (): IForeignRemote[] => {
   return [
     ForeignFederation.remote({ name: 'inventory', entry: INVENTORY_ENTRY, contractVersion: '1' }),
     ForeignFederation.remote({ name: 'stock', entry: STOCK_ENTRY, contractVersion: '1' }),
+    ForeignFrame.remote({ name: 'ledger', url: LEDGER_URL, contractVersion: '1' }),
     ForeignFrame.remote({ name: 'notes', url: NOTES_URL, contractVersion: '1' }),
   ];
 };
