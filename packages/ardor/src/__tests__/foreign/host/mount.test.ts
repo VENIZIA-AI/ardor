@@ -311,6 +311,16 @@ describe('ForeignMount timeout of a remote entry', () => {
     await mounted.destroy();
   });
 
+  test('without an entry timeout the remote end takes the app timeout', async () => {
+    const { child, mounted } = await mountHanging({ app: ms(30) });
+
+    const elapsed = await timeOf({ task: child.invoke({ command: 'hang' }) });
+
+    expect(elapsed).toBeGreaterThanOrEqual(25);
+    expect(elapsed).toBeLessThan(1000);
+    await mounted.destroy();
+  });
+
   test('without an entry timeout the host end keeps the app timeout', async () => {
     const { parent, mounted } = await mountHanging({ app: ms(30) });
 

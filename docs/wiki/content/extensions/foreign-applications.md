@@ -35,7 +35,7 @@ Every entry the function returns is checked when the list is read, and a bad ent
 | `contractVersion` | A string, when present |
 | `timeout` (FEDERATION) | When present, an `IDuration` (`{ unit, value }`) with a known unit and a value above 0 |
 
-`timeout` sets how long a call on this remote's channel waits for an answer, in both directions: `{ type: 'FEDERATION', name: 'inventory', entry, timeout: { unit: 'second', value: 30 } }`. A `timeout` passed to one `invoke` beats it, and it beats the `timeout` of `IPCComponent` or `IPCServer`. Without any of them a call waits 10 seconds. The app's `timeout` applies only to the calls the host makes; a remote's own calls use the entry's `timeout`, or the call's.
+`timeout` sets how long a call on this remote's channel waits for an answer, in both directions: `{ type: 'FEDERATION', name: 'inventory', entry, timeout: { unit: 'second', value: 30 } }`. A `timeout` passed to one `invoke` beats it, and it beats the `timeout` of `IPCComponent` or `IPCServer`. Without any of them a call waits 10 seconds. The app's `timeout` applies to the calls of both ends of the mount.
 
 Serve each `mf-manifest.json` with `cache-control: no-cache`. A cached manifest keeps pointing the host at the old build after a deploy. The host calls the function once per `ForeignRemotes` and keeps the result: a remote removed from the list stays loadable until the page is reloaded.
 
