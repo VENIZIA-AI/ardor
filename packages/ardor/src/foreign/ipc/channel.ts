@@ -73,7 +73,8 @@ export interface IIPCChannelOptions {
   timeout?: IDuration;
   /**
    * Validates, where the contract entry has a schema, the args of commands this side serves, the data
-   * of events it receives and the results of commands it invoked. The host sets it; the remote does not.
+   * of events it receives. The host sets it; the remote does not. The side that serves a command validates its
+   * own args; nobody validates a result.
    * Without it, a command handled with its own `schema` (a controller route) still has its args validated.
    */
   isValidating?: boolean;
@@ -101,8 +102,6 @@ export interface IIPCHandleOptions {
   command: string;
   handler: TIPCCommandHandler;
   authorize?: IIPCAuthorize;
-  /** The contract entry of the command: its args are validated on this side, validating or not. */
-  schema?: IIPCCommand;
 }
 
 /** Options of `IPCChannel.emit` and `IPCServer.broadcast`: an event entry of a contract and its data. */
@@ -567,28 +566,7 @@ export class IPCChannel implements IIPCChannel {
       return;
     }
 
-    const schema = this.isValidating
-      ? this.commandEntries.get(call.command)?.response.schema
-      : undefined;
-
-    if (!schema) {
-      call.resolve(result);
-
-      return;
-    }
-
-    IPCSchema.validate({
-      schema,
-      value: result,
-      subject: `result of command '${call.command}'`,
-    }).then(
-      (value) => {
-        call.resolve(value);
-      },
-      (error: unknown) => {
-        call.reject(error);
-      },
-    );
+    call.resolve(result);
   }
 
   private fail(opts: { message: IIPCErrorMessage }): void {
