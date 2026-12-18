@@ -527,7 +527,50 @@ Each mount has its own channel. The host reaches its end through the `onMounted`
 
 ```tsx
 import { useRef } from 'react';
-import { ForeignOutlet, type IIPCTypedChannel } from '@venizia/ardor/host';
+import { ForeignOutlet, IPCContract, type IIPCTypedChannel } from '@venizia/ardor/host';
+import { ConstClass } from '@venizia/ignis-helpers/common';
+
+function schema<T>(check: (value: unknown) => value is T) {
+  const typed = (): { input: T; output: T } | undefined => {
+    return undefined;
+  };
+
+  return {
+    '~standard': {
+      version: 1 as const,
+      vendor: 'hand-written',
+      validate: (value: unknown) => {
+        return check(value) ? { value } : { issues: [{ message: 'does not match' }] };
+      },
+      types: typed(),
+    },
+  };
+}
+
+const isSku = (value: unknown): value is { sku: string } => {
+  return typeof value === 'object' && value !== null && typeof Reflect.get(value, 'sku') === 'string';
+};
+
+const isCount = (value: unknown): value is number => {
+  return typeof value === 'number';
+};
+
+class InventoryCommands extends ConstClass {
+  static readonly COUNT = 'inventory.count';
+}
+
+const InventoryContract = IPCContract.define({ contract: {
+  version: '1',
+  commands: {
+    COUNT: {
+      command: InventoryCommands.COUNT,
+      request: { args: schema(isSku) },
+      response: { schema: schema(isCount) },
+    },
+  },
+  events: {},
+} });
+
 
 export const Inventory = () => {
   const channel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
@@ -566,6 +609,53 @@ export const Inventory = () => {
 Without React, `channel` is on the value `ForeignMount.mount` returns, and `destroy()` closes it:
 
 ```ts
+import { ForeignMount, IPCContract, IPCServer, type IForeignRemotesLike } from '@venizia/ardor/host';
+import { ConstClass } from '@venizia/ignis-helpers/common';
+
+function schema<T>(check: (value: unknown) => value is T) {
+  const typed = (): { input: T; output: T } | undefined => {
+    return undefined;
+  };
+
+  return {
+    '~standard': {
+      version: 1 as const,
+      vendor: 'hand-written',
+      validate: (value: unknown) => {
+        return check(value) ? { value } : { issues: [{ message: 'does not match' }] };
+      },
+      types: typed(),
+    },
+  };
+}
+
+const isSku = (value: unknown): value is { sku: string } => {
+  return typeof value === 'object' && value !== null && typeof Reflect.get(value, 'sku') === 'string';
+};
+
+const isCount = (value: unknown): value is number => {
+  return typeof value === 'number';
+};
+
+class InventoryCommands extends ConstClass {
+  static readonly COUNT = 'inventory.count';
+}
+
+const InventoryContract = IPCContract.define({ contract: {
+  version: '1',
+  commands: {
+    COUNT: {
+      command: InventoryCommands.COUNT,
+      request: { args: schema(isSku) },
+      response: { schema: schema(isCount) },
+    },
+  },
+  events: {},
+} });
+
+declare const remotes: IForeignRemotesLike;
+declare const container: HTMLElement;
+
 const mounted = await ForeignMount.mount<typeof InventoryContract>({
   remotes,
   remote: 'inventory',
@@ -582,7 +672,7 @@ const count = await mounted.channel?.invoke({
 await mounted.destroy();
 ```
 
-(`InventoryContract` is the contract of the remote, and `InventoryCommands` its constant class of command names, the way the page uses `ShellCommands` for the host's.)
+The contract above is the remote's, written the way the page writes the host's. A real project imports both from one shared file.
 
 ## Write the remote application
 

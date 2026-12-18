@@ -216,7 +216,7 @@ export class IPCServer implements IIPCServer {
     const { commands, events } = IPCServer.merge({ sources: this.sources });
 
     commands.forEach((binding) => {
-      channel.handle(binding);
+      channel.bind(binding);
     });
     events.forEach((bindings) => {
       for (const binding of bindings) {

@@ -7,6 +7,7 @@ import type { IForeignOutletMountedOptions } from '../../../foreign/host/types.t
 import { ForeignOutlet } from '../../../foreign/host/outlet.tsx';
 import { IPCChannelStatuses, IPCServer } from '../../../foreign/ipc/index.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
+import { TestCommands, type TestContract } from '../ipc/ipc.fixture.ts';
 import { makeProvider, makeRemotes } from '../support/mount.helper.ts';
 
 beforeAll(() => {
@@ -89,6 +90,53 @@ describe('ForeignOutlet onMounted', () => {
 
     expect(onMounted).toHaveBeenCalledTimes(1);
     expect(channel?.status).toBe(IPCChannelStatuses.CLOSED);
+  });
+
+  test('an onMounted that throws still lets unmount destroy the remote', async () => {
+    const { provider, destroy } = makeProvider({});
+    const remotes = makeRemotes({ providers: { shop: provider } });
+
+    const root = await show({
+      element: (
+        <ForeignHostProvider remotes={remotes} ipc={new IPCServer()}>
+          <ForeignOutlet
+            remote="shop"
+            basePath="/"
+            onMounted={() => {
+              throw new Error('store dispatch failed');
+            }}
+          />
+        </ForeignHostProvider>
+      ),
+    });
+
+    await settle();
+    await act(async () => {
+      root.unmount();
+    });
+    await settle();
+
+    expect(destroy).toHaveBeenCalledTimes(1);
+  });
+
+  test('a contract on the outlet types the channel of onMounted', () => {
+    const typed = (): ReactElement => {
+      return (
+        <ForeignOutlet<typeof TestContract>
+          remote="shop"
+          basePath="/"
+          onMounted={({ channel }) => {
+            const pending: Promise<boolean> | undefined = channel?.invoke({
+              command: TestCommands.PING,
+            });
+
+            expect(pending === undefined || pending instanceof Promise).toBe(true);
+          }}
+        />
+      );
+    };
+
+    expect(typeof typed).toBe('function');
   });
 
   test('a new onMounted on each render does not remount', async () => {
