@@ -11,6 +11,18 @@ import { FrameRouter } from './frame-router';
 
 keepFrameHistoryInPlace();
 
+/**
+ * One handshake for the page: React runs an effect twice in development, and a second `connect` would make the host
+ * close the channel of the first.
+ */
+let connection: ReturnType<typeof ForeignFrame.connect> | undefined;
+
+const connectOnce = (): ReturnType<typeof ForeignFrame.connect> => {
+  connection ??= ForeignFrame.connect({ contractVersion: '1' });
+
+  return connection;
+};
+
 /** The framed page's side of the host: the channel, the COUNT_ITEMS answer and the route kept in step with the host. */
 export const FrameShell = (props: { children: ReactNode }) => {
   const pathname = usePathname();
@@ -28,7 +40,7 @@ export const FrameShell = (props: { children: ReactNode }) => {
     let stop: (() => void) | undefined;
     let isDone = false;
 
-    ForeignFrame.connect({ contractVersion: '1' }).then(
+    connectOnce().then(
       (channel) => {
         const target = frameRouter.current;
 
