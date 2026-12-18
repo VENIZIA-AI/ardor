@@ -78,6 +78,10 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: make layout-check
 
+      - name: Package layout
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: make package-layout-check
+
       - name: Browser purity probe
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: make purity-test
