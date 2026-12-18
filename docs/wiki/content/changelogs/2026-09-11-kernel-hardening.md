@@ -10,7 +10,7 @@ packages: ['@venizia/ardor-kernel']
 
 <Badge type="tip" text="Enhancement" />
 
-**In one line.** The kernel's defaults: one logger per scope, singleton services, an application that binds itself, and request headers and bodies sent as written. [Migration from ra-core-infra](../guides/migrations/from-ra-core-infra) lists what differs from the old package.
+**In one line.** The kernel's defaults: one logger per scope, singleton services, an application that binds itself, and request headers and bodies sent as written. The migration guide for ra-core-infra, since removed, listed what differs from the old package.
 
 ## What changed
 
