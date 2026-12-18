@@ -7,6 +7,7 @@ Runnable projects for ARDOR. Each folder has its own README.
 | [5-mins-qs](5-mins-qs/) | The smallest app that runs: sign-in, a resource list, a repository resolved with `useRepository`, against a stub API |
 | [foreign-host](foreign-host/) | An ARDOR shell that loads an ARDOR remote through Module Federation and serves it a command and an event over IPC |
 | [foreign-remote](foreign-remote/) | The remote: `ForeignApplication.fromArdor`, the channel hook, CSS scoped at build time with Tailwind 4 and a project `postcss.config` |
+| [foreign-preact-remote](foreign-preact-remote/) | A remote written in Preact: `render` and `render(null)`, no Preact plugin, CSS scoped at build time |
 | [foreign-svelte-remote](foreign-svelte-remote/) | A remote written in Svelte 5: the same two calls as the Vue remote, `mount` and `unmount`, and CSS scoped at build time |
 | [foreign-vue-remote](foreign-vue-remote/) | A remote written in Vue 3: `ForeignApplication.from` with a hand-written mount and unmount, the channel, CSS scoped at build time |
 | [ipc-data-provider](ipc-data-provider/) | `DefaultRestDataProvider.send` over a transport that is not HTTP, the pattern of a desktop shell |

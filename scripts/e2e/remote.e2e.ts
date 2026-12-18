@@ -66,6 +66,7 @@ const { label, scope, title, count } = SELECTED;
 const lower = title.toLowerCase();
 const TEST_TIMEOUT = 60_000;
 const CYCLES = 100;
+const WARM_UP_CYCLES = 3;
 const CARD_PROPS = [
   'font-size',
   'color',
@@ -251,6 +252,12 @@ describe(`a ${label} remote over federation in ${E2EEngine.NAME}`, () => {
 
   test(`C30: ${CYCLES} show and hide cycles leave the page as it was`, async () => {
     await toggleRemote({ isShown: false });
+
+    // The first cycles load chunks and fill the caches of the framework and of Chrome: what they keep is not a leak.
+    for (let cycle = 0; cycle < WARM_UP_CYCLES; cycle += 1) {
+      await toggleRemote({ isShown: true });
+      await toggleRemote({ isShown: false });
+    }
 
     const baseline = await measure();
 
