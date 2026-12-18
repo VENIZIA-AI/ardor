@@ -15,7 +15,7 @@ pair; [foreign-remote](/examples/foreign-remote.md) is the other half.
   `GET_AUTH_TOKEN` with `authorize: { remotes: ['inventory'] }`, the event `THEME_CHANGED`), its names in
   `ConstClass` classes and hand-written Standard Schema checks typed through `IIPCSchema<T>` (no cast,
   no schema library). The package exports it as `foreign-host/contract`; the remote depends on
-  `foreign-host: workspace:*` for it. The host owns it because the host serves the command and sends the event.
+  `foreign-host: workspace:*` for it. The host owns it because the host serves the command and sends the event. The same file holds `InventoryContract` (the remote's `COUNT_ITEMS`, args checked by the remote's controller), so the host types its channel with `ForeignOutlet<typeof InventoryContract>`; "Count the items of the remote" calls it and shows `Stock of A-100: 3`.
 - **An IPC controller** - `ShellController` extends `BaseIPCController` under
   `@controller({ transport: ControllerTransports.IPC, contract })`.
 - **The shell wiring** - an `AbstractArdorApplication` (no react-admin) registers the controller,
@@ -49,7 +49,7 @@ stops the run; every server is killed and awaited in `afterAll`; waits poll a co
 the page). The file name ends in `.e2e.ts`, so neither `make test-examples` nor a bare `bun test` picks it up.
 
 In each mode: the remote's scope root and card compute to 40px while `.shell-text` stays 16px, and the
-`postcss.config.mjs` marker applies; "Ask the host for a token" shows `demo-token-for-inventory`; the theme
+`postcss.config.mjs` marker applies; "Ask the host for a token" shows `demo-token-for-inventory`; "Count the items of the remote" shows `Stock of A-100: 3` (host to remote, through the remote's controller); the theme
 button turns the card to white text on black and back; a `dark` class on `<html>` also turns it dark (the
 `.dark *` variant matches an ancestor outside the `@scope` root); the portal dialog is white with the card's
 text colour, its overlay is `position: fixed` and covers the viewport, and its scoped portal host is outside `<main>`;

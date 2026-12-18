@@ -1,13 +1,19 @@
 import 'reflect-metadata';
 
 import { ApplicationContext, ForeignShellProvider, IPCBindingKeys } from '@venizia/ardor';
-import { ForeignOutlet } from '@venizia/ardor/host';
+import { ForeignOutlet, type IIPCTypedChannel } from '@venizia/ardor/host';
 import { getError } from '@venizia/ignis-inversion';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { Application } from '#src/application';
-import { ShellContract, ShellThemes, type TShellTheme } from '#src/contract';
+import {
+  InventoryCommands,
+  type InventoryContract,
+  ShellContract,
+  ShellThemes,
+  type TShellTheme,
+} from '#src/contract';
 
 const application = new Application();
 await application.start();
@@ -17,6 +23,21 @@ const server = application.get({ key: IPCBindingKeys.SERVER });
 const Shell = () => {
   const [theme, setTheme] = useState<TShellTheme>(ShellThemes.LIGHT);
   const [isShown, setIsShown] = useState(true);
+  const [count, setCount] = useState('');
+  const channel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
+
+  const countItems = async (): Promise<void> => {
+    try {
+      const result = await channel.current?.invoke({
+        command: InventoryCommands.COUNT_ITEMS,
+        args: { sku: 'A-100' },
+      });
+
+      setCount(result ? `Stock of ${result.sku}: ${result.count}` : 'No remote is mounted');
+    } catch (error) {
+      setCount(error instanceof Error ? error.message : String(error));
+    }
+  };
 
   const toggle = (): void => {
     const next = theme === ShellThemes.LIGHT ? ShellThemes.DARK : ShellThemes.LIGHT;
@@ -42,8 +63,25 @@ const Shell = () => {
       >
         {isShown ? 'Hide the remote' : 'Show the remote'}
       </button>
+      <button
+        type="button"
+        onClick={() => {
+          return countItems();
+        }}
+      >
+        Count the items of the remote
+      </button>
+      <p className="shell-text">{count}</p>
       <ForeignShellProvider identity={{ tenantId: 'demo', userId: 'admin' }}>
-        {isShown ? <ForeignOutlet remote="inventory" basePath="/inventory" /> : null}
+        {isShown ? (
+          <ForeignOutlet<typeof InventoryContract>
+            remote="inventory"
+            basePath="/inventory"
+            onMounted={(mounted) => {
+              channel.current = mounted.channel;
+            }}
+          />
+        ) : null}
       </ForeignShellProvider>
     </main>
   );

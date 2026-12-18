@@ -1,7 +1,7 @@
 # Foreign host
 
 An ARDOR shell that loads [foreign-remote](../foreign-remote/), an ARDOR app built and served on its
-own, through Module Federation. The shell serves the remote one command over IPC (`GET_AUTH_TOKEN`)
+own, through Module Federation. The shell serves the remote one command over IPC (`GET_AUTH_TOKEN`) and calls one command of the remote (`COUNT_ITEMS`)
 and sends it one event (`THEME_CHANGED`). Both sides type the channel from one contract,
 `src/contract.ts`, which this package exports as `foreign-host/contract`.
 
@@ -17,14 +17,14 @@ bun run test                 # the controller answers GET_AUTH_TOKEN, the broadc
 ```
 
 Open <http://localhost:5173>. The host text stays 16px while the remote renders at 40px: the remote's
-CSS is scoped to its own elements. "Ask the host for a token" calls `GET_AUTH_TOKEN`; "Theme" sends
+CSS is scoped to its own elements. "Ask the host for a token" calls `GET_AUTH_TOKEN`; "Count the items of the remote" calls `COUNT_ITEMS` on the typed channel (`ForeignOutlet<typeof InventoryContract>`) and shows the answer; "Theme" sends
 `THEME_CHANGED` to every open channel; "Open dialog" renders into the remote's portal container at the
 end of `<body>`, still styled by the remote. "Hide the remote" unmounts the outlet and "Show the remote"
 mounts it again.
 
 | File | What it shows |
 | --- | --- |
-| `src/contract.ts` | `IPCContract.define`: one command, one event, names in `ConstClass` classes, hand-written Standard Schema checks |
+| `src/contract.ts` | `IPCContract.define` twice: `ShellContract` (one command, one event) and `InventoryContract` (the remote's `COUNT_ITEMS`, args checked by its controller); names in `ConstClass` classes, hand-written Standard Schema checks |
 | `src/controllers/shell.controller.ts` | A `BaseIPCController` with `@controller({ transport: ControllerTransports.IPC })` serving `GET_AUTH_TOKEN` |
 | `src/remotes.ts` | `ForeignRemotes` with one `FEDERATION` entry pointing at the remote's `mf-manifest.json` |
 | `src/application.ts` | The controller, `IPCComponent` and `ForeignComponent` with the remotes and the loading fallback |

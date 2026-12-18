@@ -391,6 +391,15 @@ for (const mode of modes) {
     );
 
     test(
+      'the host calls a command of the remote and shows the answer',
+      async () => {
+        await page.getByRole('button', { name: 'Count the items of the remote' }).click();
+        await page.getByText('Stock of A-100: 3', { exact: true }).waitFor();
+      },
+      TEST_TIMEOUT,
+    );
+
+    test(
       'a THEME_CHANGED broadcast reaches the remote and turns it dark',
       async () => {
         const light = await readCardColors();

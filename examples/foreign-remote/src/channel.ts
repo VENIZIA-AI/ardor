@@ -1,7 +1,5 @@
 import { IPCChannelHook } from '@venizia/ardor/remote';
-import type { ShellContract } from 'foreign-host/contract';
-
-import type { InventoryContract } from '#src/contract';
+import type { InventoryContract, ShellContract } from 'foreign-host/contract';
 
 export const useShellChannel = IPCChannelHook.create<{
   source: typeof InventoryContract;

@@ -5,6 +5,10 @@ export class ShellCommands extends ConstClass {
   static readonly GET_AUTH_TOKEN = 'shell.get_auth_token';
 }
 
+export class InventoryCommands extends ConstClass {
+  static readonly COUNT_ITEMS = 'inventory.count_items';
+}
+
 export class ShellEvents extends ConstClass {
   static readonly THEME_CHANGED = 'shell.theme_changed';
 }
@@ -34,6 +38,21 @@ const isToken = (value: unknown): value is { token: string } => {
   );
 };
 
+const isCountArgs = (value: unknown): value is { sku: string } => {
+  return (
+    typeof value === 'object' && value !== null && typeof Reflect.get(value, 'sku') === 'string'
+  );
+};
+
+const isCount = (value: unknown): value is { sku: string; count: number } => {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof Reflect.get(value, 'sku') === 'string' &&
+    typeof Reflect.get(value, 'count') === 'number'
+  );
+};
+
 const isTheme = (value: unknown): value is { mode: TShellTheme } => {
   return (
     typeof value === 'object' && value !== null && ShellThemes.isValid(Reflect.get(value, 'mode'))
@@ -54,6 +73,21 @@ export const ShellContract = IPCContract.define({
     events: {
       THEME_CHANGED: { event: ShellEvents.THEME_CHANGED, schema: schema({ check: isTheme }) },
     },
+  },
+});
+
+/** What the remote serves: the host calls it with a typed channel, the remote's controller checks the args. */
+export const InventoryContract = IPCContract.define({
+  contract: {
+    version: '1',
+    commands: {
+      COUNT_ITEMS: {
+        command: InventoryCommands.COUNT_ITEMS,
+        request: { args: schema({ check: isCountArgs }) },
+        response: { schema: schema({ check: isCount }) },
+      },
+    },
+    events: {},
   },
 });
 

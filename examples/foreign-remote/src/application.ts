@@ -1,11 +1,24 @@
 import 'reflect-metadata';
 
-import { AbstractArdorApplication, type IApplicationInfo } from '@venizia/ardor';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
+
+import {
+  AbstractArdorApplication,
+  type IApplicationInfo,
+  IPCComponent,
+  type TArtifactIndexInput,
+} from '@venizia/ardor';
 
 export class InventoryApplication extends AbstractArdorApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'inventory', version: '0.0.0', description: 'ARDOR remote for a foreign host' };
   }
 
-  bindContext(): void {}
+  override artifacts(): TArtifactIndexInput {
+    return [AutoArtifacts];
+  }
+
+  bindContext(): void {
+    this.component(IPCComponent);
+  }
 }
