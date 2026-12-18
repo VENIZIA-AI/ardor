@@ -63,6 +63,7 @@
       "eslint": "^10.17.0",
       "oxlint": "1.97.0",
       "oxlint-tsgolint": "7.0.2009",
+      "next": "^16.5.3",
       "postcss": "^8.5.35",
       "preact": "^11.3.0",
       "ra-core": "^5.15.8",

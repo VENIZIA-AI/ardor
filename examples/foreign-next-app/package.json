@@ -1,0 +1,38 @@
+{
+  "name": "foreign-next-app",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A standalone Next.js app (App Router) shown in an iframe by the foreign host: ForeignFrame.connect in a client component and a small adapter that lets syncRoute drive the Next router",
+  "type": "module",
+  "scripts": {
+    "server:dev": "next dev -p 5178",
+    "compile": "next build",
+    "start": "next start -p 5178",
+    "typecheck": "bun check --no-pretty -p tsconfig.json",
+    "lint": "devz lint",
+    "lint:fix": "devz lint --fix",
+    "clean": "sh scripts/clean.sh"
+  },
+  "dependencies": {
+    "@venizia/ardor": "workspace:*",
+    "@venizia/ignis-inversion": "catalog:",
+    "foreign-host": "workspace:*",
+    "next": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@venizia/dev-configs": "catalog:",
+    "eslint": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "typescript": "catalog:"
+  },
+  "engines": {
+    "bun": ">=1.4"
+  }
+}

@@ -18,8 +18,17 @@ import type { Browser, Page } from 'playwright-core';
 import { E2EEngine } from './engine.ts';
 import { E2EServers } from './servers.ts';
 
-const { HOST_DIR, REMOTE_DIR, VUE_DIR, HOST_URL, MANIFEST_URL, VUE_MANIFEST_URL, SERVER_TIMEOUT } =
-  E2EServers;
+const {
+  HOST_DIR,
+  REMOTE_DIR,
+  VUE_DIR,
+  NEXT_DIR,
+  HOST_URL,
+  MANIFEST_URL,
+  VUE_MANIFEST_URL,
+  NEXT_URL,
+  SERVER_TIMEOUT,
+} = E2EServers;
 const TEST_TIMEOUT = 60_000;
 const FLOOD = 90;
 const ENGINE = E2EEngine.NAME;
@@ -28,6 +37,8 @@ const APPS = [
   {
     name: 'React',
     title: 'notes',
+    port: '5174',
+    count: { button: 'Count the items of the framed remote', text: 'Stock of NOTE-1: 7' },
     show: 'Show the framed remote',
     base: '/notes',
     home: 'Notes (framed ARDOR remote)',
@@ -37,11 +48,24 @@ const APPS = [
   {
     name: 'Vue',
     title: 'ledger',
+    port: '5175',
+    count: { button: 'Count the items of the Vue frame', text: 'Stock of LEDGER-1: 4' },
     show: 'Show the Vue frame',
     base: '/ledger',
     home: 'Ledger (framed Vue app)',
     orders: 'Orders (framed Vue page)',
     about: 'About (framed Vue page)',
+  },
+  {
+    name: 'Next',
+    title: 'console',
+    port: '5178',
+    count: { button: 'Count the items of the Next frame', text: 'Stock of CONSOLE-1: 6' },
+    show: 'Show the Next frame',
+    base: '/console',
+    home: 'Console (framed Next app)',
+    orders: 'Orders (framed Next page)',
+    about: 'About (framed Next page)',
   },
 ];
 
@@ -67,8 +91,19 @@ beforeAll(async () => {
   });
   E2EServers.build({ cwd: REMOTE_DIR, label: 'remote' });
   E2EServers.build({ cwd: VUE_DIR, label: 'Vue remote' });
+  E2EServers.build({
+    cwd: NEXT_DIR,
+    label: 'Next app',
+    command: E2EServers.next({ cwd: NEXT_DIR, args: ['build'] }),
+  });
   await E2EServers.start({ cwd: REMOTE_DIR, args: ['preview'], url: MANIFEST_URL });
   await E2EServers.start({ cwd: VUE_DIR, args: ['preview'], url: VUE_MANIFEST_URL });
+  await E2EServers.start({
+    cwd: NEXT_DIR,
+    args: [],
+    url: NEXT_URL,
+    command: E2EServers.next({ cwd: NEXT_DIR, args: ['start', '-p', '5178'] }),
+  });
   await E2EServers.start({ cwd: HOST_DIR, args: [], url: HOST_URL });
 }, SERVER_TIMEOUT);
 
@@ -98,6 +133,10 @@ for (const app of APPS) {
         await inFrame.getByRole('heading', { name: app.home }).waitFor();
         expect(path()).toBe(app.base);
 
+        // The host calls the framed page over the channel: the page answers from its own COUNT_ITEMS handler.
+        await page.getByRole('button', { name: app.count.button }).click();
+        await page.getByText(app.count.text, { exact: true }).waitFor();
+
         await inFrame.getByRole('link', { name: 'Orders' }).click();
         await inFrame.getByRole('heading', { name: app.orders }).waitFor();
         await page.waitForURL(`**${app.base}/orders`);
@@ -120,7 +159,7 @@ for (const app of APPS) {
         expect(path()).toBe(`${app.base}/orders`);
 
         const frame = page.frames().find((candidate) => {
-          return candidate.url().endsWith('/framed.html');
+          return new URL(candidate.url()).port === app.port;
         });
 
         if (!frame) {

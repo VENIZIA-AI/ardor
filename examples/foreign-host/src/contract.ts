@@ -67,7 +67,9 @@ export const ShellContract = IPCContract.define({
       GET_AUTH_TOKEN: {
         command: ShellCommands.GET_AUTH_TOKEN,
         response: { schema: schema({ check: isToken }) },
-        authorize: { remotes: ['inventory', 'notes', 'stock', 'tally', 'counter', 'ledger'] },
+        authorize: {
+          remotes: ['inventory', 'notes', 'stock', 'tally', 'counter', 'ledger', 'console'],
+        },
       },
     },
     events: {
