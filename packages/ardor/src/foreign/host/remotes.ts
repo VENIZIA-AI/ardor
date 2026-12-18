@@ -1,4 +1,4 @@
-import { createInstance } from '@module-federation/runtime';
+import type { createInstance } from '@module-federation/runtime';
 import {
   DurationMultipliers,
   DurationUnits,
@@ -11,10 +11,9 @@ import { getError } from '@venizia/ignis-inversion';
 import {
   ForeignErrorCodes,
   ForeignName,
-  ForeignRemoteTypes,
   type IForeignProvider,
   type TForeignProvider,
-  type TForeignRemote,
+  type IForeignRemote,
 } from '../wire/index.ts';
 
 /** Options of `ForeignRemotes`. */
@@ -26,7 +25,7 @@ export interface IForeignRemotesOptions {
    * instance and kept; a function can return a literal array or fetch it. Every entry is checked
    * by the same rules.
    */
-  remotes: () => TValueOrPromise<TForeignRemote[]>;
+  remotes: () => TValueOrPromise<IForeignRemote[]>;
   /** Tries again when loading a remote fails, with IGNIS's retry settings (`maxAttempts` counts the first try). The `remotes` function is never retried: retry inside it. Without this option a load is tried once. */
   retry?: IHTTPRetryOptions;
 }
@@ -47,7 +46,7 @@ export interface IForeignLoadOptions {
   isFresh?: boolean;
 }
 
-type TParsedRemote = { remote: TForeignRemote } | { problem: string };
+type TParsedRemote = { remote: IForeignRemote } | { problem: string };
 
 type TParsedTimeout = { timeout: IDuration | undefined } | { problem: string };
 
@@ -106,7 +105,6 @@ const parseRemote = (opts: { value: unknown }): TParsedRemote => {
     return { problem: 'must be an object' };
   }
 
-  const type: unknown = Reflect.get(value, 'type');
   const name: unknown = Reflect.get(value, 'name');
   const contractVersion: unknown = Reflect.get(value, 'contractVersion');
 
@@ -118,49 +116,26 @@ const parseRemote = (opts: { value: unknown }): TParsedRemote => {
     return { problem: 'contractVersion must be a string when present' };
   }
 
-  if (type === ForeignRemoteTypes.FEDERATION) {
-    const entry: unknown = Reflect.get(value, 'entry');
+  const entry: unknown = Reflect.get(value, 'entry');
 
-    if (typeof entry !== 'string' || !toHTTPURL({ value: entry })) {
-      return { problem: 'entry must be an http: or https: URL' };
-    }
-
-    const parsed = parseTimeout({ value: Reflect.get(value, 'timeout') });
-
-    if ('problem' in parsed) {
-      return parsed;
-    }
-
-    const remote: TForeignRemote = {
-      type: ForeignRemoteTypes.FEDERATION,
-      name,
-      entry,
-      ...(contractVersion === undefined ? {} : { contractVersion }),
-      ...(parsed.timeout === undefined ? {} : { timeout: parsed.timeout }),
-    };
-
-    return { remote };
+  if (typeof entry !== 'string' || !toHTTPURL({ value: entry })) {
+    return { problem: 'entry must be an http: or https: URL' };
   }
 
-  if (type === ForeignRemoteTypes.FRAME) {
-    const url: unknown = Reflect.get(value, 'url');
-    const origin: unknown = Reflect.get(value, 'origin');
-    const parsed = toHTTPURL({ value: url });
+  const parsed = parseTimeout({ value: Reflect.get(value, 'timeout') });
 
-    if (typeof url !== 'string' || !parsed) {
-      return { problem: 'url must be an http: or https: URL' };
-    }
-
-    if (typeof origin !== 'string' || origin !== parsed.origin) {
-      return { problem: `origin must equal the origin of url (${parsed.origin})` };
-    }
-
-    const remote: TForeignRemote = { type: ForeignRemoteTypes.FRAME, name, url, origin };
-
-    return { remote: contractVersion === undefined ? remote : { ...remote, contractVersion } };
+  if ('problem' in parsed) {
+    return parsed;
   }
 
-  return { problem: 'type must be FEDERATION or FRAME' };
+  const remote: IForeignRemote = {
+    name,
+    entry,
+    ...(contractVersion === undefined ? {} : { contractVersion }),
+    ...(parsed.timeout === undefined ? {} : { timeout: parsed.timeout }),
+  };
+
+  return { remote };
 };
 
 const isProvider = (value: unknown): value is IForeignProvider => {
@@ -175,12 +150,11 @@ const isProvider = (value: unknown): value is IForeignProvider => {
 /** The host's loader: its own Module Federation instance, with the remotes registered at run time. */
 export class ForeignRemotes {
   private readonly options: IForeignRemotesOptions;
-  private readonly federation: ReturnType<typeof createInstance>;
-  private task: Promise<TForeignRemote[]> | undefined;
+  private federation: Promise<ReturnType<typeof createInstance>> | undefined;
+  private task: Promise<IForeignRemote[]> | undefined;
 
   constructor(opts: IForeignRemotesOptions) {
     this.options = opts;
-    this.federation = createInstance({ name: opts.name, remotes: [] });
   }
 
   /**
@@ -188,7 +162,7 @@ export class ForeignRemotes {
    * The list is read and checked once and kept; a failed read is tried again on the next call, and
    * two calls at once share one read.
    */
-  list(): Promise<TForeignRemote[]> {
+  list(): Promise<IForeignRemote[]> {
     this.task ??= this.resolveList().catch((error: unknown) => {
       this.task = undefined;
       throw error;
@@ -197,7 +171,7 @@ export class ForeignRemotes {
     return this.task;
   }
 
-  async get(opts: IForeignGetOptions): Promise<TForeignRemote> {
+  async get(opts: IForeignGetOptions): Promise<IForeignRemote> {
     const remotes = await this.list();
     const found = remotes.find((item) => {
       return item.name === opts.remote;
@@ -215,26 +189,18 @@ export class ForeignRemotes {
   }
 
   /**
-   * Loads a FEDERATION remote and returns its provider factory.
+   * Loads a remote and returns its provider factory.
    *
    * Two checks run at different times: the module's default export must be a function, and that is
    * checked here, so a wrong module rejects with PROVIDER_INVALID before any retry. What that
    * function returns must have `render` and `destroy`, and that is checked lazily, each time the
    * returned factory is called.
    *
-   * A FRAME remote rejects with REMOTE_NOT_FEDERATION (400); a failed load is tried `retry.maxAttempts`
+   * A failed load is tried `retry.maxAttempts`
    * times in all, then rejects with LOAD_FAILED.
    */
   async load(opts: IForeignLoadOptions): Promise<TForeignProvider> {
     const remote = await this.get({ remote: opts.remote });
-
-    if (remote.type !== ForeignRemoteTypes.FEDERATION) {
-      throw getError({
-        statusCode: HTTP.ResultCodes.RS_4.BadRequest,
-        messageCode: ForeignErrorCodes.REMOTE_NOT_FEDERATION,
-        message: `[ForeignRemotes] "${remote.name}" is a ${remote.type} remote | load only FEDERATION remotes, show a ${remote.type} remote in an iframe`,
-      });
-    }
 
     const exposed = await this.fetchModule({
       name: remote.name,
@@ -246,7 +212,7 @@ export class ForeignRemotes {
     return this.toProvider({ remote: remote.name, exposed });
   }
 
-  private async resolveList(): Promise<TForeignRemote[]> {
+  private async resolveList(): Promise<IForeignRemote[]> {
     const { remotes } = this.options;
 
     let entries: unknown;
@@ -267,7 +233,7 @@ export class ForeignRemotes {
     return this.check({ entries });
   }
 
-  private check(opts: { entries: unknown }): TForeignRemote[] {
+  private check(opts: { entries: unknown }): IForeignRemote[] {
     const { entries } = opts;
 
     if (!Array.isArray(entries)) {
@@ -276,7 +242,7 @@ export class ForeignRemotes {
       });
     }
 
-    const checked: TForeignRemote[] = [];
+    const checked: IForeignRemote[] = [];
     const names = new Set<string>();
 
     const indexed = entries.entries();
@@ -321,12 +287,13 @@ export class ForeignRemotes {
       const exposed = await this.withRetry({
         operation: `ForeignRemotes load ${opts.name}`,
         execution: async (attempt) => {
-          this.federation.registerRemotes(
-            [{ name: opts.name, entry: opts.entry, type: 'module' }],
-            { force: opts.isFresh || attempt > 1 },
-          );
+          const federation = await this.instance();
 
-          const loaded: unknown = await this.federation.loadRemote(`${opts.name}/${opts.expose}`);
+          federation.registerRemotes([{ name: opts.name, entry: opts.entry, type: 'module' }], {
+            force: opts.isFresh || attempt > 1,
+          });
+
+          const loaded: unknown = await federation.loadRemote(`${opts.name}/${opts.expose}`);
 
           return loaded;
         },
@@ -341,6 +308,15 @@ export class ForeignRemotes {
         cause: error,
       });
     }
+  }
+
+  /** The runtime is imported on first load, so an application that never loads a remote does not need it. */
+  private instance(): Promise<ReturnType<typeof createInstance>> {
+    this.federation ??= import('@module-federation/runtime').then((runtime) => {
+      return runtime.createInstance({ name: this.options.name, remotes: [] });
+    });
+
+    return this.federation;
   }
 
   private async withRetry(opts: {

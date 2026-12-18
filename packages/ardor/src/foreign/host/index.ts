@@ -1,67 +1,8 @@
-export {
-  ForeignRemotes,
-  type IForeignGetOptions,
-  type IForeignLoadOptions,
-  type IForeignRemotesOptions,
-} from './remotes.ts';
-export {
-  ForeignCommands,
-  ForeignErrorCodes,
-  ForeignRemoteTypes,
-  type IForeignLeaveAnswer,
-  type IForeignFederationRemote,
-  type IForeignFrameRemote,
-  type IForeignProvider,
-  type TForeignProvider,
-  type TForeignRemote,
-} from '../wire/index.ts';
-export { ArdorHost, ForeignHostProvider } from './context.tsx';
-export type * from './types.ts';
-export { ForeignMount, type IForeignHostMountOptions, type IForeignMounted } from './mount.ts';
 export { ForeignOutlet } from './outlet.tsx';
-export { ForeignLeave, type IForeignLeaveCheckOptions } from './leave.ts';
+export type { IForeignRemote } from '../wire/index.ts';
 export {
-  type IIPCCarrier,
-  type IIPCChannel,
-  type IIPCCommand,
-  type IIPCCommandBinding,
-  type IIPCCommandContext,
-  type IIPCContract,
-  type IIPCEmitOptions,
-  type IIPCErrorContext,
-  type IIPCEvent,
-  type IIPCEventBinding,
-  type IIPCEventContext,
-  type IIPCHandleOptions,
-  type IIPCHandlerSource,
-  type IIPCInvokeOptions,
-  type IIPCListenOptions,
   type IIPCSchema,
-  type IIPCServerConnectOptions,
-  type IIPCServerDisconnectOptions,
-  type IIPCServer,
-  type IIPCServerOptions,
   type IIPCTypedChannel,
-  type ILooseIPCContract,
-  type TIPCCommandNames,
-  type TIPCInvokeOptions,
-  type IIPCAuthorize,
-  type IIPCWireError,
-  IPCChannelStatuses,
-  IPCCloseReasons,
   IPCContract,
-  IPCErrorCodes,
-  IPCErrorFactory,
-  IPCServer,
-  type TIPCChannelStatus,
-  type TIPCCloseReason,
-  type TIPCCommandArgs,
-  type TIPCCommandHandler,
-  type TIPCCommandResult,
   type TIPCContract,
-  type TIPCErrorCode,
-  type TIPCErrorHandler,
-  type TIPCEventData,
-  type TIPCEventHandler,
-  type TIPCSchemaOutput,
 } from '../ipc/index.ts';

@@ -5,10 +5,9 @@ import type { IDuration } from '@venizia/ignis-helpers/common';
 import type {
   IForeignDestroyOptions,
   IForeignProvider,
+  IForeignRemote,
   IForeignRenderOptions,
-  TForeignRemote,
 } from '../../../foreign/wire/index.ts';
-import { ForeignRemoteTypes } from '../../../foreign/wire/index.ts';
 import type { IForeignRemotesLike } from '../../../foreign/host/types.ts';
 
 /** A provider that records its calls; `onRender` runs inside `render`. */
@@ -43,8 +42,7 @@ export const makeRemotes = (opts: {
 }): IForeignRemotesLike => {
   return {
     get: (getOptions) => {
-      const entry: TForeignRemote = {
-        type: ForeignRemoteTypes.FEDERATION,
+      const entry: IForeignRemote = {
         name: getOptions.remote,
         entry: 'http://localhost/remote.js',
         contractVersion: opts.contractVersions?.[getOptions.remote],

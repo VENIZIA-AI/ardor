@@ -1,3 +1,4 @@
+import type { TValueOrPromise } from '@venizia/ignis-inversion';
 import type { IIPCChannel } from '../ipc/index.ts';
 
 /** What a Module Federation bridge provider's `render` receives. `dom` and `basename` are the bridge's own names. */
@@ -21,8 +22,8 @@ export interface IForeignDestroyOptions {
 export interface IForeignProvider {
   /** The version of the contract the remote was built against; the host compares it with the list entry. */
   contractVersion?: string;
-  render(opts: IForeignRenderOptions): Promise<void> | void;
-  destroy(opts: IForeignDestroyOptions): Promise<void> | void;
+  render(opts: IForeignRenderOptions): TValueOrPromise<void>;
+  destroy(opts: IForeignDestroyOptions): TValueOrPromise<void>;
 }
 
 /** What a remote exports: a function that makes the provider. */

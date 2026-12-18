@@ -1,13 +1,28 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { DirectIPCCarrier, type IIPCChannel, IPCChannel } from '../../../foreign/ipc/index.ts';
+import type { IForeignProvider } from '../../../foreign/wire/index.ts';
+import { checkLeave } from '../../../foreign/host/outlet.tsx';
+import {
+  DirectIPCCarrier,
+  type IIPCChannel,
+  IPCChannel,
+  IPCCloseReasons,
+  IPCServer,
+} from '../../../foreign/ipc/index.ts';
 import {
   AbstractForeignApplication,
   ForeignApplication,
+} from '../../../foreign/remote/application.ts';
+import {
   ForeignStatuses,
+  type IForeignApplication,
   type IForeignDoMountOptions,
-} from '../../../foreign/remote/index.ts';
-import { ForeignAttributes, ForeignErrorCodes } from '../../../foreign/wire/index.ts';
+} from '../../../foreign/remote/types.ts';
+import {
+  ForeignAttributes,
+  ForeignErrorCodes,
+  ForeignScopes,
+} from '../../../foreign/wire/index.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 
 const NAME = 'inventory';
@@ -427,4 +442,143 @@ describe('ForeignApplication', () => {
     expect(error).toBeInstanceOf(Error);
     expect(order).toEqual(['start', 'stop']);
   });
+});
+
+describe('canLeave', () => {
+  beforeAll(() => {
+    registerDom({ stylesheetsLoad: true });
+  });
+
+  afterAll(async () => {
+    await unregisterDom();
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  const idle = (): IForeignApplication => {
+    return {
+      mount: () => {
+        return Promise.resolve();
+      },
+      unmount: () => {
+        return Promise.resolve();
+      },
+    };
+  };
+
+  const ardorApplication = {
+    start: () => {
+      return Promise.resolve();
+    },
+  };
+
+  const pair = (): { host: IIPCChannel; remote: IIPCChannel } => {
+    const { parent, child } = DirectIPCCarrier.pair();
+    const host = new IPCServer({}).connect({ remote: NAME, carrier: parent });
+    const remote = new IPCChannel({ remote: ForeignScopes.HOST, carrier: child });
+
+    return { host, remote };
+  };
+
+  type TProviderFactory = (canLeave?: () => boolean | Promise<boolean>) => IForeignProvider;
+
+  const factories: Array<{ title: string; make: TProviderFactory }> = [
+    {
+      title: 'from',
+      make: (canLeave) => {
+        return ForeignApplication.from({
+          name: NAME,
+          expose: EXPOSE,
+          canLeave,
+          create: idle,
+        })();
+      },
+    },
+    {
+      title: 'fromArdor',
+      make: (canLeave) => {
+        return ForeignApplication.fromArdor({
+          name: NAME,
+          expose: EXPOSE,
+          canLeave,
+          createApplication: () => {
+            return ardorApplication;
+          },
+          render: () => {
+            return () => {};
+          },
+        })();
+      },
+    },
+  ];
+
+  for (const { title, make } of factories) {
+    const answer = async (opts: {
+      canLeave?: () => boolean | Promise<boolean>;
+    }): Promise<{ isAllowed: boolean }> => {
+      const { host, remote } = pair();
+      const provider = make(opts.canLeave);
+
+      await provider.render({ dom: newContainer(), basename: '/', ipc: remote });
+
+      const result = await checkLeave({ channel: host });
+
+      host.close({ reason: IPCCloseReasons.HOST_CLOSED });
+      remote.close({ reason: IPCCloseReasons.HOST_CLOSED });
+
+      return result;
+    };
+
+    test(`${title}: a canLeave that returns false blocks the leave`, async () => {
+      const result2 = await answer({
+        canLeave: () => {
+          return false;
+        },
+      });
+      expect(result2).toEqual({ isAllowed: false });
+    });
+
+    test(`${title}: a canLeave that resolves false blocks the leave`, async () => {
+      const result3 = await answer({
+        canLeave: () => {
+          return Promise.resolve(false);
+        },
+      });
+      expect(result3).toEqual({ isAllowed: false });
+    });
+
+    test(`${title}: a canLeave that returns true allows the leave`, async () => {
+      const result4 = await answer({
+        canLeave: () => {
+          return true;
+        },
+      });
+      expect(result4).toEqual({ isAllowed: true });
+    });
+
+    test(`${title}: a canLeave that throws leaves the user free`, async () => {
+      const result5 = await answer({
+        canLeave: () => {
+          throw new Error('form crashed');
+        },
+      });
+      expect(result5).toEqual({ isAllowed: true });
+    });
+
+    test(`${title}: a canLeave that rejects leaves the user free`, async () => {
+      const result6 = await answer({
+        canLeave: () => {
+          return Promise.reject(new Error('form crashed'));
+        },
+      });
+      expect(result6).toEqual({ isAllowed: true });
+    });
+
+    test(`${title}: without canLeave the host gets no answer and the user may leave`, async () => {
+      const result7 = await answer({});
+      expect(result7).toEqual({ isAllowed: true });
+    });
+  }
 });

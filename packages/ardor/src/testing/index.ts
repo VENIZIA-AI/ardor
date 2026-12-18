@@ -1,4 +1,5 @@
 import * as inversion from '@venizia/ignis-inversion';
+import type { TValueOrAsyncResolver } from '@venizia/ignis-inversion';
 
 import { ApplicationProvider, Feature, type II18nProviderOptions } from '@venizia/ardor-admin';
 import { type AbstractArdorApplication, CoreBindings } from '@venizia/ardor-kernel';
@@ -72,7 +73,7 @@ const fail = (message: string): never => {
  * build a new one (pass a factory) for each call.
  */
 export const assertArdorApplicationBoots = async <Application extends AbstractArdorApplication>(
-  application: Application | (() => Application | Promise<Application>),
+  application: TValueOrAsyncResolver<Application>,
   options: IAssertArdorApplicationBootsOptions = {},
 ): Promise<Application> => {
   const { skipBindings, locale, allowEmpty = false } = options;

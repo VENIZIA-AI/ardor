@@ -6,7 +6,7 @@ import type { IForeignHostContextValue, IForeignHostProviderProps } from './type
 
 const NO_IDENTITY = {};
 
-/** The context the outlets read; use `ForeignHostProvider` to fill it. */
+/** The context the outlets read; `ForeignHostProvider` fills it. */
 const ForeignHostContext = createContext<IForeignHostContextValue | undefined>(undefined);
 
 /** Answers the host's context; throws when no `ForeignHostProvider` is above. */
@@ -18,7 +18,7 @@ export const useForeignHost = (): IForeignHostContextValue => {
       statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
       messageCode: ForeignErrorCodes.HOST_MISSING,
       message:
-        '[useForeignHost] no ForeignHostProvider above | wrap the app in ForeignHostProvider',
+        '[useForeignHost] no ForeignHostProvider above | wrap the outlets in ForeignHostProvider',
     });
   }
 
@@ -26,7 +26,7 @@ export const useForeignHost = (): IForeignHostContextValue => {
 };
 
 /** Gives the outlets below it the remote loader, the channel server, the identity and the fallback. */
-export const ForeignHostProvider = (props: IForeignHostProviderProps): ReactElement => {
+export const ForeignHostContextProvider = (props: IForeignHostProviderProps): ReactElement => {
   const { remotes, ipc, identity, fallback, onError, children } = props;
 
   const value = useMemo((): IForeignHostContextValue => {
@@ -35,8 +35,3 @@ export const ForeignHostProvider = (props: IForeignHostProviderProps): ReactElem
 
   return <ForeignHostContext.Provider value={value}>{children}</ForeignHostContext.Provider>;
 };
-
-/** The host's entry for components: `ArdorHost.useForeignHost()`. */
-export class ArdorHost {
-  static readonly useForeignHost = useForeignHost;
-}

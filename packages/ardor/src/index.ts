@@ -34,22 +34,13 @@ export {
 } from '@venizia/ignis-kernel/metadata';
 export {
   ForeignComponent,
-  ForeignComponentBindings,
-  ForeignShellProvider,
+  ForeignHostProvider,
   type IForeignComponentOptions,
-  type IForeignShellProviderProps,
+  type IForeignHostProviderProps,
 } from './foreign/component/index.ts';
 export {
   BaseIPCController,
   type IIPCComponentOptions,
-  type IIPCEventHandlerContext,
-  type IIPCRouteContext,
   IPCBindingKeys,
   IPCComponent,
-  IPCControllerErrorCodes,
-  IPCEventBinder,
-  IPCRouteBinder,
-  type TIPCEventRouteHandler,
-  type TIPCRouteHandler,
 } from './foreign/controller/index.ts';
-export type { IIPCErrorContext, IIPCServer, TIPCErrorHandler } from './foreign/ipc/index.ts';

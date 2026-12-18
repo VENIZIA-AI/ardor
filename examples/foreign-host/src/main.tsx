@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import { ApplicationContext, ForeignShellProvider, IPCBindingKeys } from '@venizia/ardor';
+import { ApplicationContext, ForeignHostProvider, IPCBindingKeys } from '@venizia/ardor';
 import { ForeignOutlet, type IIPCTypedChannel } from '@venizia/ardor/host';
 import { getError } from '@venizia/ignis-inversion';
 import { useRef, useState } from 'react';
@@ -72,7 +72,7 @@ const Shell = () => {
         Count the items of the remote
       </button>
       <p className="shell-text">{count}</p>
-      <ForeignShellProvider identity={{ tenantId: 'demo', userId: 'admin' }}>
+      <ForeignHostProvider identity={{ tenantId: 'demo', userId: 'admin' }}>
         {isShown ? (
           <ForeignOutlet<typeof InventoryContract>
             remote="inventory"
@@ -82,7 +82,7 @@ const Shell = () => {
             }}
           />
         ) : null}
-      </ForeignShellProvider>
+      </ForeignHostProvider>
     </main>
   );
 };

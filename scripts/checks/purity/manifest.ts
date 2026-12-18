@@ -51,7 +51,8 @@ export const PURITY_CLAIMS: IPurityClaim[] = [
     // claimed: a boot test runs under a DOM and must not pull a Node builtin into the app's graph.
     subpaths: ['.', './host', './remote', './repository', './testing'],
     external: {
-      '.': ARDOR_EXTERNAL,
+      // Imported on the first load of a remote only, so an app that never loads one needs no runtime.
+      '.': [...ARDOR_EXTERNAL, '@module-federation/runtime'],
       './host': ['@module-federation/runtime', 'react', 'react-dom'],
       './remote': ['react', 'react-dom'],
       './testing': ARDOR_EXTERNAL,

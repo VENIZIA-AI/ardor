@@ -1,3 +1,4 @@
+import type { TValueOrPromise } from '@venizia/ignis-inversion';
 import { IPCErrorCodes, IPCErrorFactory } from './error-codes.ts';
 
 /** One segment of an issue's path, as Standard Schema v1 writes it. */
@@ -19,9 +20,7 @@ export interface IIPCSchema<Input = unknown, Output = Input> {
   readonly '~standard': {
     readonly version: 1;
     readonly vendor: string;
-    readonly validate: (
-      value: unknown,
-    ) => TIPCSchemaResult<Output> | Promise<TIPCSchemaResult<Output>>;
+    readonly validate: (value: unknown) => TValueOrPromise<TIPCSchemaResult<Output>>;
     readonly types?: { readonly input: Input; readonly output: Output } | undefined;
   };
 }

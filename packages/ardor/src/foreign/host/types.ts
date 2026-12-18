@@ -7,11 +7,11 @@ import type {
   ILooseIPCContract,
 } from '../ipc/index.ts';
 import type { IForeignGetOptions, IForeignLoadOptions } from './remotes.ts';
-import type { IForeignLeaveAnswer, TForeignProvider, TForeignRemote } from '../wire/index.ts';
+import type { IForeignLeaveAnswer, IForeignRemote, TForeignProvider } from '../wire/index.ts';
 
 /** What the host needs of `ForeignRemotes`; the class satisfies it, a test can stand in. */
 export interface IForeignRemotesLike {
-  get(opts: IForeignGetOptions): Promise<TForeignRemote>;
+  get(opts: IForeignGetOptions): Promise<IForeignRemote>;
   load(opts: IForeignLoadOptions): Promise<TForeignProvider>;
 }
 
@@ -54,14 +54,11 @@ export interface IForeignOutletMountedOptions<T extends IIPCContract = ILooseIPC
   channel?: IIPCTypedChannel<T>;
 }
 
-/** Props of `ForeignOutlet`; each one beats the context's. */
+/** Props of `ForeignOutlet`; `fallback` and `identity` beat the context's. */
 export interface IForeignOutletProps<T extends IIPCContract = ILooseIPCContract> {
   remote: string;
-  expose?: string;
   basePath: string;
-  isFresh?: boolean;
   props?: Record<string, unknown>;
-  ipc?: IIPCServer;
   /** Merged with the context's fallback, key by key. */
   fallback?: IForeignFallback;
   /** Merged with the context's identity, key by key. */

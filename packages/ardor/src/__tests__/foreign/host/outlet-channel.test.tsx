@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bu
 
 import { act, type ReactElement, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { ForeignHostProvider } from '../../../foreign/host/context.tsx';
+import { ForeignHostContextProvider } from '../../../foreign/host/context.tsx';
 import type { IForeignOutletMountedOptions } from '../../../foreign/host/types.ts';
 import { ForeignOutlet } from '../../../foreign/host/outlet.tsx';
 import { IPCChannelStatuses, IPCServer } from '../../../foreign/ipc/index.ts';
@@ -68,9 +68,9 @@ describe('ForeignOutlet onMounted', () => {
 
     const root = await show({
       element: (
-        <ForeignHostProvider remotes={remotes} ipc={new IPCServer()}>
+        <ForeignHostContextProvider remotes={remotes} ipc={new IPCServer()}>
           <ForeignOutlet remote="shop" basePath="/" onMounted={onMounted} />
-        </ForeignHostProvider>
+        </ForeignHostContextProvider>
       ),
     });
 
@@ -98,7 +98,7 @@ describe('ForeignOutlet onMounted', () => {
 
     const root = await show({
       element: (
-        <ForeignHostProvider remotes={remotes} ipc={new IPCServer()}>
+        <ForeignHostContextProvider remotes={remotes} ipc={new IPCServer()}>
           <ForeignOutlet
             remote="shop"
             basePath="/"
@@ -106,7 +106,7 @@ describe('ForeignOutlet onMounted', () => {
               throw new Error('store dispatch failed');
             }}
           />
-        </ForeignHostProvider>
+        </ForeignHostContextProvider>
       ),
     });
 
@@ -146,7 +146,7 @@ describe('ForeignOutlet onMounted', () => {
 
     const view = (label: string): ReactElement => {
       return (
-        <ForeignHostProvider remotes={remotes}>
+        <ForeignHostContextProvider remotes={remotes}>
           <ForeignOutlet
             remote="shop"
             basePath="/"
@@ -154,7 +154,7 @@ describe('ForeignOutlet onMounted', () => {
               calls.push(label);
             }}
           />
-        </ForeignHostProvider>
+        </ForeignHostContextProvider>
       );
     };
 
@@ -177,9 +177,9 @@ describe('ForeignOutlet onMounted', () => {
 
     await show({
       element: (
-        <ForeignHostProvider remotes={remotes}>
+        <ForeignHostContextProvider remotes={remotes}>
           <ForeignOutlet remote="shop" basePath="/" onMounted={onMounted} />
-        </ForeignHostProvider>
+        </ForeignHostContextProvider>
       ),
     });
     await settle();
@@ -196,9 +196,9 @@ describe('ForeignOutlet onMounted', () => {
     await show({
       element: (
         <StrictMode>
-          <ForeignHostProvider remotes={remotes} ipc={new IPCServer()}>
+          <ForeignHostContextProvider remotes={remotes} ipc={new IPCServer()}>
             <ForeignOutlet remote="shop" basePath="/" onMounted={onMounted} />
-          </ForeignHostProvider>
+          </ForeignHostContextProvider>
         </StrictMode>
       ),
     });

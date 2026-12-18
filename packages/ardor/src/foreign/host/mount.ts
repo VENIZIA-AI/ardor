@@ -11,12 +11,7 @@ import {
   IPCChannel,
   IPCCloseReasons,
 } from '../ipc/index.ts';
-import {
-  ForeignErrorCodes,
-  ForeignRemoteTypes,
-  ForeignScopes,
-  type IForeignProvider,
-} from '../wire/index.ts';
+import { ForeignErrorCodes, ForeignScopes, type IForeignProvider } from '../wire/index.ts';
 import type { IForeignRemotesLike } from './types.ts';
 
 interface IForeignMountEnds {
@@ -53,7 +48,7 @@ export interface IForeignMounted<T extends IIPCContract = ILooseIPCContract> {
   destroy(): Promise<void>;
 }
 
-/** Mounts a FEDERATION remote into an element, with its channel to the host. */
+/** Mounts a remote into an element, with its channel to the host. */
 export class ForeignMount {
   /**
    * Loads the remote, checks its contract version, opens the channel and renders. A version that differs
@@ -73,8 +68,7 @@ export class ForeignMount {
 
     ForeignMount.checkContract({ provider, remote, expected: entry.contractVersion });
 
-    const timeout = entry.type === ForeignRemoteTypes.FEDERATION ? entry.timeout : undefined;
-    const ends = ForeignMount.open({ remote, server: ipc, timeout });
+    const ends = ForeignMount.open({ remote, server: ipc, timeout: entry.timeout });
 
     try {
       await provider.render({

@@ -3,10 +3,11 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
 
 import { BaseIPCController } from '../../../foreign/controller/index.ts';
-import { ForeignLeave } from '../../../foreign/host/leave.ts';
+import { checkLeave } from '../../../foreign/host/outlet.tsx';
 import {
   DirectIPCCarrier,
   type IIPCChannel,
+  type IIPCCommand,
   type IIPCHandlerSource,
   IPCChannel,
   IPCCloseReasons,
@@ -14,11 +15,7 @@ import {
   IPCServer,
 } from '../../../foreign/ipc/index.ts';
 import { expectIPCError } from '../ipc/ipc.helper.ts';
-import {
-  ForeignCommands,
-  ForeignLeaveCommand,
-  ForeignScopes,
-} from '../../../foreign/wire/index.ts';
+import { ForeignCommands, ForeignScopes } from '../../../foreign/wire/index.ts';
 
 const opened: IIPCChannel[] = [];
 
@@ -39,11 +36,26 @@ const open = (
   return { host, remote };
 };
 
+const LeaveCommand = {
+  command: ForeignCommands.CHECK_LEAVE,
+  response: {
+    schema: {
+      '~standard': {
+        version: 1,
+        vendor: 'test',
+        validate: (value: unknown) => {
+          return { value };
+        },
+      },
+    },
+  },
+} satisfies IIPCCommand;
+
 class LeaveController extends BaseIPCController {
   isDirty = true;
 
   override bindRoutes(): void {
-    this.bindRoute({ configs: ForeignLeaveCommand }).to({
+    this.bindRoute({ configs: LeaveCommand }).to({
       handler: () => {
         return { isAllowed: !this.isDirty };
       },
@@ -61,7 +73,7 @@ afterEach(() => {
   }
 });
 
-describe('ForeignLeave.check', () => {
+describe('checkLeave', () => {
   test('an ARDOR remote whose controller answers isAllowed false blocks the leave', async () => {
     const controller = new LeaveController();
 
@@ -69,12 +81,12 @@ describe('ForeignLeave.check', () => {
 
     const { host } = open({ commands: controller });
 
-    const result = await ForeignLeave.check({ channel: host });
+    const result = await checkLeave({ channel: host });
     expect(result).toEqual({ isAllowed: false });
 
     controller.isDirty = false;
 
-    const result2 = await ForeignLeave.check({ channel: host });
+    const result2 = await checkLeave({ channel: host });
     expect(result2).toEqual({ isAllowed: true });
   });
 
@@ -88,7 +100,7 @@ describe('ForeignLeave.check', () => {
       },
     });
 
-    const result3 = await ForeignLeave.check({ channel: host });
+    const result3 = await checkLeave({ channel: host });
     expect(result3).toEqual({ isAllowed: false });
   });
 
@@ -103,7 +115,7 @@ describe('ForeignLeave.check', () => {
     });
 
     const startedAt = Date.now();
-    const answer = await ForeignLeave.check({
+    const answer = await checkLeave({
       channel: host,
       timeout: { unit: DurationUnits.MILLISECOND, value: 30 },
     });
@@ -121,7 +133,7 @@ describe('ForeignLeave.check', () => {
       code: IPCErrorCodes.COMMAND_UNKNOWN,
     });
 
-    const result4 = await ForeignLeave.check({ channel: host });
+    const result4 = await checkLeave({ channel: host });
     expect(result4).toEqual({ isAllowed: true });
   });
 
@@ -135,7 +147,7 @@ describe('ForeignLeave.check', () => {
       },
     });
 
-    const afterError = await ForeignLeave.check({ channel: throwing.host });
+    const afterError = await checkLeave({ channel: throwing.host });
 
     expect(afterError).toEqual({ isAllowed: true });
 
@@ -148,7 +160,7 @@ describe('ForeignLeave.check', () => {
       },
     });
 
-    const afterNonsense = await ForeignLeave.check({ channel: malformed.host });
+    const afterNonsense = await checkLeave({ channel: malformed.host });
 
     expect(afterNonsense).toEqual({ isAllowed: true });
   });
@@ -164,20 +176,9 @@ describe('ForeignLeave.check', () => {
       code: IPCErrorCodes.CHANNEL_CLOSED,
     });
 
-    const result5 = await ForeignLeave.check({ channel: host });
+    const result5 = await checkLeave({ channel: host });
     expect(result5).toEqual({ isAllowed: true });
-    const result6 = await ForeignLeave.check({ channel: undefined });
+    const result6 = await checkLeave({ channel: undefined });
     expect(result6).toEqual({ isAllowed: true });
-  });
-
-  test('the remote gets 3 s by default', () => {
-    expect(ForeignLeave.TIMEOUT).toEqual({ unit: DurationUnits.SECOND, value: 3 });
-  });
-});
-
-describe('ForeignLeaveCommand', () => {
-  test('names CHECK_LEAVE and takes no args', () => {
-    expect(ForeignLeaveCommand.command).toBe(ForeignCommands.CHECK_LEAVE);
-    expect(ForeignLeaveCommand.request).toBeUndefined();
   });
 });

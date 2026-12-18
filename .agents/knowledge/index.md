@@ -68,7 +68,7 @@ How the pieces fit.
 - [Module augmentation](/architecture/module-augmentation.md) - typing injectable and translate keys, and the any-widening trap
 - [Error flow](/architecture/error-flow.md) - from `getError` to `useNotifyError`
 - [Feature modules](/architecture/feature-modules.md) - `features()`, mounting resources and routes, `canAccess` from a permission provider, feature messages
-- [Foreign applications](/architecture/foreign-applications.md) - loading an app built apart into a host: `ForeignRemotes`, `ForeignStylesheets`, the `foreignScope` Vite plugin
+- [Foreign applications](/architecture/foreign-applications.md) - loading an app built apart into a host: `ForeignComponent`, `ForeignOutlet`, `ForeignApplication`, the `foreignScope` Vite plugin
 
 ## Conventions
 

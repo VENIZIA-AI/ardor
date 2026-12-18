@@ -41,6 +41,8 @@ export interface IForeignApplicationFromOptions {
   expose: string;
   /** The version of the contract the remote was built against. */
   contractVersion?: string;
+  /** Answers whether the user may leave the remote; the host asks before it navigates away. Without it the user may always leave. */
+  canLeave?: () => TValueOrPromise<boolean>;
   /** Makes one application; called once for each container the host renders into. */
   create: (opts: IForeignApplicationOptions) => IForeignApplication;
 }
@@ -72,6 +74,8 @@ export interface IForeignApplicationFromArdorOptions<A extends IForeignArdorAppl
   expose: string;
   /** The version of the contract the remote was built against. */
   contractVersion?: string;
+  /** Answers whether the user may leave the remote; the host asks before it navigates away. Without it the user may always leave. */
+  canLeave?: () => TValueOrPromise<boolean>;
   createApplication: () => A;
   /** Renders and answers the function that removes what it rendered. */
   render: (opts: IForeignArdorRenderOptions<A>) => TValueOrPromise<() => TValueOrPromise<void>>;
