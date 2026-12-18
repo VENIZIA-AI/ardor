@@ -18,7 +18,7 @@ The same dist-not-src rule applies to tests: `bun test` for react/admin resolves
 
 ## `make <pkg>` type-checks before it cleans
 
-Each package's `make <pkg>` target runs `make -C packages/<pkg> rebuild` (`make/project.mk`). That target **type-checks first**, and only after type-checking succeeds does it clean `dist/` and run `build` to re-emit output. This ordering means a type error stops the process before the old `dist/` is destroyed - you are never left with an empty `dist/` after a failed build. Confirm success by checking for the `DONE` line in the output. Always build through make: the recipe runs `tsc-alias` after `tsc`, and a bare `tsc` leaves every `@/` import unrewritten in `dist`.
+Each package's `make <pkg>` target runs `make -C packages/<pkg> rebuild` (`make/project.mk`). That target **type-checks first**, and only after type-checking succeeds does it clean `dist/` and run `build` to re-emit output. This ordering means a type error stops the process before the old `dist/` is destroyed - you are never left with an empty `dist/` after a failed build. Confirm success by checking for the `DONE` line in the output. Always build through make: the recipe writes `dist/package.json` after `tsc`, and without it the `#src` imports in `dist` do not resolve.
 
 ## Test, lint, typecheck targets
 

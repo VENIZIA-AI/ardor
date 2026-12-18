@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { HTTP } from '@venizia/ignis-helpers/common';
 
 import { RequestTypes } from '#src/common/index';
@@ -81,7 +81,7 @@ describe('the method of a request', () => {
     // @ts-expect-error an untyped caller leaves the method out
     const task = createService().doRequest({ type: RequestTypes.SEND, paths: ['products'] });
 
-    const refusal = await RejectionUtility.rejectionOf({ task });
+    const refusal = await Rejection.of({ task });
 
     expect(String(refusal)).toContain('[toWireMethod] Not an HTTP method');
     expect(spy).not.toHaveBeenCalled();

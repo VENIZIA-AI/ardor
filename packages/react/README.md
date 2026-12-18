@@ -23,12 +23,12 @@ which re-exports this package.
 
 ## Typing your own binding keys
 
-A key carries the type of its value: make it with `BindingKeys.build<T>` and `useInjectable({ key })` returns `T`, with no generic and no augmentation.
+A key carries the type of its value: make it with `BindingKey.build<T>` and `useInjectable({ key })` returns `T`, with no generic and no augmentation.
 
 ```typescript
-import { BindingKeys } from '@venizia/ignis-inversion';
+import { BindingKey } from '@venizia/ignis-inversion';
 
-export const PRICING_OPTIONS = BindingKeys.build<{ currency: string }>({
+export const PRICING_OPTIONS = BindingKey.build<{ currency: string }>({
   key: '@app/pricing/options',
 });
 ```

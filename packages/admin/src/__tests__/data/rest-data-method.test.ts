@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { HTTP, type THttpMethod } from '@venizia/ignis-helpers/common';
+import { HTTP, type THTTPMethod } from '@venizia/ignis-helpers/common';
 
 import type { IRestRequestOptions } from '#src/common/index';
 import { DefaultRestDataProvider } from '#src/data/rest.provider';
@@ -9,7 +9,7 @@ const info = { name: 'method-test', version: '1.0.0', description: 'test' };
 
 /** Records what an override of `request` is handed. */
 class RecordingProvider extends DefaultRestDataProvider {
-  readonly methods: Array<THttpMethod> = [];
+  readonly methods: Array<THTTPMethod> = [];
 
   protected override request(opts: IRestRequestOptions) {
     this.methods.push(opts.method);

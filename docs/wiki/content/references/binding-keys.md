@@ -35,7 +35,7 @@ export const useRestDataProvider = () => {
 | `PERMISSION_PROVIDER` | `@app/application/permission/provider` | Application (`bindContext()`, or `@provide`) | `DefaultAuthProvider`, `canAccess` | Optional |
 | `PERMISSION_PROVIDER_OPTIONS` | `@app/application/options/permission` | Application (`@provide`) | `RolePermissionProvider` | Required by `RolePermissionProvider` |
 
-Each key is made by `BindingKeys.build<T>` and carries the type of its value, so `container.get({ key })` and `useInjectable({ key })` answer it with no generic:
+Each key is made by `BindingKey.build<T>` and carries the type of its value, so `container.get({ key })` and `useInjectable({ key })` answer it with no generic:
 
 | Constant | Value type |
 |---|---|
@@ -123,17 +123,17 @@ export const useUserNames = () => {
 
 ## A binding with no class: by key
 
-A value bound by hand has only its key. Make the key with `BindingKeys.build<T>`, keep it in a `static readonly` constants class, and read it with `useInjectable({ key })`. The type travels with the key, so the hook needs no generic and no augmentation:
+A value bound by hand has only its key. Make the key with `BindingKey.build<T>`, keep it in a `static readonly` constants class, and read it with `useInjectable({ key })`. The type travels with the key, so the hook needs no generic and no augmentation:
 
 ```tsx
-import { Ardor, BindingKeys, configuration, provide } from '@venizia/ardor';
+import { Ardor, BindingKey, configuration, provide } from '@venizia/ardor';
 
 interface IPricingOptions {
   currency: string;
 }
 
 export class PricingBindings {
-  static readonly OPTIONS = BindingKeys.build<IPricingOptions>({ key: '@app/pricing/options' });
+  static readonly OPTIONS = BindingKey.build<IPricingOptions>({ key: '@app/pricing/options' });
 }
 
 @configuration()
@@ -151,7 +151,7 @@ export const useCurrency = () => {
 };
 ```
 
-`BindingKeys.build<T>({ namespace?, key })` makes the key string `<namespace>.<key>`, or `key` alone. The type argument is required: write `build<unknown>` for a key with no common value type. A plain string, a template literal or a symbol is not a key, and the hook, `bind`, `get`, `isBound` and `@inject` reject it. `TBindingKeyValue<typeof key>` names the value type, for a parameter annotation. A generic written with a key must be a subtype or a supertype of the key's type.
+`BindingKey.build<T>({ namespace?, key })` makes the key string `<namespace>.<key>`, or `key` alone. The type argument is required: write `build<unknown>` for a key with no common value type. A plain string, a template literal or a symbol is not a key, and the hook, `bind`, `get`, `isBound` and `@inject` reject it. `TBindingKeyValue<typeof key>` names the value type, for a parameter annotation. A generic written with a key must be a subtype or a supertype of the key's type.
 
 ## Related
 

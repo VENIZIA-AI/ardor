@@ -1,13 +1,13 @@
 import { CoreBindings, datasource, type IDataProvider, inject } from '@venizia/ardor';
-import { HttpDataSource } from '@venizia/ardor/repository';
+import { HTTPDataSource } from '@venizia/ardor/repository';
 
 import { OrdersFeature } from '../common/constants';
 
 @datasource()
-export class OrdersDataSource extends HttpDataSource {
+export class OrdersDataSource extends HTTPDataSource {
   constructor(
     @inject({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) dataProvider: IDataProvider,
   ) {
-    super({ baseUrl: OrdersFeature.API_URL, ...dataProvider.getDataSourceAuth() });
+    super({ baseURL: OrdersFeature.API_URL, ...dataProvider.getDataSourceAuth() });
   }
 }

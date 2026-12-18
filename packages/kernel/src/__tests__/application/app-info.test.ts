@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 
 import { CoreBindings, type IApplicationInfo, type TValueOrPromise } from '#src/common/index';
 import { TestArdorApplication } from './test-application.ts';
@@ -29,7 +29,7 @@ describe('start(), the application info', () => {
       };
     });
 
-    await RejectionUtility.expectRejection({ task: application.start(), message: 'name' });
+    await Rejection.expect({ task: application.start(), message: 'name' });
   });
 
   test('rejects an empty name', async () => {
@@ -37,7 +37,7 @@ describe('start(), the application info', () => {
       return { ...valid, name: '' };
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: application.start(),
       message: '[appInfo] IApplicationInfo.name must be a non-empty string',
     });
@@ -48,7 +48,7 @@ describe('start(), the application info', () => {
       return { ...valid, name: '   ' };
     });
 
-    await RejectionUtility.expectRejection({ task: application.start(), message: 'name' });
+    await Rejection.expect({ task: application.start(), message: 'name' });
   });
 
   test('rejects a version that is not a string', async () => {
@@ -59,7 +59,7 @@ describe('start(), the application info', () => {
       };
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: application.start(),
       message: '[appInfo] IApplicationInfo.version must be a string',
     });
@@ -70,7 +70,7 @@ describe('start(), the application info', () => {
       return { ...valid, id };
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: application.start(),
       message: 'IApplicationInfo.id',
     });
@@ -81,7 +81,7 @@ describe('start(), the application info', () => {
       return { ...valid, name: '' };
     });
 
-    await RejectionUtility.expectRejection({ task: application.start(), message: 'name' });
+    await Rejection.expect({ task: application.start(), message: 'name' });
   });
 
   test('rejects a value that is not an object', async () => {
@@ -89,7 +89,7 @@ describe('start(), the application info', () => {
       return JSON.parse('null');
     });
 
-    await RejectionUtility.expectRejection({ task: application.start(), message: 'object' });
+    await Rejection.expect({ task: application.start(), message: 'object' });
   });
 
   test('binds nothing when the info is refused', async () => {
@@ -97,7 +97,7 @@ describe('start(), the application info', () => {
       return { ...valid, name: '' };
     });
 
-    await RejectionUtility.rejectionOf({ task: application.start() });
+    await Rejection.of({ task: application.start() });
 
     expect(application.isBound({ key: CoreBindings.APPLICATION_INFO })).toBe(false);
   });

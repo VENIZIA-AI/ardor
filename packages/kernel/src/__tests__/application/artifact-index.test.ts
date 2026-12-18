@@ -1,5 +1,5 @@
 import { ArtifactGroup, ArtifactTypes } from '@venizia/ignis-kernel/metadata';
-import { BindingKeys, BindingScopes } from '@venizia/ignis-inversion';
+import { BindingKey, BindingScopes } from '@venizia/ignis-inversion';
 import 'reflect-metadata';
 
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -7,7 +7,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { TestArdorApplication } from './test-application.ts';
 import { component, configuration, service } from '#src/artifact/metadata';
 import type { IApplicationInfo, IArdorArtifactIndex } from '#src/common/index';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 
 @service()
 class IndexedService {}
@@ -82,10 +82,10 @@ describe('AbstractArdorApplication.artifacts', () => {
     await application.start();
 
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'services.IndexedService' }) }),
+      application.get({ key: BindingKey.build<unknown>({ key: 'services.IndexedService' }) }),
     ).toBeInstanceOf(IndexedService);
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'components.IndexedComponent' }) }),
+      application.get({ key: BindingKey.build<unknown>({ key: 'components.IndexedComponent' }) }),
     ).toBeInstanceOf(IndexedComponent);
   });
 
@@ -94,7 +94,7 @@ describe('AbstractArdorApplication.artifacts', () => {
       artifacts: [{ ...generated, services: [IndexedService, ForgottenService] }],
     });
 
-    const result = await RejectionUtility.rejectionOf({ task: application.start() });
+    const result = await Rejection.of({ task: application.start() });
     expect(result).toMatchObject({
       message: expect.stringMatching(
         /\[artifacts\] 'services' lists ForgottenService, which was never discovered/,
@@ -108,7 +108,7 @@ describe('AbstractArdorApplication.artifacts', () => {
     });
     await application.start();
 
-    const key = BindingKeys.build<object>({ key: 'artifact-index-emitters.IndexedEmitter' });
+    const key = BindingKey.build<object>({ key: 'artifact-index-emitters.IndexedEmitter' });
     expect(application.get<object>({ key })).toBeInstanceOf(IndexedEmitter);
     expect(application.get<object>({ key })).not.toBe(application.get<object>({ key }));
   });
@@ -119,7 +119,7 @@ describe('AbstractArdorApplication.artifacts', () => {
     });
     await application.start();
 
-    const key = BindingKeys.build<object>({ key: 'artifact-index-emitters.SingletonEmitter' });
+    const key = BindingKey.build<object>({ key: 'artifact-index-emitters.SingletonEmitter' });
     expect(application.get<object>({ key })).toBe(application.get<object>({ key }));
   });
 
@@ -128,7 +128,7 @@ describe('AbstractArdorApplication.artifacts', () => {
       artifacts: [{ ...generated, custom: { 'artifact-index-emitter': [ForgottenEmitter] } }],
     });
 
-    const result = await RejectionUtility.rejectionOf({ task: application.start() });
+    const result = await Rejection.of({ task: application.start() });
     expect(result).toMatchObject({
       message: expect.stringMatching(
         /\[artifacts\] 'custom.artifact-index-emitter' lists ForgottenEmitter, which was never discovered/,
@@ -145,7 +145,7 @@ describe('AbstractArdorApplication.artifacts', () => {
       artifacts: [generated, { configurations: [ForgottenConfiguration] }],
     });
 
-    const result = await RejectionUtility.rejectionOf({ task: application.start() });
+    const result = await Rejection.of({ task: application.start() });
     expect(result).toMatchObject({
       message: expect.stringMatching(
         /\[artifacts\] 'configurations' lists ForgottenConfiguration, which was never discovered/,
@@ -161,7 +161,7 @@ describe('AbstractArdorApplication.artifacts', () => {
       await application.start();
 
       expect(
-        application.get({ key: BindingKeys.build<unknown>({ key: 'services.IndexedService' }) }),
+        application.get({ key: BindingKey.build<unknown>({ key: 'services.IndexedService' }) }),
       ).toBeInstanceOf(IndexedService);
     });
 
@@ -188,7 +188,7 @@ describe('AbstractArdorApplication.artifacts', () => {
 
         expect(
           application.get<object>({
-            key: BindingKeys.build<object>({ key: 'services.RealmService' }),
+            key: BindingKey.build<object>({ key: 'services.RealmService' }),
           }).constructor.name,
         ).toBe('RealmService');
       });
@@ -198,7 +198,7 @@ describe('AbstractArdorApplication.artifacts', () => {
           artifacts: [new FakeArtifactGroup(undefined) as IArdorArtifactIndex],
         });
 
-        const result = await RejectionUtility.rejectionOf({ task: application.start() });
+        const result = await Rejection.of({ task: application.start() });
         expect(result).toMatchObject({
           message: expect.stringMatching(
             /\[ArtifactGroup\] '<application>' has no content.*Import @venizia\/ignis-boot\/auto/,
@@ -212,7 +212,7 @@ describe('AbstractArdorApplication.artifacts', () => {
         artifacts: [new FakeArtifactGroup({ services: [ForgottenService] }) as IArdorArtifactIndex],
       });
 
-      const result = await RejectionUtility.rejectionOf({ task: application.start() });
+      const result = await Rejection.of({ task: application.start() });
       expect(result).toMatchObject({
         message: expect.stringMatching(
           /\[artifacts\] 'services' lists ForgottenService, which was never discovered/,
@@ -256,7 +256,7 @@ describe('AbstractArdorApplication.artifacts', () => {
 
       expect(group.resolveCalls).toBe(1);
       expect(
-        application.get<object>({ key: BindingKeys.build<object>({ key: 'services.LateService' }) })
+        application.get<object>({ key: BindingKey.build<object>({ key: 'services.LateService' }) })
           .constructor.name,
       ).toBe('LateService');
     });
@@ -267,7 +267,7 @@ describe('AbstractArdorApplication.artifacts', () => {
       });
       const application = createApplication({ artifacts: [group as IArdorArtifactIndex] });
 
-      const result = await RejectionUtility.rejectionOf({ task: application.start() });
+      const result = await Rejection.of({ task: application.start() });
       expect(result).toMatchObject({
         message: expect.stringMatching(
           /\[artifacts\] 'services' lists ForgottenService, which was never discovered/,
@@ -302,7 +302,7 @@ describe('AbstractArdorApplication.artifacts', () => {
       expect(slice.resolveCalls).toBe(1);
       expect(
         application.get<object>({
-          key: BindingKeys.build<object>({ key: 'services.PickedService' }),
+          key: BindingKey.build<object>({ key: 'services.PickedService' }),
         }).constructor.name,
       ).toBe('PickedService');
     });
@@ -325,7 +325,7 @@ describe('AbstractArdorApplication.artifacts', () => {
       });
       const application = createApplication({ artifacts: [group as IArdorArtifactIndex] });
 
-      const result = await RejectionUtility.rejectionOf({ task: application.start() });
+      const result = await Rejection.of({ task: application.start() });
       expect(result).toMatchObject({ message: 'scan failed' });
     });
   });
@@ -340,7 +340,7 @@ describe('AbstractArdorApplication.artifacts', () => {
     test('names the kind, the position and the cause instead of a TypeError', async () => {
       const application = createApplication({ artifacts: [withEntry(undefined)] });
 
-      const error = await RejectionUtility.rejectionOf({ task: application.start() });
+      const error = await Rejection.of({ task: application.start() });
 
       expect(error).toBeInstanceOf(Error);
       expect(error).not.toBeInstanceOf(TypeError);
@@ -354,7 +354,7 @@ describe('AbstractArdorApplication.artifacts', () => {
       for (const entry of [null, 'IndexedService', 42]) {
         const application = createApplication({ artifacts: [withEntry(entry)] });
 
-        const result = await RejectionUtility.rejectionOf({ task: application.start() });
+        const result = await Rejection.of({ task: application.start() });
         expect(String(result)).toContain(
           "[artifacts] 'services' lists an entry that is not a class (position 1)",
         );
@@ -366,7 +366,7 @@ describe('AbstractArdorApplication.artifacts', () => {
         artifacts: [new FakeArtifactGroup(withEntry(undefined)) as IArdorArtifactIndex],
       });
 
-      const result = await RejectionUtility.rejectionOf({ task: application.start() });
+      const result = await Rejection.of({ task: application.start() });
       expect(String(result)).toContain('lists an entry that is not a class');
     });
   });

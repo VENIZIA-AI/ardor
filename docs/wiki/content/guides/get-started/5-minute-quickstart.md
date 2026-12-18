@@ -21,7 +21,7 @@ Create `src/datasources/api.datasource.ts`:
 
 <<< @/../../../examples/5-mins-qs/src/datasources/api.datasource.ts{ts}
 
-`src/datasources/api.datasource.ts` defines the transport for API requests. `@datasource()` registers the class with the container, and `baseUrl: '/api'` sets a relative path that Vite proxies to the backend. It uses `DefaultNetworkRequestService.readAuthTokenFromStorage` to attach stored authentication tokens to outgoing requests. To send the same headers as the data provider and share its 401 refresh, spread `getDataSourceAuth()` instead: see [Resources and pages](../core-concepts/resources-and-pages).
+`src/datasources/api.datasource.ts` defines the transport for API requests. `@datasource()` registers the class with the container, and `baseURL: '/api'` sets a relative path that Vite proxies to the backend. It uses `DefaultNetworkRequestService.readAuthTokenFromStorage` to attach stored authentication tokens to outgoing requests. To send the same headers as the data provider and share its 401 refresh, spread `getDataSourceAuth()` instead: see [Resources and pages](../core-concepts/resources-and-pages).
 
 ## 2. The repository
 
@@ -29,7 +29,7 @@ Create `src/repositories/product.repository.ts`:
 
 <<< @/../../../examples/5-mins-qs/src/repositories/product.repository.ts{ts}
 
-`src/repositories/product.repository.ts` provides typed data access for the `products` resource. `@repository({ type: RepositoryTypes.REMOTE, dataSource: APIDataSource })` injects `APIDataSource` into the constructor, and `RepositoryTypes.REMOTE` marks an `HttpRepository`, which has no model of its own: the server owns the data. `countExpensive` queries the API with a filter and reads the total count from the `Content-Range` response header.
+`src/repositories/product.repository.ts` provides typed data access for the `products` resource. `@repository({ type: RepositoryTypes.REMOTE, dataSource: APIDataSource })` injects `APIDataSource` into the constructor, and `RepositoryTypes.REMOTE` marks an `HTTPRepository`, which has no model of its own: the server owns the data. `countExpensive` queries the API with a filter and reads the total count from the `Content-Range` response header.
 
 ## 3. The configuration
 

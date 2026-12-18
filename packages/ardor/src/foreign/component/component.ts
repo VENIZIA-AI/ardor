@@ -2,7 +2,7 @@ import { BaseComponent, CoreBindings } from '@venizia/ardor-kernel';
 import { useApplicationContainer } from '@venizia/ardor-react';
 import { ConstClass, HTTP } from '@venizia/ignis-helpers/common';
 import {
-  BindingKeys,
+  BindingKey,
   type Container,
   getError,
   type IContainer,
@@ -28,7 +28,7 @@ export interface IForeignComponentOptions {
 /** The container keys of `ForeignComponent`. */
 export class ForeignComponentBindings extends ConstClass {
   /** The options, read when none were handed over at registration. */
-  static readonly OPTIONS = BindingKeys.build<IForeignComponentOptions>({
+  static readonly OPTIONS = BindingKey.build<IForeignComponentOptions>({
     key: '@app/foreign/options',
   });
 }

@@ -1,7 +1,7 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 
 import { DefaultAuthService } from '#src/auth/service';
 import { DefaultNetworkRequestService } from '#src/network/request.service';
@@ -172,7 +172,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
       return Response.json({ token: 'fresh' });
     };
 
-    const error = await RejectionUtility.rejectionOf({ task: getItems(createService()) });
+    const error = await Rejection.of({ task: getItems(createService()) });
 
     expect(error).toMatchObject({ statusCode: 401 });
     expect(authService.getAuth()).toBeNull();
@@ -193,7 +193,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
       return Response.json({ token: 'fresh' });
     };
 
-    const error = await RejectionUtility.rejectionOf({ task: getItems(createService()) });
+    const error = await Rejection.of({ task: getItems(createService()) });
 
     expect(error).toMatchObject({ statusCode: 401 });
     expect(authService.getAuth()?.value).toBe('bob-token');
@@ -217,7 +217,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
       return Response.json({ token: 'fresh' });
     };
 
-    await RejectionUtility.rejectionOf({ task: getItems(createService()) });
+    await Rejection.of({ task: getItems(createService()) });
 
     expect(authService.getAuth()?.value).toBe('second-login');
 
@@ -238,7 +238,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
       return Response.json({ token: 'fresh' });
     };
 
-    await RejectionUtility.rejectionOf({ task: getItems(createService()) });
+    await Rejection.of({ task: getItems(createService()) });
 
     expect(authService.getAuth()?.value).toBe('other-tab');
 
@@ -274,7 +274,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
       return new Response('nope', { status: 500 });
     };
 
-    const error = await RejectionUtility.rejectionOf({ task: getItems(service) });
+    const error = await Rejection.of({ task: getItems(service) });
 
     expect(error).toMatchObject({ statusCode: 401 });
     expect(failures).toEqual([]);
@@ -313,7 +313,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
       });
     };
 
-    const error = await RejectionUtility.rejectionOf({ task: getItems(createService()) });
+    const error = await Rejection.of({ task: getItems(createService()) });
 
     expect(error).toMatchObject({ statusCode: 401 });
     expect(
@@ -338,7 +338,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
       return Response.json({ token: 'fresh' });
     };
 
-    await RejectionUtility.rejectionOf({ task: getItems(createService()) });
+    await Rejection.of({ task: getItems(createService()) });
 
     expect(authService.getAuth()?.value).toBe('stale');
     expect(authService.getUser()).toMatchObject({ userId: 8 });
@@ -371,7 +371,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
       return Response.json({ error: 'expired' }, { status: 401 });
     };
 
-    const error = await RejectionUtility.rejectionOf({ task: getItems(createService()) });
+    const error = await Rejection.of({ task: getItems(createService()) });
 
     expect(error).toMatchObject({ statusCode: 401 });
     expect(
@@ -390,7 +390,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
 
   test('without refreshTokenPath the 401 stands and no refresh is sent', async () => {
     const service = new DefaultNetworkRequestService({ name: 'no-path', baseURL, authService });
-    const error = await RejectionUtility.rejectionOf({ task: getItems(service) });
+    const error = await Rejection.of({ task: getItems(service) });
 
     expect(error).toMatchObject({ statusCode: 401 });
     expect(
@@ -403,7 +403,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
 
   test('without an auth service the 401 stands and no refresh is sent', async () => {
     const service = createService({ withAuthService: false });
-    const error = await RejectionUtility.rejectionOf({ task: getItems(service) });
+    const error = await Rejection.of({ task: getItems(service) });
 
     expect(error).toMatchObject({ statusCode: 401 });
     expect(
@@ -436,7 +436,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
       return new Response('nope', { status: 500 });
     };
 
-    const error = await RejectionUtility.rejectionOf({ task: getItems(service) });
+    const error = await Rejection.of({ task: getItems(service) });
 
     expect(error).toMatchObject({ statusCode: 401 });
 
@@ -458,7 +458,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
       return Response.json({ userId: 7 });
     };
 
-    const error = await RejectionUtility.rejectionOf({ task: getItems(createService()) });
+    const error = await Rejection.of({ task: getItems(createService()) });
 
     expect(error).toMatchObject({ statusCode: 401 });
 
@@ -497,7 +497,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
       return Response.json({ token: { value: 'still-bad', type: 'Bearer' }, userId: 7 });
     };
 
-    const error = await RejectionUtility.rejectionOf({ task: getItems(createService()) });
+    const error = await Rejection.of({ task: getItems(createService()) });
 
     expect(error).toMatchObject({ statusCode: 401 });
 
@@ -541,7 +541,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
       return new Response('nope', { status: 500 });
     };
 
-    const error = await RejectionUtility.rejectionOf({ task: getItems(service) });
+    const error = await Rejection.of({ task: getItems(service) });
     stop();
 
     expect(error).toMatchObject({ statusCode: 401 });
@@ -652,7 +652,7 @@ describe('DefaultNetworkRequestService default token refresh', () => {
         },
       });
 
-      const error = await RejectionUtility.rejectionOf({
+      const error = await Rejection.of({
         task: service.doRequest({
           paths: ['items'],
           method: HTTP.Methods.POST,

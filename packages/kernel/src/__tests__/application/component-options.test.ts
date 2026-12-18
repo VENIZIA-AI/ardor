@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
 import { describe, expect, test } from 'bun:test';
-import { BindingKeys, type Container, inject } from '@venizia/ignis-inversion';
+import { BindingKey, type Container, inject } from '@venizia/ignis-inversion';
 import { component } from '@venizia/ignis-kernel/metadata';
 
 import { TestArdorApplication } from './test-application.ts';
@@ -13,7 +13,7 @@ interface ILabelOptions {
   label: string;
 }
 
-const LABEL_KEY = BindingKeys.build<ILabelOptions>({ key: '@test/label/options' });
+const LABEL_KEY = BindingKey.build<ILabelOptions>({ key: '@test/label/options' });
 
 /** Takes its options from the registration, else from the options key, as IGNIS's own components do. */
 class LabelComponent extends BaseComponent<ILabelOptions> {

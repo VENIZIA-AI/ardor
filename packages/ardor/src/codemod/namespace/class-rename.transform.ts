@@ -408,7 +408,7 @@ export class ClassRenameTransform {
         findings.push({
           line: CodemodSource.lineOf({ sourceFile, node: key }),
           name: `.${key.text}`,
-          reason: `${found.owner} now takes "${found.next}": rename this one if it is that option or field (the options of doRequest, an options object built apart, a subclass in another file); a ${key.text} of another class, such as an IGNIS HttpDataSource, stays`,
+          reason: `${found.owner} now takes "${found.next}": rename this one if it is that option or field (the options of doRequest, an options object built apart, a subclass in another file); a ${key.text} of an unrelated class stays`,
         });
       }
 

@@ -3,11 +3,11 @@ import 'reflect-metadata';
 import { describe, expect, mock, test } from 'bun:test';
 
 import { ApplicationProvider, DefaultBindingTags } from '#src/application/providers';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { Feature } from '#src/feature/index';
 import { CoreBindings, type TAuthProviderOptions } from '@venizia/ardor-kernel';
 import { DefaultRestDataProvider } from '#src/data/rest.provider';
-import { BindingKeys, Container, getError } from '@venizia/ignis-inversion';
+import { BindingKey, Container, getError } from '@venizia/ignis-inversion';
 
 const authProvider = {
   checkAuth: () => {
@@ -36,12 +36,12 @@ const createContainer = (opts: {
 }) => {
   const container = new Container();
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+    .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
     .toValue({ id: 'data' });
 
   if (opts.withAuthProvider) {
     const binding = container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
       .toValue(authProvider);
 
     if (opts.isDefaultAuthProvider) {
@@ -51,13 +51,13 @@ const createContainer = (opts: {
 
   if (opts.authOptions) {
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
       .toValue(opts.authOptions);
   }
 
   if (opts.withI18nProvider ?? true) {
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_I18N_PROVIDER }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_I18N_PROVIDER }) })
       .toValue({ id: 'i18n' });
   }
 
@@ -139,7 +139,7 @@ describe('ApplicationProvider.resolve', () => {
     const legacy = { paths: { signIn: '/auth/sign-in' } };
     const container = createContainer({ withAuthProvider: true });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
       .toValue(legacy);
 
     expect(() => {
@@ -161,7 +161,7 @@ describe('ApplicationProvider.resolve', () => {
   test('throws when the data provider is unbound', () => {
     const container = new Container();
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_I18N_PROVIDER }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_I18N_PROVIDER }) })
       .toValue({});
 
     expect(() => {
@@ -222,13 +222,13 @@ describe('ApplicationProvider.assertConfigured', () => {
 
     if (key !== CoreBindings.DEFAULT_REST_DATA_PROVIDER) {
       container
-        .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+        .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
         .toValue({});
     }
 
     if (key !== CoreBindings.DEFAULT_I18N_PROVIDER) {
       container
-        .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_I18N_PROVIDER }) })
+        .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_I18N_PROVIDER }) })
         .toValue({});
     }
 
@@ -244,10 +244,10 @@ describe('ApplicationProvider.assertConfigured', () => {
   test('names the unbound options key behind a provider, not only the provider', () => {
     const container = createContainer({ withAuthProvider: false });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.APPLICATION_INFO }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.APPLICATION_INFO }) })
       .toValue({ name: 'a', version: '1' });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
       .toProvider(() => {
         return container.instantiate(DefaultRestDataProvider).value(container);
       });
@@ -263,7 +263,7 @@ describe('ApplicationProvider.assertConfigured', () => {
   test('says the providers could not be built, with the reason, for another failure', () => {
     const container = createContainer({ withAuthProvider: false });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_I18N_PROVIDER }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_I18N_PROVIDER }) })
       .toProvider(() => {
         throw getError({ message: 'no messages' });
       });
@@ -335,7 +335,7 @@ describe('Feature.loadMessages', () => {
       },
     };
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: Feature.loadMessages({
         features: [featureWithLazyEnglish],
         i18nProvider: i18nProvider as never,

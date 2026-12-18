@@ -97,7 +97,7 @@ acronym-casing:
       - 'It also renames `baseUrl` to `baseURL` in the options of `new DefaultNetworkRequestService({ ... })`, and in `super({ ... })` and `this.baseUrl` of a class in the same file that extends it. It renames the options of `new` on that class only when the class, and each class of the file between it and `DefaultNetworkRequestService`, declares no constructor of its own.'
       - 'A class that declares its own `baseUrl` field is listed and left as it is.'
       - 'In a file that imports `DefaultNetworkRequestService` from an ARDOR package, the codemod lists each `baseUrl` key or property it did not rename. `bun check` does not catch them all. Search the code for `baseUrl` near `DefaultNetworkRequestService` and `doRequest`: the options of `doRequest`, an options object built apart from the call, and a subclass declared in another file. Rename each one that belongs to the service.'
-      - 'Leave `baseUrl` in the settings of `HttpDataSource` as it is. That name comes from IGNIS and does not change in this release.'
+      - 'Rename `baseUrl` in the settings of your own `HTTPDataSource` too. See the item `ignis-uppercase-names`.'
     before: |-
       const network = new DefaultNetworkRequestService({ name: 'api', baseUrl: '/api' });
       const preview = await BrowserFile.toDataUrl({ blob });
@@ -109,5 +109,54 @@ acronym-casing:
       - Pin the four ARDOR packages to 0.5.1-1 or earlier, rename `toDataURL` back to `toDataUrl` and the `baseURL` option back to `baseUrl`.
       - 'In a subclass, rename `this.baseURL` back to `this.baseUrl` and `super({ baseURL })` back to `super({ baseUrl })`.'
       - 'The codemod has no reverse mode, so this step is by hand.'
-  data: 'Nothing stored changes. A partly migrated app can send requests to the wrong base URL: a `baseUrl` key the service no longer reads is ignored. So the list of `baseUrl` findings must be empty, apart from the ones that belong to another class, such as the settings of an IGNIS `HttpDataSource`.'
+  data: 'Nothing stored changes. A partly migrated app can send requests to the wrong base URL: a `baseUrl` key the service no longer reads is ignored. So the list of `baseUrl` findings must be empty, apart from the ones that belong to an unrelated class.'
   codemod: namespace
+
+ignis-uppercase-names:
+  symbols:
+    [
+      HttpDataSource,
+      HttpRepository,
+      HttpReadShapes,
+      HttpExtraRequest,
+      HttpResponseReader,
+      HttpHeaders,
+      THttpMethod,
+      UrlBuilder,
+      UuidV4Generator,
+      BindingKeys,
+      ArtifactBindingKeys,
+      IHttpDataSourceSettings.baseUrl,
+      IHttpCallOptions,
+      IHttpRetryOptions,
+      THttpBody,
+    ]
+  upgrade:
+    steps:
+      - 'Update the IGNIS packages to 0.5.1-2 or later, and TypeScript to 6 or later: the IGNIS packages require it. ARDOR re-exports several IGNIS names from `@venizia/ardor-kernel/repository`, so they change there too.'
+      - 'Run `bun node_modules/.bin/devz codemod class-renames --write --all` (it needs `@venizia/dev-configs`). It renames the IGNIS names at the import and at every use.'
+      - 'Run `bun check`. It reports each import of an old name the codemod did not rename.'
+      - 'Rename `HttpDataSource`, `HttpRepository`, `HttpReadShapes` and `HttpExtraRequest` to `HTTPDataSource`, `HTTPRepository`, `HTTPReadShapes` and `HTTPExtraRequest`. The `IHttp*` and `THttp*` types of the same module become `IHTTP*` and `THTTP*`.'
+      - 'Rename `THttpMethod` to `THTTPMethod`, `HttpResponseReader` to `HTTPResponseReader`, `HttpHeaders` to `HTTPHeader`, `UrlBuilder` to `URLBuilder` and `UuidV4Generator` to `UUIDV4Generator`.'
+      - 'Rename `BindingKeys` to `BindingKey` and `ArtifactBindingKeys` to `ArtifactBindingKey`.'
+      - 'In the settings of every `HTTPDataSource`, including the `super({ ... })` of your own subclasses, rename `baseUrl` to `baseURL`. A leftover `baseUrl` is a type error in TypeScript.'
+      - 'A method call `getRequestUrl` on a network request becomes `getRequestURL`.'
+      - 'In tests, `RejectionUtility` is now `Rejection` (`Rejection.of`, `Rejection.expect`) in `@venizia/dev-configs/testing`.'
+    before: |-
+      class OrdersDataSource extends HttpDataSource {
+        constructor() {
+          super({ name: 'orders', baseUrl: '/api' });
+        }
+      }
+    after: |-
+      class OrdersDataSource extends HTTPDataSource {
+        constructor() {
+          super({ name: 'orders', baseURL: '/api' });
+        }
+      }
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.1-1 or earlier and the IGNIS packages to 0.5.1-1 or earlier.'
+      - 'Run `bun node_modules/.bin/devz codemod class-renames --reverse --write --all` for the renamed classes.'
+      - 'Write the `baseUrl` key and the other old names again by hand: only the classes have a reverse mode.'
+  data: 'Nothing stored changes. A `baseUrl` left in a settings object that is not type checked is ignored, so the data source reads no base URL. Search for it.'

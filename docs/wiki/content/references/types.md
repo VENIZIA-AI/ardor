@@ -83,7 +83,7 @@ export type UserLeaf = TFullPaths<UserRecord>;
 | `IAuthProviderOptions` | `interface` | Auth provider endpoint paths, the `use: true` half of `TAuthProviderOptions`. | `paths.signIn`, e.g. `'/auth/sign-in'`; `paths.checkAuth`; `paths.afterLogin` |
 | `IAuthTokenRecord` | `interface` | Auth token payload, returned by `resolveAuthToken()`. | `value`, `type`, `provider` |
 | `IStoredAuthUser` | `interface` | The stored identity `getUser()` returns; every field is absent when nothing is stored; it has no index signature. | `userId`, `username`, `referenceId`, `provider` |
-| `IDataSourceRequestContext` | `interface` | Request context supplied to `HttpDataSource` auth hooks. | `paths` |
+| `IDataSourceRequestContext` | `interface` | Request context supplied to `HTTPDataSource` auth hooks. | `paths` |
 | `IDataSourceAuth` | `interface` | Bridge settings returned by `getDataSourceAuth()`. | `resolvers` (`authToken`, `headers`), `onUnauthorized`, `errorRootKey` |
 | `IApplicationInfo` | `interface` | Application metadata, bound under `CoreBindings.APPLICATION_INFO`. | `name`, `version`, `description`, `id`, `author`; extends IGNIS's `IApplicationInfo`, so your own keys read as `unknown` |
 | `IFeatureBase` | `interface` | Base feature configuration, bound under `CoreBindings.FEATURES`. | `name`, `configurations`, `artifacts`, `permissions` |
@@ -97,7 +97,7 @@ export type UserLeaf = TFullPaths<UserRecord>;
 
 | Class | Kind | Definition and usage | Shape |
 |---|---|---|---|
-| `CoreBindings` | `class` | The twelve container keys, each made by `BindingKeys.build<T>` with the type of its value. | - |
+| `CoreBindings` | `class` | The twelve container keys, each made by `BindingKey.build<T>` with the type of its value. | - |
 | `ICoreBindingTypes` | `interface` | Empty in the kernel. `@venizia/ardor-admin` merges the types of the provider keys and the i18n options into it. | `restDataProvider`, `authProvider`, `i18nProvider`, `i18nProviderOptions` (merged) |
 | `TCoreBindingType<TName>` | `type` | The type merged into `ICoreBindingTypes` under `TName`, or `unknown` when nothing merged it. | - |
 | `LocalStorageKeys` | `class` | The local storage keys for tokens, identities, and permissions, and the three prefixes. | `KEY_AUTH_*`, `PREFIX_AUTH`, `PREFIX_STORE`, `PREFIX_PREFS` |
@@ -114,18 +114,18 @@ Source files: `packages/ardor/src/repository/index.ts` and `packages/kernel/src/
 
 | Type | Kind | Definition and usage | Shape |
 |---|---|---|---|
-| `HttpDataSource` | `class` | Transport class managing HTTP requests for repositories. | - |
-| `HttpRepository<E, P>` | `class` | Typed CRUD repository reading and writing a backend resource. | - |
-| `IHttpDataSourceSettings` | `interface` | Constructor options for `HttpDataSource`. | `baseUrl`, headers, auth token, resolvers, retry hook |
-| `IHttpReadResult<R>` | `interface` | Response from `HttpDataSource.read` containing rows, range flag, and count. | - |
-| `IHttpWriteResult<R>` | `interface` | Response from `HttpDataSource.write` containing affected rows, count, and extras. | - |
-| `IHttpCallOptions` | `interface` | Per-request options accepted by repository calls. | `headers`, `signal` |
-| `IAuthToken` | `interface` | Authentication token shape accepted by `HttpDataSource`. | `value`, `type`, `provider` |
-| `THttpHeaders` | `type` | Header inputs accepted by `HttpDataSource`. | `Headers \| Array<[string, string]> \| Record<string, string>` |
-| `THttpBody` | `type` | Request body types accepted by `HttpDataSource`. | `string \| object` |
+| `HTTPDataSource` | `class` | Transport class managing HTTP requests for repositories. | - |
+| `HTTPRepository<E, P>` | `class` | Typed CRUD repository reading and writing a backend resource. | - |
+| `IHTTPDataSourceSettings` | `interface` | Constructor options for `HTTPDataSource`. | `baseURL`, headers, auth token, resolvers, retry hook |
+| `IHTTPReadResult<R>` | `interface` | Response from `HTTPDataSource.read` containing rows, range flag, and count. | - |
+| `IHTTPWriteResult<R>` | `interface` | Response from `HTTPDataSource.write` containing affected rows, count, and extras. | - |
+| `IHTTPCallOptions` | `interface` | Per-request options accepted by repository calls. | `headers`, `signal` |
+| `IAuthToken` | `interface` | Authentication token shape accepted by `HTTPDataSource`. | `value`, `type`, `provider` |
+| `THTTPHeaders` | `type` | Header inputs accepted by `HTTPDataSource`. | `Headers \| Array<[string, string]> \| Record<string, string>` |
+| `THTTPBody` | `type` | Request body types accepted by `HTTPDataSource`. | `string \| object` |
 | `TExtraRequest` | `type` | Request specification for list extras (`x-request-extra`). | - |
 | `TExtraResult<T>` | `type` | Type extraction helper for list extras returned in `x-response-extra`. | - |
-| `HttpExtraRequest` | `class` | Utility converting list extra definitions into `x-request-extra` header values. | - |
+| `HTTPExtraRequest` | `class` | Utility converting list extra definitions into `x-request-extra` header values. | - |
 
 ## @venizia/ardor-react
 

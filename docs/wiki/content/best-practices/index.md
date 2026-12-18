@@ -18,7 +18,7 @@ Writing maintainable frontend applications requires clear structural boundaries 
 </a>
 <a href="./services" class="guide-card">
   <h3>Services and Repositories</h3>
-  <p>Author domain services on BaseService and resource repositories on HttpRepository with options objects and @api()</p>
+  <p>Author domain services on BaseService and resource repositories on HTTPRepository with options objects and @api()</p>
 </a>
 <a href="./auth-recovery" class="guide-card">
   <h3>No-Auth Paths and Token Recovery</h3>
@@ -42,7 +42,7 @@ Writing maintainable frontend applications requires clear structural boundaries 
 <div class="roadmap-stage">
   <div class="stage-header"><span class="stage-num">3</span><h4>Domain Architecture</h4></div>
   <p><a href="./services">Services and Repositories</a></p>
-  <span class="stage-desc">Build testable classes on BaseService and HttpRepository using options objects and error decorators</span>
+  <span class="stage-desc">Build testable classes on BaseService and HTTPRepository using options objects and error decorators</span>
 </div>
 <div class="roadmap-stage">
   <div class="stage-header"><span class="stage-num">4</span><h4>Authentication Security</h4></div>

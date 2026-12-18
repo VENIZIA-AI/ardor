@@ -1,11 +1,11 @@
 ---
 title: Writing services and repositories
-description: How to write ARDOR services on BaseService and resource repositories on HttpRepository - options objects, the @api() decorator, error handling, and how components reach them through the container.
+description: How to write ARDOR services on BaseService and resource repositories on HTTPRepository - options objects, the @api() decorator, error handling, and how components reach them through the container.
 ---
 
 # Writing services and repositories
 
-A service is a plain class that owns one job and one logger: extend `BaseService` and mark it `@service()`. Reading and writing one backend resource is a repository's job: extend `HttpRepository` from `@venizia/ardor/repository` and mark it `@repository()`. This page shows how to write both so they stay small, testable, and free of react-admin types.
+A service is a plain class that owns one job and one logger: extend `BaseService` and mark it `@service()`. Reading and writing one backend resource is a repository's job: extend `HTTPRepository` from `@venizia/ardor/repository` and mark it `@repository()`. This page shows how to write both so they stay small, testable, and free of react-admin types.
 
 ## Prerequisites
 
@@ -17,7 +17,7 @@ A running ARDOR application with a container - see the [quickstart](../guides/ge
 | --- | --- | --- |
 | `BaseService` | class | Any service. Takes `{ scope }` and sets `this.logger`. |
 | `@service()` | decorator | Registers the class, so components resolve it with `Ardor.useService({ target })`. |
-| `HttpRepository` | class | Reads and writes one backend resource over an `HttpDataSource`. From `@venizia/ardor/repository`. |
+| `HTTPRepository` | class | Reads and writes one backend resource over an `HTTPDataSource`. From `@venizia/ardor/repository`. |
 | `@repository()` | decorator | Registers the repository and injects its datasource into constructor parameter 0. |
 | `api` | function | Method decorator for any `BaseService`. Logs a failure with the method name, then rethrows. |
 | `ISendParams` / `INetworkResponse` | interface | The kernel's transport contract. Enough for a service - no react-admin types needed. |
@@ -55,13 +55,13 @@ export class ClockService extends BaseService {
 
 Without a logger provider the lines go to the console as `[scope] message`. To send them elsewhere, register a provider once at startup with `LoggerFactory.use` from `@venizia/ignis-helpers`; every `this.logger` follows it. A test can install its own logger on one instance: `service.logger = ...`.
 
-## A resource: HttpRepository
+## A resource: HTTPRepository
 
-A class about one backend collection, such as `products` or `orders`, is a repository. `HttpRepository` reads and writes it through an `HttpDataSource` with the IGNIS filter vocabulary, and reads totals from the `Content-Range` header. `@repository` injects the datasource, declared with `@datasource()`, into constructor parameter 0.
+A class about one backend collection, such as `products` or `orders`, is a repository. `HTTPRepository` reads and writes it through an `HTTPDataSource` with the IGNIS filter vocabulary, and reads totals from the `Content-Range` header. `@repository` injects the datasource, declared with `@datasource()`, into constructor parameter 0.
 
 ```ts
 import { datasource, repository, RepositoryTypes } from '@venizia/ardor';
-import { HttpDataSource, HttpRepository } from '@venizia/ardor/repository';
+import { HTTPDataSource, HTTPRepository } from '@venizia/ardor/repository';
 
 interface IProduct {
   id: number;
@@ -69,14 +69,14 @@ interface IProduct {
 }
 
 @datasource()
-export class APIDataSource extends HttpDataSource {
+export class APIDataSource extends HTTPDataSource {
   constructor() {
-    super({ baseUrl: '/api' });
+    super({ baseURL: '/api' });
   }
 }
 
 @repository({ type: RepositoryTypes.REMOTE, dataSource: APIDataSource })
-export class ProductRepository extends HttpRepository<IProduct> {
+export class ProductRepository extends HTTPRepository<IProduct> {
   constructor(dataSource: APIDataSource) {
     super({ dataSource, resource: 'products' });
   }
@@ -103,7 +103,7 @@ import { z } from 'zod';
 
 const ImportAnswer = z.object({ imported: z.number() });
 
-export class ImportRepository extends HttpRepository {
+export class ImportRepository extends HTTPRepository {
   // ... the decorator and the constructor, as in the example above
 
   // With a schema: returns { imported: number }.

@@ -152,7 +152,7 @@ createRoot(document.getElementById('root')!).render(
     {
       name: 'repository',
       title: 'HTTP repository',
-      text: "HttpDataSource and HttpRepository from IGNIS, able to share the data provider's token and refresh.",
+      text: "HTTPDataSource and HTTPRepository from IGNIS, able to share the data provider's token and refresh.",
       href: '/references/repository',
     },
     {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { HttpResponseReader } from '@venizia/ignis-helpers/core';
+import { HTTPResponseReader } from '@venizia/ignis-helpers/core';
 import { ApplicationError } from '@venizia/ignis-inversion';
 import { RequestCountData, RequestTypes } from '#src/common/index';
 import { NetworkResponseReader } from '#src/network/response.reader';
@@ -203,7 +203,7 @@ describe('NetworkResponseReader.convert', () => {
 
 describe('the error of a failed response, read under the ERROR_ROOT_KEY', () => {
   test('is an ApplicationError with the status, the server text and the request id', async () => {
-    const error = await HttpResponseReader.toApplicationError({
+    const error = await HTTPResponseReader.toApplicationError({
       rootKey: NetworkResponseReader.ERROR_ROOT_KEY,
       response: json(
         {
@@ -229,7 +229,7 @@ describe('the error of a failed response, read under the ERROR_ROOT_KEY', () => 
   });
 
   test('a body that says nothing falls back to the HTTP status', async () => {
-    const error = await HttpResponseReader.toApplicationError({
+    const error = await HTTPResponseReader.toApplicationError({
       rootKey: NetworkResponseReader.ERROR_ROOT_KEY,
       response: new Response('', { status: 503 }),
     });

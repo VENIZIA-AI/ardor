@@ -24,7 +24,7 @@ You have an application whose container class extends `BaseArdorApplication` (`A
 | `CoreBindings` | class | Keys for the two base constructor injections and the provider slot you replace. |
 | `@configuration()`, `@provide()` | decorators | Bind the transport function under a key of your own. |
 | `TRequestType` | type | The type of the request type constants. |
-| `THttpMethod` | type | An HTTP method, from `@venizia/ignis-helpers/common`. |
+| `THTTPMethod` | type | An HTTP method, from `@venizia/ignis-helpers/common`. |
 
 ## What the base class does per call
 
@@ -67,12 +67,12 @@ Keys of `filter.params` and of `meta` are lifted to the top level of `query`, ne
 Define a function type for your transport. It receives what the base would have handed to `doRequest` and resolves to an `INetworkResponse`.
 
 ```ts
-import { type THttpMethod } from '@venizia/ignis-helpers/common';
+import { type THTTPMethod } from '@venizia/ignis-helpers/common';
 import { type INetworkResponse, type TRequestType } from '@venizia/ardor';
 
 export interface ITransportRequest {
   type: TRequestType;
-  method: THttpMethod;
+  method: THTTPMethod;
   paths: string[];
   query?: { filter?: { limit?: number; skip?: number } } & Record<string, unknown>;
   headers?: HeadersInit;
@@ -115,9 +115,9 @@ The same type fits a Tauri `invoke` wrapper or a `postMessage` bridge to a Worke
 The subclass keeps the two base injections, adds a third for the transport, and overrides `request()`. The transport type from the previous section is repeated here so the snippet stands on its own.
 
 ```ts
-import { type THttpMethod } from '@venizia/ignis-helpers/common';
+import { type THTTPMethod } from '@venizia/ignis-helpers/common';
 import {
-  BindingKeys,
+  BindingKey,
   CoreBindings,
   DefaultRestDataProvider,
   type IApplicationInfo,
@@ -130,12 +130,12 @@ import {
   RequestBodyEncoder,
   type TRequestType,
 } from '@venizia/ardor';
-import { HttpHeaders } from '@venizia/ignis-helpers/core';
+import { HTTPHeader } from '@venizia/ignis-helpers/core';
 
 // Same contract as in "The transport contract" above.
 export interface ITransportRequest {
   type: TRequestType;
-  method: THttpMethod;
+  method: THTTPMethod;
   paths: string[];
   query?: { filter?: { limit?: number; skip?: number } } & Record<string, unknown>;
   headers?: HeadersInit;
@@ -148,7 +148,7 @@ export type TTransport = (req: ITransportRequest) => Promise<INetworkResponse>;
 
 // A key for a value with no class: the transport function.
 export class TransportBindings {
-  static readonly TRANSPORT = BindingKeys.build<TTransport>({ key: 'app.transport' });
+  static readonly TRANSPORT = BindingKey.build<TTransport>({ key: 'app.transport' });
 }
 
 export class TransportDataProvider<
@@ -211,7 +211,7 @@ export class TransportDataProvider<
       // A header the caller named wins over the computed ones, as in the base.
       headers: headers
         ? Object.fromEntries(
-            HttpHeaders.merge({ layers: [new Headers(props.headers), new Headers(headers)] }),
+            HTTPHeader.merge({ layers: [new Headers(props.headers), new Headers(headers)] }),
           )
         : props.headers,
       body: props.body,
@@ -228,7 +228,7 @@ export class TransportDataProvider<
 }
 ```
 
-`@inject` comes from `@venizia/ardor`. A key made by `BindingKeys.build` is right for `TransportBindings.TRANSPORT`: the value is a function with no class, and the key carries its type. Keep the key in a `static readonly` constants class.
+`@inject` comes from `@venizia/ardor`. A key made by `BindingKey.build` is right for `TransportBindings.TRANSPORT`: the value is a function with no class, and the key carries its type. Keep the key in a `static readonly` constants class.
 
 `getRequestProps` throws a 401 error, "Invalid auth token to fetch!", when no token is stored and the resource is not a no-auth path. The error reaches `checkError` like any request error. An application with no sign-in sets `noAuth: { regex: /./ }` in its options so that no request needs a token.
 
@@ -246,7 +246,7 @@ What still comes from the base:
 Two of the three injections are options you bind: `CoreBindings.REST_DATA_PROVIDER_OPTIONS` (with `url`) and, from the framework, `CoreBindings.APPLICATION_INFO`. Bind the third, `TransportBindings.TRANSPORT`, with a `@provide` method of a `@configuration()` class. Replace the default data provider with one line in `bindContext()`: your provider class under `CoreBindings.DEFAULT_REST_DATA_PROVIDER`, as a singleton.
 
 ```ts
-import { type THttpMethod } from '@venizia/ignis-helpers/common';
+import { type THTTPMethod } from '@venizia/ignis-helpers/common';
 import { BindingScopes, type TBindingKey } from '@venizia/ignis-inversion';
 
 import {
@@ -264,7 +264,7 @@ import {
 // Declared in the sections above.
 interface ITransportRequest {
   type: TRequestType;
-  method: THttpMethod;
+  method: THTTPMethod;
   paths: string[];
 }
 type TTransport = (req: ITransportRequest) => Promise<INetworkResponse>;

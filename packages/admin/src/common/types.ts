@@ -1,4 +1,4 @@
-import type { THttpMethod } from '@venizia/ignis-helpers/common';
+import type { THTTPMethod } from '@venizia/ignis-helpers/common';
 import type { Store } from '@reduxjs/toolkit';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import type { Container } from '@venizia/ignis-inversion';
@@ -31,7 +31,7 @@ export interface IRestRequestOptions<TResource extends string = string> {
   /** What the response is read as, and what the request is logged as. */
   type: TRequestType;
   /** The HTTP method. */
-  method: THttpMethod;
+  method: THTTPMethod;
   /**
    * The path segments of the request.
    * @default [resource]
@@ -100,7 +100,7 @@ export interface IDataProvider<
   /** The network service every request goes through. */
   getNetworkService(): DefaultNetworkRequestService;
 
-  /** Spread into an `HttpDataSource`: the repository then sends what this provider sends. */
+  /** Spread into an `HTTPDataSource`: the repository then sends what this provider sends. */
   getDataSourceAuth(): IDataSourceAuth;
 }
 

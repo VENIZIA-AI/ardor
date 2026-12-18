@@ -1,4 +1,4 @@
-import { BindingKeys } from '@venizia/ignis-inversion';
+import { BindingKey } from '@venizia/ignis-inversion';
 import 'reflect-metadata';
 
 import { describe, expect, test } from 'bun:test';
@@ -6,11 +6,11 @@ import { describe, expect, test } from 'bun:test';
 import { TestArdorApplication } from './test-application.ts';
 import { configuration, provide, service } from '#src/artifact/metadata';
 import { CoreBindings, type IApplicationInfo, type IFeatureBase } from '#src/common/index';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 
 @configuration()
 class InventoryConfiguration {
-  @provide({ key: BindingKeys.build<unknown>({ key: 'test.features.inventory' }) })
+  @provide({ key: BindingKey.build<unknown>({ key: 'test.features.inventory' }) })
   inventory() {
     return 'from the inventory feature';
   }
@@ -74,7 +74,7 @@ describe('AbstractArdorApplication.features', () => {
 
     expect(
       application.get<string>({
-        key: BindingKeys.build<string>({ key: 'test.features.inventory' }),
+        key: BindingKey.build<string>({ key: 'test.features.inventory' }),
       }),
     ).toBe('from the inventory feature');
   });
@@ -82,7 +82,7 @@ describe('AbstractArdorApplication.features', () => {
   test('throws on two features with one name', async () => {
     const application = createApplication({ features: [inventory, { name: 'inventory' }] });
 
-    const result = await RejectionUtility.rejectionOf({ task: application.start() });
+    const result = await Rejection.of({ task: application.start() });
     expect(result).toMatchObject({
       message: expect.stringMatching(/\[features\] Two features are named 'inventory'/),
     });
@@ -93,7 +93,7 @@ describe('AbstractArdorApplication.features', () => {
       features: [{ name: 'billing', configurations: [ForgottenConfiguration] }],
     });
 
-    const result = await RejectionUtility.rejectionOf({ task: application.start() });
+    const result = await Rejection.of({ task: application.start() });
     expect(result).toMatchObject({
       message: expect.stringMatching(
         /\[features\] 'billing' lists ForgottenConfiguration, which was never discovered/,
@@ -108,7 +108,7 @@ describe('AbstractArdorApplication.features', () => {
     await application.start();
 
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'services.OrderLedgerService' }) }),
+      application.get({ key: BindingKey.build<unknown>({ key: 'services.OrderLedgerService' }) }),
     ).toBeInstanceOf(OrderLedgerService);
   });
 
@@ -117,7 +117,7 @@ describe('AbstractArdorApplication.features', () => {
       features: [{ name: 'orders', artifacts: { services: [OrderService] } }],
     });
 
-    const result = await RejectionUtility.rejectionOf({ task: application.start() });
+    const result = await Rejection.of({ task: application.start() });
     expect(result).toMatchObject({
       message: expect.stringContaining(
         "[features] 'orders' lists OrderService in artifacts.services, which was never discovered | Decorate it with its stereotype and import its module before start()",
@@ -135,7 +135,7 @@ describe('AbstractArdorApplication.features', () => {
       ],
     });
 
-    const result = await RejectionUtility.rejectionOf({ task: application.start() });
+    const result = await Rejection.of({ task: application.start() });
     expect(result).toMatchObject({
       message: expect.stringContaining(
         "[features] 'orders' lists ForgottenEmitter in artifacts.custom.feature-index-emitter, which was never discovered",
@@ -154,7 +154,7 @@ describe('AbstractArdorApplication.features', () => {
       }
 
       bindContext(): void {
-        this.bind({ key: BindingKeys.build<unknown>({ key: 'test.features.inventory' }) }).toValue(
+        this.bind({ key: BindingKey.build<unknown>({ key: 'test.features.inventory' }) }).toValue(
           'from bindContext',
         );
       }
@@ -165,7 +165,7 @@ describe('AbstractArdorApplication.features', () => {
 
     expect(
       application.get<string>({
-        key: BindingKeys.build<string>({ key: 'test.features.inventory' }),
+        key: BindingKey.build<string>({ key: 'test.features.inventory' }),
       }),
     ).toBe('from bindContext');
   });

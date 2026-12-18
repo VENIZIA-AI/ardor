@@ -101,7 +101,7 @@ export class AuditReportService {
 | `RequestChannel` | class | Default channel constant (`WEB`) |
 | `LocalStorageKeys` | class | Local storage key constants including `KEY_AUTH_TOKEN` |
 | `IAuthTokenRecord` | interface | Authentication token structure (`value`, `type`, `provider`, and the `userId` `saveAuth` stores with it) |
-| `IDataSourceAuth` | interface | Authentication configuration shared with an `HttpDataSource` |
+| `IDataSourceAuth` | interface | Authentication configuration shared with an `HTTPDataSource` |
 | `IDataSourceRequestContext` | interface | Request path context passed to data source auth resolvers |
 | `INoAuthOptions` | interface | Options defining path strings and regex patterns that bypass authentication |
 | `IAuthRecoveryOptions` | interface | Authentication recovery configuration (`refreshTokenPath`) |
@@ -156,7 +156,7 @@ The configuration relies on the following defaults and container keys:
 
 ## Fetch transport
 
-ARDOR uses standard platform `fetch` through the IGNIS `NativeFetchNetworkRequest` (`@venizia/ignis-helpers/core`); it keeps no copy of it. `DefaultNetworkRequestService` holds one (`protected networkRequest`, constructed in its constructor at `packages/kernel/src/network/request.service.ts`) with `queryString: { nullish: 'skip', nested: 'json' }`, so a filter object is sent as one JSON parameter and a `null` is left out. A path that leaves the base (a dot segment, a backslash, a control character) is refused by IGNIS with a 400 that starts `A request path must stay under the base path`, and a relative base URL needs a page or worker location to resolve against. `doRequest` accepts every status and reads the `Response` itself, so a 4xx or 5xx reaches `HttpResponseReader.toApplicationError`, and a call that carries headers sends those alone.
+ARDOR uses standard platform `fetch` through the IGNIS `NativeFetchNetworkRequest` (`@venizia/ignis-helpers/core`); it keeps no copy of it. `DefaultNetworkRequestService` holds one (`protected networkRequest`, constructed in its constructor at `packages/kernel/src/network/request.service.ts`) with `queryString: { nullish: 'skip', nested: 'json' }`, so a filter object is sent as one JSON parameter and a `null` is left out. A path that leaves the base (a dot segment, a backslash, a control character) is refused by IGNIS with a 400 that starts `A request path must stay under the base path`, and a relative base URL needs a page or worker location to resolve against. `doRequest` accepts every status and reads the `Response` itself, so a 4xx or 5xx reaches `HTTPResponseReader.toApplicationError`, and a call that carries headers sends those alone.
 
 - `getNetworkService()` returns the fetcher, whose `send` resolves a `Response`.
 - `getWorker()` returns the global `fetch` function.
@@ -182,7 +182,7 @@ export class APIConfiguration {
 }
 ```
 
-- Each request of the data provider and of `doRequest`, the refresh request included, gets its own `milliseconds`. A repository request through an `HttpDataSource` does not.
+- Each request of the data provider and of `doRequest`, the refresh request included, gets its own `milliseconds`. A repository request through an `HTTPDataSource` does not.
 - A provider subclass that overrides `createNetworkService()` passes `timeout: this.restDataProviderOptions.timeout` to the service it builds, or the option has no effect.
 - A request that outlives it rejects with an `ApplicationError`: `statusCode` 504, `normalized.code` `NETWORK_TIMEOUT_CODE`, and a message naming the path and the milliseconds. Through the data provider that error is the `cause`, and the message is `ra.notification.http_error` (see [Data provider](./data-provider#error-handling)).
 - `milliseconds` must be a positive integer; any other value throws when the data provider is built, so `start()` fails.
@@ -217,7 +217,7 @@ export async function readHealth(controller: AbortController): Promise<unknown> 
 
 ## Headers and token resolution
 
-`DefaultNetworkRequestService` keeps its headers in a `Headers` object and merges sources with IGNIS's `HttpHeaders.merge` (`@venizia/ignis-helpers/core`). Header names are case-insensitive, so a later value replaces an earlier one without case collisions.
+`DefaultNetworkRequestService` keeps its headers in a `Headers` object and merges sources with IGNIS's `HTTPHeader.merge` (`@venizia/ignis-helpers/core`). Header names are case-insensitive, so a later value replaces an earlier one without case collisions.
 
 Headers are assembled in layers:
 1. **Base and session headers:** Constructed from constructor `headers` and dynamic headers added via `setHeaders({ headers })` (or removed via `removeHeaders({ keys })`). Session headers automatically include `timezone` (`App.TIMEZONE`) and `timezone-offset` (`App.TIMEZONE_OFFSET`).
@@ -301,7 +301,7 @@ export const saveDownload = async (response: Response): Promise<void> => {
 
 ## Error handling and 401 recovery
 
-When a response returns a non-2xx HTTP status, `DefaultNetworkRequestService.doRequest` throws an `ApplicationError` created by IGNIS's `HttpResponseReader.toApplicationError` (`@venizia/ignis-helpers/core`), which reads the error body under the root key `'error'` (`NetworkResponseReader.ERROR_ROOT_KEY`):
+When a response returns a non-2xx HTTP status, `DefaultNetworkRequestService.doRequest` throws an `ApplicationError` created by IGNIS's `HTTPResponseReader.toApplicationError` (`@venizia/ignis-helpers/core`), which reads the error body under the root key `'error'` (`NetworkResponseReader.ERROR_ROOT_KEY`):
 - `error.statusCode`: The HTTP status code of the response.
 - `error.message`: Server normalized text, server message, or `'HTTP ' + response.status`.
 - `error.normalized`: Server normalized details containing `text`, `code` (`error.normalized.code`, defaulting to `'core.system_error'`), and interpolation arguments `args` (`error.normalized.args`).
@@ -320,9 +320,9 @@ Recovery calls `refresh()`, which delegates to the protected `refreshToken()` ho
 
 ## Repository data source authentication
 
-The data provider and the repositories use two HTTP clients: `doRequest` sends with its own sender, and the repositories of `@venizia/ardor/repository` send through IGNIS's `HttpDataSource`, which lives in the optional peer `@venizia/ignis-connectors`. The service cannot import that peer without making it required, so the two stay apart until IGNIS's transport core is in a required peer; `getDataSourceAuth` is what gives the second client the session, headers and 401 recovery of the first. They differ in the timeout the service adds (a repository call gets none; its `options.signal` aborts it), in how a path is checked, in how an empty or non-JSON body is read, and in how a list of numbers or strings in the query is written: `doRequest` sends one JSON parameter (`ids=[1,2]`), the data source repeats the key (`ids=1&ids=2`).
+The data provider and the repositories use two HTTP clients: `doRequest` sends with its own sender, and the repositories of `@venizia/ardor/repository` send through IGNIS's `HTTPDataSource`, which lives in the optional peer `@venizia/ignis-connectors`. The service cannot import that peer without making it required, so the two stay apart until IGNIS's transport core is in a required peer; `getDataSourceAuth` is what gives the second client the session, headers and 401 recovery of the first. They differ in the timeout the service adds (a repository call gets none; its `options.signal` aborts it), in how a path is checked, in how an empty or non-JSON body is read, and in how a list of numbers or strings in the query is written: `doRequest` sends one JSON parameter (`ids=[1,2]`), the data source repeats the key (`ids=1&ids=2`).
 
-`DefaultNetworkRequestService.prototype.getDataSourceAuth(opts)` provides an `IDataSourceAuth` configuration object. `DefaultRestDataProvider.prototype.getDataSourceAuth()` forwards this to repository data sources (`HttpDataSource` in `@venizia/ardor/repository`), ensuring repository queries share the exact authentication, headers, and refresh handling of the data provider.
+`DefaultNetworkRequestService.prototype.getDataSourceAuth(opts)` provides an `IDataSourceAuth` configuration object. `DefaultRestDataProvider.prototype.getDataSourceAuth()` forwards this to repository data sources (`HTTPDataSource` in `@venizia/ardor/repository`), ensuring repository queries share the exact authentication, headers, and refresh handling of the data provider.
 
 The hand-off implements four properties defined in `packages/kernel/src/network/request.service.ts`:
 - `resolvers.authToken`: Resolves the authentication token via `resolveAuthToken()`, or returns `undefined` for paths matching `isNoAuthPath`.
@@ -336,15 +336,15 @@ import {
   type IDataProvider,
   inject,
 } from '@venizia/ardor';
-import { HttpDataSource } from '@venizia/ardor/repository';
+import { HTTPDataSource } from '@venizia/ardor/repository';
 
-export class AppDataSource extends HttpDataSource {
+export class AppDataSource extends HTTPDataSource {
   constructor(
     @inject({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })
     dataProvider: IDataProvider,
   ) {
     super({
-      baseUrl: 'https://api.example.com',
+      baseURL: 'https://api.example.com',
       ...dataProvider.getDataSourceAuth(),
     });
   }

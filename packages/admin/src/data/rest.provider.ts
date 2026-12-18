@@ -1,4 +1,4 @@
-import { HttpHeaders, LoggerFactory } from '@venizia/ignis-helpers/core';
+import { HTTPHeader, LoggerFactory } from '@venizia/ignis-helpers/core';
 import { type Container, getError, inject } from '@venizia/ignis-inversion';
 import type {
   CreateParams,
@@ -171,7 +171,7 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
     return ListFilterBuilder.build(opts);
   }
 
-  /** `HttpDataSource` settings that send what this provider sends, channel and tracing id included. */
+  /** `HTTPDataSource` settings that send what this provider sends, channel and tracing id included. */
   getDataSourceAuth() {
     return this.networkService.getDataSourceAuth({
       restDataProviderOptions: this.restDataProviderOptions,
@@ -234,7 +234,7 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
       ...props,
       headers: headers
         ? Object.fromEntries(
-            HttpHeaders.merge({
+            HTTPHeader.merge({
               layers: [props.headers, headers],
             }),
           )

@@ -3,7 +3,7 @@ import 'reflect-metadata';
 import { describe, expect, spyOn, test } from 'bun:test';
 import React from 'react';
 import { renderHook } from '@testing-library/react';
-import { BindingKeys, BindingScopes, Container } from '@venizia/ignis-inversion';
+import { BindingKey, BindingScopes, Container } from '@venizia/ignis-inversion';
 import { CoreBindings, service } from '@venizia/ardor-kernel';
 import { ApplicationContext } from '#src/application/context';
 import {
@@ -36,7 +36,7 @@ class UnboundClass {
 }
 
 const bindConstantValue = <T>({ container, key, value }: IBindConstantValueOptions<T>) => {
-  const binding = container.bind({ key: BindingKeys.build<unknown>({ key }) });
+  const binding = container.bind({ key: BindingKey.build<unknown>({ key }) });
 
   if ('to' in binding && typeof binding['to'] === 'function') {
     binding['to'](value);
@@ -194,7 +194,7 @@ describe('useInjectable with target option', () => {
   test('resolves class bound via container bind toClass through metadata registry', () => {
     const container = new Container({ scope: 'test' });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.SomeClass' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.SomeClass' }) })
       .toClass(SomeClass);
 
     const registry = container.getMetadataRegistry();
@@ -203,7 +203,7 @@ describe('useInjectable with target option', () => {
       try {
         registry['setBindingKey']({
           target: SomeClass,
-          key: BindingKeys.build<unknown>({ key: 'services.SomeClass' }),
+          key: BindingKey.build<unknown>({ key: 'services.SomeClass' }),
         });
       } catch (error) {
         console.warn('setBindingKey failed:', error);
@@ -214,7 +214,7 @@ describe('useInjectable with target option', () => {
       spyOn(registry, 'getBindingKey').mockImplementation(
         ({ target }: { readonly target: unknown }) => {
           if (target === SomeClass) {
-            return BindingKeys.build<unknown>({ key: 'services.SomeClass' });
+            return BindingKey.build<unknown>({ key: 'services.SomeClass' });
           }
 
           return undefined;
@@ -286,7 +286,7 @@ describe('useInjectable infers the instance type of a target', () => {
   test('returns the class instance with no generic written down', () => {
     const container = new Container({ scope: 'test' });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.PricingService' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.PricingService' }) })
       .toClass(PricingService);
 
     const { result } = renderHook(
@@ -311,7 +311,7 @@ describe('useInjectable with options of either shape', () => {
   test('answers unknown, and a generic is refused: nobody can claim a type for it', () => {
     const container = new Container({ scope: 'test' });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.PricingService' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.PricingService' }) })
       .toClass(PricingService);
     const opts: IUseInjectableByTarget<unknown> | IUseInjectableByKey = { target: PricingService };
 
@@ -337,7 +337,7 @@ describe('useInjectable checks the bound class', () => {
       readonly label = 'bound';
     }
 
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'services.Plain' }) }).toClass(Plain);
+    container.bind({ key: BindingKey.build<unknown>({ key: 'services.Plain' }) }).toClass(Plain);
 
     return Plain;
   };
@@ -395,7 +395,7 @@ describe('useInjectable checks the bound class', () => {
     class Child extends Parent {}
 
     const container = new Container({ scope: 'test' });
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'services.Parent' }) }).toClass(Child);
+    container.bind({ key: BindingKey.build<unknown>({ key: 'services.Parent' }) }).toClass(Child);
 
     const { result } = renderHook(
       () => {
@@ -413,7 +413,7 @@ describe('useInjectable checks the bound class', () => {
     const container = new Container({ scope: 'test' });
     const value = { label: 'value' };
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.PricingService' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.PricingService' }) })
       .toValue(value);
 
     const { result } = renderHook(
@@ -435,7 +435,7 @@ describe('useInjectable and the scope of the binding', () => {
   test('a singleton binding gives the same instance on every render', () => {
     const container = new Container({ scope: 'test' });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.PricingService' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.PricingService' }) })
       .toClass(PricingService)
       .setScope(BindingScopes.SINGLETON);
 
@@ -457,7 +457,7 @@ describe('useInjectable and the scope of the binding', () => {
   test('a transient binding gives a new instance on every render, as the container does for every get', () => {
     const container = new Container({ scope: 'test' });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.PricingService' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.PricingService' }) })
       .toClass(PricingService)
       .setScope(BindingScopes.TRANSIENT);
 
@@ -479,10 +479,10 @@ describe('useInjectable and the scope of the binding', () => {
   test('resolves again when the key changes', () => {
     const container = new Container({ scope: 'test' });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.APPLICATION_INSTANCE }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.APPLICATION_INSTANCE }) })
       .toValue({ id: 'application' });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.APPLICATION_INFO }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.APPLICATION_INFO }) })
       .toValue({ id: 'info' });
 
     type TKeys = typeof CoreBindings.APPLICATION_INSTANCE | typeof CoreBindings.APPLICATION_INFO;

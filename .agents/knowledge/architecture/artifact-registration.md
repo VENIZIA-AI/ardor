@@ -31,10 +31,10 @@ itself - what a binding is, scopes, `@inject` - is in [DI in the browser](/archi
 `@venizia/ignis-kernel/metadata`: the class stereotypes `service`, `component`, `configuration`,
 `model`, `repository`, `datasource` and the root `injectable({ type })` they all call; the `provide`
 method decorator and `inject`; the constants `BindingNamespaces`, `ArtifactNamespaces`,
-`ArtifactTypes`, `BindingKeys`; and the types `IArtifactMetadata`, `IArtifactRegistrationOptions`,
+`ArtifactTypes`, `BindingKey`; and the types `IArtifactMetadata`, `IArtifactRegistrationOptions`,
 `TBindingNamespace`, `TBindingScope`. Beside them, `RepositoryTypes` (and `TRepositoryType`) comes from
 `@venizia/ignis-kernel/repository`: `@repository({ type: RepositoryTypes.REMOTE, dataSource })` declares
-a repository with no model, such as an `HttpRepository`. ARDOR defines no stereotype of its own, so a class written for
+a repository with no model, such as an `HTTPRepository`. ARDOR defines no stereotype of its own, so a class written for
 a worker and one written for a browser register the same way. They are legacy TypeScript decorators
 (`@inject` decorates constructor parameters), so an application compiles with
 `experimentalDecorators`, as every example does.
@@ -150,7 +150,7 @@ Registration by hand is the second mode, as in IGNIS. Every path records the key
 
 - `bindingList()` - a record of literal key to class, bound as singletons. Literal keys survive a
   minifier, and the keys are literal strings that
-  an application wraps with `BindingKeys.build<T>` to type them.
+  an application wraps with `BindingKey.build<T>` to type them.
 
 Singleton is the default on every path, unlike IGNIS's server: one repository or service is shared by every component. A class registered twice under different
 keys is bound twice, as two singletons, and `{ target }` reaches the key recorded last. How keys are named, and the minifier and same-name traps of a derived key, are in

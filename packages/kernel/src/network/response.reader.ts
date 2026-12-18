@@ -2,7 +2,7 @@ import { ContentDispositionTypes, HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 import {
   FetchSchemaError,
-  HttpResponseReader,
+  HTTPResponseReader,
   type IFetchSchemaIssue,
   LoggerFactory,
   Parser,
@@ -195,7 +195,7 @@ export class NetworkResponseReader {
     const { headers } = opts.response;
     const contentType = (headers?.get(HTTP.Headers.CONTENT_TYPE) ?? '').toLowerCase();
     const contentDisposition = headers?.get(HTTP.Headers.CONTENT_DISPOSITION) ?? '';
-    const { type } = HttpResponseReader.parseContentDisposition({ header: contentDisposition });
+    const { type } = HTTPResponseReader.parseContentDisposition({ header: contentDisposition });
     const isAttachment = type?.toLowerCase() === ContentDispositionTypes.ATTACHMENT;
 
     return { contentType, contentDisposition, isAttachment };
@@ -228,7 +228,7 @@ export class NetworkResponseReader {
     const isTextual = contentType !== '' && NetworkResponseReader.TEXTUAL_RE.test(contentType);
 
     if (isAttachment || !isTextual) {
-      const { blob, filename } = await HttpResponseReader.readFile({ response });
+      const { blob, filename } = await HTTPResponseReader.readFile({ response });
 
       return {
         data: blob,
@@ -240,7 +240,7 @@ export class NetworkResponseReader {
     let parsedBody = json?.body;
 
     if (!json) {
-      const body = await HttpResponseReader.readBody({
+      const body = await HTTPResponseReader.readBody({
         response,
         context: `[NetworkResponseReader] ${response.status}`,
       });
@@ -249,7 +249,7 @@ export class NetworkResponseReader {
 
     // A route with extras answers `{ data, extra }`; `readExtra` strips only `extra`, so a
     // count-in-body request still reads `{ count, data }`.
-    const { body, extra } = HttpResponseReader.readExtra({
+    const { body, extra } = HTTPResponseReader.readExtra({
       body: parsedBody,
       headers: response.headers,
     });
@@ -384,7 +384,7 @@ export class NetworkResponseReader {
 
   /** The total from `Content-Range`, or the page's own row count when the header is absent or malformed. */
   private static resolveTotal(opts: { headers: Pick<Headers, 'get'>; rowCount: number }): number {
-    const range = HttpResponseReader.parseContentRange({
+    const range = HTTPResponseReader.parseContentRange({
       header: opts.headers?.get(HTTP.Headers.CONTENT_RANGE),
     });
 
@@ -397,7 +397,7 @@ export class NetworkResponseReader {
    * as `filename`.
    */
   static readFilename(opts: { headers?: Pick<Headers, 'get'> }): string | undefined {
-    return HttpResponseReader.parseContentDisposition({
+    return HTTPResponseReader.parseContentDisposition({
       header: opts.headers?.get(HTTP.Headers.CONTENT_DISPOSITION),
     }).filename;
   }

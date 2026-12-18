@@ -1,8 +1,8 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { HttpDataSource } from '@venizia/ignis-connectors/http';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { HTTPDataSource } from '@venizia/ignis-connectors/http';
 import { getError, ApplicationError } from '@venizia/ignis-inversion';
 
 import { DefaultAuthService } from '#src/auth/service';
@@ -125,7 +125,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
         return signIn({ userId: 8, username: 'bob', token: 'bob-token' });
       };
 
-      const error = await RejectionUtility.rejectionOf({ task: getItems(createService()) });
+      const error = await Rejection.of({ task: getItems(createService()) });
 
       expect(ApplicationError.isApplicationError(error)).toBe(true);
       expect(error).toMatchObject({ statusCode: 401 });
@@ -160,7 +160,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
         return authService.cleanUp();
       };
 
-      const error = await RejectionUtility.rejectionOf({ task: getItems(createService()) });
+      const error = await Rejection.of({ task: getItems(createService()) });
 
       expect(codeOf(error)).toBe(SESSION_CHANGED_CODE);
       expect(refreshes()).toEqual([]);
@@ -173,7 +173,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
         return signIn({ userId: 8, username: 'bob', token: 'bob-token' });
       };
 
-      const error = await RejectionUtility.rejectionOf({ task: getItems(createService()) });
+      const error = await Rejection.of({ task: getItems(createService()) });
 
       expect(codeOf(error)).toBe(SESSION_CHANGED_CODE);
       expect(authService.getAuth()?.value).toBe('bob-token');
@@ -192,7 +192,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
         localStorage.setItem(authService.keys.identity, JSON.stringify({ userId: 9 }));
       };
 
-      const error = await RejectionUtility.rejectionOf({ task: getItems(createService()) });
+      const error = await Rejection.of({ task: getItems(createService()) });
 
       expect(authService.isSwitching()).toBe(true);
       expect(codeOf(error)).toBe(SESSION_CHANGED_CODE);
@@ -214,7 +214,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
         authService,
       });
 
-      const error = await RejectionUtility.rejectionOf({ task: getItems(service) });
+      const error = await Rejection.of({ task: getItems(service) });
 
       expect(codeOf(error)).toBe(SESSION_CHANGED_CODE);
       expect(
@@ -249,7 +249,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
       test('through doRequest the 401 stands, so the provider sends the user to sign-in', async () => {
         const logged = LogWatch.on({ scope: 'AuthRecoveryHelper', method: 'error' });
 
-        const error = await RejectionUtility.rejectionOf({ task: getItems(createEnding()) });
+        const error = await Rejection.of({ task: getItems(createEnding()) });
 
         expect(ApplicationError.isApplicationError(error)).toBe(true);
         expect(codeOf(error)).not.toBe(SESSION_CHANGED_CODE);
@@ -294,7 +294,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
         authService,
       });
 
-      const error = await RejectionUtility.rejectionOf({ task: getItems(service) });
+      const error = await Rejection.of({ task: getItems(service) });
 
       expect(ApplicationError.isApplicationError(error)).toBe(true);
       expect(codeOf(error)).not.toBe(SESSION_CHANGED_CODE);
@@ -324,7 +324,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
         return signIn({ userId: 8, username: 'bob', token: 'bob-token' });
       };
 
-      const error = await RejectionUtility.rejectionOf({ task: getItems(createBare()) });
+      const error = await Rejection.of({ task: getItems(createBare()) });
 
       expect(codeOf(error)).toBe(SESSION_CHANGED_CODE);
       expect(
@@ -346,7 +346,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
       expect(auth.resolvers.authToken(context)?.value).toBe('stale');
       signIn({ userId: 8, username: 'bob', token: 'bob-token' });
 
-      const error = await RejectionUtility.rejectionOf({
+      const error = await Rejection.of({
         task: auth.onUnauthorized(context, { attempt: 1 }),
       });
 
@@ -385,7 +385,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
       auth.resolvers.authToken(context);
       signIn({ userId: 8, username: 'bob', token: 'bob-token' });
 
-      const error = await RejectionUtility.rejectionOf({
+      const error = await Rejection.of({
         task: auth.onUnauthorized(context, { attempt: 1 }),
       });
 
@@ -413,7 +413,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
       auth.resolvers.authToken(context);
       authService.cleanUp();
 
-      const error = await RejectionUtility.rejectionOf({
+      const error = await Rejection.of({
         task: auth.onUnauthorized(context, { attempt: 1 }),
       });
 
@@ -431,10 +431,10 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
       expect(auth.resolvers.authToken(context)).toBeUndefined();
     });
 
-    test('through a real HttpDataSource the call rejects with the session-changed code, not the raw 401', async () => {
-      const source = new HttpDataSource({
+    test('through a real HTTPDataSource the call rejects with the session-changed code, not the raw 401', async () => {
+      const source = new HTTPDataSource({
         name: 'session-switch-source',
-        baseUrl: baseURL,
+        baseURL: baseURL,
         ...createService().getDataSourceAuth(),
       });
 
@@ -442,7 +442,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
         return signIn({ userId: 8, username: 'bob', token: 'bob-token' });
       };
 
-      const error = await RejectionUtility.rejectionOf({
+      const error = await Rejection.of({
         task: source.request({ paths: ['items'], method: 'GET' }),
       });
 
@@ -465,9 +465,9 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
 
     test('the 401 of the retry stands: one refresh, two requests, the call answers the 401', async () => {
       isAlwaysUnauthorized = true;
-      const source = new HttpDataSource({
+      const source = new HTTPDataSource({
         name: 'retry-401-source',
-        baseUrl: baseURL,
+        baseURL: baseURL,
         ...createService().getDataSourceAuth(),
       });
 
@@ -500,7 +500,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
       auth.resolvers.authToken(context);
       signIn({ userId: 8, username: 'bob', token: 'bob-token' });
 
-      const error = await RejectionUtility.rejectionOf({
+      const error = await Rejection.of({
         task: auth.onUnauthorized(context, { attempt: 2 }),
       });
 

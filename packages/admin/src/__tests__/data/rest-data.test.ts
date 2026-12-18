@@ -10,7 +10,7 @@ import {
   type IRestDataProviderOptions,
   type ISendParams,
 } from '@venizia/ardor-kernel';
-import { HttpDataSource, HttpExtraRequest, HttpRepository } from '@venizia/ardor-kernel/repository';
+import { HTTPDataSource, HTTPExtraRequest, HTTPRepository } from '@venizia/ardor-kernel/repository';
 import {
   CoreBindings,
   DefaultAuthService,
@@ -19,7 +19,7 @@ import {
 } from '@venizia/ardor-kernel';
 import { DefaultRestDataProvider } from '#src/data/rest.provider';
 import type { IRestRequestOptions } from '#src/common/index';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 
 interface IRecordedRequest {
   method: string;
@@ -844,7 +844,7 @@ describe('list extras', () => {
 
     const req = recordedRequests[0];
     expect(req.headers.get('x-request-extra')).toBe(
-      HttpExtraRequest.toHeader({ extra: { facets: ['status'] } }) ?? null,
+      HTTPExtraRequest.toHeader({ extra: { facets: ['status'] } }) ?? null,
     );
     expect(req.query['extra']).toBeUndefined();
     expect(req.query['tenant']).toBe('t-1');
@@ -877,11 +877,11 @@ describe('list extras', () => {
 
 describe('getDataSourceAuth', () => {
   // A repository built on it sends the provider's channel and a tracing id named after the app.
-  test('hands an HttpDataSource the request channel and tracing id of this provider', async () => {
+  test('hands an HTTPDataSource the request channel and tracing id of this provider', async () => {
     const dataProvider = createProvider({ baseURL }).value(new Container());
 
-    const posts = new HttpRepository<{ id: number }>({
-      dataSource: new HttpDataSource({ baseUrl: baseURL, ...dataProvider.getDataSourceAuth() }),
+    const posts = new HTTPRepository<{ id: number }>({
+      dataSource: new HTTPDataSource({ baseURL: baseURL, ...dataProvider.getDataSourceAuth() }),
       resource: 'posts',
     });
     await posts.find({ filter: {} });
@@ -1187,7 +1187,7 @@ describe('the removed body options', () => {
       recordedRequests.length = 0;
       const params: ISendParams = { method: HTTP.Methods.POST };
       Object.assign(params, legacy);
-      const error = await RejectionUtility.rejectionOf({
+      const error = await Rejection.of({
         task: createProvider({ baseURL }).value(new Container()).send({ resource: 'echo', params }),
       });
 
@@ -1219,7 +1219,7 @@ describe('the removed body options', () => {
         description: 'app',
       },
     );
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: (async () => {
         return provider.legacy();
       })(),

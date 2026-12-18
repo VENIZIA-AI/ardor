@@ -1,4 +1,4 @@
-import { LoggerFactory, UrlBuilder } from '@venizia/ignis-helpers/core';
+import { LoggerFactory, URLBuilder } from '@venizia/ignis-helpers/core';
 
 /** Compares where a request goes with a base URL. Not in the `utilities` index: no package export reaches it. */
 export class URLOrigin {
@@ -10,8 +10,8 @@ export class URLOrigin {
    */
   static isSame(opts: { url: string; baseURL: string }): boolean {
     try {
-      const base = UrlBuilder.join({
-        baseUrl: opts.baseURL,
+      const base = URLBuilder.join({
+        baseURL: opts.baseURL,
         paths: [],
         scope: URLOrigin.name,
       });

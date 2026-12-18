@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { DefaultNetworkRequestService } from '#src/network/request.service';
 import { RequestBodyTypes, RequestTypes } from '#src/common/index';
 
@@ -138,7 +138,7 @@ describe('abort signals', () => {
     }, 50);
     const startedAt = Date.now();
 
-    const result = await RejectionUtility.rejectionOf({
+    const result = await Rejection.of({
       task: fetcher.send({
         url: `${baseURL}/delay`,
         method: 'get',
@@ -156,7 +156,7 @@ describe('abort signals', () => {
     const controller = new AbortController();
     controller.abort();
 
-    const result = await RejectionUtility.rejectionOf({
+    const result = await Rejection.of({
       task: fetcher.send({
         url: `${baseURL}/echo`,
         method: 'get',
@@ -172,7 +172,7 @@ describe('abort signals', () => {
     const controller = new AbortController();
     const startedAt = Date.now();
 
-    const result = await RejectionUtility.rejectionOf({
+    const result = await Rejection.of({
       task: fetcher.send({
         url: `${baseURL}/delay`,
         method: 'get',
@@ -188,7 +188,7 @@ describe('abort signals', () => {
   test('the timeout alone still aborts', async () => {
     const fetcher = createFetcher({ name: 'node-fetch-timeout-only-test' });
 
-    const result = await RejectionUtility.rejectionOf({
+    const result = await Rejection.of({
       task: fetcher.send({ url: `${baseURL}/delay`, method: 'get', timeout: 50 }),
     });
     expect(result).toBeDefined();

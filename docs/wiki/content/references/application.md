@@ -191,7 +191,7 @@ Discovers and binds stereotyped classes, and binds the `@provide` methods of `@c
 1. Retrieves discovered classes from `MetadataRegistry.getInstance().artifacts.list()`.
 2. Asserts indexed classes via `this.assertIndexed()`: verifies every class in `this.resolvedIndexes ?? this.artifacts()` was discovered. A class whose `when` returns `false` is still discovered, so an index may list it.
 3. Calls the `when` of each class that declares one, once, with `{ application }`. A class whose `when` returns `false` is left out of the steps below.
-4. Checks derived keys via `ArtifactBindingKeys.assertNoDerivedCollision()`: ensures no key collisions under minification.
+4. Checks derived keys via `ArtifactBindingKey.assertNoDerivedCollision()`: ensures no key collisions under minification.
 5. Checks pinned keys: two different classes that end on one key, where at least one declared it with `binding`, throw. A class declared again under its own name by a hot reload is not counted.
 6. Binds each remaining class under its resolved key using its declared scope (`BindingScopes.SINGLETON` by default).
 7. Binds every `@provide` method of those classes to a lazy provider (`toProvider`), a singleton unless its `scope` says otherwise, resolving on first `get()`.
@@ -271,16 +271,16 @@ Each method binds the class into its stereotype namespace in the scope declared 
 
 ```ts
 import { BaseArdorApplication, BindingNamespaces, inject, type IApplicationInfo } from '@venizia/ardor';
-import { HttpDataSource, HttpRepository } from '@venizia/ardor/repository';
+import { HTTPDataSource, HTTPRepository } from '@venizia/ardor/repository';
 
 // Registered by hand below, so none of them carries a stereotype. The repository gets its data source injected.
-class APIClient extends HttpDataSource {
+class APIClient extends HTTPDataSource {
   constructor() {
-    super({ baseUrl: '/api' });
+    super({ baseURL: '/api' });
   }
 }
 
-class ProductRepository extends HttpRepository<{ id: number }> {
+class ProductRepository extends HTTPRepository<{ id: number }> {
   constructor(@inject({ target: APIClient }) dataSource: APIClient) {
     super({ dataSource, resource: 'products' });
   }

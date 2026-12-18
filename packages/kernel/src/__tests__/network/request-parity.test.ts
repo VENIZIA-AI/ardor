@@ -1,7 +1,7 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { getError, ApplicationError } from '@venizia/ignis-inversion';
 
 import { DefaultNetworkRequestService } from '#src/network/request.service';
@@ -477,7 +477,7 @@ describe('the totals and counts of a response', () => {
       return Response.json([{ id: 1 }]);
     };
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: getList({ requestCountData: RequestCountData.DATA_WITH_COUNT }),
     });
 
@@ -544,7 +544,7 @@ describe('the errors of a response', () => {
       );
     };
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: createService({ isOpen: true }).doRequest({
         paths: ['relay'],
         method: HTTP.Methods.GET,
@@ -596,7 +596,7 @@ describe('the 2xx bodies as they are read today', () => {
   });
 
   test('a 2xx body that claims JSON and is not rejects with a 502 ApplicationError, without its content', async () => {
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: readWith({
         body: 'secret <html>',
         headers: { 'content-type': 'application/json' },

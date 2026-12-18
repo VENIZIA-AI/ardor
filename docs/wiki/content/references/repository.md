@@ -1,11 +1,11 @@
 ---
 title: Repositories
-description: Using HttpRepository and HttpDataSource in ARDOR, bridging credentials with getDataSourceAuth, the Content-Range counting rule, and repository registration.
+description: Using HTTPRepository and HTTPDataSource in ARDOR, bridging credentials with getDataSourceAuth, the Content-Range counting rule, and repository registration.
 ---
 
 # Repositories
 
-`HttpRepository` reads and writes one remote backend resource over an `HttpDataSource`, with IGNIS query filters. Declare the datasource and the repository with their stereotypes, and resolve the repository by its class:
+`HTTPRepository` reads and writes one remote backend resource over an `HTTPDataSource`, with IGNIS query filters. Declare the datasource and the repository with their stereotypes, and resolve the repository by its class:
 
 <<< @/../../../examples/5-mins-qs/src/datasources/api.datasource.ts{ts}
 
@@ -14,13 +14,13 @@ description: Using HttpRepository and HttpDataSource in ARDOR, bridging credenti
 `@datasource()` and `@repository()` register the classes when `start()` runs, and `@repository` injects the datasource into constructor parameter 0. A component reads the repository with `Ardor.useRepository({ target: ProductRepository })` (`Ardor.useX` is the same function as the bare `useX` export). To register by hand instead, call `this.dataSource(APIDataSource)` and `this.repository(ProductRepository)` in `bindContext()` (see [Application](./application)).
 
 > [!NOTE]
-> `HttpRepository` and `HttpDataSource` come from `@venizia/ardor/repository`, which re-exports `@venizia/ignis-connectors/http`. That package is an optional peer: run `bun add @venizia/ignis-connectors` before you import the sub-path.
+> `HTTPRepository` and `HTTPDataSource` come from `@venizia/ardor/repository`, which re-exports `@venizia/ignis-connectors/http`. That package is an optional peer: run `bun add @venizia/ignis-connectors` before you import the sub-path.
 
-## Settings of an HttpRepository
+## Settings of an HTTPRepository
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `dataSource` | `HttpDataSource` | - | The datasource the requests go through |
+| `dataSource` | `HTTPDataSource` | - | The datasource the requests go through |
 | `resource` | `string` | - | The first path segment, such as `products` |
 | `paths.count` | `string` | none | A count route: `count` reads the total from `GET /{resource}/{paths.count}` and not from `Content-Range` |
 | `paths.findOne` | `string` | none | A find-one route: `findOne` asks `GET /{resource}/{paths.findOne}`; without it, it asks the list route with `limit: 1` |
@@ -31,18 +31,18 @@ Pass them to `super({ ... })` from the repository's constructor.
 
 ## Bridging credentials with getDataSourceAuth()
 
-To share credentials, session headers, timezone settings, and 401 recovery with the REST data provider, spread `dataProvider.getDataSourceAuth()` (returning `resolvers.authToken`, `resolvers.headers`, `onUnauthorized`, and `errorRootKey`) into the `HttpDataSource` settings (see [Data provider](data-provider)). The datasource asks the container for the data provider, which is the one react-admin uses:
+To share credentials, session headers, timezone settings, and 401 recovery with the REST data provider, spread `dataProvider.getDataSourceAuth()` (returning `resolvers.authToken`, `resolvers.headers`, `onUnauthorized`, and `errorRootKey`) into the `HTTPDataSource` settings (see [Data provider](data-provider)). The datasource asks the container for the data provider, which is the one react-admin uses:
 
 ```ts
 import { CoreBindings, datasource, type IDataProvider, inject } from '@venizia/ardor';
-import { HttpDataSource } from '@venizia/ardor/repository';
+import { HTTPDataSource } from '@venizia/ardor/repository';
 
 @datasource()
-export class SharedSessionDataSource extends HttpDataSource {
+export class SharedSessionDataSource extends HTTPDataSource {
   constructor(
     @inject({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) dataProvider: IDataProvider,
   ) {
-    super({ baseUrl: 'https://api.example.com', ...dataProvider.getDataSourceAuth() });
+    super({ baseURL: 'https://api.example.com', ...dataProvider.getDataSourceAuth() });
   }
 }
 ```
@@ -64,12 +64,12 @@ export class SharedSessionDataSource extends HttpDataSource {
 - The repository refuses to guess: if `Content-Range` is missing, `count` throws an error rather than falling back to the page size (which would report 1 for tables of any size).
 - Cross-origin requests require the server to expose `Content-Range` in `Access-Control-Expose-Headers`.
 - If `Content-Range` carries an unknown total (`records 0-0/*` or `*/*`), `count` throws an error.
-- When an API exposes a dedicated count endpoint instead of `Content-Range`, pass `paths` to `HttpRepository` (for example, `paths: { count: 'count' }`). It then queries `GET /{resource}/{paths.count}` with query `{ where }` and reads `{ count: number }` from the response body. If the response does not contain a finite number under `count`, it throws.
+- When an API exposes a dedicated count endpoint instead of `Content-Range`, pass `paths` to `HTTPRepository` (for example, `paths: { count: 'count' }`). It then queries `GET /{resource}/{paths.count}` with query `{ where }` and reads `{ count: number }` from the response body. If the response does not contain a finite number under `count`, it throws.
 - `search({ input })` posts `input` (`{ mode: 'keyword', query }` and the other modes) and answers `{ found, isFoundExact, hits }`. `found` is the total, and `isFoundExact` is `false` when it is an estimate. An answer without `found` and `hits` throws.
 
 ```ts
 import { datasource, repository, RepositoryTypes } from '@venizia/ardor';
-import { HttpDataSource, HttpRepository } from '@venizia/ardor/repository';
+import { HTTPDataSource, HTTPRepository } from '@venizia/ardor/repository';
 
 export interface Article {
   id: string;
@@ -78,14 +78,14 @@ export interface Article {
 }
 
 @datasource()
-export class ArticleDataSource extends HttpDataSource {
+export class ArticleDataSource extends HTTPDataSource {
   constructor() {
-    super({ baseUrl: 'https://api.example.com' });
+    super({ baseURL: 'https://api.example.com' });
   }
 }
 
 @repository({ type: RepositoryTypes.REMOTE, dataSource: ArticleDataSource })
-export class ArticleRepository extends HttpRepository<Article> {
+export class ArticleRepository extends HTTPRepository<Article> {
   constructor(dataSource: ArticleDataSource) {
     super({ dataSource, resource: 'articles', defaultLimit: 25 });
   }
@@ -126,7 +126,7 @@ export class ArticleRepository extends HttpRepository<Article> {
 
 ```ts
 import { datasource, repository, RepositoryTypes } from '@venizia/ardor';
-import { HttpDataSource, HttpRepository } from '@venizia/ardor/repository';
+import { HTTPDataSource, HTTPRepository } from '@venizia/ardor/repository';
 
 export interface TaskRecord {
   id: string;
@@ -135,14 +135,14 @@ export interface TaskRecord {
 }
 
 @datasource()
-export class TaskDataSource extends HttpDataSource {
+export class TaskDataSource extends HTTPDataSource {
   constructor() {
-    super({ baseUrl: 'https://api.example.com' });
+    super({ baseURL: 'https://api.example.com' });
   }
 }
 
 @repository({ type: RepositoryTypes.REMOTE, dataSource: TaskDataSource })
-export class TaskRepository extends HttpRepository<TaskRecord> {
+export class TaskRepository extends HTTPRepository<TaskRecord> {
   constructor(dataSource: TaskDataSource) {
     super({ dataSource, resource: 'tasks' });
   }

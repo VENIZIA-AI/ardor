@@ -6,7 +6,7 @@ import React, { type ReactNode } from 'react';
 
 import type { IAuthProvider } from '#src/common/index';
 import { useRefreshToken } from '#src/auth/use-refresh-token';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 
 interface ICreateMockAuthProviderOptions {
   readonly refreshToken?: () => Promise<boolean>;
@@ -165,7 +165,7 @@ describe('useRefreshToken', () => {
 
     let rejection: unknown;
     await act(async (): Promise<void> => {
-      const result3 = await RejectionUtility.rejectionOf({ task: result.current() });
+      const result3 = await Rejection.of({ task: result.current() });
       rejection = result3;
     });
 

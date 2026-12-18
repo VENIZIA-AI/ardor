@@ -4,7 +4,7 @@ import { Container } from '@venizia/ignis-inversion';
 import { Feature } from '#src/feature/registry';
 import { FeatureMessagesHelper } from '#src/feature/messages.helper';
 import { DefaultI18nProvider } from '#src/i18n/provider';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 
 beforeEach(() => {
   localStorage.clear();
@@ -44,7 +44,7 @@ describe('FeatureMessagesHelper', () => {
     });
     const messages = new FeatureMessagesHelper({ features: [inventory, shadow] });
 
-    const result = await RejectionUtility.rejectionOf({ task: messages.read({ locale: 'en' }) });
+    const result = await Rejection.of({ task: messages.read({ locale: 'en' }) });
     expect(result).toMatchObject({
       message: expect.stringContaining(
         "[features] Message 'inventory.title' (en) is defined by both 'inventory' and 'shadow'",
@@ -161,7 +161,7 @@ describe('a feature loader that resolves to an ES module', () => {
     });
     const messages = new FeatureMessagesHelper({ features: [broken] });
 
-    const result = await RejectionUtility.rejectionOf({ task: messages.read({ locale: 'vi' }) });
+    const result = await Rejection.of({ task: messages.read({ locale: 'vi' }) });
 
     expect(result).toMatchObject({ message: expect.stringContaining("loader of 'broken'") });
   });
@@ -212,7 +212,7 @@ describe('loaders that are called while another call is still waiting', () => {
       ],
     });
 
-    const failure = await RejectionUtility.rejectionOf({ task: messages.read({ locale: 'vi' }) });
+    const failure = await Rejection.of({ task: messages.read({ locale: 'vi' }) });
     expect(failure).toMatchObject({ message: 'down' });
 
     const result3 = await messages.read({ locale: 'vi' });

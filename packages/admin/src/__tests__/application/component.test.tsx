@@ -16,7 +16,7 @@ import { SelectorHook, useApplicationLogger } from '@venizia/ardor-react';
 import { CoreBindings, DefaultAuthService } from '@venizia/ardor-kernel';
 import { FakeStorage } from '@venizia/ardor-kernel/testing';
 import { type ILogger, LoggerFactory, LogLevels } from '@venizia/ignis-helpers/core';
-import { BindingKeys, Container } from '@venizia/ignis-inversion';
+import { BindingKey, Container } from '@venizia/ignis-inversion';
 import { ActScreen } from '#src/__tests__/support/act-screen';
 
 const ReportList = () => {
@@ -39,18 +39,18 @@ const createContainer = (opts: {
 
   const container = new Container();
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.FEATURES }) })
+    .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.FEATURES }) })
     .toValue([reports]);
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+    .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
     .toValue({});
 
   if (opts.withAuthProvider ?? true) {
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
       .toValue({ use: true });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
       .toValue({
         checkAuth: () => {
           return Promise.resolve();
@@ -272,10 +272,10 @@ const reports = Feature.define({
 const createFeatureContainer = () => {
   const container = new Container();
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.FEATURES }) })
+    .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.FEATURES }) })
     .toValue([invoices, reports]);
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+    .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
     .toValue({});
   container
     .bind({ key: CoreBindings.DEFAULT_I18N_PROVIDER })
@@ -364,7 +364,7 @@ describe('ArdorApplication features prop', () => {
     });
     const container = createFeatureContainer();
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.FEATURES }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.FEATURES }) })
       .toValue([invoices, reports, names]);
 
     render(
@@ -537,7 +537,7 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
       },
     });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
       .toValue(authService);
     const queryClient = new QueryClient();
     queryClient.setQueryData(['reports', 'getList'], [{ id: 1, title: 'private' }]);
@@ -576,7 +576,7 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
       },
     });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
       .toValue(authService);
     authService.saveAuth({
       userId: 7,
@@ -746,7 +746,7 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
       },
     });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
       .toValue(authService);
     const queryClient = new QueryClient();
     queryClient.setQueryData(['reports', 'getList'], [{ id: 1, title: 'private' }]);
@@ -976,16 +976,16 @@ describe('ArdorApplication route access', () => {
     const features = opts.features ?? [];
     const container = new Container();
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.FEATURES }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.FEATURES }) })
       .toValue(features);
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
       .toValue({});
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
       .toValue({ use: true });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
       .toValue({
         checkAuth: opts.checkAuth,
         checkError: () => {
@@ -1322,15 +1322,15 @@ describe('ArdorApplication route toggles', () => {
     canAccess?: (params: { resource: string; action: string }) => Promise<boolean>;
   }) => {
     const container = new Container();
-    container.bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.FEATURES }) }).toValue([]);
+    container.bind({ key: BindingKey.build<unknown>({ key: CoreBindings.FEATURES }) }).toValue([]);
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
       .toValue({});
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
       .toValue({ use: true });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
       .toValue({
         checkAuth: opts.checkAuth,
         checkError: () => {
@@ -1617,9 +1617,9 @@ describe('ArdorApplication route toggles', () => {
 describe('ArdorApplication access-denied page', () => {
   const createDeniedContainer = () => {
     const container = new Container();
-    container.bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.FEATURES }) }).toValue([]);
+    container.bind({ key: BindingKey.build<unknown>({ key: CoreBindings.FEATURES }) }).toValue([]);
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
       .toValue({});
     container
       .bind({ key: CoreBindings.DEFAULT_I18N_PROVIDER })
@@ -1710,9 +1710,9 @@ describe('ArdorApplication show and edit pages of a resource', () => {
     canAccess?: (params: { resource: string; action: string }) => Promise<boolean>;
   }) => {
     const container = new Container();
-    container.bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.FEATURES }) }).toValue([]);
+    container.bind({ key: BindingKey.build<unknown>({ key: CoreBindings.FEATURES }) }).toValue([]);
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
       .toValue({
         getOne: opts.getOne,
         getList: () => {
@@ -1741,10 +1741,10 @@ describe('ArdorApplication show and edit pages of a resource', () => {
         },
       });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
       .toValue({ use: true });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
       .toValue({
         checkAuth: () => {
           return Promise.resolve();
