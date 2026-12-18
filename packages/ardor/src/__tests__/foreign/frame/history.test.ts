@@ -1,9 +1,10 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, spyOn, test } from 'bun:test';
 
 import { FrameHistory } from '../../../foreign/frame/history.ts';
-import { ForeignContract } from '../../../foreign/ipc/foreign-contract.ts';
-import { ForeignEvents } from '../../../foreign/ipc/foreign-events.ts';
-import { IPCMessageTypes, type TIPCMessage } from '../../../foreign/ipc/messages.ts';
+import { ForeignContract } from '../../../foreign/ipc/contracts/foreign.contract.ts';
+import { ForeignEvents } from '../../../foreign/ipc/common/constants/index.ts';
+import { IPCMessageTypes } from '../../../foreign/ipc/common/constants/index.ts';
+import { type TIPCMessage } from '../../../foreign/ipc/common/types.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 
 beforeAll(() => {

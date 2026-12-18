@@ -1,10 +1,10 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 
-import { IPCChannel } from '../../../foreign/ipc/channel.ts';
+import { IPCChannel } from '../../../foreign/ipc/channel/channel.ts';
 import { IPCContract } from '../../../foreign/ipc/index.ts';
-import { PortIPCCarrier } from '../../../foreign/ipc/port-carrier.ts';
-import { ForeignContract } from '../../../foreign/ipc/foreign-contract.ts';
-import { ForeignEvents } from '../../../foreign/ipc/foreign-events.ts';
+import { PortIPCTransport } from '../../../foreign/ipc/transports/port.transport.ts';
+import { ForeignContract } from '../../../foreign/ipc/contracts/foreign.contract.ts';
+import { ForeignEvents } from '../../../foreign/ipc/common/constants/index.ts';
 import { ForeignFrame } from '../../../foreign/remote/index.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 
@@ -58,11 +58,11 @@ const pair = () => {
   const ports = new MessageChannel();
   const host = new IPCChannel({
     remote: 'frame',
-    carrier: new PortIPCCarrier({ port: ports.port1 }),
+    transport: new PortIPCTransport({ port: ports.port1 }),
   });
   const frame = new IPCChannel({
     remote: 'host',
-    carrier: new PortIPCCarrier({ port: ports.port2 }),
+    transport: new PortIPCTransport({ port: ports.port2 }),
   });
 
   return { host, frame };

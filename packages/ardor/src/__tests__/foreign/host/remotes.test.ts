@@ -13,7 +13,7 @@ import {
   type IForeignRemote,
 } from '../../../foreign/wire/index.ts';
 
-const { ForeignRemotes } = await import('../../../foreign/host/remotes.ts');
+const { ForeignRemotes } = await import('../../../foreign/host/remotes/remotes.ts');
 
 const loadedFresh: boolean[] = [];
 

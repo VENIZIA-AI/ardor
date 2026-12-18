@@ -1,7 +1,9 @@
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
-import { ForeignEventData, ForeignEvents } from '../ipc/foreign-events.ts';
-import { IPCMessageTypes, type TIPCMessage } from '../ipc/messages.ts';
-import { ForeignScopes } from '../wire/scopes.ts';
+import { ForeignEventData } from '../ipc/contracts/foreign.event.ts';
+import { ForeignEvents } from '../ipc/common/constants/index.ts';
+import { IPCMessageTypes } from '../ipc/common/constants/index.ts';
+import { type TIPCMessage } from '../ipc/common/types.ts';
+import { ForeignScopes } from '../wire/common/constants/index.ts';
 
 /** The history writes of a frame are limited by time: a page must not fill the Back button. */
 class FrameHistoryLimits {

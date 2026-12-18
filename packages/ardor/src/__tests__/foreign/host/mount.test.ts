@@ -9,7 +9,7 @@ import {
   IPCErrorCodes,
   IPCServer,
 } from '../../../foreign/ipc/index.ts';
-import { ForeignMount } from '../../../foreign/host/mount.ts';
+import { ForeignMount } from '../../../foreign/host/mount/mount.ts';
 import { ForeignErrorCodes } from '../../../foreign/wire/index.ts';
 import { expectIPCError, flush, rejectionOf } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import {
-  DirectIPCCarrier,
+  DirectIPCTransport,
   type IIPCChannel,
   type IIPCServer,
   IPCChannel,
@@ -22,10 +22,10 @@ const channels: IIPCChannel[] = [];
 const servers: IIPCServer[] = [];
 
 const connect = (opts: { server: IIPCServer; remote: string }): IIPCChannel => {
-  const { parent, child } = DirectIPCCarrier.pair();
-  const channel = new IPCChannel({ remote: 'host', carrier: child });
+  const { parent, child } = DirectIPCTransport.pair();
+  const channel = new IPCChannel({ remote: 'host', transport: child });
 
-  opts.server.connect({ remote: opts.remote, carrier: parent });
+  opts.server.connect({ remote: opts.remote, transport: parent });
   channels.push(channel);
 
   return channel;

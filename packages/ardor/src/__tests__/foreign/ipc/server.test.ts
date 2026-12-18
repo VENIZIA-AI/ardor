@@ -3,8 +3,8 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { HTTP } from '@venizia/ignis-helpers/common';
 
 import {
-  DirectIPCCarrier,
-  type IIPCCarrier,
+  DirectIPCTransport,
+  type IIPCTransport,
   type IIPCChannel,
   type IIPCCommandBinding,
   type IIPCEventBinding,
@@ -32,8 +32,8 @@ const channelsOf = (opts: { server: IIPCServer; remote: string }): IIPCChannel[]
   });
 };
 
-const remoteEnd = (opts: { carrier: IIPCCarrier }): IIPCChannel => {
-  const channel = new IPCChannel({ remote: 'host', carrier: opts.carrier });
+const remoteEnd = (opts: { transport: IIPCTransport }): IIPCChannel => {
+  const channel = new IPCChannel({ remote: 'host', transport: opts.transport });
 
   opened.push(channel);
 
@@ -81,9 +81,9 @@ describe('IPCServer', () => {
   test('connect serves the commands and events of every source', async () => {
     const events: unknown[] = [];
     const server = makeServer({ events });
-    const { parent, child } = DirectIPCCarrier.pair();
-    const channel = server.connect({ remote: 'billing', carrier: parent });
-    const remote = remoteEnd({ carrier: child });
+    const { parent, child } = DirectIPCTransport.pair();
+    const channel = server.connect({ remote: 'billing', transport: parent });
+    const remote = remoteEnd({ transport: child });
 
     const result = await remote.invoke({
       command: TestCommands.GET_TOKEN,
@@ -100,11 +100,11 @@ describe('IPCServer', () => {
 
   test('the parent side validates the args of served commands', async () => {
     const server = makeServer();
-    const { parent, child } = DirectIPCCarrier.pair();
+    const { parent, child } = DirectIPCTransport.pair();
 
-    server.connect({ remote: 'billing', carrier: parent });
+    server.connect({ remote: 'billing', transport: parent });
 
-    const remote = remoteEnd({ carrier: child });
+    const remote = remoteEnd({ transport: child });
     const error = await rejectionOf({
       task: remote.invoke({ command: TestCommands.GET_TOKEN, args: {} }),
     });
@@ -124,11 +124,11 @@ describe('IPCServer', () => {
     servers.push(server);
     server.addSource({ source: { commands: new Map([[ping.command, ping]]), events: new Map() } });
 
-    const { parent, child } = DirectIPCCarrier.pair();
+    const { parent, child } = DirectIPCTransport.pair();
 
-    server.connect({ remote: 'billing', carrier: parent });
+    server.connect({ remote: 'billing', transport: parent });
 
-    const remote = remoteEnd({ carrier: child });
+    const remote = remoteEnd({ transport: child });
     const result = await remote.invoke({ command: TestCommands.PING });
 
     expect(result).toBe(true);
@@ -136,10 +136,10 @@ describe('IPCServer', () => {
 
   test('a second connect of the same remote adds a channel and leaves the first connected', () => {
     const server = makeServer();
-    const first = DirectIPCCarrier.pair();
-    const second = DirectIPCCarrier.pair();
-    const old = server.connect({ remote: 'billing', carrier: first.parent });
-    const fresh = server.connect({ remote: 'billing', carrier: second.parent });
+    const first = DirectIPCTransport.pair();
+    const second = DirectIPCTransport.pair();
+    const old = server.connect({ remote: 'billing', transport: first.parent });
+    const fresh = server.connect({ remote: 'billing', transport: second.parent });
 
     expect(old.status).toBe(IPCChannelStatuses.CONNECTED);
     expect(fresh.status).toBe(IPCChannelStatuses.CONNECTED);
@@ -148,9 +148,9 @@ describe('IPCServer', () => {
 
   test('a channel whose remote end closes leaves the server, with PEER_CLOSED', () => {
     const server = makeServer();
-    const { parent, child } = DirectIPCCarrier.pair();
-    const channel = server.connect({ remote: 'billing', carrier: parent });
-    const remote = remoteEnd({ carrier: child });
+    const { parent, child } = DirectIPCTransport.pair();
+    const channel = server.connect({ remote: 'billing', transport: parent });
+    const remote = remoteEnd({ transport: child });
 
     remote.close({ reason: IPCCloseReasons.HOST_CLOSED });
 
@@ -162,15 +162,15 @@ describe('IPCServer', () => {
 
   test('broadcast reaches every open channel', async () => {
     const server = makeServer();
-    const billing = DirectIPCCarrier.pair();
-    const crm = DirectIPCCarrier.pair();
+    const billing = DirectIPCTransport.pair();
+    const crm = DirectIPCTransport.pair();
     const received: unknown[] = [];
 
-    server.connect({ remote: 'billing', carrier: billing.parent });
-    server.connect({ remote: 'crm', carrier: crm.parent });
+    server.connect({ remote: 'billing', transport: billing.parent });
+    server.connect({ remote: 'crm', transport: crm.parent });
 
-    for (const carrier of [billing.child, crm.child]) {
-      remoteEnd({ carrier }).listen({
+    for (const transport of [billing.child, crm.child]) {
+      remoteEnd({ transport }).listen({
         event: THEME_CHANGED.event,
         handler: ({ data }) => {
           received.push(data);
@@ -186,9 +186,12 @@ describe('IPCServer', () => {
 
   test('disconnect closes one channel; close closes all with HOST_CLOSED', () => {
     const server = makeServer();
-    const billing = server.connect({ remote: 'billing', carrier: DirectIPCCarrier.pair().parent });
-    const crm = server.connect({ remote: 'crm', carrier: DirectIPCCarrier.pair().parent });
-    const hr = server.connect({ remote: 'hr', carrier: DirectIPCCarrier.pair().parent });
+    const billing = server.connect({
+      remote: 'billing',
+      transport: DirectIPCTransport.pair().parent,
+    });
+    const crm = server.connect({ remote: 'crm', transport: DirectIPCTransport.pair().parent });
+    const hr = server.connect({ remote: 'hr', transport: DirectIPCTransport.pair().parent });
 
     server.disconnect({ remote: 'hr' });
 
@@ -210,12 +213,12 @@ describe('IPCServer', () => {
 
   test('two mounts of one remote both answer; closing one leaves the other connected', async () => {
     const server = makeServer();
-    const first = DirectIPCCarrier.pair();
-    const second = DirectIPCCarrier.pair();
-    const firstChannel = server.connect({ remote: 'shop', carrier: first.parent });
-    const secondChannel = server.connect({ remote: 'shop', carrier: second.parent });
-    const firstRemote = remoteEnd({ carrier: first.child });
-    const secondRemote = remoteEnd({ carrier: second.child });
+    const first = DirectIPCTransport.pair();
+    const second = DirectIPCTransport.pair();
+    const firstChannel = server.connect({ remote: 'shop', transport: first.parent });
+    const secondChannel = server.connect({ remote: 'shop', transport: second.parent });
+    const firstRemote = remoteEnd({ transport: first.child });
+    const secondRemote = remoteEnd({ transport: second.child });
     const received: unknown[] = [];
 
     for (const remote of [firstRemote, secondRemote]) {
@@ -256,8 +259,11 @@ describe('IPCServer', () => {
 
   test('disconnect with a channel of another remote closes nothing', () => {
     const server = makeServer();
-    const billing = server.connect({ remote: 'billing', carrier: DirectIPCCarrier.pair().parent });
-    const crm = server.connect({ remote: 'crm', carrier: DirectIPCCarrier.pair().parent });
+    const billing = server.connect({
+      remote: 'billing',
+      transport: DirectIPCTransport.pair().parent,
+    });
+    const crm = server.connect({ remote: 'crm', transport: DirectIPCTransport.pair().parent });
 
     server.disconnect({ remote: 'billing', channel: crm });
 
@@ -266,13 +272,13 @@ describe('IPCServer', () => {
     expect(server.channels).toEqual([billing, crm]);
   });
 
-  test('connect over a closed carrier gives a CLOSED channel the server does not hold; invoke rejects with 503', async () => {
+  test('connect over a closed transport gives a CLOSED channel the server does not hold; invoke rejects with 503', async () => {
     const server = makeServer();
-    const { parent } = DirectIPCCarrier.pair();
+    const { parent } = DirectIPCTransport.pair();
 
     parent.close();
 
-    const channel = server.connect({ remote: 'billing', carrier: parent });
+    const channel = server.connect({ remote: 'billing', transport: parent });
 
     await flush();
 
@@ -342,13 +348,13 @@ describe('IPCServer onError', () => {
         errors.push(remote, command);
       },
     });
-    const { parent, child } = DirectIPCCarrier.pair();
+    const { parent, child } = DirectIPCTransport.pair();
 
     servers.push(server);
-    server.connect({ remote: 'billing', carrier: parent });
+    server.connect({ remote: 'billing', transport: parent });
 
     await expectIPCError({
-      task: remoteEnd({ carrier: child }).invoke({ command: TestCommands.PING }),
+      task: remoteEnd({ transport: child }).invoke({ command: TestCommands.PING }),
       statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
       code: IPCErrorCodes.HANDLER_FAILED,
     });
@@ -364,9 +370,9 @@ describe('IPCServer closes the child end', () => {
     task: Promise<unknown>;
   } => {
     const server = makeServer();
-    const { parent, child } = DirectIPCCarrier.pair();
-    const channel = server.connect({ remote: 'billing', carrier: parent });
-    const remote = remoteEnd({ carrier: child });
+    const { parent, child } = DirectIPCTransport.pair();
+    const channel = server.connect({ remote: 'billing', transport: parent });
+    const remote = remoteEnd({ transport: child });
     const task = remote.invoke({ command: TestCommands.NEVER });
 
     return { server, channel, remote, task };
@@ -390,7 +396,7 @@ describe('IPCServer closes the child end', () => {
     const { server, channel, remote, task } = pendingOnChild();
     const settled = rejectionOf({ task });
 
-    server.connect({ remote: 'billing', carrier: DirectIPCCarrier.pair().parent });
+    server.connect({ remote: 'billing', transport: DirectIPCTransport.pair().parent });
 
     expect(remote.status).toBe(IPCChannelStatuses.CONNECTED);
     expect(channel.status).toBe(IPCChannelStatuses.CONNECTED);

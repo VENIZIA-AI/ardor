@@ -12,7 +12,7 @@ import type { TClass } from '@venizia/ignis-helpers/common';
 import { ControllerTransports, controller, MetadataRegistry } from '@venizia/ignis-kernel/metadata';
 
 import {
-  DirectIPCCarrier,
+  DirectIPCTransport,
   type IIPCChannel,
   type IIPCServer,
   IPCChannel,
@@ -91,10 +91,10 @@ const boot = async (opts: {
 };
 
 const connect = (opts: { server: IIPCServer; remote: string }): IIPCChannel => {
-  const { parent, child } = DirectIPCCarrier.pair();
-  const channel = new IPCChannel({ remote: 'host', carrier: child });
+  const { parent, child } = DirectIPCTransport.pair();
+  const channel = new IPCChannel({ remote: 'host', transport: child });
 
-  opts.server.connect({ remote: opts.remote, carrier: parent });
+  opts.server.connect({ remote: opts.remote, transport: parent });
   channels.push(channel);
 
   return channel;

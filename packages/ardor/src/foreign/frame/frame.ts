@@ -1,11 +1,11 @@
 import { DurationMultipliers, HTTP, type IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
-import { IPCTimeouts } from '../ipc/channel.ts';
-import { type IIPCCarrier } from '../ipc/carriers.ts';
-import type { TIPCRateLimit } from '../ipc/rate-limit.ts';
+import { IPCTimeouts } from '../ipc/common/constants/index.ts';
+import { type IIPCTransport } from '../ipc/transports/transport.ts';
+import type { TIPCRateLimit } from '../ipc/common/types.ts';
 import { FrameHistory } from './history.ts';
-import { PortIPCCarrier } from '../ipc/port-carrier.ts';
+import { PortIPCTransport } from '../ipc/transports/port.transport.ts';
 import {
   ForeignErrorCodes,
   ForeignFrameMessageTypes,
@@ -40,13 +40,13 @@ interface IConnectionOptions {
   contractVersion: string | undefined;
   timeout: IDuration | undefined;
   frame: HTMLIFrameElement;
-  carrier: IIPCCarrier;
+  transport: IIPCTransport;
   basePath: string;
 }
 
-/** One framed page wired to the host's carrier; a reloaded frame replaces the port. */
+/** One framed page wired to the host's transport; a reloaded frame replaces the port. */
 class FrameConnection {
-  private port: PortIPCCarrier | undefined;
+  private port: PortIPCTransport | undefined;
   private readonly unsubscribe: () => void;
   private readonly history: FrameHistory;
   private readonly logger = LoggerFactory.getLogger([ForeignScopes.FRAME]);
@@ -62,7 +62,7 @@ class FrameConnection {
         this.port?.send({ message });
       },
     });
-    this.unsubscribe = opts.carrier.subscribe({
+    this.unsubscribe = opts.transport.subscribe({
       handler: ({ message }) => {
         this.port?.send({ message });
       },
@@ -117,7 +117,7 @@ class FrameConnection {
     this.history.close();
     this.port?.close();
     this.port = undefined;
-    this.opts.carrier.close();
+    this.opts.transport.close();
   }
 
   private onMessage(opts: { event: MessageEvent }): void {
@@ -171,12 +171,12 @@ class FrameConnection {
 
     this.port?.close();
 
-    const port = new PortIPCCarrier({ port: channel.port1 });
+    const port = new PortIPCTransport({ port: channel.port1 });
 
     port.subscribe({
       handler: ({ message }) => {
         this.history.handle({ message });
-        this.opts.carrier.send({ message });
+        this.opts.transport.send({ message });
       },
     });
     this.port = port;
@@ -232,9 +232,9 @@ export class ForeignFrame {
         contractVersion,
         isRelay: true,
         render: async (renderOptions: IForeignRenderOptions) => {
-          const { dom, carrier, basename, timeout: resolved } = renderOptions;
+          const { dom, transport, basename, timeout: resolved } = renderOptions;
 
-          if (!carrier) {
+          if (!transport) {
             throw getError({
               statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
               messageCode: ForeignErrorCodes.HOST_MISSING,
@@ -255,7 +255,7 @@ export class ForeignFrame {
             contractVersion,
             timeout: timeout ?? resolved,
             frame: element,
-            carrier,
+            transport,
             basePath: basename ?? '/',
           });
           dom.append(element);

@@ -3,8 +3,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 import type { IDuration } from '@venizia/ignis-helpers/common';
 import { act, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { ForeignHostContextProvider } from '../../../foreign/host/context.tsx';
-import { ForeignOutlet } from '../../../foreign/host/outlet.tsx';
+import { ForeignHostContextProvider } from '../../../foreign/host/contexts/host.context.tsx';
+import { ForeignOutlet } from '../../../foreign/host/outlet/outlet.component.tsx';
 import { IPCServer } from '../../../foreign/ipc/index.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 import { ForeignCommands, type IForeignLeaveAnswer } from '../../../foreign/wire/index.ts';

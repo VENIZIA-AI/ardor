@@ -1,3 +1,3 @@
-export * from './base.controller.ts';
-export * from './keys.ts';
-export * from './component.ts';
+export * from './common/index.ts';
+export * from './controllers/index.ts';
+export * from './ipc/index.ts';

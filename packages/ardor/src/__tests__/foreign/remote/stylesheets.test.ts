@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
-import { ForeignStylesheets } from '../../../foreign/remote/stylesheets.ts';
+import { ForeignStylesheets } from '../../../foreign/remote/stylesheet/stylesheet.ts';
 import { ForeignAttributes } from '../../../foreign/wire/index.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 

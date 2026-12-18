@@ -11,9 +11,9 @@ import type { TClass } from '@venizia/ignis-helpers/common';
 import { ControllerTransports, controller } from '@venizia/ignis-kernel/metadata';
 
 import { BaseIPCController, IPCComponent } from '../../../foreign/controller/index.ts';
-import { ForeignMount, type IForeignMounted } from '../../../foreign/host/mount.ts';
+import { ForeignMount, type IForeignMounted } from '../../../foreign/host/mount/mount.ts';
 import {
-  DirectIPCCarrier,
+  DirectIPCTransport,
   type IIPCChannel,
   IPCChannel,
   IPCCloseReasons,
@@ -193,9 +193,9 @@ describe('the IPC controllers of an ARDOR remote', () => {
 
 describe('a remote that serves with ipc.handle', () => {
   test('a schema smuggled into handle options validates nothing', async () => {
-    const { parent, child } = DirectIPCCarrier.pair();
-    const hostEnd = new IPCChannel({ remote: 'inventory', carrier: parent });
-    const remoteEnd = new IPCChannel({ remote: 'host', carrier: child });
+    const { parent, child } = DirectIPCTransport.pair();
+    const hostEnd = new IPCChannel({ remote: 'inventory', transport: parent });
+    const remoteEnd = new IPCChannel({ remote: 'host', transport: child });
     const options = {
       command: TestCommands.GET_TOKEN,
       schema: TestContract.commands.GET_TOKEN,
@@ -214,9 +214,9 @@ describe('a remote that serves with ipc.handle', () => {
   });
 
   test('a handler without a schema gets the args as sent, unvalidated', async () => {
-    const { parent, child } = DirectIPCCarrier.pair();
-    const hostEnd = new IPCChannel({ remote: 'inventory', carrier: parent, isValidating: true });
-    const remoteEnd = new IPCChannel({ remote: 'host', carrier: child });
+    const { parent, child } = DirectIPCTransport.pair();
+    const hostEnd = new IPCChannel({ remote: 'inventory', transport: parent, isValidating: true });
+    const remoteEnd = new IPCChannel({ remote: 'host', transport: child });
 
     remoteEnd.handle({
       command: TestCommands.GET_TOKEN,

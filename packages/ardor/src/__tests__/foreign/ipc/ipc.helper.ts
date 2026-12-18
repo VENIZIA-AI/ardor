@@ -3,7 +3,7 @@ import { expect } from 'bun:test';
 import { type ILogger, LogLevels, type TLogLevel } from '@venizia/ignis-helpers/core';
 
 import {
-  AbstractIPCCarrier,
+  AbstractIPCTransport,
   type IIPCSchema,
   type TIPCMessage,
 } from '../../../foreign/ipc/index.ts';
@@ -30,7 +30,7 @@ export const schemaOf = <T>(opts: {
   };
 };
 
-/** Lets every queued microtask and the carriers' deliveries run. */
+/** Lets every queued microtask and the transports' deliveries run. */
 export const flush = (): Promise<void> => {
   return new Promise((resolve) => {
     setTimeout(resolve, 0);
@@ -62,8 +62,8 @@ export const expectIPCError = async (opts: {
   expect(error).toMatchObject({ statusCode, normalized: { code } });
 };
 
-/** A carrier a test drives by hand: `push` delivers at once, `send` only records. */
-export class TestIPCCarrier extends AbstractIPCCarrier {
+/** A transport a test drives by hand: `push` delivers at once, `send` only records. */
+export class TestIPCTransport extends AbstractIPCTransport {
   readonly sent: TIPCMessage[] = [];
 
   send(opts: { message: TIPCMessage }): void {

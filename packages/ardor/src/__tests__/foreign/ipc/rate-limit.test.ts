@@ -2,7 +2,7 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 import {
-  DirectIPCCarrier,
+  DirectIPCTransport,
   type IIPCCommand,
   IPCChannel,
   type TIPCRateLimit,
@@ -33,11 +33,11 @@ const limit = (opts: { count: number; milliseconds?: number }): TIPCRateLimit =>
 };
 
 const open = (opts: { rateLimit?: TIPCRateLimit; commandLimit?: TIPCRateLimit }) => {
-  const { parent, child } = DirectIPCCarrier.pair();
+  const { parent, child } = DirectIPCTransport.pair();
   const received: unknown[] = [];
   const serving = new IPCChannel({
     remote: 'frame',
-    carrier: parent,
+    transport: parent,
     rateLimit: opts.rateLimit,
     contract: {
       version: '1',
@@ -45,7 +45,7 @@ const open = (opts: { rateLimit?: TIPCRateLimit; commandLimit?: TIPCRateLimit })
       events: {},
     },
   });
-  const calling = new IPCChannel({ remote: 'host', carrier: child });
+  const calling = new IPCChannel({ remote: 'host', transport: child });
 
   serving.handle({
     command: 'ping',
@@ -168,19 +168,19 @@ describe('the rate limit of a channel', () => {
   });
 
   test('a limit that cannot work is refused when the channel is made', () => {
-    const { parent } = DirectIPCCarrier.pair();
+    const { parent } = DirectIPCTransport.pair();
 
     expect(() => {
       return new IPCChannel({
         remote: 'frame',
-        carrier: parent,
+        transport: parent,
         rateLimit: limit({ count: 0 }),
       });
     }).toThrow();
     expect(() => {
       return new IPCChannel({
         remote: 'frame',
-        carrier: parent,
+        transport: parent,
         rateLimit: limit({ count: 5, milliseconds: 0 }),
       });
     }).toThrow();

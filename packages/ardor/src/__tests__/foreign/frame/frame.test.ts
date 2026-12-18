@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { ForeignFrame } from '../../../foreign/frame/index.ts';
-import { DirectIPCCarrier, IPCMessageTypes } from '../../../foreign/ipc/index.ts';
-import { PortIPCCarrier } from '../../../foreign/ipc/port-carrier.ts';
+import { DirectIPCTransport, IPCMessageTypes } from '../../../foreign/ipc/index.ts';
+import { PortIPCTransport } from '../../../foreign/ipc/transports/port.transport.ts';
 import {
   ForeignFrameMessageTypes,
   type IForeignProvider,
@@ -79,7 +79,7 @@ const startRender = (opts: {
   dom: HTMLElement;
   iframe: HTMLIFrameElement;
   frame: IFakeFrame;
-  host: ReturnType<typeof DirectIPCCarrier.pair>;
+  host: ReturnType<typeof DirectIPCTransport.pair>;
   rendered: Promise<void>;
 } => {
   const remote = ForeignFrame.remote({
@@ -93,8 +93,8 @@ const startRender = (opts: {
   });
   const provider = providerOf(remote);
   const dom = document.createElement('div');
-  const host = DirectIPCCarrier.pair();
-  const rendered = Promise.resolve(provider.render({ dom, carrier: host.child }));
+  const host = DirectIPCTransport.pair();
+  const rendered = Promise.resolve(provider.render({ dom, transport: host.child }));
   const iframe = dom.querySelector('iframe');
 
   if (!iframe) {
@@ -140,13 +140,13 @@ describe('ForeignFrame.remote', () => {
     expect(frame.posted[0]?.ports).toHaveLength(1);
   });
 
-  test('relays messages both ways between the host carrier and the frame port', async () => {
+  test('relays messages both ways between the host transport and the frame port', async () => {
     const { frame, rendered, host } = startRender({ contractVersion: '1' });
 
     sendFromFrame({ frame, data: CONNECT });
     await rendered;
 
-    const framePort = new PortIPCCarrier({ port: portOf({ frame, index: 0 }) });
+    const framePort = new PortIPCTransport({ port: portOf({ frame, index: 0 }) });
     const fromHost: unknown[] = [];
     const fromFrame: unknown[] = [];
 
@@ -247,7 +247,7 @@ describe('ForeignFrame.remote', () => {
     sendFromFrame({ frame, data: CONNECT });
     await rendered;
 
-    const framePort = new PortIPCCarrier({ port: portOf({ frame, index: 0 }) });
+    const framePort = new PortIPCTransport({ port: portOf({ frame, index: 0 }) });
     const seen: unknown[] = [];
 
     framePort.subscribe({
@@ -274,7 +274,7 @@ describe('ForeignFrame.remote', () => {
 
     expect(frame.posted).toHaveLength(2);
 
-    const framePort = new PortIPCCarrier({ port: portOf({ frame, index: 1 }) });
+    const framePort = new PortIPCTransport({ port: portOf({ frame, index: 1 }) });
     const seen: unknown[] = [];
 
     framePort.subscribe({
@@ -288,7 +288,7 @@ describe('ForeignFrame.remote', () => {
     expect(seen).toEqual([{ type: IPCMessageTypes.EMIT, event: 'tick' }]);
   });
 
-  test('destroy removes the iframe and closes the carrier', async () => {
+  test('destroy removes the iframe and closes the transport', async () => {
     const { frame, rendered, provider, dom, host } = startRender({ contractVersion: '1' });
 
     sendFromFrame({ frame, data: CONNECT });
@@ -318,10 +318,10 @@ describe('ForeignFrame.remote', () => {
     ]);
     const provider = providerOf(remote);
     const dom = document.createElement('div');
-    const host = DirectIPCCarrier.pair();
+    const host = DirectIPCTransport.pair();
 
     const pending = rejectionOf({
-      task: Promise.resolve(provider.render({ dom, carrier: host.child })),
+      task: Promise.resolve(provider.render({ dom, transport: host.child })),
     });
 
     expect(dom.querySelector('iframe')?.getAttribute('sandbox')).toBe(
