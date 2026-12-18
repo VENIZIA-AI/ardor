@@ -139,7 +139,7 @@ Source file: `packages/react/src/injection/use-injectable.ts`.
 
 ## @venizia/ardor-admin
 
-Source files: `packages/admin/src/common/types.ts` and `packages/admin/src/features/feature.ts`.
+Source files: `packages/admin/src/common/types.ts` and `packages/admin/src/feature/registry.ts`.
 
 | Type | Kind | Definition and usage | Shape |
 |---|---|---|---|

@@ -2,7 +2,7 @@
 type: Concept
 title: Feature modules
 description: How an application mounts feature packages from features() - bindings, resources, routes, messages - and answers react-admin's canAccess from a permission provider it binds.
-resource: packages/admin/src/features/feature.ts
+resource: packages/admin/src/feature/registry.ts
 tags: [architecture, features, permissions, i18n, admin, kernel]
 ---
 
@@ -75,7 +75,7 @@ layout waits for `checkAuth` whatever its `auth` says.
 ## Menu
 
 `TFeature.menu` is `Array<IMenuEntry>`, `{ label, to, access?, icon? }`: `label` a translation key, `icon` a
-name the shell maps (ARDOR renders no menu). `useMenuEntries()` (`hooks/use-menu-entries.ts`) flattens the
+name the shell maps (ARDOR renders no menu). `useMenuEntries()` (`feature/use-menu-entries.ts`) flattens the
 entries of the mounted features (through `useFeatures`), in feature order, tagged with `feature`. Entries
 with `access` are checked with one `useQueries` call, one query per distinct `{ resource, action }`, under
 ra-core's own key `['auth', 'canAccess', { action, resource }]` (the hash `useCanAccess` gives a check with
@@ -102,7 +102,7 @@ still gets `canAccess`. A provider passed to `super` wins over the bound one. No
 ## Messages
 
 `DefaultI18nProvider` injects `CoreBindings.FEATURES` (optional) and builds a `FeatureMessagesHelper`
-(`packages/admin/src/helpers/feature-messages.ts`): per locale, every feature's bundle merged flat, a key two
+(`packages/admin/src/feature/messages.helper.ts`): per locale, every feature's bundle merged flat, a key two
 features both define throwing with both names. The application's own `i18nSources[locale]` (an object, or a lazy loader once it delivered; `englishMessages` when
 there is none or a loader failed) is merged over that, so the application may relabel a feature.
 
@@ -114,5 +114,5 @@ said `start()` would preload; the kernel cannot see messages, so the preload mov
 mount point. Each loader runs once per locale.
 
 Pinned by `features.test.ts` (kernel, 8), `use-menu-entries.test.tsx` (admin), `feature.test.ts`, `messages.test.ts` and
-`components/application.test.tsx` (admin, rendered under `MemoryRouter`; CoreAdmin's own data
+`application/application.test.tsx` (admin, rendered under `MemoryRouter`; CoreAdmin's own data
 router fails in happy-dom with "Should not already be working").

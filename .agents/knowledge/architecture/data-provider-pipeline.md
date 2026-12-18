@@ -2,7 +2,7 @@
 type: Concept
 title: Data provider pipeline
 description: How a react-admin data call travels through DefaultRestDataProvider into an IGNIS-shaped HTTP request and back into a react-admin result.
-resource: packages/admin/src/providers/rest-data.ts
+resource: packages/admin/src/data/rest.provider.ts
 tags: [architecture, data-provider, react-admin, ignis, rest]
 ---
 
@@ -34,7 +34,7 @@ ARDOR has no controllers, repositories or datasources. Instead, all data access 
 
 ## The positional `value()`
 
-`DefaultRestDataProvider` is itself an IGNIS provider: the container constructs it via `@inject`, and `value(container)` is the method that returns the object react-admin actually uses. `value()`, through `ReactAdminDataFactory` (`src/utilities/react-admin-data.ts`), converts the class's internal options-object methods into the positional shape react-admin requires (`getList(resource, params)` rather than `getList({ resource, params })`). `send` and `getNetworkService` are exempted from this repositioning and keep their own object-shaped signatures on the returned value. The returned object also carries `supportAbortSignal: true`, the flag ra-core reads before it passes a query `signal` to the reads (see [Network layer](/architecture/network-layer.md)). This split matters: if you call the class's methods directly (as in tests) you use the options-object form; if you call through the data provider react-admin holds, you use the positional form.
+`DefaultRestDataProvider` is itself an IGNIS provider: the container constructs it via `@inject`, and `value(container)` is the method that returns the object react-admin actually uses. `value()`, through `ReactAdminDataFactory` (`src/data/react-admin.factory.ts`), converts the class's internal options-object methods into the positional shape react-admin requires (`getList(resource, params)` rather than `getList({ resource, params })`). `send` and `getNetworkService` are exempted from this repositioning and keep their own object-shaped signatures on the returned value. The returned object also carries `supportAbortSignal: true`, the flag ra-core reads before it passes a query `signal` to the reads (see [Network layer](/architecture/network-layer.md)). This split matters: if you call the class's methods directly (as in tests) you use the options-object form; if you call through the data provider react-admin holds, you use the positional form.
 
 ## CountRestDataProvider
 

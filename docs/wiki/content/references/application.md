@@ -65,7 +65,7 @@ export async function boot(): Promise<ShopApplication> {
 
 ## BaseArdorApplication
 
-`BaseArdorApplication` (in `packages/admin/src/applications/base.ts`) extends `AbstractArdorApplication` (in `packages/kernel/src/application/abstract.ts`), which extends the IGNIS `ArtifactApplication` (from `@venizia/ignis-kernel/application`), which extends the IGNIS `Container`. The application instance is the container itself: call `this.bind(...)` and `this.get(...)` directly on the application instance.
+`BaseArdorApplication` (in `packages/admin/src/application/base.ts`) extends `AbstractArdorApplication` (in `packages/kernel/src/application/abstract.ts`), which extends the IGNIS `ArtifactApplication` (from `@venizia/ignis-kernel/application`), which extends the IGNIS `Container`. The application instance is the container itself: call `this.bind(...)` and `this.get(...)` directly on the application instance.
 
 `BaseArdorApplication` binds the four default providers itself, each a singleton, before anything of the application: `DefaultAuthService`, `DefaultRestDataProvider`, `DefaultI18nProvider` and `DefaultAuthProvider`. The application binds only their options (`REST_DATA_PROVIDER_OPTIONS`, `AUTH_PROVIDER_OPTIONS`, `I18N_PROVIDER_OPTIONS`) with `@provide`. A binding under the same key, in a stereotyped class, a feature, `bindingList()` or `bindContext()`, replaces a default.
 
@@ -306,7 +306,7 @@ export class ShopApplication extends BaseArdorApplication {
 
 ## ArdorApplication
 
-`ArdorApplication` (in `packages/admin/src/components/application.tsx`) is the root React component connecting the started application container to react-admin's `CoreAdmin`. Component properties are typed by `IArdorApplicationProps` in `packages/admin/src/common/types.ts`.
+`ArdorApplication` (in `packages/admin/src/application/component.tsx`) is the root React component connecting the started application container to react-admin's `CoreAdmin`. Component properties are typed by `IArdorApplicationProps` in `packages/admin/src/common/types.ts`.
 
 ### Props
 

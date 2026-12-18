@@ -46,7 +46,7 @@ Promise.resolve(handleSave.current(debouncedValueToSave)).catch((error: unknown)
 
 ## Hooks touching ra-core live in admin
 
-Any hook that imports from `ra-core` - auth provider hooks, data provider hooks, resource hooks - belongs in [admin](/packages/admin.md), not in the framework-agnostic [react](/packages/react.md) package. `useRefreshToken` is the example: it calls `useAuthProvider` from `ra-core` to get the app's `IAuthProvider`, so it lives under `packages/admin/src/hooks/`. This split keeps `react` free of react-admin dependencies and keeps admin-specific auth and data concerns (see [Auth recovery](/architecture/auth-recovery.md) and [Data provider pipeline](/architecture/data-provider-pipeline.md)) out of the lower-level package.
+Any hook that imports from `ra-core` - auth provider hooks, data provider hooks, resource hooks - belongs in [admin](/packages/admin.md), not in the framework-agnostic [react](/packages/react.md) package. `useRefreshToken` is the example: it calls `useAuthProvider` from `ra-core` to get the app's `IAuthProvider`, so it lives under `packages/admin/src/auth/`. This split keeps `react` free of react-admin dependencies and keeps admin-specific auth and data concerns (see [Auth recovery](/architecture/auth-recovery.md) and [Data provider pipeline](/architecture/data-provider-pipeline.md)) out of the lower-level package.
 
 ## Testing with renderHook
 

@@ -113,9 +113,9 @@ The `Features` helpers: `define()` types a feature, `read()` resolves bound feat
 - **`configurations`:** Listing them by value prevents bundlers from dropping unreferenced modules under `sideEffects: false` and enables discovery checks during startup. Handled as `feature.configurations ?? []` in `packages/kernel/src/application/abstract.ts`.
 - **`artifacts`:** The shape of the application's `artifacts()` index. A feature package that lists its own classes carries them: importing the feature module imports their modules, so discovery binds them, and `start()` checks each was discovered.
 - **`menu`:** Each entry is `{ label, to, access?, icon? }`. `label` is a translation key; `icon` is a name your shell maps to an icon, since ARDOR renders no menu. See [Menu entries](#menu-entries).
-- **`resources`:** Handled as `feature.resources ?? []` in `packages/admin/src/features/feature.ts`.
-- **`routes`:** Handled as `feature.routes ?? []` in `packages/admin/src/features/feature.ts`. A route without `access` or `auth: { use: true }` is open to anyone who types its path, signed in or not, unless the application sets `requireAuth`. See [A route that needs permission](#a-route-that-needs-permission) and [Public pages and pages outside the layout](#public-pages-and-pages-outside-the-layout).
-- **`messages`:** A dictionary mapping locale codes to message objects or lazy loader functions returning `Promise<object>`. Handled as `feature.messages?.[locale]` in `packages/admin/src/helpers/feature-messages.ts`.
+- **`resources`:** Handled as `feature.resources ?? []` in `packages/admin/src/feature/registry.ts`.
+- **`routes`:** Handled as `feature.routes ?? []` in `packages/admin/src/feature/registry.ts`. A route without `access` or `auth: { use: true }` is open to anyone who types its path, signed in or not, unless the application sets `requireAuth`. See [A route that needs permission](#a-route-that-needs-permission) and [Public pages and pages outside the layout](#public-pages-and-pages-outside-the-layout).
+- **`messages`:** A dictionary mapping locale codes to message objects or lazy loader functions returning `Promise<object>`. Handled as `feature.messages?.[locale]` in `packages/admin/src/feature/messages.helper.ts`.
 - **`permissions`:** Descriptive metadata: the permission names the feature's pages use, for a role editor to list. ARDOR enforces nothing with it. A permission is enforced only by `access`, on a route or on a menu entry. See [Permission](./permission).
 - **`[extension]`:** Preserved by `Features.define<TExtension>()`. ARDOR carries the extension and never reads it. An extension must not declare a field ARDOR declares, such as `menu`.
 
@@ -197,7 +197,7 @@ ARDOR enforces isolation during startup and mount:
   `[features] '${feature.name}' lists ${target.name}, which was never discovered | Decorate it with @configuration() and import its module before start()`
 - **Undiscovered artifact (`start`):** If a class in `artifacts` was not discovered, `registerFeatures()` throws, naming the group:
   `[features] 'orders' lists OrderService in artifacts.services, which was never discovered | Decorate it with its stereotype and import its module before start()`
-- **Duplicate resource name (`mount`):** If a resource name is mounted more than once, `Features.mount()` in `packages/admin/src/features/feature.ts` throws:
+- **Duplicate resource name (`mount`):** If a resource name is mounted more than once, `Features.mount()` in `packages/admin/src/feature/registry.ts` throws:
   `[features] Resource '${resource.name}' is mounted by both '${owner}' and '${entry.owner}' | A resource name is unique within an application`
 - **Duplicate route path (`mount`):** Two routes with one path, or a route whose path is `/<resource name>`, throw and name both owners; `orders` and `/orders` are one path:
   `[features] Route '/orders' is mounted by both 'commerce' (resource 'orders') and 'shadow' | A route path is unique within an application and is not the path of a resource`
@@ -252,7 +252,7 @@ export const IndustryShell: React.FC<{
 
 ## Message loading and suspense
 
-Feature messages are merged per locale by `FeatureMessagesHelper` in `packages/admin/src/helpers/feature-messages.ts`. Message keys remain flat without an artificial prefix.
+Feature messages are merged per locale by `FeatureMessagesHelper` in `packages/admin/src/feature/messages.helper.ts`. Message keys remain flat without an artificial prefix.
 
 - **Duplicate message keys:** If two features define the same leaf key for a locale, the i18n provider throws when it is built, checking every locale in `languages` and the fallback locale, never when a user switches language:
   `[features] Message '${key}' (${locale}) is defined by both '${owner}' and '${feature}' | Give each feature its own keys, or relabel it in the application's own i18nSources`

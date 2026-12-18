@@ -52,13 +52,13 @@ export class I18nConfiguration {
 
 ## 1. Configure message bundles and provider options
 
-`DefaultI18nProvider` in `packages/admin/src/providers/i18n.ts` wraps `polyglotI18nProvider` from `ra-i18n-polyglot`. It resolves `II18nProviderOptions` (`packages/admin/src/common/types.ts`) bound under `CoreBindings.I18N_PROVIDER_OPTIONS`:
+`DefaultI18nProvider` in `packages/admin/src/i18n/provider.ts` wraps `polyglotI18nProvider` from `ra-i18n-polyglot`. It resolves `II18nProviderOptions` (`packages/admin/src/common/types.ts`) bound under `CoreBindings.I18N_PROVIDER_OPTIONS`:
 
 - `i18nSources`: A dictionary mapping locale codes to translation objects, or to loaders (`vi: () => import('./vi')`) that keep a catalogue out of the boot bundle until its locale is used. Defaults to `{ en: englishMessages }`. See [Lazy sources](../../references/i18n#lazy-sources).
 - `languages`: An array of available locales and their display labels. Defaults to `[{ locale: 'en', name: 'English' }]`.
 - `fallback`: The locale whose messages sit under every other locale. Defaults to `{ locale: 'en' }`.
 
-A catalogue lists only what it adds or changes. ARDOR's `englishMessages` (`packages/admin/src/common/locales/en.ts`) are always the bottom layer, so the standard react-admin keys (`ra.*`) read in English where a catalogue has no text for them, and a feature that ships only `en` shows its English texts in every language. A key a catalogue lacks falls back to English one key at a time; there is no need to spread `englishMessages` into it. Spread `vietnameseMessages` (`packages/admin/src/common/locales/vi.ts`) to take ARDOR's Vietnamese texts for `ra.*`, and group custom translations under a dedicated namespace such as `app` to avoid collisions. When using modular features, `DefaultI18nProvider` layers the messages of `Features.define()` under `i18nSources`, so application dictionaries override feature labels (see [Features](../../references/features) and [Messages by layer](../../references/i18n#messages-by-layer)). See [Configuration](../core-concepts/configuration) for configuration class details.
+A catalogue lists only what it adds or changes. ARDOR's `englishMessages` (`packages/admin/src/i18n/locales/en.ts`) are always the bottom layer, so the standard react-admin keys (`ra.*`) read in English where a catalogue has no text for them, and a feature that ships only `en` shows its English texts in every language. A key a catalogue lacks falls back to English one key at a time; there is no need to spread `englishMessages` into it. Spread `vietnameseMessages` (`packages/admin/src/i18n/locales/vi.ts`) to take ARDOR's Vietnamese texts for `ra.*`, and group custom translations under a dedicated namespace such as `app` to avoid collisions. When using modular features, `DefaultI18nProvider` layers the messages of `Features.define()` under `i18nSources`, so application dictionaries override feature labels (see [Features](../../references/features) and [Messages by layer](../../references/i18n#messages-by-layer)). See [Configuration](../core-concepts/configuration) for configuration class details.
 
 > [!NOTE]
 > `DefaultI18nProvider` sets `allowMissing: true`. If a translation key is missing from every layer, Polyglot outputs the key string instead of throwing an error, and the provider logs a warning once per key and locale.
@@ -113,7 +113,7 @@ export const DashboardHeader = () => {
 
 ## 4. Language switcher and initial locale
 
-`DefaultI18nProvider.resolveInitialLocale` (`packages/admin/src/providers/i18n.ts`) determines the initial language when the provider is built. It takes the stored locale, else the first of the browser's languages (`navigator.languages`) that `languages` offers, as the full tag (`pt-BR`) and then as its primary subtag (`pt`), else the first entry of `languages`. An app that offers only Vietnamese therefore starts in Vietnamese. See [Initial locale](../../references/i18n#initial-locale). If a configured locale has no matching dictionary in `i18nSources`, `composeMessages` shows the fallback messages.
+`DefaultI18nProvider.resolveInitialLocale` (`packages/admin/src/i18n/provider.ts`) determines the initial language when the provider is built. It takes the stored locale, else the first of the browser's languages (`navigator.languages`) that `languages` offers, as the full tag (`pt-BR`) and then as its primary subtag (`pt`), else the first entry of `languages`. An app that offers only Vietnamese therefore starts in Vietnamese. See [Initial locale](../../references/i18n#initial-locale). If a configured locale has no matching dictionary in `i18nSources`, `composeMessages` shows the fallback messages.
 
 The locale the user picks is stored in `localStorage` (`@app/prefs/locale`) and read first on the next visit, so a reload keeps the language. A sign-out does not remove it. Set `locale: { persist: { use: false } }` in the options to turn it off (see [The chosen locale is kept](../../references/i18n#the-chosen-locale-is-kept)).
 
@@ -150,9 +150,9 @@ export const LanguageSwitcher = () => {
 
 Three hooks synchronize locale changes across the application:
 
-- `useRequestHeaderLocale(options?)` (`packages/admin/src/hooks/use-request-header-locale.ts`): Updates HTTP headers on the network service of `DefaultRestDataProvider` (`CoreBindings.DEFAULT_REST_DATA_PROVIDER`). By default, it sets the `x-locale` header (`HTTP.Headers.LOCALE`). Pass `{ key: 'accept-language' }` to use a different header.
-- `useHtmlLang()` (`packages/admin/src/hooks/use-html-lang.ts`): Sets `document.documentElement.lang` to the active locale string for screen readers.
-- `useDocumentTitle(options)` (`packages/admin/src/hooks/use-document-title.ts`): Sets `document.title` by joining `title` segments with `appTitle` using `separator` (default `' · '`). Options include `title`, `appTitle`, `separator`, and `enabled` (default `true`). On unmount, it restores the previous title unless a newer title was set.
+- `useRequestHeaderLocale(options?)` (`packages/admin/src/i18n/use-request-header-locale.ts`): Updates HTTP headers on the network service of `DefaultRestDataProvider` (`CoreBindings.DEFAULT_REST_DATA_PROVIDER`). By default, it sets the `x-locale` header (`HTTP.Headers.LOCALE`). Pass `{ key: 'accept-language' }` to use a different header.
+- `useHtmlLang()` (`packages/admin/src/i18n/use-html-lang.ts`): Sets `document.documentElement.lang` to the active locale string for screen readers.
+- `useDocumentTitle(options)` (`packages/admin/src/application/use-document-title.ts`): Sets `document.title` by joining `title` segments with `appTitle` using `separator` (default `' · '`). Options include `title`, `appTitle`, `separator`, and `enabled` (default `true`). On unmount, it restores the previous title unless a newer title was set.
 
 Place `useHtmlLang` and `useRequestHeaderLocale` in a root layout component, and use `useDocumentTitle` in screen components. The `app.*` keys of this step are the ones registered in step 2. Pass the layout component to the `layout` prop of `ArdorApplication` (see [Application](../core-concepts/application)):
 

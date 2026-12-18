@@ -46,7 +46,7 @@ Because `bindContext()` can be async and its return value is what `preConfigure(
 
 ## postConfigure()
 
-A no-op by default. It exists as a hook for work that depends on bindings made in `bindContext()` - for example resolving a service and calling an async initializer on it. Because it runs after `preConfigure()` fully resolves, everything bound in `bindContext()` is safe to `get()` here. `ApplicationProviders.assertConfigured({ container })` (`packages/admin/src/components/resolve.ts`) is meant to be called here: it resolves the providers `ArdorApplication` resolves and throws an error naming the unbound key, so a missing binding fails at boot.
+A no-op by default. It exists as a hook for work that depends on bindings made in `bindContext()` - for example resolving a service and calling an async initializer on it. Because it runs after `preConfigure()` fully resolves, everything bound in `bindContext()` is safe to `get()` here. `ApplicationProviders.assertConfigured({ container })` (`packages/admin/src/application/providers.ts`) is meant to be called here: it resolves the providers `ArdorApplication` resolves and throws an error naming the unbound key, so a missing binding fails at boot.
 
 ## Registration by hand
 
@@ -60,7 +60,7 @@ The older `injectable(scope, value, tags?)` was removed in 0.4.8; `IArdorApplica
 
 The `ArdorApplication` React component, from the admin package, is handed a fully-started application's container as a prop. It does not call `start()`, `bindContext()`, or any lifecycle method itself - by the time React sees the container, `preConfigure()` and `postConfigure()` have already completed.
 
-Inside `ArdorApplication`, `ApplicationProviders.resolve` (`packages/admin/src/components/resolve.ts`) resolves three bindings by key from the container:
+Inside `ArdorApplication`, `ApplicationProviders.resolve` (`packages/admin/src/application/providers.ts`) resolves three bindings by key from the container:
 
 - `CoreBindings.DEFAULT_REST_DATA_PROVIDER` for the data provider
 - `CoreBindings.DEFAULT_AUTH_PROVIDER` for the auth provider - only when `CoreBindings.AUTH_PROVIDER_OPTIONS` is `{ use: true }`. Unbound or `{ use: false }`, `authProvider` is left out (though `BaseArdorApplication` bound one) and react-admin runs with no sign-in; `isAuthRequired: true` then throws

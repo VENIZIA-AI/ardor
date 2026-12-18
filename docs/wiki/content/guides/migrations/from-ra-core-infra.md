@@ -56,7 +56,7 @@ Install `@venizia/ardor` unless a package genuinely needs only one layer.
 `src/common/types.ts` is split: the pure types go to `ardor-kernel`, and the `ra-core` provider contracts (`IDataProvider`, `IAuthProvider`, `II18nProviderOptions`) go to `ardor-admin`.
 
 File names follow the family convention - named by role, never repeating the folder - so
-`providers/default-rest-data.provider.ts` is now `providers/rest-data.ts`. This is invisible to consumers, which import from the barrel.
+`providers/default-rest-data.provider.ts` is now `data/rest.provider.ts`. This is invisible to consumers, which import from the barrel.
 
 ## Breaking changes
 

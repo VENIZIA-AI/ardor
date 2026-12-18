@@ -109,7 +109,7 @@ export const ProductEdit = () => (
 
 ## Data provider call lifecycle
 
-In `packages/admin/src/providers/rest-data.ts`, `DefaultRestDataProvider` converts controller calls into HTTP requests:
+In `packages/admin/src/data/rest.provider.ts`, `DefaultRestDataProvider` converts controller calls into HTTP requests:
 
 | Screen | Controller component | Data provider call | HTTP method and path |
 | --- | --- | --- | --- |
@@ -125,14 +125,14 @@ In `packages/admin/src/providers/rest-data.ts`, `DefaultRestDataProvider` conver
 In `DefaultRestDataProvider`:
 
 - `getList` builds an IGNIS filter object containing `where`, `order`, `limit`, and `skip`. Total count comes from `Content-Range`, falling back to the returned row count when absent or malformed (`packages/kernel/src/network/response.reader.ts`).
-- `update` sends a `PATCH` request with `params.data` directly (`packages/admin/src/providers/rest-data.ts`).
+- `update` sends a `PATCH` request with `params.data` directly (`packages/admin/src/data/rest.provider.ts`).
 - `deleteMany` and `updateMany` send bulk operations in one HTTP request with the selector in the body. `updateMany` throws if `data` carries a `where` field, and both bulk calls throw when `ids` is empty.
 
 For full options and request configuration, see the [REST data provider reference](../../references/data-provider).
 
 ## Custom routes and feature routes
 
-Pass custom route objects matching React Router's `RouteProps`, plus the optional `access`, `auth` and `layout` described below, to the `routes` prop of `ArdorApplication`. In `packages/admin/src/components/application.tsx`, `ArdorApplication` renders custom routes inside `<CustomRoutes>`, and the routes with `layout: { use: false }` inside a second `<CustomRoutes noLayout>`.
+Pass custom route objects matching React Router's `RouteProps`, plus the optional `access`, `auth` and `layout` described below, to the `routes` prop of `ArdorApplication`. In `packages/admin/src/application/component.tsx`, `ArdorApplication` renders custom routes inside `<CustomRoutes>`, and the routes with `layout: { use: false }` inside a second `<CustomRoutes noLayout>`.
 
 Feature packages can also bundle their own resources and routes using `Features.define`:
 
@@ -192,7 +192,7 @@ export const PasswordFeature: TFeature = Features.define({
 
 A feature can also list `menu` entries (`{ label, to, access?, icon? }`); `useMenuEntries()` returns those the user may open, for the menu your layout renders. See [Menu entries](../../references/features#menu-entries).
 
-In `packages/admin/src/features/feature.ts`, `Features.mount()` mounts the application's own `resources` and `routes` first, then each feature's in array order. A duplicated resource name, a duplicated route path or a route whose path is `/<resource name>` throws an error. For details on feature packaging, see the [Features reference](../../references/features).
+In `packages/admin/src/feature/registry.ts`, `Features.mount()` mounts the application's own `resources` and `routes` first, then each feature's in array order. A duplicated resource name, a duplicated route path or a route whose path is `/<resource name>` throws an error. For details on feature packaging, see the [Features reference](../../references/features).
 
 ## Reaching ARDOR from a page
 
