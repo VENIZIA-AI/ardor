@@ -10,7 +10,7 @@ export default defineConfig({
     ...(base.overrides ?? []),
     { files: ['**/*.{ts,tsx,mts,cts}'], rules: { 'typescript/no-deprecated': 'error' } },
     {
-      files: ['**/src/codemod/ardor-cli.ts', '**/src/codemod/command.ts'],
+      files: ['**/src/codemod/cli/ardor.cli.ts', '**/src/codemod/cli/command.ts'],
       rules: { 'no-console': 'off' },
     },
   ],

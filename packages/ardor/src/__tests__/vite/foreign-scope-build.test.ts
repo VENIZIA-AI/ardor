@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { build, createServer } from 'vite';
 
-import { foreignScope } from '@/vite/foreign-scope';
+import { foreignScope } from '@/vite/foreign-scope.plugin';
 
 import { makeScratch, removeScratch } from './fixture';
 

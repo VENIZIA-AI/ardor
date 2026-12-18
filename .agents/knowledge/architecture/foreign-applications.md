@@ -2,7 +2,7 @@
 type: Concept
 title: Foreign applications
 description: How a host loads an app built on its own through Module Federation and talks to it over a typed channel. It covers the remote list and loader, the IPC channel and its controllers, the host React side, the remote application helpers, the stylesheet side and the Vite step that scopes a remote's CSS.
-resource: packages/ardor/src/host/foreign-remotes.ts
+resource: packages/ardor/src/foreign/host/remotes.ts
 tags: [architecture, federation, css, host, remote, vite, ipc]
 ---
 
@@ -14,11 +14,11 @@ A foreign application is an app built, released and deployed apart from the host
 
 | Entry | Source | Imports |
 |---|---|---|
-| `@venizia/ardor/host` | `packages/ardor/src/host` | `@module-federation/runtime` (optional peer), `react`, IGNIS helpers and inversion; never ARDOR core or react-admin |
-| `@venizia/ardor/remote` | `packages/ardor/src/remote` | `react`, IGNIS |
-| `@venizia/ardor/vite` | `packages/ardor/src/vite/foreign-scope.ts` | `postcss` (optional peer, loaded on the first stylesheet), `vite` |
+| `@venizia/ardor/host` | `packages/ardor/src/foreign/host` | `@module-federation/runtime` (optional peer), `react`, IGNIS helpers and inversion; never ARDOR core or react-admin |
+| `@venizia/ardor/remote` | `packages/ardor/src/foreign/remote` | `react`, IGNIS |
+| `@venizia/ardor/vite` | `packages/ardor/src/vite/foreign-scope.plugin.ts` | `postcss` (optional peer, loaded on the first stylesheet), `vite` |
 
-The shared wire is `packages/ardor/src/wire` (not an entry; the host and remote entries re-export what they need): `IForeignProvider { render, destroy }`, `ForeignWire.toMount` (the one place where the bridge's `dom` and `basename` become ARDOR's `container` and `basePath`), `ForeignRemoteTypes` (`FEDERATION`, `FRAME`), `TForeignRemote` (a union by `type`), `ForeignNames` (the one rule for a remote name), `ForeignAttributes`, `ForeignErrorCodes`. The layer check (`scripts/checks/layer-boundaries.ts`, on the built output) fails when `host`, `remote`, `wire` or `ipc` import ARDOR core or react-admin (`ipc` also React), or a relative path outside their own folders and `wire`; the purity gate claims both new entries.
+The shared wire is `packages/ardor/src/foreign/wire` (not an entry; the host and remote entries re-export what they need): `IForeignProvider { render, destroy }`, `ForeignWire.toMount` (the one place where the bridge's `dom` and `basename` become ARDOR's `container` and `basePath`), `ForeignRemoteTypes` (`FEDERATION`, `FRAME`), `TForeignRemote` (a union by `type`), `ForeignNames` (the one rule for a remote name), `ForeignAttributes`, `ForeignErrorCodes`. The layer check (`scripts/checks/layer-boundaries.ts`, on the built output) fails when `host`, `remote`, `wire` or `ipc` import ARDOR core or react-admin (`ipc` also React), or a relative path outside their own folders and `wire`; the purity gate claims both new entries.
 
 ## The host: `ForeignRemotes`
 
@@ -36,18 +36,18 @@ A Vite plugin (`ardor:foreign-scope`) of its own, beside `buildInfoFile`. It is 
 
 ## IPC
 
-`packages/ardor/src/ipc` is internal, like `wire`: not an entry. The host entry re-exports `IPCServer`, `IPCContract`, `IPCChannelStatuses`, `IPCCloseReasons`, `IPCErrorCodes`, `IPCErrorFactory` and the types; the remote entry exports `IIPCChannel` and the contract, event and error types as types only (no channel class), plus `IPCContract`, `IPCErrorCodes`, `IPCErrorFactory`, `IPCChannelStatuses` and `IPCCloseReasons` as values. Neither entry carries the IGNIS kernel. The kernel-bound parts live in `packages/ardor/src/ipc-controllers` and `packages/ardor/src/foreign-component` and are exported from the main entry `@venizia/ardor`: `BaseIPCController`, `IPCComponent`, `IPCBindingKeys`, `IPCControllerErrorCodes`, `IIPCComponentOptions`, `controller` and `ControllerTransports` (re-exported, so an app imports nothing from `@venizia/ignis-kernel/metadata`), `ForeignComponent`, `ForeignComponentBindings` and `ForeignShellProvider`. `ipc` imports IGNIS and `../wire`, never ARDOR core, the kernel packages, React or ra-core.
+`packages/ardor/src/foreign/ipc` is internal, like `wire`: not an entry. The host entry re-exports `IPCServer`, `IPCContract`, `IPCChannelStatuses`, `IPCCloseReasons`, `IPCErrorCodes`, `IPCErrorFactory` and the types; the remote entry exports `IIPCChannel` and the contract, event and error types as types only (no channel class), plus `IPCContract`, `IPCErrorCodes`, `IPCErrorFactory`, `IPCChannelStatuses` and `IPCCloseReasons` as values. Neither entry carries the IGNIS kernel. The kernel-bound parts live in `packages/ardor/src/foreign/controller` and `packages/ardor/src/foreign/component` (outside the layer check's browser-pure folders) and are exported from the main entry `@venizia/ardor`: `BaseIPCController`, `IPCComponent`, `IPCBindingKeys`, `IPCControllerErrorCodes`, `IIPCComponentOptions`, `controller` and `ControllerTransports` (re-exported, so an app imports nothing from `@venizia/ignis-kernel/metadata`), `ForeignComponent`, `ForeignComponentBindings` and `ForeignShellProvider`. `ipc` imports IGNIS and `../wire`, never ARDOR core, the kernel packages, React or ra-core.
 
 | File | Holds |
 |---|---|
-| `ipc-schema.ts` | `IIPCSchema` (the Standard Schema v1 shape, copied, no library), `IPCSchemas.validate` |
-| `ipc-contracts.ts` | `IPCContract.define`, `TIPCContract`, `IIPCCommand`, `IIPCEvent` |
-| `ipc-error-codes.ts` | `IPCErrorCodes`, `IPCErrorFactory` (status table, wire form) |
-| `ipc-messages.ts`, `ipc-carriers.ts` | Wire messages; `IIPCCarrier`, `DirectIPCCarrier.pair()` |
-| `ipc-channel.ts` | `IPCChannel`: `invoke`, `handle`, `emit`, `listen`, `close`; statuses (`CONNECTED`, `CLOSED`), close reasons (`HOST_CLOSED`, `PEER_CLOSED`), sides, `TIPCErrorHandler` |
-| `ipc-server.ts` | `IPCServer`: one channel per mount (several per remote), handler sources, `broadcast` |
-| `ipc-controllers/` | `BaseIPCController`, `IPCComponent`, `IPCBindingKeys` |
-| `foreign-component/` | `ForeignComponent`, `ForeignShellProvider` |
+| `ipc/schema.ts` | `IIPCSchema` (the Standard Schema v1 shape, copied, no library), `IPCSchemas.validate` |
+| `ipc/contracts.ts` | `IPCContract.define`, `TIPCContract`, `IIPCCommand`, `IIPCEvent` |
+| `ipc/error-codes.ts` | `IPCErrorCodes`, `IPCErrorFactory` (status table, wire form) |
+| `ipc/messages.ts`, `ipc/carriers.ts` | Wire messages; `IIPCCarrier`, `DirectIPCCarrier.pair()` |
+| `ipc/channel.ts` | `IPCChannel`: `invoke`, `handle`, `emit`, `listen`, `close`; statuses (`CONNECTED`, `CLOSED`), close reasons (`HOST_CLOSED`, `PEER_CLOSED`), sides, `TIPCErrorHandler` |
+| `ipc/server.ts` | `IPCServer`: one channel per mount (several per remote), handler sources, `broadcast` |
+| `controller/` | `BaseIPCController`, `IPCComponent`, `IPCBindingKeys` |
+| `component/` | `ForeignComponent`, `ForeignShellProvider` |
 
 Three parts: a carrier moves messages (today only the in-page pair), a channel owns calls and events on one end, a server holds one channel per mount and the handlers every channel serves. A second mount of a remote never closes the first. When one end closes, the other closes at once with the other reason (`HOST_CLOSED` for the end that closed, `PEER_CLOSED` for the end that was closed) and pending calls get `503 ipc.channel_closed`. `emit` and `broadcast` take `{ configs, data }`, the contract entry and its data. The `onError` option (`IPCServer`, `IPCComponent`, passed to every channel) hears `{ remote, error, event?, command? }` for event data that fails its schema, a throwing event handler and a throwing command handler (the caller still gets `500 ipc.handler_failed`); without it ARDOR logs them with the IGNIS logger, never the data, and an error inside `onError` is logged, not rethrown. `DirectIPCCarrier` passes by reference: a mutation shows on both sides. Only the parent side (the host) validates, and it validates args, events and results against the contract schemas with `IPCSchemas.validate`; the child (the remote) validates nothing. A failed check is `422 ipc.invalid` naming the paths, never the data.
 

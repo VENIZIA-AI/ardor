@@ -187,7 +187,7 @@
       "name": "@venizia/ardor",
       "version": "0.5.1-1",
       "bin": {
-        "ardor": "./dist/codemod/bin.js",
+        "ardor": "./dist/codemod/cli/bin.js",
       },
       "dependencies": {
         "@venizia/ardor-admin": "workspace:*",
