@@ -245,6 +245,9 @@ jobs:
       - name: Browser test of the framed app
         run: make e2e-frame
 
+      - name: Browser test of the Vue remote
+        run: make e2e-vue
+
   # A job of its own because it is the longest gate: it builds for itself and runs beside the tests.
   preset-smoke:
     name: VULCAN preset smoke

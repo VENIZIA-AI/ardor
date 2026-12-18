@@ -1,4 +1,9 @@
-export { ForeignApplication } from './application/application.ts';
+export { AbstractForeignApplication, ForeignApplication } from './application/application.ts';
+export type {
+  IForeignApplication,
+  IForeignApplicationOptions,
+  IForeignDoMountOptions,
+} from './common/types.ts';
 export {
   ForeignFrame,
   type IForeignFrameConnectOptions,

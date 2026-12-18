@@ -13,37 +13,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { type Browser, chromium, firefox, type Page, webkit } from 'playwright-core';
+import type { Browser, Page } from 'playwright-core';
 
+import { E2EEngine } from './engine.ts';
 import { E2EServers } from './servers.ts';
 
 const { HOST_DIR, REMOTE_DIR, HOST_URL, MANIFEST_URL, SERVER_TIMEOUT } = E2EServers;
 const TEST_TIMEOUT = 60_000;
 const FLOOD = 90;
-const ENGINE = process.env.E2E_ENGINE ?? 'chrome';
-
-const launch = (opts: { profileDir: string }): Promise<Browser> => {
-  const { profileDir } = opts;
-
-  switch (ENGINE) {
-    case 'firefox': {
-      return firefox.launch({ headless: true });
-    }
-    case 'webkit': {
-      return webkit.launch({ headless: true });
-    }
-    case 'chromium': {
-      return chromium.launch({ headless: true, env: { ...process.env, TMPDIR: profileDir } });
-    }
-    default: {
-      return chromium.launch({
-        headless: true,
-        channel: ENGINE === 'msedge' ? 'msedge' : 'chrome',
-        env: { ...process.env, TMPDIR: profileDir },
-      });
-    }
-  }
-};
+const ENGINE = E2EEngine.NAME;
 
 const pageErrors: string[] = [];
 let browser: Browser | undefined;
@@ -53,7 +31,7 @@ let page: Page;
 beforeAll(async () => {
   // A short folder: Chrome puts a unix socket under its profile and aborts past 107 characters.
   profileDir = mkdtempSync(join(process.env.XDG_RUNTIME_DIR ?? tmpdir(), 'ardor-e2e-'));
-  const launched = await launch({ profileDir });
+  const launched = await E2EEngine.launch({ profileDir });
   browser = launched;
   const opened = await launched.newPage();
   page = opened;

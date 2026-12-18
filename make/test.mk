@@ -5,7 +5,7 @@ TEST_TARGETS := $(addprefix test-,$(PACKAGES))
 PURITY_TARGETS := $(addprefix purity-,$(PACKAGES))
 CLEAN_INSTALL_TARGETS := $(addprefix clean-install-,$(PACKAGES))
 
-.PHONY: test test-examples e2e-foreign e2e-frame test-scripts gates gates-refreshed links-check copies-check purity purity-test clean-install layer-check cycles-check \
+.PHONY: test test-examples e2e-foreign e2e-frame e2e-vue test-scripts gates gates-refreshed links-check copies-check purity purity-test clean-install layer-check cycles-check \
         size-check $(TEST_TARGETS) $(PURITY_TARGETS) $(CLEAN_INSTALL_TARGETS)
 
 # ----------------------------------------------------------------------------
@@ -39,10 +39,16 @@ e2e-frame:
 	@echo "🌐 Testing the framed app in $${E2E_ENGINE:-chrome}..."
 	@bun test ./scripts/e2e/frame.e2e.ts
 
+# The Vue remote next to the React remote in the foreign host, in one engine (scripts/e2e/vue.e2e.ts): E2E_ENGINE as for
+# e2e-frame. The test builds and serves both remotes (:5174, :5175) and the host (:5173).
+e2e-vue:
+	@echo "🌐 Testing the Vue remote in $${E2E_ENGINE:-chrome}..."
+	@bun test ./scripts/e2e/vue.e2e.ts
+
 # The repository gate scripts' own regression tests - nothing else runs them.
 test-scripts:
 	@echo "🔍 Running the repository gate scripts' regression tests..."
-	@bun test --max-concurrency=10 scripts/release/__tests__ scripts/preset/__tests__ scripts/checks/__tests__
+	@bun test --max-concurrency=10 scripts/release/__tests__ scripts/preset/__tests__ scripts/checks/__tests__ scripts/e2e/__tests__
 
 # ----------------------------------------------------------------------------
 # GATES - what the Test job of package-release.yml runs, in this order: it calls `make gates` for the packages of
