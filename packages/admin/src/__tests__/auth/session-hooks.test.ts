@@ -2,12 +2,12 @@ import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { BindingKeys, Container, getError } from '@venizia/ignis-inversion';
 
-import type { IAuthProvider, IAuthRejection } from '@/common';
+import type { IAuthProvider, IAuthRejection } from '#src/common/index';
 import {
   DefaultAuthProvider,
   SessionClearReasons,
   type TSessionClearReason,
-} from '@/auth/provider';
+} from '#src/auth/provider';
 import {
   CoreBindings,
   DefaultAuthService,

@@ -2,7 +2,7 @@ import React from 'react';
 
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 
-import { useDebounce } from './use-debounce';
+import { useDebounce } from './use-debounce.ts';
 
 /** What `useAutosave` saves, through which callback, and when. */
 export interface IUseAutosaveOptions<TData, TReturn> {

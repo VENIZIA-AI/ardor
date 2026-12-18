@@ -1,7 +1,7 @@
 import { ConstClass } from '@venizia/ignis-helpers/common';
 import { BindingKeys } from '@venizia/ignis-inversion';
-import type { IIPCServer } from '../ipc';
-import type { IIPCComponentOptions } from './component';
+import type { IIPCServer } from '../ipc/index.ts';
+import type { IIPCComponentOptions } from './component.ts';
 
 /** The container keys of the IPC component. */
 export class IPCBindingKeys extends ConstClass {

@@ -13,14 +13,14 @@ import {
   ForeignComponentBindings,
   type IForeignComponentOptions,
   ForeignShellProvider,
-} from '../../../foreign/component';
-import { IPCComponent } from '../../../foreign/controller';
-import { IPCChannelStatuses } from '../../../foreign/ipc';
-import { ForeignErrorCodes, ForeignScopes } from '../../../foreign/wire';
-import { registerDom, unregisterDom } from '../support/dom.helper';
-import { makeProvider, makeRemotes } from '../support/mount.helper';
-import { ArdorHost } from '../../../foreign/host/context';
-import { ForeignOutlet } from '../../../foreign/host/outlet';
+} from '../../../foreign/component/index.ts';
+import { IPCComponent } from '../../../foreign/controller/index.ts';
+import { IPCChannelStatuses } from '../../../foreign/ipc/index.ts';
+import { ForeignErrorCodes, ForeignScopes } from '../../../foreign/wire/index.ts';
+import { registerDom, unregisterDom } from '../support/dom.helper.ts';
+import { makeProvider, makeRemotes } from '../support/mount.helper.ts';
+import { ArdorHost } from '../../../foreign/host/context.tsx';
+import { ForeignOutlet } from '../../../foreign/host/outlet.tsx';
 
 const boot = async (opts: {
   options?: IForeignComponentOptions;

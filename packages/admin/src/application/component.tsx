@@ -22,13 +22,13 @@ import {
   type TFeature,
   Feature,
   MountedFeaturesContext,
-} from '@/feature/registry';
+} from '#src/feature/registry';
 import { getError } from '@venizia/ignis-inversion';
 import { CoreBindings, type DefaultAuthService } from '@venizia/ardor-kernel';
 import { ApplicationContext } from '@venizia/ardor-react';
-import type { IArdorApplicationProps } from '@/common/types';
-import { AccessDeniedPage } from '@/auth/access-denied';
-import { ApplicationProvider } from './providers';
+import type { IArdorApplicationProps } from '#src/common/types';
+import { AccessDeniedPage } from '#src/auth/access-denied';
+import { ApplicationProvider } from './providers.ts';
 
 /** Sends a user who may not open a route to the access-denied page, where a denied resource lands too. */
 const AccessDeniedRedirect = () => {

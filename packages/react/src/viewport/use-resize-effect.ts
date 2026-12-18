@@ -1,7 +1,11 @@
 import React from 'react';
 
-import { ElementTarget, type TElementTarget } from './element-target';
-import { type IResizeObservation, ResizeObservation, type TResizeBox } from './resize-observation';
+import { ElementTarget, type TElementTarget } from './element-target.ts';
+import {
+  type IResizeObservation,
+  ResizeObservation,
+  type TResizeBox,
+} from './resize-observation.ts';
 
 /** What `useResizeEffect` watches and the callback it calls. */
 export interface IUseResizeEffectOptions {

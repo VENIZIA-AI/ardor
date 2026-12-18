@@ -7,12 +7,12 @@ import {
   type IIPCServer,
   IPCChannelStatuses,
   IPCServer,
-} from '../../../foreign/ipc';
-import { ForeignMount } from '../../../foreign/host/mount';
-import { ForeignErrorCodes } from '../../../foreign/wire';
-import { flush, rejectionOf } from '../ipc/ipc.helper';
-import { registerDom, unregisterDom } from '../support/dom.helper';
-import { makeProvider, makeRemotes } from '../support/mount.helper';
+} from '../../../foreign/ipc/index.ts';
+import { ForeignMount } from '../../../foreign/host/mount.ts';
+import { ForeignErrorCodes } from '../../../foreign/wire/index.ts';
+import { flush, rejectionOf } from '../ipc/ipc.helper.ts';
+import { registerDom, unregisterDom } from '../support/dom.helper.ts';
+import { makeProvider, makeRemotes } from '../support/mount.helper.ts';
 
 beforeAll(() => {
   registerDom({ stylesheetsLoad: true });

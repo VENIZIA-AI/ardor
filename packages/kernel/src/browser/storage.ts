@@ -1,6 +1,11 @@
 import { getError } from '@venizia/ignis-inversion';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
-import { type IStorageCodec, LocalStorageKeys, StorageAreas, type TStorageArea } from '@/common';
+import {
+  type IStorageCodec,
+  LocalStorageKeys,
+  StorageAreas,
+  type TStorageArea,
+} from '#src/common/index';
 
 /** What `BrowserStorage.subscribe` tells its listener about a change. */
 export interface IStorageChange {

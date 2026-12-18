@@ -7,15 +7,15 @@ import {
   IPCChannel,
   IPCCloseReasons,
   IPCServer,
-} from '../../../foreign/ipc';
-import { GuardedContract, TestCommands, TestContract } from '../ipc/ipc.fixture';
-import { expectIPCError, flush } from '../ipc/ipc.helper';
+} from '../../../foreign/ipc/index.ts';
+import { GuardedContract, TestCommands, TestContract } from '../ipc/ipc.fixture.ts';
+import { expectIPCError, flush } from '../ipc/ipc.helper.ts';
 import {
   DuplicateController,
   GuardedController,
   received,
   TokenController,
-} from './controller.fixture';
+} from './controller.fixture.ts';
 
 const channels: IIPCChannel[] = [];
 const servers: IIPCServer[] = [];

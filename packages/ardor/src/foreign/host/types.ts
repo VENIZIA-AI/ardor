@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
-import type { IIPCServer } from '../ipc';
-import type { IForeignGetOptions, IForeignLoadOptions } from './remotes';
-import type { TForeignProvider, TForeignRemote } from '../wire';
+import type { IIPCServer } from '../ipc/index.ts';
+import type { IForeignGetOptions, IForeignLoadOptions } from './remotes.ts';
+import type { TForeignProvider, TForeignRemote } from '../wire/index.ts';
 
 /** What the host needs of `ForeignRemotes`; the class satisfies it, a test can stand in. */
 export interface IForeignRemotesLike {

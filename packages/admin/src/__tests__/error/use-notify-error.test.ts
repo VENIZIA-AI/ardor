@@ -9,9 +9,9 @@ import {
   NotificationContextProvider,
   useNotificationContext,
 } from 'ra-core';
-import { englishMessages, vietnameseMessages } from '@/i18n/locales';
-import { useNotifyError } from '@/error/use-notify-error';
-import { DefaultI18nProvider } from '@/i18n/provider';
+import { englishMessages, vietnameseMessages } from '#src/i18n/locales/index';
+import { useNotifyError } from '#src/error/use-notify-error';
+import { DefaultI18nProvider } from '#src/i18n/provider';
 
 type TNotifyError = Parameters<ReturnType<typeof useNotifyError>>[0];
 

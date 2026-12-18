@@ -1,3 +1,3 @@
-export { buildInfoFile, type IBuildInfoFileOptions } from './build-info.plugin';
-export { foreignScope, type IForeignScopeOptions } from './foreign-scope.plugin';
-export { foreignScopeCss, type IForeignScopeCssOptions } from './foreign-scope-css';
+export { buildInfoFile, type IBuildInfoFileOptions } from './build-info.plugin.ts';
+export { foreignScope, type IForeignScopeOptions } from './foreign-scope.plugin.ts';
+export { foreignScopeCss, type IForeignScopeCssOptions } from './foreign-scope-css.ts';

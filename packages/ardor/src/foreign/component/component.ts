@@ -9,10 +9,10 @@ import {
   inject,
 } from '@venizia/ignis-inversion';
 import { createElement, type ReactElement, type ReactNode } from 'react';
-import { ForeignHostProvider } from '../host/context';
-import type { IForeignFallback, IForeignIdentity, IForeignRemotesLike } from '../host/types';
-import { IPCBindingKeys } from '../controller/keys';
-import { ForeignErrorCodes } from '../wire';
+import { ForeignHostProvider } from '../host/context.tsx';
+import type { IForeignFallback, IForeignIdentity, IForeignRemotesLike } from '../host/types.ts';
+import { IPCBindingKeys } from '../controller/keys.ts';
+import { ForeignErrorCodes } from '../wire/index.ts';
 
 /**
  * Options of `ForeignComponent`: what every outlet of the shell shares. `remotes` is the loader, a

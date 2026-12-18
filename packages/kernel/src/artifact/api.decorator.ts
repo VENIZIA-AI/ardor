@@ -1,5 +1,5 @@
 import type { ILogger } from '@venizia/ignis-helpers/core';
-import type { BaseService } from './bases';
+import type { BaseService } from './bases.ts';
 
 /**
  * Logs a failing method with its name, and its `resource` when the class has one, then rethrows.

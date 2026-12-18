@@ -1,6 +1,6 @@
 import { ConstClass, type TConstValue, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import type { IIPCChannel } from '../ipc';
-import type { IForeignMountOptions } from '../wire';
+import type { IIPCChannel } from '../ipc/index.ts';
+import type { IForeignMountOptions } from '../wire/index.ts';
 
 /** Where a foreign application stands between `mount` and `unmount`. */
 export class ForeignStatuses extends ConstClass {

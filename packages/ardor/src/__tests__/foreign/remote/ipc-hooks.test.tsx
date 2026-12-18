@@ -4,15 +4,15 @@ import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { act } from 'react';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { DirectIPCCarrier, IPCChannel, IPCErrorCodes } from '../../../foreign/ipc';
+import { DirectIPCCarrier, IPCChannel, IPCErrorCodes } from '../../../foreign/ipc/index.ts';
 import {
   IPCChannelHook,
   type IIPCChannelHandle,
   IPCChannelProvider,
-} from '../../../foreign/remote';
-import { TestCommands, TestContract, TestEvents } from '../ipc/ipc.fixture';
-import { expectIPCError, flush } from '../ipc/ipc.helper';
-import { registerDom, unregisterDom } from '../support/dom.helper';
+} from '../../../foreign/remote/index.ts';
+import { TestCommands, TestContract, TestEvents } from '../ipc/ipc.fixture.ts';
+import { expectIPCError, flush } from '../ipc/ipc.helper.ts';
+import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 

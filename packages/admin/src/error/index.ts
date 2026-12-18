@@ -1,2 +1,2 @@
-export * from './text';
-export * from './use-notify-error';
+export * from './text.ts';
+export * from './use-notify-error.ts';

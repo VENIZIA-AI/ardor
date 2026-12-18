@@ -10,9 +10,9 @@ import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { FetchSchemaError } from '@venizia/ignis-helpers/core';
 import { Container, getError, ApplicationError } from '@venizia/ignis-inversion';
 import type { RaRecord } from 'ra-core';
-import type { IRestRequestOptions } from '@/common';
-import { CountRestDataProvider } from '@/data/count-rest.provider';
-import { DefaultRestDataProvider } from '@/data/rest.provider';
+import type { IRestRequestOptions } from '#src/common/index';
+import { CountRestDataProvider } from '#src/data/count-rest.provider';
+import { DefaultRestDataProvider } from '#src/data/rest.provider';
 
 interface IRecorded {
   method: string;

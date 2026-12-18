@@ -3,10 +3,10 @@ import { describe, expect, test } from 'bun:test';
 import { act, renderHook } from '@testing-library/react';
 import { Container, getError } from '@venizia/ignis-inversion';
 import { I18nContextProvider, NotificationContextProvider, useNotificationContext } from 'ra-core';
-import { englishMessages } from '@/i18n/locales';
-import { ErrorText } from '@/error/text';
-import { useNotifyError } from '@/error/use-notify-error';
-import { DefaultI18nProvider } from '@/i18n/provider';
+import { englishMessages } from '#src/i18n/locales/index';
+import { ErrorText } from '#src/error/text';
+import { useNotifyError } from '#src/error/use-notify-error';
+import { DefaultI18nProvider } from '#src/i18n/provider';
 
 type TNotifyError = Parameters<ReturnType<typeof useNotifyError>>[0];
 type TNotifyOptions = Parameters<ReturnType<typeof useNotifyError>>[1];

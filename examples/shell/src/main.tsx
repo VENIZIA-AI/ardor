@@ -4,10 +4,10 @@ import { ArdorApplication } from '@venizia/ardor';
 import { getError } from '@venizia/ignis-inversion';
 import { createRoot } from 'react-dom/client';
 
-import { Application } from '@/application';
-import { ShellLayout } from '@/components/shell-layout';
-import { HomePage } from '@/pages/home';
-import { LoginPage } from '@/pages/login';
+import { Application } from '#src/application';
+import { ShellLayout } from '#src/components/shell-layout';
+import { HomePage } from '#src/pages/home';
+import { LoginPage } from '#src/pages/login';
 
 const application = new Application();
 await application.start();

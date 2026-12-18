@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import * as ts from 'typescript';
 
-import { NamespaceTransform } from '@/codemod/namespace/transform';
+import { NamespaceTransform } from '#src/codemod/namespace/transform';
 
 const run = (text: string, opts: { hooks?: boolean; fileName?: string } = {}) => {
   return NamespaceTransform.run({

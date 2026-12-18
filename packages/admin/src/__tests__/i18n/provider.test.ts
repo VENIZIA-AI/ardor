@@ -4,10 +4,10 @@ import { Container } from '@venizia/ignis-inversion';
 
 import { CoreBindings, LocalStorageKeys } from '@venizia/ardor-kernel';
 
-import type { TI18nSource } from '@/common';
-import { englishMessages } from '@/i18n/locales';
-import { Feature, type TFeature } from '@/feature';
-import { DefaultI18nProvider } from '@/i18n/provider';
+import type { TI18nSource } from '#src/common/index';
+import { englishMessages } from '#src/i18n/locales/index';
+import { Feature, type TFeature } from '#src/feature/index';
+import { DefaultI18nProvider } from '#src/i18n/provider';
 
 beforeEach(() => {
   localStorage.clear();
@@ -334,7 +334,7 @@ describe('DefaultI18nProvider lazy sources', () => {
       locale: 'en',
       sources: {
         vi: () => {
-          return import('./fixtures/vi-messages');
+          return import('./fixtures/vi-messages.ts');
         },
       },
     });

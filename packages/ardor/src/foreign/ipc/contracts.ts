@@ -1,4 +1,4 @@
-import type { IIPCSchema, TIPCSchemaOutput } from './schema';
+import type { IIPCSchema, TIPCSchemaOutput } from './schema.ts';
 
 /** A command of a contract: its name, the schema of its args (absent when it takes none) and of its result. */
 export interface IIPCCommand {

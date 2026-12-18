@@ -20,7 +20,7 @@ import {
   IPCErrorCodes,
   IPCErrorFactory,
   type TIPCContract,
-} from '../ipc';
+} from '../ipc/index.ts';
 
 /** The `messageCode` of an error the IPC hooks raise. */
 export class IPCHookErrorCodes extends ConstClass {

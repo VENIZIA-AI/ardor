@@ -2,8 +2,8 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { HTTP } from '@venizia/ignis-helpers/common';
 
-import { RequestTypes } from '@/common';
-import { DefaultNetworkRequestService } from '@/network/request.service';
+import { RequestTypes } from '#src/common/index';
+import { DefaultNetworkRequestService } from '#src/network/request.service';
 
 const createService = () => {
   return new DefaultNetworkRequestService({

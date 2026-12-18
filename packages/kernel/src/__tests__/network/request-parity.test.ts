@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { getError, ApplicationError } from '@venizia/ignis-inversion';
 
-import { DefaultNetworkRequestService } from '@/network/request.service';
+import { DefaultNetworkRequestService } from '#src/network/request.service';
 import {
   App,
   type IAuthTokenRecord,
@@ -13,7 +13,7 @@ import {
   RequestCountData,
   RequestTypes,
   type TRequestType,
-} from '@/common';
+} from '#src/common/index';
 
 /**
  * What `doRequest` puts on the wire and how it reads the answer, on the cases the other network

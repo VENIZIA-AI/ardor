@@ -12,9 +12,9 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 
-import { NamespaceCommand } from '@/codemod/cli/commands';
-import { Migration } from '@/codemod/namespace/migration';
-import { makeScratch, removeScratch, writeFiles } from '../../vite/fixture';
+import { NamespaceCommand } from '#src/codemod/cli/commands';
+import { Migration } from '#src/codemod/namespace/migration';
+import { makeScratch, removeScratch, writeFiles } from '../../vite/fixture.ts';
 
 const OLD =
   "import { getRuntimeConfig } from '@venizia/ardor';\nexport const a = getRuntimeConfig(1);\n";

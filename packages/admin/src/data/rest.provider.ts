@@ -42,11 +42,11 @@ import {
 } from '@venizia/ardor-kernel';
 import type { TExtraRequest } from '@venizia/ignis-kernel/repository';
 
-import type { IDataProvider, IRestRequestOptions } from '@/common';
-import { ErrorText } from '@/error/text';
-import { type IListFilter, ListFilterBuilder } from './list-filter.builder';
-import { WireMethods } from '@/common/wire-methods';
-import { ReactAdminDataFactory } from '@/data/react-admin.factory';
+import type { IDataProvider, IRestRequestOptions } from '#src/common/index';
+import { ErrorText } from '#src/error/text';
+import { type IListFilter, ListFilterBuilder } from './list-filter.builder.ts';
+import { WireMethods } from '#src/common/wire-methods';
+import { ReactAdminDataFactory } from '#src/data/react-admin.factory';
 
 const recordLogger = LoggerFactory.getLogger(['DefaultRestDataProvider']);
 

@@ -4,9 +4,9 @@ import { ArdorApplication } from '@venizia/ardor';
 import { createRoot } from 'react-dom/client';
 import { ListBase } from 'ra-core';
 
-import { Application } from '@/application';
-import { LoginPage } from '@/pages/login';
-import { ProductList } from '@/pages/product-list';
+import { Application } from '#src/application';
+import { LoginPage } from '#src/pages/login';
+import { ProductList } from '#src/pages/product-list';
 
 const application = new Application();
 

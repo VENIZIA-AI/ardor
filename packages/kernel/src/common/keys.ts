@@ -1,7 +1,7 @@
 import { BindingKeys, getError, type TBindingKey } from '@venizia/ignis-inversion';
 
-import type { AbstractArdorApplication } from '@/application/abstract';
-import type { DefaultAuthService } from '@/auth/service';
+import type { AbstractArdorApplication } from '#src/application/abstract';
+import type { DefaultAuthService } from '#src/auth/service';
 
 import type {
   IApplicationInfo,
@@ -10,7 +10,7 @@ import type {
   IRestDataProviderOptions,
   IRolePermissionProviderOptions,
   TAuthProviderOptions,
-} from './types';
+} from './types.ts';
 
 /**
  * The types of the `CoreBindings` values that live in `@venizia/ardor-admin`, which merges them in;

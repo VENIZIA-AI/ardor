@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
-import type { IDataProvider } from '@/common';
-import { type DefaultAuthProvider } from '@/auth/provider';
+import type { IDataProvider } from '#src/common/index';
+import { type DefaultAuthProvider } from '#src/auth/provider';
 
 describe('DefaultAuthProvider', () => {
   test('takes no resource type, and a data provider of any resource', () => {

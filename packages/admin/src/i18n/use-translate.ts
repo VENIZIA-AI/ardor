@@ -1,7 +1,7 @@
 import { type I18nProvider, type TranslateFunction, useTranslate as useRaTranslate } from 'ra-core';
 
 import type { TFullPaths } from '@venizia/ardor-kernel';
-import type { englishMessages } from '@/i18n/locales';
+import type { englishMessages } from '#src/i18n/locales/index';
 
 /**
  * Augment this interface to add keys to `TUseTranslateKeys` (messages an app adds to the defaults):

@@ -1,4 +1,4 @@
-import type { ForeignRemoteTypes } from './remote-types';
+import type { ForeignRemoteTypes } from './remote-types.ts';
 
 /** A remote loaded as code of the host's page; `entry` is the URL of its `mf-manifest.json`. */
 export interface IForeignFederationRemote {

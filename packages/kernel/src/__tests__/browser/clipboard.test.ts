@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 
-import { FakeClipboard } from '@/testing';
-import { BrowserClipboard } from '@/browser/clipboard';
+import { FakeClipboard } from '#src/testing/index';
+import { BrowserClipboard } from '#src/browser/clipboard';
 
 const originalNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
 

@@ -3,10 +3,10 @@ import 'reflect-metadata';
 import { describe, expect, test } from 'bun:test';
 import { BindingKeys, BindingScopes, inject } from '@venizia/ignis-inversion';
 
-import { TestArdorApplication } from './test-application';
-import { service } from '@/artifact/metadata';
-import { HttpDataSource, HttpRepository } from '@/repository';
-import type { IApplicationInfo } from '@/common';
+import { TestArdorApplication } from './test-application.ts';
+import { service } from '#src/artifact/metadata';
+import { HttpDataSource, HttpRepository } from '#src/repository/index';
+import type { IApplicationInfo } from '#src/common/index';
 
 class APIClient extends HttpDataSource {
   constructor() {

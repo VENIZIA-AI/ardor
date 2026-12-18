@@ -5,7 +5,7 @@ import { Container } from '@venizia/ignis-inversion';
 import { CoreBindings, DefaultAuthService } from '@venizia/ardor-kernel';
 import { ApplicationContext } from '@venizia/ardor-react';
 
-import { useRoles } from '@/auth/use-roles';
+import { useRoles } from '#src/auth/use-roles';
 
 class Roles {
   static readonly ADMIN = 'admin';

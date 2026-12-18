@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import * as ts from 'typescript';
 
-import { NoAuthTransform } from '@/codemod/no-auth/transform';
+import { NoAuthTransform } from '#src/codemod/no-auth/transform';
 
 const run = (text: string) => {
   return NoAuthTransform.run({ ts, fileName: 'sample.ts', text, hooks: false });

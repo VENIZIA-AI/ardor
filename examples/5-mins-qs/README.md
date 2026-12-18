@@ -21,7 +21,7 @@ resolved with `useRepository`.
 | `src/configurations/admin.configuration.ts` | The options of the REST data, auth and i18n providers, as `@provide` methods: `BaseArdorApplication` binds the providers |
 | `src/pages/product-list.tsx` | `useListContext` + `Ardor.useRepository` + `Ardor.useTranslate` in one component |
 | `src/main.tsx` | `ArdorApplication` receiving the container |
-| `.configs/builders/vite.config.ts` | `IgnisArtifactsVitePlugin`, the `@` alias, the `/api` proxy and `strictExecutionOrder`, and a chunk of its own for React, as the preset has |
+| `.configs/builders/vite.config.ts` | `IgnisArtifactsVitePlugin`, the `/api` proxy and `strictExecutionOrder`, and a chunk of its own for React, as the preset has |
 | `api/server.ts` | The list contract the data provider expects |
 
 ---

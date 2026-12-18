@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { ForeignStylesheets } from '../../../foreign/remote';
-import { ForeignErrorCodes } from '../../../foreign/wire';
-import { registerDom, unregisterDom } from '../support/dom.helper';
+import { ForeignStylesheets } from '../../../foreign/remote/index.ts';
+import { ForeignErrorCodes } from '../../../foreign/wire/index.ts';
+import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 
 describe('ForeignStylesheets with an unreadable stylesheet', () => {
   beforeAll(() => {

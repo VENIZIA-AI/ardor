@@ -10,8 +10,8 @@ import type {
   TIPCEventData,
   TIPCSchemaInput,
   TIPCSchemaOutput,
-} from '../../../foreign/ipc';
-import { type ITheme, type IToken, type ITokenArgs, TestContract } from './ipc.fixture';
+} from '../../../foreign/ipc/index.ts';
+import { type ITheme, type IToken, type ITokenArgs, TestContract } from './ipc.fixture.ts';
 
 type TEqual<A, B> =
   (<X>() => X extends A ? 1 : 2) extends <X>() => X extends B ? 1 : 2 ? true : false;

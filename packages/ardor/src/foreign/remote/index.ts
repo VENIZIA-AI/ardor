@@ -6,11 +6,11 @@ export {
   type IForeignProvider,
   type IForeignRenderOptions,
   type TForeignProvider,
-} from '../wire';
-export * from './stylesheets';
-export * from './application';
-export * from './types';
-export * from './ipc-hooks';
+} from '../wire/index.ts';
+export * from './stylesheets.ts';
+export * from './application.ts';
+export * from './types.ts';
+export * from './ipc-hooks.ts';
 export type {
   IIPCChannel,
   IIPCCommand,
@@ -34,11 +34,11 @@ export type {
   TIPCEventData,
   TIPCEventHandler,
   TIPCSchemaOutput,
-} from '../ipc';
+} from '../ipc/index.ts';
 export {
   IPCChannelStatuses,
   IPCCloseReasons,
   IPCContract,
   IPCErrorCodes,
   IPCErrorFactory,
-} from '../ipc';
+} from '../ipc/index.ts';

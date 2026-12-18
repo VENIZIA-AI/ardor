@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
-import { ForeignStylesheets } from '../../../foreign/remote';
-import { ForeignAttributes } from '../../../foreign/wire';
-import { registerDom, unregisterDom } from '../support/dom.helper';
+import { ForeignStylesheets } from '../../../foreign/remote/index.ts';
+import { ForeignAttributes } from '../../../foreign/wire/index.ts';
+import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 
 function listSheets(opts: { href: string }) {
   return document.head.querySelectorAll(`link[rel="stylesheet"][href="${opts.href}"]`);

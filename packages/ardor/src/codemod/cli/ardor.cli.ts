@@ -8,7 +8,7 @@ import {
   NamespaceCommand,
   NoAuthCommand,
   USAGE_ERROR_CODE,
-} from './commands';
+} from './commands.ts';
 
 const USAGE = `Usage: ardor <command>
 

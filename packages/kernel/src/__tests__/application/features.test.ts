@@ -3,9 +3,9 @@ import 'reflect-metadata';
 
 import { describe, expect, test } from 'bun:test';
 
-import { TestArdorApplication } from './test-application';
-import { configuration, provide, service } from '@/artifact/metadata';
-import { CoreBindings, type IApplicationInfo, type IFeatureBase } from '@/common';
+import { TestArdorApplication } from './test-application.ts';
+import { configuration, provide, service } from '#src/artifact/metadata';
+import { CoreBindings, type IApplicationInfo, type IFeatureBase } from '#src/common/index';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 
 @configuration()

@@ -4,8 +4,11 @@ import React from 'react';
 import { Container } from '@venizia/ignis-inversion';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
 
-import { ApplicationContext, type IApplicationContextValue } from '@/application/context';
-import { useApplicationContext, useApplicationLogger } from '@/application/use-application-context';
+import { ApplicationContext, type IApplicationContextValue } from '#src/application/context';
+import {
+  useApplicationContext,
+  useApplicationLogger,
+} from '#src/application/use-application-context';
 
 interface IRenderHookOptions<TReturn> {
   readonly hook: () => TReturn;

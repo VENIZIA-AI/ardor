@@ -11,7 +11,7 @@ Build a small ARDOR admin by hand: one datasource, one repository, an applicatio
 > Want a running admin without writing these files? [Create a project](create-a-project) generates one with a single command. This page is the manual route, to show what each piece does.
 
 > [!NOTE]
-> Start from the Vite `react-ts` project of [Setup](setup): ARDOR installed, TypeScript set up for decorators, and the `@/*` path alias that the imports below use. Step 7 uses `build.rolldownOptions`, which needs Vite 8 or newer (`bun create vite` installs the latest), and Setup installs `@venizia/ignis-connectors`, which `@venizia/ardor/repository` needs.
+> Start from the Vite `react-ts` project of [Setup](setup): ARDOR installed, TypeScript set up for decorators, and the `#src` imports below, which you declare in Setup. Step 7 uses `build.rolldownOptions`, which needs Vite 8 or newer (`bun create vite` installs the latest), and Setup installs `@venizia/ignis-connectors`, which `@venizia/ardor/repository` needs.
 >
 > Step 7 changes how the project builds, so do it first if you want the files to compile as you add them. You also need a REST API for the data provider: the examples talk to the runnable stub API at `examples/5-mins-qs/api/server.ts`.
 
@@ -78,7 +78,7 @@ Replace the template's `vite.config.ts` at the project root with this one. `bun 
 
 <<< @/../../../examples/5-mins-qs/.configs/builders/vite.config.ts{ts}
 
-This file configures Vite with `IgnisArtifactsVitePlugin` to discover decorated classes under `src/` at build time. It establishes the `@` path alias and forwards `/api` to the stub API on port 3100; point the proxy at your own backend when you have one. It also does what the preset does for the build (see [Vite setup](./vite-setup)): `strictExecutionOrder: true` runs each module after the modules it imports, which guards a production build against `Reflect.getMetadata is not a function`, and React gets a chunk of its own. How the plugin finds your classes, and what to do when it does not, is in [Auto boot](../core-concepts/auto-boot).
+This file configures Vite with `IgnisArtifactsVitePlugin` to discover decorated classes under `src/` at build time. It forwards `/api` to the stub API on port 3100; point the proxy at your own backend when you have one. It also does what the preset does for the build (see [Vite setup](./vite-setup)): `strictExecutionOrder: true` runs each module after the modules it imports, which guards a production build against `Reflect.getMetadata is not a function`, and React gets a chunk of its own. How the plugin finds your classes, and what to do when it does not, is in [Auto boot](../core-concepts/auto-boot).
 
 ## 8. Run it
 

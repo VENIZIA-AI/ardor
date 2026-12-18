@@ -1,8 +1,8 @@
 import type * as TS from 'typescript';
 
-import type { ICodemodInput, ICodemodResult } from '../cli/command';
-import { CodemodSource, type ISourceEdit } from '../engine/source';
-import type { IFinding, TTypeScript } from '../namespace/transform';
+import type { ICodemodInput, ICodemodResult } from '../cli/command.ts';
+import { CodemodSource, type ISourceEdit } from '../engine/source.ts';
+import type { IFinding, TTypeScript } from '../namespace/transform.ts';
 
 type TSpecifier = TS.ImportSpecifier | TS.ExportSpecifier;
 

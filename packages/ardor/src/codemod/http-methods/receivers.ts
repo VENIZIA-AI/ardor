@@ -1,8 +1,8 @@
 import type * as TS from 'typescript';
 
 import type { TConstValue } from '@venizia/ignis-helpers/common';
-import { CodemodSource } from '../engine/source';
-import type { TTypeScript } from '../namespace/transform';
+import { CodemodSource } from '../engine/source.ts';
+import type { TTypeScript } from '../namespace/transform.ts';
 
 /** The calls that uppercase the method they are handed. */
 export class SenderCalls {

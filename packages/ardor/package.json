@@ -48,6 +48,9 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "imports": {
+    "#src/*": "./src/*.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -114,7 +117,6 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "size-limit": "catalog:",
-    "tsc-alias": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"
   },

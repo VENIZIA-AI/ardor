@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'b
 import type { IApplicationInfo, IRestDataProviderOptions } from '@venizia/ardor-kernel';
 import { getError } from '@venizia/ignis-inversion';
 import type { RaRecord } from 'ra-core';
-import { CountRestDataProvider } from '@/data/count-rest.provider';
+import { CountRestDataProvider } from '#src/data/count-rest.provider';
 
 class TestResources {
   public static readonly BOOKS = 'books';

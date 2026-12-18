@@ -10,7 +10,7 @@ import {
   vietnameseMessages,
 } from '@venizia/ardor';
 
-import { APIPaths, Locales } from '@/constants/shell';
+import { APIPaths, Locales } from '#src/constants/shell';
 
 declare module '@venizia/ardor' {
   interface IUseTranslateKeysOverrides {

@@ -1,5 +1,5 @@
-import type { IDataProvider } from '@/common';
-import type { DefaultRestDataProvider } from '@/data/rest.provider';
+import type { IDataProvider } from '#src/common/index';
+import type { DefaultRestDataProvider } from '#src/data/rest.provider';
 
 export class ReactAdminDataFactory {
   /**

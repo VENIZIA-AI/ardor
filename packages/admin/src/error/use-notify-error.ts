@@ -4,7 +4,7 @@ import type { ApplicationError } from '@venizia/ignis-inversion';
 import type { NotificationOptions, NotificationType } from 'ra-core';
 import { useNotify, useTranslate } from 'ra-core';
 
-import { ErrorText } from '@/error/text';
+import { ErrorText } from '#src/error/text';
 
 /**
  * Returns a function that shows an error notification for an `ApplicationError`.

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-import { ArtifactApplication, BaseComponent, BaseProvider, BaseService } from '@/index';
+import { ArtifactApplication, BaseComponent, BaseProvider, BaseService } from '#src/index';
 import { ArtifactApplication as IgnisArtifactApplication } from '@venizia/ignis-kernel/application';
 import { BaseComponent as IgnisBaseComponent } from '@venizia/ignis-kernel/component';
 import { BaseProvider as IgnisBaseProvider } from '@venizia/ignis-kernel/provider';

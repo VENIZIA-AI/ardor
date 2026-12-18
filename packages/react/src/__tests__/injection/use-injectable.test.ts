@@ -5,13 +5,13 @@ import React from 'react';
 import { renderHook } from '@testing-library/react';
 import { BindingKeys, BindingScopes, Container } from '@venizia/ignis-inversion';
 import { CoreBindings, service } from '@venizia/ardor-kernel';
-import { ApplicationContext } from '@/application/context';
+import { ApplicationContext } from '#src/application/context';
 import {
   type IUseInjectableByKey,
   type IUseInjectableByTarget,
   useApplicationContainer,
   useInjectable,
-} from '@/injection/use-injectable';
+} from '#src/injection/use-injectable';
 
 interface ITestApp {
   readonly id: string;

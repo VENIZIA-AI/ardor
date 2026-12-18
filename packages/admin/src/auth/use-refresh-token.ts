@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAuthProvider } from 'ra-core';
 
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
-import type { IAuthProvider } from '@/common';
+import type { IAuthProvider } from '#src/common/index';
 
 const logger = LoggerFactory.getLogger(['useRefreshToken']);
 

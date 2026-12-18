@@ -6,8 +6,8 @@ import {
   CoreBindings,
   type IPermissionProvider,
   type IRolePermissionProviderOptions,
-} from '@/common';
-import type { DefaultAuthService } from './service';
+} from '#src/common/index';
+import type { DefaultAuthService } from './service.ts';
 
 type TGrant = Pick<IAuthorizationRequest, 'resource' | 'action'>;
 

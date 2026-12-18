@@ -1,4 +1,4 @@
-import type { TStorageArea } from '@/common';
+import type { TStorageArea } from '#src/common/index';
 
 /**
  * Fakes of the browser APIs ARDOR's hooks and helpers use, for a test host that has none of them or

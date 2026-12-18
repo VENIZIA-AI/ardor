@@ -16,8 +16,8 @@ import {
 } from '@venizia/ardor-kernel';
 import { BindingKeys, Container, getError } from '@venizia/ignis-inversion';
 import * as Kernel from '@venizia/ardor-kernel/testing';
-import * as Testing from '@/testing';
-import { assertArdorApplicationBoots } from '@/testing';
+import * as Testing from '#src/testing/index';
+import { assertArdorApplicationBoots } from '#src/testing/index';
 
 class Dependency {}
 

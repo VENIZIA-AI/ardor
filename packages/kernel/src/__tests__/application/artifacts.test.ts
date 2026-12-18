@@ -2,7 +2,7 @@ import 'reflect-metadata';
 
 import { beforeEach, describe, expect, test } from 'bun:test';
 
-import { TestArdorApplication } from './test-application';
+import { TestArdorApplication } from './test-application.ts';
 import {
   component,
   configuration,
@@ -11,9 +11,9 @@ import {
   service,
 } from '@venizia/ignis-kernel/metadata';
 import { BindingKeys, BindingScopes } from '@venizia/ignis-inversion';
-import type { IApplicationInfo } from '@/common';
+import type { IApplicationInfo } from '#src/common/index';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { restoreArtifactsAfterEach } from '@/__tests__/support/artifact-registry';
+import { restoreArtifactsAfterEach } from '#src/__tests__/support/artifact-registry';
 
 class TestApplication extends TestArdorApplication {
   getAppInfo(): IApplicationInfo {

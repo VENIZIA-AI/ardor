@@ -1,8 +1,8 @@
 import type { Processor } from 'postcss';
 import type { Plugin } from 'vite';
 
-import { ForeignName } from '../foreign/wire/names';
-import { foreignScopeCss } from './foreign-scope-css';
+import { ForeignName } from '../foreign/wire/names.ts';
+import { foreignScopeCss } from './foreign-scope-css.ts';
 
 /** The options of the `foreignScope` plugin. */
 export interface IForeignScopeOptions {

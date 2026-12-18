@@ -1,9 +1,9 @@
 import type * as TS from 'typescript';
 
-import type { ICodemodInput, ICodemodResult } from '../cli/command';
-import { CodemodSource, type ISourceEdit } from '../engine/source';
-import { MemberRenames } from './renames';
-import { type IFinding, NamespaceTransform, type TTypeScript } from './transform';
+import type { ICodemodInput, ICodemodResult } from '../cli/command.ts';
+import { CodemodSource, type ISourceEdit } from '../engine/source.ts';
+import { MemberRenames } from './renames.ts';
+import { type IFinding, NamespaceTransform, type TTypeScript } from './transform.ts';
 
 /** What a name of the removed kernel utilities stands for: a class and, for a bare function, its member. */
 interface IUtilityName {

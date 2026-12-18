@@ -9,7 +9,7 @@ import {
   type IForeignProvider,
   type TForeignProvider,
   type TForeignRemote,
-} from '../wire';
+} from '../wire/index.ts';
 
 /** Options of `ForeignRemotes`. */
 export interface IForeignRemotesOptions {

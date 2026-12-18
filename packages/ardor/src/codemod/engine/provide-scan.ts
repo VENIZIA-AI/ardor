@@ -1,7 +1,7 @@
 import type * as TS from 'typescript';
 
-import { CodemodSource } from './source';
-import type { TTypeScript } from '../namespace/transform';
+import { CodemodSource } from './source.ts';
+import type { TTypeScript } from '../namespace/transform.ts';
 
 interface IProvidedMethod {
   method: TS.MethodDeclaration;

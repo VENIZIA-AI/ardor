@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { TranslationMessages } from 'ra-core';
-import { englishMessages, vietnameseMessages } from '@/i18n/locales';
+import { englishMessages, vietnameseMessages } from '#src/i18n/locales/index';
 
 interface IIsRecordCandidateOptions {
   readonly candidate: unknown;

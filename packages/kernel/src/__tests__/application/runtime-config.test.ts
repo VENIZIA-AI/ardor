@@ -6,7 +6,7 @@ import {
   RUNTIME_CONFIG_INVALID_CODE,
   RUNTIME_CONFIG_REQUIRED_CODE,
   RuntimeConfig,
-} from '@/application/runtime-config';
+} from '#src/application/runtime-config';
 
 const setRuntimeConfig = (value: unknown) => {
   Reflect.set(globalThis, RUNTIME_CONFIG_GLOBAL, value);

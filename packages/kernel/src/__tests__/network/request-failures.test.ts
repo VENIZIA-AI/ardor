@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 
-import { DefaultNetworkRequestService } from '@/network/request.service';
-import { type IAuthTokenRecord, LocalStorageKeys, RequestCountData, RequestTypes } from '@/common';
+import { DefaultNetworkRequestService } from '#src/network/request.service';
+import {
+  type IAuthTokenRecord,
+  LocalStorageKeys,
+  RequestCountData,
+  RequestTypes,
+} from '#src/common/index';
 
 type TConsoleMethod = 'log' | 'info' | 'warn' | 'error' | 'debug';
 

@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { ApplicationError, Container, getError } from '@venizia/ignis-inversion';
-import { DefaultRestDataProvider } from '@/data/rest.provider';
-import { ErrorText } from '@/error/text';
+import { DefaultRestDataProvider } from '#src/data/rest.provider';
+import { ErrorText } from '#src/error/text';
 
 interface IRefusal {
   status: number;

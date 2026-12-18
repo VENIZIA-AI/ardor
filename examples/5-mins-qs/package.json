@@ -4,6 +4,10 @@
   "private": true,
   "description": "5-minute quickstart: one ARDOR application, one service, one resource page, and a stub API to run it against",
   "type": "module",
+  "imports": {
+    "#src/*.json": "./src/*.json",
+    "#src/*": "./src/*.js"
+  },
   "scripts": {
     "server:dev": "sh scripts/server-dev.sh",
     "compile": "sh scripts/compile.sh",

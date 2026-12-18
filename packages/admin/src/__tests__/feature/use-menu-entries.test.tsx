@@ -3,13 +3,13 @@ import React from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
-import { ArdorApplication } from '@/application/component';
-import { Feature, type TFeature } from '@/feature';
-import { useMenuEntries } from '@/feature/use-menu-entries';
-import { DefaultI18nProvider } from '@/i18n/provider';
+import { ArdorApplication } from '#src/application/component';
+import { Feature, type TFeature } from '#src/feature/index';
+import { useMenuEntries } from '#src/feature/use-menu-entries';
+import { DefaultI18nProvider } from '#src/i18n/provider';
 import { CoreBindings } from '@venizia/ardor-kernel';
 import { BindingKeys, Container } from '@venizia/ignis-inversion';
-import { ActScreen } from '@/__tests__/support/act-screen';
+import { ActScreen } from '#src/__tests__/support/act-screen';
 
 type TCanAccess = (params: { resource: string; action: string }) => Promise<boolean>;
 

@@ -4,7 +4,7 @@ import { CoreAdminContext, useLocaleState } from 'ra-core';
 import { MemoryRouter } from 'react-router-dom';
 import { act, cleanup, renderHook } from '@testing-library/react';
 
-import { useHtmlLang } from '@/i18n/use-html-lang';
+import { useHtmlLang } from '#src/i18n/use-html-lang';
 
 interface IWrapperProps {
   children?: React.ReactNode;

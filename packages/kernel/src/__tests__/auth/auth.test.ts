@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { DefaultAuthService } from '@/auth/service';
-import { LocalStorageKeys } from '@/common';
-import { AuthTokenStore } from '@/auth/token.store';
-import { FakeStorage } from '@/testing';
-import { LogWatch } from '@/__tests__/support/log-watch';
+import { DefaultAuthService } from '#src/auth/service';
+import { LocalStorageKeys } from '#src/common/index';
+import { AuthTokenStore } from '#src/auth/token.store';
+import { FakeStorage } from '#src/testing/index';
+import { LogWatch } from '#src/__tests__/support/log-watch';
 
 afterEach(() => {
   return LogWatch.restore();

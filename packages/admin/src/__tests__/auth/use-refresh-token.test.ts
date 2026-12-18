@@ -4,8 +4,8 @@ import { act, renderHook } from '@testing-library/react';
 import { AuthContext } from 'ra-core';
 import React, { type ReactNode } from 'react';
 
-import type { IAuthProvider } from '@/common';
-import { useRefreshToken } from '@/auth/use-refresh-token';
+import type { IAuthProvider } from '#src/common/index';
+import { useRefreshToken } from '#src/auth/use-refresh-token';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 
 interface ICreateMockAuthProviderOptions {

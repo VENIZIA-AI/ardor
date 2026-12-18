@@ -2,10 +2,10 @@ import { ArdorApplication, CoreBindings, type DefaultAuthService } from '@venizi
 import { act, render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
-import { Application } from '@/application';
-import { ShellLayout } from '@/components/shell-layout';
-import { HomePage } from '@/pages/home';
-import { LoginPage } from '@/pages/login';
+import { Application } from '#src/application';
+import { ShellLayout } from '#src/components/shell-layout';
+import { HomePage } from '#src/pages/home';
+import { LoginPage } from '#src/pages/login';
 
 /** A started application; with `roles`, a user is signed in with them, as a sign-in would store it. */
 export const startShell = async (opts: { roles?: Array<string> } = {}) => {

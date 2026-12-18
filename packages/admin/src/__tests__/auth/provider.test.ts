@@ -11,10 +11,10 @@ import {
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { BindingKeys, Container, getError, inject, type TClass } from '@venizia/ignis-inversion';
 
-import type { IAuthProvider, IDataProvider } from '@/common';
-import { DefaultAuthProvider, type ILoginParams } from '@/auth/provider';
-import { DefaultRestDataProvider } from '@/data/rest.provider';
-import { BaseArdorApplication } from '@/application';
+import type { IAuthProvider, IDataProvider } from '#src/common/index';
+import { DefaultAuthProvider, type ILoginParams } from '#src/auth/provider';
+import { DefaultRestDataProvider } from '#src/data/rest.provider';
+import { BaseArdorApplication } from '#src/application/index';
 import {
   CoreBindings,
   DefaultAuthService,

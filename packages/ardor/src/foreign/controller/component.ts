@@ -9,9 +9,9 @@ import {
   inject,
   MetadataRegistry,
 } from '@venizia/ignis-kernel/metadata';
-import { type IIPCServer, IPCServer, type TIPCErrorHandler } from '../ipc';
-import { BaseIPCController } from './base.controller';
-import { IPCBindingKeys, IPCControllerErrorCodes } from './keys';
+import { type IIPCServer, IPCServer, type TIPCErrorHandler } from '../ipc/index.ts';
+import { BaseIPCController } from './base.controller.ts';
+import { IPCBindingKeys, IPCControllerErrorCodes } from './keys.ts';
 
 /** Options of `IPCComponent`. */
 export interface IIPCComponentOptions {

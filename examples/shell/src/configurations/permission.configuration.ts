@@ -7,7 +7,7 @@ import {
   provide,
 } from '@venizia/ardor';
 
-import { Roles } from '@/constants/shell';
+import { Roles } from '#src/constants/shell';
 
 @configuration()
 export class PermissionConfiguration {

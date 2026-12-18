@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 
 import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { DefaultNetworkRequestService } from '@/network/request.service';
-import { RequestBodyTypes, RequestTypes } from '@/common';
+import { DefaultNetworkRequestService } from '#src/network/request.service';
+import { RequestBodyTypes, RequestTypes } from '#src/common/index';
 
 interface IRecorded {
   method: string;

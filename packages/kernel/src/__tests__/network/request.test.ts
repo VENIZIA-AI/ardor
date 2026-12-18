@@ -3,8 +3,8 @@ import { FetchSchemaError } from '@venizia/ignis-helpers/core';
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bun:test';
 import { getError, ApplicationError } from '@venizia/ignis-inversion';
 
-import { HttpDataSource, HttpExtraRequest, HttpRepository } from '@/repository';
-import { DefaultNetworkRequestService } from '@/network/request.service';
+import { HttpDataSource, HttpExtraRequest, HttpRepository } from '#src/repository/index';
+import { DefaultNetworkRequestService } from '#src/network/request.service';
 import {
   App,
   type IApplicationInfo,
@@ -18,9 +18,9 @@ import {
   RequestChannel,
   RequestCountData,
   RequestTypes,
-} from '@/common';
+} from '#src/common/index';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { LogWatch } from '@/__tests__/support/log-watch';
+import { LogWatch } from '#src/__tests__/support/log-watch';
 
 afterEach(() => {
   return LogWatch.restore();

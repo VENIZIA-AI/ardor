@@ -7,9 +7,9 @@ import {
   type IIPCServer,
   IPCChannel,
   IPCCloseReasons,
-} from '../ipc';
-import { ForeignErrorCodes, ForeignScopes, type IForeignProvider } from '../wire';
-import type { IForeignRemotesLike } from './types';
+} from '../ipc/index.ts';
+import { ForeignErrorCodes, ForeignScopes, type IForeignProvider } from '../wire/index.ts';
+import type { IForeignRemotesLike } from './types.ts';
 
 interface IForeignMountEnds {
   parent: IIPCChannel;

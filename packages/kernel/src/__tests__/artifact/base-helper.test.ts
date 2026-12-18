@@ -1,7 +1,7 @@
 import { describe, expect, spyOn, test } from 'bun:test';
 import { BaseHelper, type ILogger } from '@venizia/ignis-helpers/core';
 
-import { BaseProvider, BaseService } from '@/artifact/bases';
+import { BaseProvider, BaseService } from '#src/artifact/bases';
 
 class OrderService extends BaseService {
   constructor() {

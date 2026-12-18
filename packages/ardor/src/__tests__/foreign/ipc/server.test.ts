@@ -15,9 +15,9 @@ import {
   IPCCloseReasons,
   IPCErrorCodes,
   IPCServer,
-} from '../../../foreign/ipc';
-import { TestCommands, TestContract, TestEvents } from './ipc.fixture';
-import { expectIPCError, flush, rejectionOf } from './ipc.helper';
+} from '../../../foreign/ipc/index.ts';
+import { TestCommands, TestContract, TestEvents } from './ipc.fixture.ts';
+import { expectIPCError, flush, rejectionOf } from './ipc.helper.ts';
 
 const THEME_CHANGED = TestContract.events.THEME_CHANGED;
 

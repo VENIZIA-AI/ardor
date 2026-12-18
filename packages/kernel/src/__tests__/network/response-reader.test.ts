@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { HttpResponseReader } from '@venizia/ignis-helpers/core';
 import { ApplicationError } from '@venizia/ignis-inversion';
-import { RequestCountData, RequestTypes } from '@/common';
-import { NetworkResponseReader } from '@/network/response.reader';
+import { RequestCountData, RequestTypes } from '#src/common/index';
+import { NetworkResponseReader } from '#src/network/response.reader';
 
 const json = (body: unknown, headers: Record<string, string> = {}, status = 200) => {
   return new Response(JSON.stringify(body), {

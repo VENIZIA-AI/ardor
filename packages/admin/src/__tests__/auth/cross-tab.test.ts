@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
-import { DefaultAuthProvider, type TSessionClearReason } from '@/auth/provider';
+import { DefaultAuthProvider, type TSessionClearReason } from '#src/auth/provider';
 import {
   BrowserStorage,
   CoreBindings,

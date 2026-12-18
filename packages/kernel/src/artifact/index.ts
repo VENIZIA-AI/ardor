@@ -1,3 +1,3 @@
-export * from './api.decorator';
-export * from './bases';
-export * from './metadata';
+export * from './api.decorator.ts';
+export * from './bases.ts';
+export * from './metadata.ts';

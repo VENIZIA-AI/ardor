@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 import { BindingKeys, Container } from '@venizia/ignis-inversion';
 
-import { DefaultAuthService } from '@/auth/service';
-import { DefaultNetworkRequestService } from '@/network/request.service';
-import { CoreBindings, type IApplicationInfo, LocalStorageKeys } from '@/common';
-import { FakeStorage } from '@/testing';
+import { DefaultAuthService } from '#src/auth/service';
+import { DefaultNetworkRequestService } from '#src/network/request.service';
+import { CoreBindings, type IApplicationInfo, LocalStorageKeys } from '#src/common/index';
+import { FakeStorage } from '#src/testing/index';
 
 const info = (id?: string): IApplicationInfo => {
   return {

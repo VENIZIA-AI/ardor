@@ -4,11 +4,11 @@ import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { HttpDataSource } from '@venizia/ignis-connectors/http';
 import { ApplicationError, getError } from '@venizia/ignis-inversion';
 
-import { DefaultAuthService } from '@/auth/service';
-import { DefaultNetworkRequestService, SESSION_CHANGED_CODE } from '@/network/request.service';
-import { RequestTypes } from '@/common';
-import { FakeStorage } from '@/testing';
-import { LogWatch } from '@/__tests__/support/log-watch';
+import { DefaultAuthService } from '#src/auth/service';
+import { DefaultNetworkRequestService, SESSION_CHANGED_CODE } from '#src/network/request.service';
+import { RequestTypes } from '#src/common/index';
+import { FakeStorage } from '#src/testing/index';
+import { LogWatch } from '#src/__tests__/support/log-watch';
 
 const OWN = 'https://api.a.test';
 const OTHER = 'https://b.test';

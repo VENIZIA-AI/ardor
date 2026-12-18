@@ -1,14 +1,14 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { DirectIPCCarrier, type IIPCChannel, IPCChannel } from '../../../foreign/ipc';
+import { DirectIPCCarrier, type IIPCChannel, IPCChannel } from '../../../foreign/ipc/index.ts';
 import {
   AbstractForeignApplication,
   ForeignApplication,
   ForeignStatuses,
   type IForeignDoMountOptions,
-} from '../../../foreign/remote';
-import { ForeignAttributes, ForeignErrorCodes } from '../../../foreign/wire';
-import { registerDom, unregisterDom } from '../support/dom.helper';
+} from '../../../foreign/remote/index.ts';
+import { ForeignAttributes, ForeignErrorCodes } from '../../../foreign/wire/index.ts';
+import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 
 const NAME = 'inventory';
 const EXPOSE = './application';

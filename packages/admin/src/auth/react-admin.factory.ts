@@ -7,9 +7,9 @@ import {
   type IPermissionProvider,
   LocalStorageKeys,
 } from '@venizia/ardor-kernel';
-import type { IAuthProvider } from '@/common';
-import type { DefaultAuthProvider } from '@/auth/provider';
-import type { ILoginParams } from '@/auth/types';
+import type { IAuthProvider } from '#src/common/index';
+import type { DefaultAuthProvider } from '#src/auth/provider';
+import type { ILoginParams } from '#src/auth/types';
 
 export class ReactAdminAuthFactory {
   /**

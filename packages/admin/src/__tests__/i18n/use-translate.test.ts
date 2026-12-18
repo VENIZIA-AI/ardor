@@ -4,8 +4,8 @@ import { renderHook } from '@testing-library/react';
 import { Container } from '@venizia/ignis-inversion';
 import { CoreAdminContext, testDataProvider, type I18nProvider } from 'ra-core';
 
-import { useTranslate, useUntypedTranslate } from '@/i18n/use-translate';
-import { DefaultI18nProvider } from '@/i18n/provider';
+import { useTranslate, useUntypedTranslate } from '#src/i18n/use-translate';
+import { DefaultI18nProvider } from '#src/i18n/provider';
 
 interface IWrapperOptions {
   readonly children: React.ReactNode;
