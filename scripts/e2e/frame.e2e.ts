@@ -134,13 +134,15 @@ const countOverChannel = async (opts: { app: (typeof APPS)[number] }): Promise<v
   for (let attempt = 0; attempt < COUNT_ATTEMPTS - 1; attempt += 1) {
     await page.getByRole('button', { name: app.count.button }).click();
 
-    const isAnswered = await answer.waitFor({ timeout: 1000 }).then(
-      () => true,
-      () => false,
-    );
+    // No answer within a second: the page has not opened its channel yet.
+    for (let poll = 0; poll < 10; poll += 1) {
+      const shown = await answer.count();
 
-    if (isAnswered) {
-      return;
+      if (shown > 0) {
+        return;
+      }
+
+      await Bun.sleep(100);
     }
   }
 
