@@ -1,0 +1,49 @@
+{
+  "name": "foreign-remote",
+  "version": "0.0.0",
+  "private": true,
+  "description": "An ARDOR remote built with Module Federation: its CSS scoped at compile time, Tailwind 4 and a project postcss.config, and a channel to the host",
+  "type": "module",
+  "imports": {
+    "#src/*.json": "./src/*.json",
+    "#src/*": "./src/*.js"
+  },
+  "scripts": {
+    "server:dev": "vite --config .configs/builders/vite.config.ts",
+    "compile": "sh scripts/compile.sh",
+    "preview": "vite preview --config .configs/builders/vite.config.ts",
+    "typecheck": "bun check --no-pretty -p tsconfig.json",
+    "lint": "devz lint",
+    "lint:fix": "devz lint --fix",
+    "test": "bun test --max-concurrency=10",
+    "clean": "sh scripts/clean.sh"
+  },
+  "dependencies": {
+    "@venizia/ardor": "workspace:*",
+    "@venizia/ignis-helpers": "catalog:",
+    "@venizia/ignis-inversion": "catalog:",
+    "foreign-host": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "reflect-metadata": "catalog:"
+  },
+  "devDependencies": {
+    "@module-federation/vite": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@venizia/dev-configs": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "eslint": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "postcss": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  },
+  "engines": {
+    "bun": ">=1.4"
+  }
+}
