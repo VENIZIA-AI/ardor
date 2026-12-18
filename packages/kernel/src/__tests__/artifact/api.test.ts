@@ -2,7 +2,7 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { getError } from '@venizia/ignis-inversion';
 import { api } from '@/artifact/api.decorator';
 import { BaseService } from '@/artifact/bases';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 
 interface ITestFetchPayload {
   id: string;
@@ -77,7 +77,7 @@ describe('api decorator', () => {
     activeSpy = errorSpy;
     const expectedError = getError({ message: 'ARDOR service failure' });
 
-    const result = await RejectionUtility.rejectionOf({
+    const result = await Rejection.of({
       task: service.failingMethod({ error: expectedError }),
     });
     expect(result).toBe(expectedError);
@@ -108,7 +108,7 @@ describe('api decorator', () => {
     activeSpy = errorSpy;
     const expectedError = getError({ message: 'no resource' });
 
-    const result = await RejectionUtility.rejectionOf({
+    const result = await Rejection.of({
       task: service.fail({ error: expectedError }),
     });
     expect(result).toBe(expectedError);

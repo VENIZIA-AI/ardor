@@ -176,13 +176,13 @@ export class OptionRenames {
 /** Exports and members removed with no code the codemod can write in their place. */
 export class RemovedNames {
   private static readonly TO_ERROR =
-    'use HttpResponseReader.toApplicationError({ response, rootKey: NetworkResponseReader.ERROR_ROOT_KEY }) from @venizia/ignis-helpers/core';
+    'use HTTPResponseReader.toApplicationError({ response, rootKey: NetworkResponseReader.ERROR_ROOT_KEY }) from @venizia/ignis-helpers/core';
 
   static readonly EXPORTS: Readonly<Record<string, string>> = {
     HeaderConstants:
       'use HTTP.Headers from @venizia/ignis-helpers/common: the names are the same except X_AUTH_PROVIDER (AUTH_PROVIDER) and X_LOCALE (LOCALE); the two regular expressions have no replacement',
     NetworkHeaders:
-      'use HttpHeaders from @venizia/ignis-helpers/core: HttpHeaders.merge({ layers }) answers a Headers object, with a later layer replacing an earlier one in any case',
+      'use HTTPHeader from @venizia/ignis-helpers/core: HTTPHeader.merge({ layers }) answers a Headers object, with a later layer replacing an earlier one in any case',
     Authentication: 'write the scheme you need, or read App.TOKEN_TYPE for "Bearer"',
     AuthRecovery:
       'use AuthRecoveryHelper, the new name (it has no logger option: it logs under its own name)',

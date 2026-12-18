@@ -6,7 +6,7 @@ import {
   type IResponseSchema,
   RequestTypes,
 } from '@venizia/ardor-kernel';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { FetchSchemaError } from '@venizia/ignis-helpers/core';
 import { Container, getError, ApplicationError } from '@venizia/ignis-inversion';
 import type { RaRecord } from 'ra-core';
@@ -215,7 +215,7 @@ describe('send with a schema', () => {
   });
 
   test('rejects with a FetchSchemaError when the schema refuses', async () => {
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: send({
         parse: () => {
           throw getError({ message: 'refused' });
@@ -293,7 +293,7 @@ describe('CountRestDataProvider.requestList', () => {
 
 describe('a failed request', () => {
   const fail = (resource: string) => {
-    return RejectionUtility.rejectionOf({
+    return Rejection.of({
       task: create().request({ resource, type: RequestTypes.SEND, method: HTTP.Methods.GET }),
     });
   };
@@ -314,7 +314,7 @@ describe('a failed request', () => {
   });
 
   test('a react-admin method rejects the same way', async () => {
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: create().value(new Container()).getOne('broken', { id: 1 }),
     });
 

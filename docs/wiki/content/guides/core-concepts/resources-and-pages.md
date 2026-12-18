@@ -216,7 +216,7 @@ import {
   repository,
   RepositoryTypes,
 } from '@venizia/ardor';
-import { HttpDataSource, HttpRepository } from '@venizia/ardor/repository';
+import { HTTPDataSource, HTTPRepository } from '@venizia/ardor/repository';
 import { getError } from '@venizia/ignis-inversion';
 import { useEffect, useState } from 'react';
 
@@ -225,16 +225,16 @@ export class ProductErrors {
 }
 
 @datasource()
-export class APIDataSource extends HttpDataSource {
+export class APIDataSource extends HTTPDataSource {
   constructor(
     @inject({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) dataProvider: IDataProvider,
   ) {
-    super({ baseUrl: '/api', ...dataProvider.getDataSourceAuth() });
+    super({ baseURL: '/api', ...dataProvider.getDataSourceAuth() });
   }
 }
 
 @repository({ type: RepositoryTypes.REMOTE, dataSource: APIDataSource })
-export class ProductRepository extends HttpRepository<{ id: number; name: string; price: number }> {
+export class ProductRepository extends HTTPRepository<{ id: number; name: string; price: number }> {
   constructor(dataSource: APIDataSource) {
     super({ dataSource, resource: 'products' });
   }

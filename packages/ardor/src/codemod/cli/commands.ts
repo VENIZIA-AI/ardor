@@ -36,7 +36,7 @@ Moves the names removed from @venizia/ardor to what replaces them:
   ValueOf, ValueOrPromise                               TValueOf, TValueOrPromise
 
 Removed with nothing to write in their place, so only listed with their line: isNumber (also ValueUtility.isNumber; write !Number.isNaN(Number.parseFloat(String(value))) && Number.isFinite(Number(value)) after a typeof check for number or string), FileUtility.REVOKE_DELAY_MS, isObject and isValidDate (also ValueUtility.isObject and .isValidDate), isEditableTarget,
-TDataCount, ISyncFC, IListFilter.offset (use skip; listed wherever a file that imports IListFilter or ListFilterBuilder reads or sets .offset), useSizer (use useElementSize), useInjectableContainer (renamed useApplicationContainer), App.DEFAULT_LOCALE, NetworkResponseReader.toError (use HttpResponseReader.toApplicationError), HeaderConstants (use HTTP.Headers), NetworkHeaders (use HttpHeaders), Authentication (use App.TOKEN_TYPE), AuthRecovery (renamed AuthRecoveryHelper),
+TDataCount, ISyncFC, IListFilter.offset (use skip; listed wherever a file that imports IListFilter or ListFilterBuilder reads or sets .offset), useSizer (use useElementSize), useInjectableContainer (renamed useApplicationContainer), App.DEFAULT_LOCALE, NetworkResponseReader.toError (use HTTPResponseReader.toApplicationError), HeaderConstants (use HTTP.Headers), NetworkHeaders (use HTTPHeader), Authentication (use App.TOKEN_TYPE), AuthRecovery (renamed AuthRecoveryHelper),
 the enableDebug prop of ArdorApplication (pass logger instead), and a Logger use with no one-line form.
 
 It rewrites a name imported from @venizia/ardor, @venizia/ardor-kernel, @venizia/ardor-react or

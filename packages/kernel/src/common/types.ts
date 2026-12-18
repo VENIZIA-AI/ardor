@@ -1,6 +1,6 @@
 import type {
   TConstValue,
-  THttpMethod,
+  THTTPMethod,
   TNumberConstValue,
   TPrettify,
   TStringConstValue,
@@ -52,7 +52,7 @@ export interface IRequestPayload {
 /** What `IDataProvider.send` takes. */
 export interface ISendParams {
   /** Required: `send` throws without it. */
-  method?: THttpMethod;
+  method?: THTTPMethod;
   /** How the response is read. `RequestTypes.SEND` when absent. */
   requestType?: TRequestType;
   /** The body of the request. */
@@ -259,7 +259,7 @@ export interface IAuthTokenRecord {
   userId?: IdType;
 }
 
-/** What an `HttpDataSource` hook reads from the request it is asked about. */
+/** What an `HTTPDataSource` hook reads from the request it is asked about. */
 export interface IDataSourceRequestContext {
   paths: Array<string>;
   /** The URL the request is sent to: a 401 recovers only on the origin of the service's `baseURL`. */
@@ -272,7 +272,7 @@ export interface IDataSourceUnauthorizedInfo {
 }
 
 /**
- * The settings an `HttpDataSource` takes, bound to one `DefaultNetworkRequestService`, so a
+ * The settings an `HTTPDataSource` takes, bound to one `DefaultNetworkRequestService`, so a
  * repository sends what the data provider sends: the same headers, the same token on the same
  * paths, and one shared refresh per 401 burst. The hooks run on every send, the retry included.
  */

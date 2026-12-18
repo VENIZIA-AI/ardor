@@ -105,7 +105,7 @@ export class PricingService extends BaseService {
 The constructor is not optional: the container passes nothing to an undecorated constructor, so a
 bare `class PricingService extends BaseService {}` registers fine and throws on first resolve.
 
-An `HttpRepository` has no model, so it is declared
+An `HTTPRepository` has no model, so it is declared
 `@repository({ type: RepositoryTypes.REMOTE, dataSource })` (IGNIS kernel 0.2.0-46 and later;
 `RepositoryTypes` is re-exported by ARDOR). `@repository` injects the datasource into constructor
 parameter 0 and resolves it by class: the key recorded on the class wins, so a pinned `binding`
@@ -134,7 +134,7 @@ const products = useRepository({ target: ProductRepository });
 
 Literal keys in `bindingList()`, or an explicit `binding: { namespace, key }`, also survive. A class
 is still resolved by `{ target }`, whichever way its key was made; only a value with no class has a
-key an application types, by building it with `BindingKeys.build<T>`.
+key an application types, by building it with `BindingKey.build<T>`.
 
 One limit remains: **a derived key is still `<namespace>.<Class.name>`**, and the container stores
 bindings by that string. Two stereotyped classes with the same name in one namespace make `start()` throw
@@ -151,12 +151,12 @@ in `remote-repository.test.ts`, a `test.failing` until 2026-10-07, now passes as
 packages are needed: an older inversion reads the derived key first.
 
 **Two classes deriving one key throw at `start()`.** IGNIS's `registerDiscoveredArtifacts()` runs
-`ArtifactBindingKeys.assertNoDerivedCollision` over the discovered list before binding
+`ArtifactBindingKey.assertNoDerivedCollision` over the discovered list before binding
 (`packages/kernel/src/application/abstract.ts`), so a second class with the same derived key no
 longer silently replaces the first. A pinned `binding` is never counted, and a subclass discovered
 after its same-named parent is an override. Only `start()` checks, never decoration, so a hot reload
 that re-evaluates a module is not an error. A pinned key is checked too: two different classes of different names that pin one key (or one pins what the other derives) throw `The key '<key>' is claimed by both <A> and <B>`; before, the later import won in silence. `service()` and the other by-hand methods derive through
-`ArtifactBindingKeys.resolve`, the one IGNIS derivation, re-exported from ARDOR's metadata barrel.
+`ArtifactBindingKey.resolve`, the one IGNIS derivation, re-exported from ARDOR's metadata barrel.
 One project that uses Venizia pins `binding` on all 122 of its decorated classes, so it cannot collide.
 
 A `useInjectable({ key })` miss names this cause in its error, after the container's own
@@ -164,7 +164,7 @@ A `useInjectable({ key })` miss names this cause in its error, after the contain
 
 ## How a key becomes a type
 
-A key carries the type of its value: `BindingKeys.build<T>({ namespace?, key })` makes a
+A key carries the type of its value: `BindingKey.build<T>({ namespace?, key })` makes a
 `TBindingKey<T>`, and `useInjectable({ key })` returns `T` with no generic. A plain string, template
 literal or symbol is not a key and does not compile. `CoreBindings` is built this way
 (`packages/kernel/src/common/keys.ts`); see [module augmentation](/architecture/module-augmentation.md)

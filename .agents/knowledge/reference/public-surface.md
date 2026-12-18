@@ -18,7 +18,7 @@ generated:
 - `api` const
 - `App` class
 - `ArtifactApplication` class
-- `ArtifactBindingKeys` class
+- `ArtifactBindingKey` class
 - `ArtifactNamespaces` class
 - `ArtifactTypes` class
 - `AuthRecoveryHelper` class
@@ -26,7 +26,7 @@ generated:
 - `BaseComponent` class
 - `BaseProvider` class
 - `BaseService` class
-- `BindingKeys` class
+- `BindingKey` class
 - `BindingNamespaces` class
 - `BrowserClipboard` class
 - `BrowserFile` class
@@ -119,25 +119,25 @@ generated:
 
 ### `@venizia/ardor-kernel/repository` (19)
 
-- `HttpDataSource` class
-- `HttpExtraRequest` class
-- `HttpReadShapes` class
-- `HttpRepository` class
+- `HTTPDataSource` class
+- `HTTPExtraRequest` class
+- `HTTPReadShapes` class
+- `HTTPRepository` class
 - `IAuthToken` interface
-- `IHttpCallOptions` interface
-- `IHttpDataSourceSettings` interface
-- `IHttpReadResult` interface
-- `IHttpRequestContext` interface
-- `IHttpSearchResult` interface
-- `IHttpUnauthorizedInfo` interface
-- `IHttpWriteResult` interface
+- `IHTTPCallOptions` interface
+- `IHTTPDataSourceSettings` interface
+- `IHTTPReadResult` interface
+- `IHTTPRequestContext` interface
+- `IHTTPSearchResult` interface
+- `IHTTPUnauthorizedInfo` interface
+- `IHTTPWriteResult` interface
 - `TExtraRequest` type
 - `TExtraResult` type
-- `THttpBody` type
-- `THttpExtraQuery` type
-- `THttpFetch` type
-- `THttpReadShape` type
-- `THttpRepositoryPaths` type
+- `THTTPBody` type
+- `THTTPExtraQuery` type
+- `THTTPFetch` type
+- `THTTPReadShape` type
+- `THTTPRepositoryPaths` type
 
 ### `@venizia/ardor-kernel/testing` (5)
 
@@ -274,7 +274,7 @@ generated:
 - `Ardor` namespace
 - `ArdorApplication` const
 - `ArtifactApplication` class
-- `ArtifactBindingKeys` class
+- `ArtifactBindingKey` class
 - `ArtifactNamespaces` class
 - `ArtifactTypes` class
 - `AuthRecoveryHelper` class
@@ -284,7 +284,7 @@ generated:
 - `BaseIPCController` class
 - `BaseProvider` class
 - `BaseService` class
-- `BindingKeys` class
+- `BindingKey` class
 - `BindingNamespaces` class
 - `BrowserClipboard` class
 - `BrowserFile` class
@@ -625,25 +625,25 @@ generated:
 
 ### `@venizia/ardor/repository` (19)
 
-- `HttpDataSource` class
-- `HttpExtraRequest` class
-- `HttpReadShapes` class
-- `HttpRepository` class
+- `HTTPDataSource` class
+- `HTTPExtraRequest` class
+- `HTTPReadShapes` class
+- `HTTPRepository` class
 - `IAuthToken` interface
-- `IHttpCallOptions` interface
-- `IHttpDataSourceSettings` interface
-- `IHttpReadResult` interface
-- `IHttpRequestContext` interface
-- `IHttpSearchResult` interface
-- `IHttpUnauthorizedInfo` interface
-- `IHttpWriteResult` interface
+- `IHTTPCallOptions` interface
+- `IHTTPDataSourceSettings` interface
+- `IHTTPReadResult` interface
+- `IHTTPRequestContext` interface
+- `IHTTPSearchResult` interface
+- `IHTTPUnauthorizedInfo` interface
+- `IHTTPWriteResult` interface
 - `TExtraRequest` type
 - `TExtraResult` type
-- `THttpBody` type
-- `THttpExtraQuery` type
-- `THttpFetch` type
-- `THttpReadShape` type
-- `THttpRepositoryPaths` type
+- `THTTPBody` type
+- `THTTPExtraQuery` type
+- `THTTPFetch` type
+- `THTTPReadShape` type
+- `THTTPRepositoryPaths` type
 
 ### `@venizia/ardor/testing` (8)
 

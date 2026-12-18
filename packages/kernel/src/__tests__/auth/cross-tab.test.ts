@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
-import { BindingKeys, Container } from '@venizia/ignis-inversion';
+import { BindingKey, Container } from '@venizia/ignis-inversion';
 
 import { DefaultAuthService } from '@/auth/service';
 import { CoreBindings, type IApplicationInfo } from '@/common';
@@ -11,11 +11,11 @@ const serviceOf = (id?: string): DefaultAuthService => {
   const container = new Container();
   container.bind({ key: CoreBindings.APPLICATION_INFO }).toValue(info);
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: 'services.Auth' }) })
+    .bind({ key: BindingKey.build<unknown>({ key: 'services.Auth' }) })
     .toClass(DefaultAuthService);
 
   return container.get<DefaultAuthService>({
-    key: BindingKeys.build<DefaultAuthService>({ key: 'services.Auth' }),
+    key: BindingKey.build<DefaultAuthService>({ key: 'services.Auth' }),
   });
 };
 

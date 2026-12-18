@@ -1,15 +1,15 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { HttpDataSource } from '@venizia/ignis-connectors/http';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { HTTPDataSource } from '@venizia/ignis-connectors/http';
 import { ApplicationError } from '@venizia/ignis-inversion';
 
 import { DefaultNetworkRequestService } from '@/network/request.service';
 import { type IAuthTokenRecord, RequestTypes } from '@/common';
 
 /**
- * The second HTTP client of ARDOR, IGNIS \`HttpDataSource\` spread with \`getDataSourceAuth()\`, next to
+ * The second HTTP client of ARDOR, IGNIS \`HTTPDataSource\` spread with \`getDataSourceAuth()\`, next to
  * \`doRequest\`, on the same server. A case where the two agree asserts that they do; each difference the
  * docs name has a test of its own, so a change of either side shows here.
  */
@@ -78,9 +78,9 @@ const createClients = (opts: { token?: IAuthTokenRecord } = {}) => {
     noAuth: { regex: opts.token ? undefined : /./ },
   });
   service.token = opts.token;
-  const source = new HttpDataSource({
+  const source = new HTTPDataSource({
     name: 'two-clients-source',
-    baseUrl: baseURL,
+    baseURL: baseURL,
     ...service.getDataSourceAuth(),
   });
 
@@ -175,14 +175,14 @@ describe('where the two clients agree', () => {
       );
     };
 
-    const viaService = await RejectionUtility.rejectionOf({
+    const viaService = await Rejection.of({
       task: service.doRequest({
         paths: ['items', '9'],
         method: HTTP.Methods.GET,
         type: RequestTypes.GET_ONE,
       }),
     });
-    const viaSource = await RejectionUtility.rejectionOf({
+    const viaSource = await Rejection.of({
       task: source.read({ paths: ['items', '9'] }),
     });
 
@@ -241,7 +241,7 @@ describe('where the two clients differ, as the docs say', () => {
       type: RequestTypes.GET_ONE,
       body: { a: 1 },
     });
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: source.request({ paths: ['items'], method: 'GET', body: { a: 1 } }),
     });
 
@@ -261,7 +261,7 @@ describe('where the two clients differ, as the docs say', () => {
     });
     await source.request({ paths: ['items'], method: 'GET' });
     const before = requestCount();
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: source.request({
         paths: ['items'],
         method: 'GET',
@@ -273,7 +273,7 @@ describe('where the two clients differ, as the docs say', () => {
     expect(recorded[1].headers[HTTP.Headers.REQUEST_COUNT_DATA]).toBe('false');
     expect(requestCount()).toBe(before);
     expect(error instanceof Error ? error.message : '').toContain(
-      'x-request-count is owned by HttpDataSource',
+      'x-request-count is owned by HTTPDataSource',
     );
   });
 
@@ -295,14 +295,14 @@ describe('where the two clients differ, as the docs say', () => {
   test('a path that leaves the base: both answer 400 and send nothing, with the same text', async () => {
     const { service, source } = createClients();
 
-    const viaService = await RejectionUtility.rejectionOf({
+    const viaService = await Rejection.of({
       task: service.doRequest({
         paths: ['..', 'admin'],
         method: HTTP.Methods.GET,
         type: RequestTypes.GET_ONE,
       }),
     });
-    const viaSource = await RejectionUtility.rejectionOf({
+    const viaSource = await Rejection.of({
       task: source.request({ paths: ['..', 'admin'], method: 'GET' }),
     });
 
@@ -323,20 +323,20 @@ describe('where the two clients differ, as the docs say', () => {
       baseURL: '/api',
       noAuth: { regex: /./ },
     });
-    const source = new HttpDataSource({ name: 'relative-source', baseUrl: '/api' });
+    const source = new HTTPDataSource({ name: 'relative-source', baseURL: '/api' });
 
-    const viaService = await RejectionUtility.rejectionOf({
+    const viaService = await Rejection.of({
       task: service.doRequest({
         paths: ['items'],
         method: HTTP.Methods.GET,
         type: RequestTypes.GET_ONE,
       }),
     });
-    const viaSource = await RejectionUtility.rejectionOf({
+    const viaSource = await Rejection.of({
       task: source.request({ paths: ['items'], method: 'GET' }),
     });
 
-    expect(viaService instanceof Error ? viaService.message : '').toContain('Relative baseUrl');
-    expect(viaSource instanceof Error ? viaSource.message : '').toContain('Relative baseUrl');
+    expect(viaService instanceof Error ? viaService.message : '').toContain('Relative baseURL');
+    expect(viaSource instanceof Error ? viaSource.message : '').toContain('Relative baseURL');
   });
 });

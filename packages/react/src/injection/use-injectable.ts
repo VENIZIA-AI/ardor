@@ -14,7 +14,7 @@ export interface IUseInjectableByTarget<TInstance> {
   key?: never;
 }
 
-/** By key: the instance type is the one the key carries (`BindingKeys.build<T>`). */
+/** By key: the instance type is the one the key carries (`BindingKey.build<T>`). */
 export interface IUseInjectableByKey<TValue = unknown> {
   /** The container to resolve from. @default The application's container (`ApplicationContext`) */
   container?: Container;
@@ -74,7 +74,7 @@ export const useApplicationContainer = (opts?: { container?: Container }): Conta
  * throw.
  *
  * - `{ target }` returns the instance type of the class, and takes no generic that the class does not satisfy.
- * - `{ key }` returns the type the key carries: a key made by `BindingKeys.build<T>` answers `T`, with no
+ * - `{ key }` returns the type the key carries: a key made by `BindingKey.build<T>` answers `T`, with no
  *   generic. A generic you pass with it must be that type.
  * - Options of either shape (a variable typed as both) return `unknown`, and take no generic.
  *

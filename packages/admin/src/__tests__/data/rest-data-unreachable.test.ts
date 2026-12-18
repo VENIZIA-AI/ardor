@@ -6,7 +6,7 @@ import {
   LocalStorageKeys,
   NETWORK_TIMEOUT_CODE,
 } from '@venizia/ardor-kernel';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { ApplicationError, Container, getError } from '@venizia/ignis-inversion';
 import { DefaultAuthProvider } from '@/auth/provider';
@@ -69,7 +69,7 @@ const create = (url: string = deadURL) => {
 const send = (opts: { provider?: DefaultRestDataProvider; signal?: AbortSignal }) => {
   const { provider = create(), signal } = opts;
 
-  return RejectionUtility.rejectionOf({
+  return Rejection.of({
     task: provider.send({ resource: 'posts', params: { method: HTTP.Methods.GET, signal } }),
   });
 };
@@ -92,7 +92,7 @@ describe('a data provider request that gets no answer', () => {
   test('a react-admin method rejects the same way', async () => {
     const dataProvider = create().value(new Container());
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: dataProvider.getOne('posts', { id: 1 }),
     });
 

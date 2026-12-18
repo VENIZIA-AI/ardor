@@ -1,7 +1,7 @@
 import { defineConfig } from 'oxlint';
-import { ReactOxlintConfigs } from '@venizia/dev-configs/linters/oxlint';
+import { ReactOxlintConfig } from '@venizia/dev-configs/linters/oxlint';
 
-const base = ReactOxlintConfigs.create();
+const base = ReactOxlintConfig.create();
 
 export default defineConfig({
   ...base,

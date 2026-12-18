@@ -1,6 +1,6 @@
 ---
 title: Typing your keys
-description: Type the values you bind by hand with BindingKeys.build, type your translation keys through TypeScript module augmentation, where to put the augmentation file, and how to prove it works.
+description: Type the values you bind by hand with BindingKey.build, type your translation keys through TypeScript module augmentation, where to put the augmentation file, and how to prove it works.
 ---
 
 # Typing your keys
@@ -26,13 +26,13 @@ export function Total() {
 
 `@service()` registers the class when `start()` runs, because its module was imported. The hook reads the key that registration recorded on the class, checks the class sits under `services.`, and returns `PricingService`. Pass no generic: one you write is your claim, and nothing checks it. `Ardor.useX` and `useX` are the same function; this page writes `Ardor.useX`.
 
-A value with no class has only its key. A key carries the type of its value: make it with `BindingKeys.build<T>`, and `useInjectable({ key })` returns `T` with no generic and no augmentation. The three providers of `CoreBindings` are already typed: `Ardor.useProvider({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })` returns `IDataProvider` with nothing to declare. `useTranslate` does not accept any string either; it takes a union of dotted paths, and you extend it by merging your own paths into an interface that the package leaves empty for you.
+A value with no class has only its key. A key carries the type of its value: make it with `BindingKey.build<T>`, and `useInjectable({ key })` returns `T` with no generic and no augmentation. The three providers of `CoreBindings` are already typed: `Ardor.useProvider({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })` returns `IDataProvider` with nothing to declare. `useTranslate` does not accept any string either; it takes a union of dotted paths, and you extend it by merging your own paths into an interface that the package leaves empty for you.
 
 ## Quick Reference
 
 | Export | Declared in | Role |
 | --- | --- | --- |
-| `BindingKeys.build<T>` | `@venizia/ignis-inversion`, re-exported by `@venizia/ardor` | Makes a binding key that carries the type `T` of its value |
+| `BindingKey.build<T>` | `@venizia/ignis-inversion`, re-exported by `@venizia/ardor` | Makes a binding key that carries the type `T` of its value |
 | `TBindingKey<T>` | `@venizia/ignis-inversion` | The type of such a key; `TBindingKeyValue<typeof key>` names `T` |
 | `useInjectable` | `@venizia/ardor-react` | Resolves a binding from the container by `target` class, or by a typed `key` for a binding with no class |
 | `useTranslate` | `@venizia/ardor-admin` | Returns a typed `translate` function |
@@ -51,11 +51,11 @@ Make each key once, in a `static readonly` class, with the type of its value. Us
 ### Do
 
 ```ts
-import { BindingKeys, configuration, provide } from '@venizia/ardor';
+import { BindingKey, configuration, provide } from '@venizia/ardor';
 
 export class AppBindings {
-  static readonly SOCKET_URL = BindingKeys.build<string>({ key: '@app/socket/url' });
-  static readonly FORMATTER = BindingKeys.build<(opts: { value: number }) => string>({
+  static readonly SOCKET_URL = BindingKey.build<string>({ key: '@app/socket/url' });
+  static readonly FORMATTER = BindingKey.build<(opts: { value: number }) => string>({
     key: '@app/formatter',
   });
 }
@@ -77,10 +77,10 @@ export class SocketConfiguration {
 A component then reads them with no generic:
 
 ```tsx
-import { Ardor, BindingKeys } from '@venizia/ardor';
+import { Ardor, BindingKey } from '@venizia/ardor';
 
 class AppBindings {
-  static readonly SOCKET_URL = BindingKeys.build<string>({ key: '@app/socket/url' });
+  static readonly SOCKET_URL = BindingKey.build<string>({ key: '@app/socket/url' });
 }
 
 export function SocketAddress() {
@@ -99,7 +99,7 @@ See [Binding keys](./binding-keys) for how to name and group the keys themselves
 
 ### Do not
 
-Do not pass a plain string as a key: `useInjectable({ key: '@app/socket/url' })` does not compile, because only a key made by `BindingKeys.build` carries a type. Do not write `build<unknown>` for a key whose value has a real type; it types nothing.
+Do not pass a plain string as a key: `useInjectable({ key: '@app/socket/url' })` does not compile, because only a key made by `BindingKey.build` carries a type. Do not write `build<unknown>` for a key whose value has a real type; it types nothing.
 
 Do not make a key for a class. A class resolves with its namespace hook (`Ardor.useService`, `Ardor.useRepository`, `Ardor.useProvider`, `Ardor.useComponent`, `Ardor.useConfiguration`, or `Ardor.useInjectable({ target })`): the type is inferred and the namespace is checked.
 
@@ -185,10 +185,10 @@ An augmentation that silently does nothing looks identical to one that works, un
 Keep a small check next to the augmentation. Both are shown in one file here so the sample is self-contained; in a project the augmentation lives in the file described above.
 
 ```tsx
-import { Ardor, BindingKeys, type TUseTranslateFn } from '@venizia/ardor';
+import { Ardor, BindingKey, type TUseTranslateFn } from '@venizia/ardor';
 
 class ClockKeys {
-  static readonly NOW = BindingKeys.build<() => number>({ key: '@app/clock/now' });
+  static readonly NOW = BindingKey.build<() => number>({ key: '@app/clock/now' });
 }
 
 declare module '@venizia/ardor' {

@@ -1,8 +1,8 @@
 import { getError } from '@venizia/ignis-inversion';
-import { HTTP, type THttpMethod } from '@venizia/ignis-helpers/common';
-import { HttpHeaders } from '@venizia/ignis-helpers/core';
-import { UuidV4Generator } from '@venizia/ignis-helpers/uuid';
-import { HttpExtraRequest } from '@venizia/ignis-kernel/repository';
+import { HTTP, type THTTPMethod } from '@venizia/ignis-helpers/common';
+import { HTTPHeader } from '@venizia/ignis-helpers/core';
+import { UUIDV4Generator } from '@venizia/ignis-helpers/uuid';
+import { HTTPExtraRequest } from '@venizia/ignis-kernel/repository';
 
 import {
   App,
@@ -23,7 +23,7 @@ import { AuthTokenStore } from '@/auth/token.store';
 import { type IEncodedBody, RequestBodyEncoder } from './request-body.encoder';
 import { NetworkResponseReader } from './response.reader';
 
-const isWireMethod = (value: string): value is Uppercase<THttpMethod> => {
+const isWireMethod = (value: string): value is Uppercase<THTTPMethod> => {
   return Object.values(HTTP.Methods).some((method) => {
     return method.toUpperCase() === value;
   });
@@ -47,7 +47,7 @@ export abstract class AbstractNetworkRequestService extends BaseService {
    * The method in uppercase, as ARDOR hands it to an override and to the transport. A browser's
    * `fetch` uppercases most methods, but not `patch`. Throws for what `HTTP.Methods` does not hold.
    */
-  static toWireMethod(opts: { method: THttpMethod }): Uppercase<THttpMethod> {
+  static toWireMethod(opts: { method: THTTPMethod }): Uppercase<THTTPMethod> {
     const method = String(opts.method).toUpperCase();
 
     if (!isWireMethod(method)) {
@@ -60,7 +60,7 @@ export abstract class AbstractNetworkRequestService extends BaseService {
   /**
    * The token under the unscoped session key (`AuthTokenStore.read`), `undefined` outside a browser, for an
    * application with no `id`. With an application `id` the session is under other keys: use
-   * `createAuthTokenReader({ id })`, the `HttpDataSource` `getDataSourceAuth()` of the data provider, or `authService.getAuth`.
+   * `createAuthTokenReader({ id })`, the `HTTPDataSource` `getDataSourceAuth()` of the data provider, or `authService.getAuth`.
    */
   static readAuthTokenFromStorage(): IAuthTokenRecord | undefined {
     return AuthTokenStore.read();
@@ -73,7 +73,7 @@ export abstract class AbstractNetworkRequestService extends BaseService {
    *
    * @example
    * ```ts
-   * super({ baseUrl: '/api', resolvers: { authToken: DefaultNetworkRequestService.createAuthTokenReader({ id: 'shop' }) } });
+   * super({ baseURL: '/api', resolvers: { authToken: DefaultNetworkRequestService.createAuthTokenReader({ id: 'shop' }) } });
    * ```
    */
   static createAuthTokenReader(opts: { id?: string } = {}): () => IAuthTokenRecord | undefined {
@@ -265,7 +265,7 @@ export abstract class AbstractNetworkRequestService extends BaseService {
 
   /** The tracing id of a request, sent in `x-request-id`. Default `<application name>_<uuid>`. */
   protected buildRequestTracingId(opts: { applicationInfo: IApplicationInfo }): string {
-    return `${opts.applicationInfo.name}_${UuidV4Generator.generate()}`;
+    return `${opts.applicationInfo.name}_${UUIDV4Generator.generate()}`;
   }
 
   /** `noAuth.regex` as `RegExp`s; a string is compiled, and an invalid one is logged and dropped. */
@@ -325,7 +325,7 @@ export abstract class AbstractNetworkRequestService extends BaseService {
 
   /** Adds headers to every request this service sends; a name already set is replaced, in any case. */
   setHeaders(opts: { headers: HeadersInit }) {
-    this.headers = HttpHeaders.merge({ layers: [this.headers, opts.headers] });
+    this.headers = HTTPHeader.merge({ layers: [this.headers, opts.headers] });
   }
 
   /** Removes the headers set by name, in any case. */
@@ -342,7 +342,7 @@ export abstract class AbstractNetworkRequestService extends BaseService {
   /** The timezone, then whatever `setHeaders` holds now. Both transports send these. */
   protected getSessionHeaders(): Record<string, string> {
     return Object.fromEntries(
-      HttpHeaders.merge({
+      HTTPHeader.merge({
         layers: [
           {
             [HTTP.Headers.TIMEZONE]: App.TIMEZONE,
@@ -416,16 +416,16 @@ export abstract class AbstractNetworkRequestService extends BaseService {
       requestCountData = RequestCountData.DATA_ONLY,
       extra,
     } = params;
-    const extraHeader = HttpExtraRequest.toHeader({ extra });
+    const extraHeader = HTTPExtraRequest.toHeader({ extra });
 
     // Merged, not spread, so a per-request value replaces a static header in any case.
     const headers = Object.fromEntries(
-      HttpHeaders.merge({
+      HTTPHeader.merge({
         layers: [
           this.getRequestHeader({ resource }),
           this.getTracingHeaders({ restDataProviderOptions, applicationInfo }),
           { [HTTP.Headers.REQUEST_COUNT_DATA]: requestCountData },
-          extraHeader ? { [HttpExtraRequest.HEADER]: extraHeader } : undefined,
+          extraHeader ? { [HTTPExtraRequest.HEADER]: extraHeader } : undefined,
         ],
       }),
     );

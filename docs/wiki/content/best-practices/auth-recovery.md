@@ -300,19 +300,19 @@ export class MemoryTokenNetworkService extends DefaultNetworkRequestService {
 }
 ```
 
-An HTTP repository should share both the token and the refresh. The data provider's `getDataSourceAuth()` hands an `HttpDataSource` four settings, read on every send: the session headers and the timezone, the request channel and tracing id, the token on every path but a no-auth one, and an `onUnauthorized` that joins the service's refresh, except on a no-auth path. So a screen reading through `@venizia/ardor/repository` sends what the data provider sends, and a `401` on either side triggers one `refreshToken` call between them:
+An HTTP repository should share both the token and the refresh. The data provider's `getDataSourceAuth()` hands an `HTTPDataSource` four settings, read on every send: the session headers and the timezone, the request channel and tracing id, the token on every path but a no-auth one, and an `onUnauthorized` that joins the service's refresh, except on a no-auth path. So a screen reading through `@venizia/ardor/repository` sends what the data provider sends, and a `401` on either side triggers one `refreshToken` call between them:
 
 ```ts
 import { CoreBindings, datasource, type IDataProvider } from '@venizia/ardor';
-import { HttpDataSource } from '@venizia/ardor/repository';
+import { HTTPDataSource } from '@venizia/ardor/repository';
 import { inject } from '@venizia/ignis-inversion';
 
 @datasource()
-export class APIDataSource extends HttpDataSource {
+export class APIDataSource extends HTTPDataSource {
   constructor(
     @inject({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) dataProvider: IDataProvider,
   ) {
-    super({ baseUrl: '/api', ...dataProvider.getDataSourceAuth() });
+    super({ baseURL: '/api', ...dataProvider.getDataSourceAuth() });
   }
 }
 ```

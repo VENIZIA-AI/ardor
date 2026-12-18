@@ -1,9 +1,9 @@
 import { getError } from '@venizia/ignis-inversion';
-import { HTTP, type THttpMethod } from '@venizia/ignis-helpers/common';
+import { HTTP, type THTTPMethod } from '@venizia/ignis-helpers/common';
 import {
-  AbortSignals,
-  HttpHeaders,
-  HttpResponseReader,
+  Cancellation,
+  HTTPHeader,
+  HTTPResponseReader,
   NativeFetcher,
   NativeFetchNetworkRequest,
 } from '@venizia/ignis-helpers/core';
@@ -50,7 +50,7 @@ type TDoRequestOptions = IGetRequestPropsResult & {
   baseURL?: string;
   query?: Record<string, unknown>;
   type: TRequestType;
-  method: THttpMethod;
+  method: THTTPMethod;
   paths: string[];
   requestCountData?: TRequestCountData;
   /** Aborts this request only: a refresh its 401 started runs on for the other requests. */
@@ -59,7 +59,7 @@ type TDoRequestOptions = IGetRequestPropsResult & {
 
 /**
  * Sends the requests of the data provider with its own sender. The repositories of
- * `@venizia/ardor/repository` send through IGNIS's `HttpDataSource`, from the optional peer
+ * `@venizia/ardor/repository` send through IGNIS's `HTTPDataSource`, from the optional peer
  * `@venizia/ignis-connectors`, which this service cannot import without making that peer required:
  * until IGNIS's transport core is in a required peer, two clients exist, and `getDataSourceAuth`
  * gives the second the session of the first.
@@ -122,7 +122,7 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
     });
     DefaultNetworkRequestService.assertTimeout({ timeout });
     this.timeout = timeout;
-    this.headers = HttpHeaders.merge({ layers: [headers] });
+    this.headers = HTTPHeader.merge({ layers: [headers] });
     this.noAuthPaths = noAuth.paths;
     this.noAuthPathRegexes = this.compileNoAuthPathRegex({ input: noAuth.regex });
     this.baseURL = baseURL;
@@ -145,7 +145,7 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
     this.networkRequest = new NativeFetchNetworkRequest({
       name,
       // A filter travels as one JSON parameter, and a null is left out: what an IGNIS server reads.
-      networkOptions: { baseUrl: baseURL, queryString: { nullish: 'skip', nested: 'json' } },
+      networkOptions: { baseURL, queryString: { nullish: 'skip', nested: 'json' } },
     });
   }
 
@@ -375,7 +375,7 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
   }
 
   /**
-   * Spread into an `HttpDataSource`'s settings, so its requests carry the session headers and the
+   * Spread into an `HTTPDataSource`'s settings, so its requests carry the session headers and the
    * timezone as read at send time (and the channel and tracing id, given the data provider's
    * options), and a 401 to a request whose URL is on the origin of this service's `baseURL` joins
    * its shared `refresh`. A no-auth path gets no token.
@@ -408,7 +408,7 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
         },
         headers: () => {
           return Object.fromEntries(
-            HttpHeaders.merge({
+            HTTPHeader.merge({
               layers: [this.getSessionHeaders(), opts ? this.getTracingHeaders(opts) : {}],
             }),
           );
@@ -476,14 +476,14 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
       });
     }
 
-    const url = this.networkRequest.getRequestUrl({ baseUrl: baseURL, paths });
+    const url = this.networkRequest.getRequestURL({ baseURL, paths });
 
     const timeoutSignal = this.timeout.use
       ? AbortSignal.timeout(this.timeout.milliseconds)
       : undefined;
     const sendSignal =
       timeoutSignal && signal
-        ? AbortSignals.any({ signals: [signal, timeoutSignal] })
+        ? Cancellation.any({ signals: [signal, timeoutSignal] })
         : (timeoutSignal ?? signal);
 
     try {
@@ -601,7 +601,7 @@ export class DefaultNetworkRequestService extends AbstractNetworkRequestService 
     }
 
     if (status < 200 || status >= 300) {
-      const result2 = await HttpResponseReader.toApplicationError({
+      const result2 = await HTTPResponseReader.toApplicationError({
         response: fetched,
         rootKey: NetworkResponseReader.ERROR_ROOT_KEY,
       });

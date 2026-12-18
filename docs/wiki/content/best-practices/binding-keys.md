@@ -20,12 +20,12 @@ An application class that extends `BaseArdorApplication` (see [Application](../r
 | `service`, `repository`, `dataSource`, `component` | application methods | Register one class by hand under `<namespace>.<ClassName>` |
 | `@service()`, `@component()`, `@datasource()`, `@repository()` | decorators | Stereotypes the application discovers and binds at `start()` |
 | `@configuration()`, `@provide()`, `@provide()` | decorators | A class that binds the keys of values with no class |
-| `RepositoryTypes` | class | `REMOTE` declares a repository with no model, such as an `HttpRepository` |
+| `RepositoryTypes` | class | `REMOTE` declares a repository with no model, such as an `HTTPRepository` |
 | `bindingList()` | application method | Classes under literal keys, before `bindContext()` |
 | `Container.bind({ key })` | method (inherited from IGNIS) | Manual registration, any key, any scope |
 | `CoreBindings` | class | The framework's own keys - use these, never the raw strings |
 | `LocalStorageKeys` | class | Keys for auth state in local storage |
-| `HttpRepository` | class | One repository per REST resource, from `@venizia/ardor/repository` |
+| `HTTPRepository` | class | One repository per REST resource, from `@venizia/ardor/repository` |
 | `api()` | function | Method decorator that logs and rethrows failures with the method name |
 
 ## Two ways to register
@@ -65,7 +65,7 @@ export class App extends BaseArdorApplication {
 
 The order of registration, and so who wins a shared key, is in [Auto boot](../guides/core-concepts/auto-boot#what-happens-at-start). A lower step never replaces a class declared `allowOverride: false` (by a stereotype or by a by-hand call); `bindingList()` throws for it, and only `bindContext()` replaces it. Two classes that pin one key with `binding` throw at `start()` instead of letting the later import win.
 
-An `HttpRepository` has no model, so it is declared `@repository({ type: RepositoryTypes.REMOTE, dataSource })`, and `@repository` injects the datasource into the first constructor parameter. The two ways mix: `@inject({ target })` on a datasource registered by hand works there too. See [Repositories](../references/repository).
+An `HTTPRepository` has no model, so it is declared `@repository({ type: RepositoryTypes.REMOTE, dataSource })`, and `@repository` injects the datasource into the first constructor parameter. The two ways mix: `@inject({ target })` on a datasource registered by hand works there too. See [Repositories](../references/repository).
 
 ## Framework slots: bind the options, keep the defaults
 
@@ -210,7 +210,7 @@ Note the two calling conventions. ARDOR's own APIs take options objects: `bind({
 
 ## One repository per resource
 
-A class about one REST resource is a repository: extend `HttpRepository` from `@venizia/ardor/repository` and name it `<Resource>Repository`. Declare it `@repository({ type: RepositoryTypes.REMOTE, dataSource: APIDataSource })` (or register it by hand with `this.repository(X)`) and resolve it with `Ardor.useRepository({ target })`. The [repository reference](../references/repository) has the datasource settings and the wiring.
+A class about one REST resource is a repository: extend `HTTPRepository` from `@venizia/ardor/repository` and name it `<Resource>Repository`. Declare it `@repository({ type: RepositoryTypes.REMOTE, dataSource: APIDataSource })` (or register it by hand with `this.repository(X)`) and resolve it with `Ardor.useRepository({ target })`. The [repository reference](../references/repository) has the datasource settings and the wiring.
 
 `@api()` works on any `BaseService` method. On failure it logs `[methodName] resource: <resource> | error: <error>` through the service's logger, where `<resource>` is the class's `resource` field or `-`, then rethrows. The return value is untouched.
 
@@ -287,7 +287,7 @@ Your own classes have no entry in `CoreBindings`: a stereotype or a by-hand meth
 
 - [Binding keys reference](../references/binding-keys) - the full list of `CoreBindings` and `LocalStorageKeys`
 - [Application](../references/application) - `preConfigure`, `bindContext`, `start`
-- [Services and repositories](./services) - patterns for `BaseService` and `HttpRepository`
+- [Services and repositories](./services) - patterns for `BaseService` and `HTTPRepository`
 - [Data provider](../references/data-provider) - what is bound at `DEFAULT_REST_DATA_PROVIDER`
 - [Hooks](../references/hooks) - `useService`, `useRepository` and `useInjectable` in React
 - [Module augmentation](./module-augmentation) - typing translation keys and the keys of values bound by hand

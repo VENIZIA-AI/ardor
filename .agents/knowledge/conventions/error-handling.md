@@ -28,7 +28,7 @@ The error module lives in `@venizia/ignis-inversion`, the same DI package that u
 hooks raise their own failures, but not every rejection carries this shape: `DefaultAuthProvider`
 rejects with plain objects. On a non-2xx response `DefaultNetworkRequestService.doRequest` does
 build one, through `getError` from the server's error envelope (read by IGNIS
-`HttpResponseReader.readError`), so a data provider failure has the same fields as one raised while
+`HTTPResponseReader.readError`), so a data provider failure has the same fields as one raised while
 booting the application container - see [Error flow](/architecture/error-flow.md).
 
 ```typescript
@@ -122,7 +122,7 @@ is a consumed key, so the failure would vanish - the compiler now rejects it. Wr
 record type and the body encoding (the verb is IGNIS's `HTTP.Methods`). They are const classes that extend `ConstClass`, with `values()` and
 `isValid` (see [const classes](/conventions/const-classes.md)), not error catalogs. Only the tests
 call `isValid` today and no request error catalog exists: the closed value types
-(`THttpMethod` of IGNIS, `TRequestType`, `TRequestBodyType`) are the only guard. A runtime check added
+(`THTTPMethod` of IGNIS, `TRequestType`, `TRequestBodyType`) are the only guard. A runtime check added
 at a boundary raises through `getError`, keeping the vocabulary and the failure separate - the
 constant classes stay data, and a status and a code are paired in the error, never on the
 vocabulary.

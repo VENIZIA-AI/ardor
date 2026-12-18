@@ -45,7 +45,7 @@ Resolution rules:
 - One resolve path (`resolve-injectable.ts`, shared by `useInjectable` and the per-stereotype hooks), run on every render: a `TRANSIENT` binding gives a new instance each time, so state belongs in a `SINGLETON` binding or in `useState`.
 - If you pass an explicit `container`, that takes priority over the one in context. The choice lives in `useApplicationContainer({ container? })`, which returns the explicit container, else `ApplicationContext.container`, and throws `[useApplicationContainer] Failed to determine the application container!` when there is neither.
 
-A key carries the type of its value (`BindingKeys.build<T>`), so ARDOR needs no augmentation point for binding keys. `@venizia/ardor-admin` merges the types of the provider keys of `CoreBindings` into the kernel's `ICoreBindingTypes` (`packages/admin/src/common/types.ts`), so an application needs no augmentation for them. See [module augmentation](/architecture/module-augmentation.md) and [Binding keys](/reference/binding-keys.md).
+A key carries the type of its value (`BindingKey.build<T>`), so ARDOR needs no augmentation point for binding keys. `@venizia/ardor-admin` merges the types of the provider keys of `CoreBindings` into the kernel's `ICoreBindingTypes` (`packages/admin/src/common/types.ts`), so an application needs no augmentation for them. See [module augmentation](/architecture/module-augmentation.md) and [Binding keys](/reference/binding-keys.md).
 
 ## Per-stereotype hooks
 

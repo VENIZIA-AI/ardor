@@ -1,49 +1,49 @@
 import 'reflect-metadata';
 
 import { describe, expect, test } from 'bun:test';
-import { BindingKeys, inject } from '@venizia/ignis-inversion';
+import { BindingKey, inject } from '@venizia/ignis-inversion';
 
 import { TestArdorApplication } from './test-application';
 import { datasource, repository, RepositoryTypes } from '@/artifact/metadata';
-import { HttpDataSource, HttpRepository } from '@/repository';
+import { HTTPDataSource, HTTPRepository } from '@/repository';
 import type { IApplicationInfo } from '@/common';
 
 @datasource()
-class CatalogDataSource extends HttpDataSource {
+class CatalogDataSource extends HTTPDataSource {
   constructor() {
-    super({ baseUrl: 'http://127.0.0.1:1' });
+    super({ baseURL: 'http://127.0.0.1:1' });
   }
 }
 
 @repository({ type: RepositoryTypes.REMOTE, dataSource: CatalogDataSource })
-class ProductRepository extends HttpRepository<{ id: string }> {
+class ProductRepository extends HTTPRepository<{ id: string }> {
   constructor(dataSource: CatalogDataSource) {
     super({ dataSource, resource: 'products' });
   }
 }
 
-class LedgerDataSource extends HttpDataSource {
+class LedgerDataSource extends HTTPDataSource {
   constructor() {
-    super({ baseUrl: 'http://127.0.0.1:1' });
+    super({ baseURL: 'http://127.0.0.1:1' });
   }
 }
 
 @repository({ type: RepositoryTypes.REMOTE, dataSource: LedgerDataSource })
-class EntryRepository extends HttpRepository<{ id: string }> {
+class EntryRepository extends HTTPRepository<{ id: string }> {
   constructor(dataSource: LedgerDataSource) {
     super({ dataSource, resource: 'entries' });
   }
 }
 
-class ArchiveDataSource extends HttpDataSource {
+class ArchiveDataSource extends HTTPDataSource {
   constructor() {
-    super({ baseUrl: 'http://127.0.0.1:1' });
+    super({ baseURL: 'http://127.0.0.1:1' });
   }
 }
 
 // Registered by hand below, so no key is recorded yet when this class is decorated.
 @repository({ type: RepositoryTypes.REMOTE, dataSource: ArchiveDataSource })
-class ArchiveRepository extends HttpRepository<{ id: string }> {
+class ArchiveRepository extends HTTPRepository<{ id: string }> {
   constructor(@inject({ target: ArchiveDataSource }) dataSource: ArchiveDataSource) {
     super({ dataSource, resource: 'archive' });
   }
@@ -51,21 +51,21 @@ class ArchiveRepository extends HttpRepository<{ id: string }> {
 
 // `Zv` stands for what a minifier renames a datasource to; its key stays pinned to the source name.
 @datasource({ binding: { namespace: 'datasources', key: 'PinnedDataSource' } })
-class Zv extends HttpDataSource {
+class Zv extends HTTPDataSource {
   constructor() {
-    super({ baseUrl: 'http://127.0.0.1:1' });
+    super({ baseURL: 'http://127.0.0.1:1' });
   }
 }
 
 @repository({ type: RepositoryTypes.REMOTE, dataSource: Zv })
-class PinnedRepository extends HttpRepository<{ id: string }> {
+class PinnedRepository extends HTTPRepository<{ id: string }> {
   constructor(dataSource: Zv) {
     super({ dataSource, resource: 'pinned' });
   }
 }
 
 @repository({ type: RepositoryTypes.REMOTE, dataSource: Zv })
-class PinnedByTargetRepository extends HttpRepository<{ id: string }> {
+class PinnedByTargetRepository extends HTTPRepository<{ id: string }> {
   constructor(@inject({ target: Zv }) dataSource: Zv) {
     super({ dataSource, resource: 'pinned-by-target' });
   }
@@ -93,7 +93,7 @@ describe('a REMOTE repository', () => {
   test('is discovered with its datasource, and the datasource is injected', async () => {
     const result = await started();
     const products = result.get<ProductRepository>({
-      key: BindingKeys.build<ProductRepository>({ key: 'repositories.ProductRepository' }),
+      key: BindingKey.build<ProductRepository>({ key: 'repositories.ProductRepository' }),
     });
 
     expect(products).toBeInstanceOf(ProductRepository);
@@ -105,11 +105,11 @@ describe('a REMOTE repository', () => {
 
     expect(
       application.get({
-        key: BindingKeys.build<unknown>({ key: 'repositories.ProductRepository' }),
+        key: BindingKey.build<unknown>({ key: 'repositories.ProductRepository' }),
       }),
     ).toBe(
       application.get({
-        key: BindingKeys.build<unknown>({ key: 'repositories.ProductRepository' }),
+        key: BindingKey.build<unknown>({ key: 'repositories.ProductRepository' }),
       }),
     );
   });
@@ -117,7 +117,7 @@ describe('a REMOTE repository', () => {
   test('takes a datasource registered by hand when it has no @inject', async () => {
     const result = await started();
     const entries = result.get<EntryRepository>({
-      key: BindingKeys.build<EntryRepository>({ key: 'repositories.EntryRepository' }),
+      key: BindingKey.build<EntryRepository>({ key: 'repositories.EntryRepository' }),
     });
 
     expect(entries.dataSource).toBeInstanceOf(LedgerDataSource);
@@ -126,7 +126,7 @@ describe('a REMOTE repository', () => {
   test('accepts @inject({ target }) naming a datasource registered by hand', async () => {
     const result = await started();
     const archive = result.get<ArchiveRepository>({
-      key: BindingKeys.build<ArchiveRepository>({ key: 'repositories.ArchiveRepository' }),
+      key: BindingKey.build<ArchiveRepository>({ key: 'repositories.ArchiveRepository' }),
     });
 
     expect(archive.dataSource).toBeInstanceOf(ArchiveDataSource);
@@ -135,7 +135,7 @@ describe('a REMOTE repository', () => {
   test('resolves a datasource with a pinned key through @inject({ target }), whatever its class name', async () => {
     const result = await started();
     const pinned = result.get<PinnedByTargetRepository>({
-      key: BindingKeys.build<PinnedByTargetRepository>({
+      key: BindingKey.build<PinnedByTargetRepository>({
         key: 'repositories.PinnedByTargetRepository',
       }),
     });
@@ -148,7 +148,7 @@ describe('a REMOTE repository', () => {
   test('resolves a datasource with a pinned key without @inject, whatever its class name', async () => {
     const result = await started();
     const pinned = result.get<PinnedRepository>({
-      key: BindingKeys.build<PinnedRepository>({ key: 'repositories.PinnedRepository' }),
+      key: BindingKey.build<PinnedRepository>({ key: 'repositories.PinnedRepository' }),
     });
 
     expect(pinned.dataSource).toBeInstanceOf(Zv);

@@ -1,6 +1,6 @@
 import { createInstance } from '@module-federation/runtime';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { type IHttpRetryOptions, RetryUtility } from '@venizia/ignis-helpers/core';
+import { type IHTTPRetryOptions, Retry } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
 import {
   ForeignErrorCodes,
@@ -22,7 +22,7 @@ export interface IForeignRemotesOptions {
    */
   remotes: () => TValueOrPromise<TForeignRemote[]>;
   /** Tries again when loading a remote fails, with IGNIS's retry settings (`maxAttempts` counts the first try). The `remotes` function is never retried: retry inside it. Without this option a load is tried once. */
-  retry?: IHttpRetryOptions;
+  retry?: IHTTPRetryOptions;
 }
 
 /** Which remote `get()` returns. */
@@ -299,7 +299,7 @@ export class ForeignRemotes {
   }): Promise<unknown> {
     const { retry } = this.options;
 
-    const result: unknown = await RetryUtility.executeWithRetry({
+    const result: unknown = await Retry.run({
       ...retry,
       operation: opts.operation,
       maxAttempts: retry?.maxAttempts ?? 1,
