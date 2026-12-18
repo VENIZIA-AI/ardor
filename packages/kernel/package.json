@@ -114,7 +114,7 @@
       "limit": "11870 B"
     },
     {
-      "path": "dist/repositories/index.js",
+      "path": "dist/repository/index.js",
       "import": "*",
       "ignore": [
         "@venizia/ignis-connectors",
@@ -154,8 +154,8 @@
       "limit": "1 B"
     },
     {
-      "name": "dist/repositories/index.js (empty import)",
-      "path": "dist/repositories/index.js",
+      "name": "dist/repository/index.js (empty import)",
+      "path": "dist/repository/index.js",
       "import": "{}",
       "ignore": [
         "@venizia/ignis-connectors",
