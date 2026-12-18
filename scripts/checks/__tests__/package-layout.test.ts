@@ -91,11 +91,12 @@ describe('package-layout', () => {
     expect(findLayoutViolations({ files: broken, migrated: ALL })).not.toEqual([]);
   });
 
-  test('MIGRATED is the default list', () => {
-    const broken = MIGRATED.map((pkg) => {
+  test('MIGRATED is the default list, and no package is migrated yet', () => {
+    const broken = ['kernel', 'react', 'admin', 'ardor'].map((pkg) => {
       return `packages/${pkg}/src/utilities/x.ts`;
     });
 
-    expect(findLayoutViolations({ files: broken })).toHaveLength(MIGRATED.length * 2);
+    expect(MIGRATED).toEqual([]);
+    expect(findLayoutViolations({ files: broken })).toEqual([]);
   });
 });

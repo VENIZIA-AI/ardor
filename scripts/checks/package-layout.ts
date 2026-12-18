@@ -17,11 +17,11 @@ const PATH_PATTERN = /^packages\/([^/]+)\/src\/(.+)$/;
 
 const TESTS_FOLDER = '__tests__';
 
-/** The packages the rules apply to. Each layout slice adds its package; slice 6 removes the list. */
+/** The packages the rules apply to; a package not listed is skipped. */
 export const MIGRATED: string[] = [];
 
 /** The folders allowed directly under each package's `src/`, besides `__tests__`. */
-export const TOP_LEVEL: Record<string, string[]> = {
+const TOP_LEVEL: Record<string, string[]> = {
   kernel: [
     'application',
     'artifact',
@@ -38,7 +38,7 @@ export const TOP_LEVEL: Record<string, string[]> = {
 };
 
 /** Folder names that hold code by kind instead of by domain. */
-export const CATCH_ALL: string[] = [
+const CATCH_ALL: string[] = [
   'utilities',
   'utils',
   'helpers',

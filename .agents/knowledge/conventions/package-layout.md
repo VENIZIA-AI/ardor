@@ -23,14 +23,7 @@ Each `packages/<pkg>/src/` is grouped by domain. At the top level it holds domai
 
 ## Top-level lists
 
-| Package | Allowed folders (plus `__tests__`) |
-|---|---|
-| kernel | `application`, `artifact`, `auth`, `browser`, `network`, `common`, `repository`, `testing` |
-| react | `application`, `injection`, `redux`, `viewport`, `browser`, `editing` |
-| admin | `application`, `auth`, `data`, `error`, `feature`, `i18n`, `common` |
-| ardor | `namespace`, `codemod`, `foreign`, `vite`, `repository`, `testing` |
-
-You add a new domain by adding one line to `TOP_LEVEL` in the script, and that line gets reviewed.
+The allowed folders of each package are `TOP_LEVEL` in `scripts/checks/package-layout.ts`; `__tests__` is always allowed. A new domain is one added line there, and that line gets reviewed.
 
 ## Rollout
 
