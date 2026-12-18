@@ -2,7 +2,15 @@ import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 
-import { useCopyToClipboard } from '#src/browser/use-copy-to-clipboard';
+import {
+  type IUseCopyToClipboardOptions,
+  useCopyToClipboard,
+} from '#src/browser/use-copy-to-clipboard';
+import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
+
+const millis = (value: number): IDuration => {
+  return { value, unit: DurationUnits.MILLISECOND };
+};
 
 const advance = async (ms: number): Promise<void> => {
   await act(async () => {
@@ -50,7 +58,14 @@ describe('useCopyToClipboard isCopied', () => {
     });
   });
 
-  test('isCopied is false at first, true after a copy, and stays true without resetMs', async () => {
+  test('the removed resetMs key is a type error', () => {
+    // @ts-expect-error resetMs was replaced by reset
+    const options: IUseCopyToClipboardOptions = { resetMs: 1 };
+
+    expect(options.reset).toBeUndefined();
+  });
+
+  test('isCopied is false at first, true after a copy, and stays true without reset', async () => {
     const { result } = renderHook(() => {
       return useCopyToClipboard();
     });
@@ -65,9 +80,9 @@ describe('useCopyToClipboard isCopied', () => {
     expect(result.current.isCopied).toBe(true);
   });
 
-  test('isCopied goes back to false after resetMs', async () => {
+  test('isCopied goes back to false after reset', async () => {
     const { result } = renderHook(() => {
-      return useCopyToClipboard({ resetMs: RESET_MS });
+      return useCopyToClipboard({ reset: millis(RESET_MS) });
     });
 
     await copyOnce(() => {
@@ -82,7 +97,7 @@ describe('useCopyToClipboard isCopied', () => {
 
   test('a second copy restarts the timer', async () => {
     const { result } = renderHook(() => {
-      return useCopyToClipboard({ resetMs: RESET_MS });
+      return useCopyToClipboard({ reset: millis(RESET_MS) });
     });
 
     await copyOnce(() => {
@@ -108,7 +123,7 @@ describe('useCopyToClipboard isCopied', () => {
       },
     );
     const { result } = renderHook(() => {
-      return useCopyToClipboard({ resetMs: RESET_MS });
+      return useCopyToClipboard({ reset: millis(RESET_MS) });
     });
     await copyOnce(() => {
       return result.current.copy({ value: 'a' });
@@ -132,13 +147,13 @@ describe('useCopyToClipboard isCopied', () => {
     );
   });
 
-  test('a resetMs of 0 or less starts no timer', async () => {
+  test('a reset of 0 or less starts no timer', async () => {
     const started = spyOn(globalThis, 'setTimeout');
     const zero = renderHook(() => {
-      return useCopyToClipboard({ resetMs: 0 });
+      return useCopyToClipboard({ reset: millis(0) });
     });
     const negative = renderHook(() => {
-      return useCopyToClipboard({ resetMs: -5 });
+      return useCopyToClipboard({ reset: millis(-5) });
     });
 
     await copyOnce(() => {
@@ -160,7 +175,7 @@ describe('useCopyToClipboard isCopied', () => {
   test('unmount clears the timer', async () => {
     const before = jest.getTimerCount();
     const { result, unmount } = renderHook(() => {
-      return useCopyToClipboard({ resetMs: RESET_MS });
+      return useCopyToClipboard({ reset: millis(RESET_MS) });
     });
     await copyOnce(() => {
       return result.current.copy({ value: 'a' });
@@ -181,7 +196,7 @@ describe('useCopyToClipboard isCopied', () => {
       });
     });
     const { result, unmount } = renderHook(() => {
-      return useCopyToClipboard({ resetMs: RESET_MS });
+      return useCopyToClipboard({ reset: millis(RESET_MS) });
     });
     const pending = result.current.copy({ value: 'a' });
 
@@ -194,7 +209,7 @@ describe('useCopyToClipboard isCopied', () => {
 
   test('copy keeps its identity between renders and after a copy', async () => {
     const { result, rerender } = renderHook(() => {
-      return useCopyToClipboard({ resetMs: RESET_MS });
+      return useCopyToClipboard({ reset: millis(RESET_MS) });
     });
     const before = result.current.copy;
 

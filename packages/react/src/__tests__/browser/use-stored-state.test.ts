@@ -9,6 +9,11 @@ import {
 } from '@venizia/ardor-kernel';
 import { FakeStorage } from '@venizia/ardor-kernel/testing';
 import { useStoredState } from '#src/browser/use-stored-state';
+import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
+
+const millis = (value: number): IDuration => {
+  return { value, unit: DurationUnits.MILLISECOND };
+};
 
 const KEY = '@app/store/theme';
 
@@ -535,7 +540,7 @@ describe('useStoredState stays in step', () => {
   });
 });
 
-describe('useStoredState writeDelayMs', () => {
+describe('useStoredState writeDelay', () => {
   const DELAY = 200;
 
   const advance = (milliseconds: number) => {
@@ -548,7 +553,7 @@ describe('useStoredState writeDelayMs', () => {
     const storage = new FakeStorage();
     installFake(storage);
     const view = renderHook(() => {
-      return useStoredState({ key: KEY, defaultValue: 0, writeDelayMs: DELAY });
+      return useStoredState({ key: KEY, defaultValue: 0, writeDelay: millis(DELAY) });
     });
 
     return { storage, ...view };
@@ -650,7 +655,7 @@ describe('useStoredState writeDelayMs', () => {
     installFake(storage);
     const { result, rerender } = renderHook(
       (props: { key: string }) => {
-        return useStoredState({ key: props.key, defaultValue: 0, writeDelayMs: DELAY });
+        return useStoredState({ key: props.key, defaultValue: 0, writeDelay: millis(DELAY) });
       },
       { initialProps: { key: '@app/store/a' } },
     );
@@ -863,7 +868,7 @@ describe('useStoredState writeDelayMs', () => {
 
       removed.mockClear();
       renderHook(() => {
-        return useStoredState({ key: KEY, defaultValue: 0, writeDelayMs: DELAY });
+        return useStoredState({ key: KEY, defaultValue: 0, writeDelay: millis(DELAY) });
       }).unmount();
       expect(
         added.mock.calls.filter(([type]) => {
@@ -900,7 +905,7 @@ describe('useStoredState writeDelayMs', () => {
     const storage = new FakeStorage();
     installFake(storage);
     const { result } = renderHook(() => {
-      return useStoredState({ key: KEY, defaultValue: 0, writeDelayMs: Number.NaN });
+      return useStoredState({ key: KEY, defaultValue: 0, writeDelay: millis(Number.NaN) });
     });
 
     act(() => {
@@ -918,7 +923,7 @@ describe('useStoredState writeDelayMs', () => {
       return useStoredState({ key: KEY, defaultValue: 0 });
     });
     const zero = renderHook(() => {
-      return useStoredState({ key: KEY, defaultValue: 0, writeDelayMs: 0 });
+      return useStoredState({ key: KEY, defaultValue: 0, writeDelay: millis(0) });
     });
 
     act(() => {
@@ -1110,7 +1115,7 @@ describe('useStoredState with a null key', () => {
     test('a pending write for the old key is still written to that key when the key turns null', () => {
       const { result, rerender } = renderHook(
         (props: { key: string | null }) => {
-          return useStoredState({ key: props.key, defaultValue: 0, writeDelayMs: 200 });
+          return useStoredState({ key: props.key, defaultValue: 0, writeDelay: millis(200) });
         },
         { initialProps: { key: KEY as string | null } },
       );
@@ -1127,7 +1132,7 @@ describe('useStoredState with a null key', () => {
 
     test('under a null key setValue sets no timer and writes nothing, however long it waits', () => {
       const { result } = renderHook(() => {
-        return useStoredState({ key: null, defaultValue: 0, writeDelayMs: 200 });
+        return useStoredState({ key: null, defaultValue: 0, writeDelay: millis(200) });
       });
       act(() => {
         result.current.setValue(5);

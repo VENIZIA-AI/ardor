@@ -580,16 +580,20 @@ export function HtmlLangSync() {
 
 ```tsx
 import React from 'react';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { Ardor } from '@venizia/ardor';
 
 export function ProductSearch() {
   const [term, setTerm] = React.useState('');
-  const { debouncedValue } = Ardor.useDebounce({ value: term, delay: 400 });
+  const { debouncedValue } = Ardor.useDebounce({
+    value: term,
+    delay: { value: 400, unit: DurationUnits.MILLISECOND },
+  });
   return <input value={term} onChange={(event) => setTerm(event.target.value)} placeholder={debouncedValue} />;
 }
 ```
 
-- **Parameters**: `opts: IUseDebounceOptions<TValue>` - `value`, optional `delay` (default `App.DEFAULT_DEBOUNCE_TIME` = 500 ms), optional `enabled` (default `true`).
+- **Parameters**: `opts: IUseDebounceOptions<TValue>` - `value`, optional `delay` (an `IDuration`, default `App.DEFAULT_DEBOUNCE_TIME` = 500 ms), optional `enabled` (default `true`).
 - **Return value**: `IUseDebounceReturn<TValue>` containing `{ debouncedValue: TValue }`.
 - **Gotcha**: When `enabled` is `false` or outside the browser (`typeof window === 'undefined'`), the timer does not run and `debouncedValue` keeps the last value it had. Defined in `packages/react/src/editing/use-debounce.ts`.
 
@@ -597,16 +601,22 @@ export function ProductSearch() {
 
 ```tsx
 import React from 'react';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { Ardor } from '@venizia/ardor';
 
 export function NotePad(props: { onSave: (text: string) => Promise<void> }) {
   const [text, setText] = React.useState('');
-  Ardor.useAutosave({ data: text, onSave: props.onSave, interval: 2000, enableSaveOnUnmount: true });
+  Ardor.useAutosave({
+    data: text,
+    onSave: props.onSave,
+    interval: { value: 2, unit: DurationUnits.SECOND },
+    enableSaveOnUnmount: true,
+  });
   return <textarea value={text} onChange={(e) => setText(e.target.value)} />;
 }
 ```
 
-- **Parameters**: `opts: IUseAutosaveOptions<TData, TReturn>` - `data`, `onSave`, optional `interval` (default `2000`), optional `enableSaveOnUnmount`, optional `enabled` (default `true`).
+- **Parameters**: `opts: IUseAutosaveOptions<TData, TReturn>` - `data`, `onSave`, optional `interval` (an `IDuration`, default 2 seconds), optional `enableSaveOnUnmount`, optional `enabled` (default `true`).
 - **Return value**: `void`.
 - **Gotcha**: The initial render is skipped. Rejections from `onSave` are logged through a logger scoped `useAutosave` and swallowed without propagating. Defined in `packages/react/src/editing/use-autosave.ts`.
 
@@ -640,16 +650,19 @@ export function DeleteConfirmation(props: { onDelete: () => Promise<void> }) {
 
 ```tsx
 import React from 'react';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { Ardor } from '@venizia/ardor';
 
 export function CopyShareLink(props: { url: string }) {
-  const { copy, isCopied } = Ardor.useCopyToClipboard({ resetMs: 2000 });
+  const { copy, isCopied } = Ardor.useCopyToClipboard({
+    reset: { value: 2, unit: DurationUnits.SECOND },
+  });
   return <button onClick={() => copy({ value: props.url })}>{isCopied ? 'Copied' : 'Share'}</button>;
 }
 ```
 
-- **Parameters**: optional `opts: IUseCopyToClipboardOptions` - `resetMs`: milliseconds after which `isCopied` goes back to `false` (default `0`: it stays as the last copy left it, and a value of `0` or less never resets). Returned `copy` callback takes `{ value: string }`.
-- **Return value**: `IUseCopyToClipboardReturn`: `{ copy: (opts: { value: string }) => Promise<boolean>; isCopied: boolean }`. `isCopied` is the result of the last copy; a new copy restarts the timer, and a refused copy sets it to `false`. `copy` keeps its identity as long as `resetMs` does not change, and the timer is cleared on unmount. The app puts its own message on `isCopied` or on the result of `copy`.
+- **Parameters**: optional `opts: IUseCopyToClipboardOptions` - `reset`: an `IDuration` after which `isCopied` goes back to `false` (default none: it stays as the last copy left it, and a value of `0` or less never resets). Returned `copy` callback takes `{ value: string }`.
+- **Return value**: `IUseCopyToClipboardReturn`: `{ copy: (opts: { value: string }) => Promise<boolean>; isCopied: boolean }`. `isCopied` is the result of the last copy; a new copy restarts the timer, and a refused copy sets it to `false`. `copy` keeps its identity as long as `reset` does not change, and the timer is cleared on unmount. The app puts its own message on `isCopied` or on the result of `copy`.
 - **Gotcha**: A `copy` still waiting for the clipboard when the component unmounts starts a timer that sets nothing visible. `copy` resolves to `false` and logs a warning through a logger scoped `useCopyToClipboard` whenever the text is not on the clipboard: no `navigator` (a server render), no `navigator.clipboard` (non-HTTPS environments, an old WebView), a denied permission or a failed write. It never throws. The write is [`BrowserClipboard.writeText`](./index#browser-clipboard), which is also what to call from code outside React. Defined in `packages/react/src/browser/use-copy-to-clipboard.ts`.
 
 ### useBeforeUnload
@@ -807,16 +820,17 @@ export function ThemeToggle() {
 }
 ```
 
-A value that changes many times a second, such as the width of a panel while the user drags its edge, writes the storage once with `writeDelayMs`:
+A value that changes many times a second, such as the width of a panel while the user drags its edge, writes the storage once with `writeDelay`:
 
 ```tsx
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { Ardor } from '@venizia/ardor';
 
 export function SidebarWidth() {
   const { value, setValue } = Ardor.useStoredState({
     key: '@app/prefs/sidebar-width',
     defaultValue: 240,
-    writeDelayMs: 200,
+    writeDelay: { value: 200, unit: DurationUnits.MILLISECOND },
   });
 
   return <input type="range" min={160} max={480} value={value} onChange={(event) => setValue(event.target.valueAsNumber)} />;

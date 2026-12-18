@@ -13,7 +13,11 @@ import { useBeforeUnload, type IUseBeforeUnloadOptions } from '#src/editing/use-
 import { useWindowDimensions } from '#src/viewport/use-window-dimensions';
 import { DispatchHook } from '#src/redux/use-app-dispatch';
 import { SelectorHook } from '#src/redux/use-app-selector';
-import type { TNullable } from '@venizia/ignis-helpers/common';
+import { DurationUnits, type IDuration, type TNullable } from '@venizia/ignis-helpers/common';
+
+const millis = (value: number): IDuration => {
+  return { value, unit: DurationUnits.MILLISECOND };
+};
 
 // A fake clock, not a sleep: the debounce fires when the test says so, on any runner.
 const useFakeClock = (): void => {
@@ -38,7 +42,7 @@ describe('useDebounce', () => {
   test('returns the initial value immediately and the new value only after delay', async () => {
     const { result, rerender } = renderHook(
       ({ value, delay }: { value: string; delay: number }) => {
-        return useDebounce({ value, delay });
+        return useDebounce({ value, delay: millis(delay) });
       },
       { initialProps: { value: 'initial', delay: 20 } },
     );
@@ -58,12 +62,12 @@ describe('useDebounce', () => {
       (opts: IUseDebounceOptions<string>) => {
         return useDebounce(opts);
       },
-      { initialProps: { value: 'initial', delay: 20, enabled: false } },
+      { initialProps: { value: 'initial', delay: millis(20), enabled: false } },
     );
 
     expect(result.current.debouncedValue).toBe('initial');
 
-    rerender({ value: 'updated', delay: 20, enabled: false });
+    rerender({ value: 'updated', delay: millis(20), enabled: false });
 
     await advance({ ms: 40 });
 
@@ -81,7 +85,7 @@ describe('useAutosave', () => {
       return useAutosave({
         data: 'first-render-value',
         onSave: onSaveMock,
-        interval: 20,
+        interval: millis(20),
       });
     });
 
@@ -96,7 +100,7 @@ describe('useAutosave', () => {
         return useAutosave({
           data,
           onSave: onSaveMock,
-          interval: 20,
+          interval: millis(20),
         });
       },
       { initialProps: { data: 'initial' } },
@@ -122,7 +126,7 @@ describe('useAutosave', () => {
         initialProps: {
           data: 'initial',
           onSave: onSaveMock,
-          interval: 20,
+          interval: millis(20),
           enabled: false,
         },
       },
@@ -131,7 +135,7 @@ describe('useAutosave', () => {
     rerender({
       data: 'modified',
       onSave: onSaveMock,
-      interval: 20,
+      interval: millis(20),
       enabled: false,
     });
 
@@ -148,7 +152,7 @@ describe('useAutosave', () => {
         return useAutosave({
           data,
           onSave: onSaveMock,
-          interval: 20,
+          interval: millis(20),
           enableSaveOnUnmount: true,
         });
       },
