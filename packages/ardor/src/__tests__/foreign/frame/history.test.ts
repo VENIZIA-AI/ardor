@@ -205,6 +205,36 @@ describe('FrameHistory', () => {
     history.close();
   });
 
+  test('announce tells a frame that connects which page the address bar shows', () => {
+    globalThis.history.replaceState(null, '', '/notes/deep');
+
+    const { history, sent } = open();
+
+    history.announce();
+
+    expect(sent).toEqual([
+      { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/deep' } },
+    ]);
+    history.close();
+  });
+
+  test('the route a frame answers a NAVIGATE with replaces the entry and never adds one', async () => {
+    globalThis.history.replaceState(null, '', '/notes/old');
+
+    const push = spyOn(globalThis.history, 'pushState');
+    const replace = spyOn(globalThis.history, 'replaceState');
+    const { history } = open();
+
+    globalThis.dispatchEvent(new PopStateEvent('popstate'));
+    history.handle({ message: route('/redirected') });
+    await Bun.sleep(600);
+
+    expect(push).not.toHaveBeenCalled();
+    expect(replace).toHaveBeenCalledTimes(1);
+    expect(globalThis.location.pathname).toBe('/notes/redirected');
+    history.close();
+  });
+
   test('a popstate outside the base path says nothing to the frame', () => {
     const { history, sent } = open();
 

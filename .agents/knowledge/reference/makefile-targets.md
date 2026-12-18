@@ -10,7 +10,7 @@ generated:
 
 > Generated from source - do not edit; run `make okf-gen`. Playbook: [build system](/process/build-system.md).
 
-**86 targets.**
+**87 targets.**
 
 | Target | Depends on | Description |
 |---|---|---|
@@ -36,6 +36,7 @@ generated:
 | `make cycles-check` | - | Gate: no import cycle in any dist. Needs a build. |
 | `make docs` | - | Build the wiki (VitePress) with the sidebar gate. |
 | `make e2e-foreign` | - | The foreign-host and foreign-remote examples in Chrome, servers included. Needs a build. |
+| `make e2e-frame` | - | The framed ARDOR app in one engine (E2E_ENGINE=chrome|chromium|msedge|firefox|webkit). Needs a build. |
 | `make fmt-files` | - | Format those files with bun fmt (part of lint-fix). |
 | `make fmt-scripts` | - | Format scripts/ with bun fmt (part of lint-fix; lint-scripts checks it). |
 | `make gates` | - | What the Test job of the release workflow runs: links, copies, build, lint, test, scripts, purity, catalog, preset smoke (with ardor). GATE_PACKAGES="kernel react" limits it. Run without -j. |

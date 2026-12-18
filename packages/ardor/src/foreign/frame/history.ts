@@ -32,6 +32,8 @@ export class FrameHistory {
   private pending: string | undefined;
   private current: string | undefined;
   private isScheduled = false;
+  /** After a NAVIGATE, the next route is the frame's answer to it (a redirect, say): it replaces, never adds. */
+  private isReplaceNext = false;
   private lastPush = 0;
   private retry: ReturnType<typeof setTimeout> | undefined;
   private isClosed = false;
@@ -94,6 +96,15 @@ export class FrameHistory {
     clearTimeout(this.retry);
   }
 
+  /** Tells a frame that has just connected which page the address bar shows, so a deep link opens it. */
+  announce(): void {
+    const path = this.read();
+
+    if (path !== undefined && path !== '/') {
+      this.navigate();
+    }
+  }
+
   private read(): string | undefined {
     const { pathname } = globalThis.location;
     const { base } = this;
@@ -116,6 +127,7 @@ export class FrameHistory {
     clearTimeout(this.retry);
     this.retry = undefined;
     this.current = path;
+    this.isReplaceNext = true;
     this.opts.send({
       message: { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path } },
     });
@@ -154,11 +166,11 @@ export class FrameHistory {
     }
 
     const now = Date.now();
-    const isTooSoon = now - this.lastPush < FrameHistoryLimits.PUSH_MS;
+    const isReplace = this.isReplaceNext || now - this.lastPush < FrameHistoryLimits.PUSH_MS;
     const url = `${this.base}${pending}`;
 
     try {
-      if (isTooSoon) {
+      if (isReplace) {
         globalThis.history.replaceState(null, '', url);
       } else {
         globalThis.history.pushState(null, '', url);
@@ -182,5 +194,6 @@ export class FrameHistory {
 
     this.current = pending;
     this.pending = undefined;
+    this.isReplaceNext = false;
   }
 }
