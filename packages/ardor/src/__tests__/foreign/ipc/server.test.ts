@@ -22,6 +22,7 @@ import { expectIPCError, flush, rejectionOf } from './ipc.helper.ts';
 const THEME_CHANGED = TestContract.events.THEME_CHANGED;
 
 const opened: IIPCChannel[] = [];
+
 const servers: IIPCServer[] = [];
 
 /** The open channels of `remote` the server holds. */

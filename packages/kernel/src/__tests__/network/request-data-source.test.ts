@@ -23,6 +23,7 @@ interface IRecorded {
 }
 
 let server: ReturnType<typeof Bun.serve>;
+
 let baseURL = '';
 
 let respond: () => Response = () => {

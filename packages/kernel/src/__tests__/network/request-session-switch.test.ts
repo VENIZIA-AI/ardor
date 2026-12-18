@@ -16,6 +16,7 @@ afterEach(() => {
 });
 
 const REFRESH_PATH = '/auth/refresh';
+
 const originalLocal = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 
 describe('DefaultNetworkRequestService, a 401 that answers a request of a session that is gone', () => {

@@ -18,6 +18,7 @@ import {
 } from './controller.fixture.ts';
 
 const channels: IIPCChannel[] = [];
+
 const servers: IIPCServer[] = [];
 
 const connect = (opts: { server: IIPCServer; remote: string }): IIPCChannel => {

@@ -10,6 +10,7 @@ import { HomePage } from '#src/pages/home';
 import { LoginPage } from '#src/pages/login';
 
 const application = new Application();
+
 await application.start();
 
 const root = document.getElementById('root');

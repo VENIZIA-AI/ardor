@@ -5,8 +5,11 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import postcss, { type Node } from 'postcss';
 
 const BUILD_SCRIPT = join(import.meta.dir, 'build-remote.ts');
+
 const SCOPE_PARAMS = /^\(\[data-foreign-scope="?inventory"?\]\)$/;
+
 const TIMEOUT = 120_000;
+
 // Scratch lives inside the repository (V-B-08), never in the system temp folder.
 const SCRATCH_ROOT = join(import.meta.dir, '..', '..', '..', '..', '.agents', 'local', 'tmp');
 
@@ -112,8 +115,11 @@ const rulesOf = (opts: { sheets: string[] }) => {
 };
 
 let root: string;
+
 let first: IBuilt;
+
 let unchanged: IBuilt;
+
 let changed: IBuilt;
 
 beforeAll(async () => {

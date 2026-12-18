@@ -441,7 +441,9 @@ const createCounterStore = () => {
 };
 
 type TCounterStore = ReturnType<typeof createCounterStore>;
+
 type TFalsyAction = TNullable<UnknownAction | false>;
+
 type TTestDispatch = Dispatch<UnknownAction> & ((action: TFalsyAction) => UnknownAction);
 
 const createCounterWrapper = ({ store }: { store: TCounterStore }) => {
@@ -550,6 +552,7 @@ const createSelectorStore = () => {
 };
 
 type TSelectorStore = ReturnType<typeof createSelectorStore>;
+
 type TRootSelectorState = ReturnType<TSelectorStore['getState']>;
 
 const createSelectorWrapper = ({ store }: { store: TSelectorStore }) => {

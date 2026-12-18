@@ -1,4 +1,5 @@
 import type { TValueOrPromise } from '@venizia/ignis-inversion';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { Execution } from '@venizia/ignis-helpers/core';
 
 /**
@@ -33,7 +34,7 @@ export class SessionHookQueue {
         const timeoutMs = this.opts.timeoutMs();
         await Execution.withTimeout({
           call: opts.run,
-          timeoutMs,
+          timeout: { value: timeoutMs, unit: DurationUnits.MILLISECOND },
           message: `did not settle in ${timeoutMs} ms`,
         });
       } catch (error) {

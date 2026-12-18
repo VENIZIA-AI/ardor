@@ -72,7 +72,9 @@ const createProvider = (opts: { baseURL: string }): DefaultRestDataProvider => {
 };
 
 let server: ReturnType<typeof Bun.serve>;
+
 let baseURL = '';
+
 const recordedRequests: IRecordedRequest[] = [];
 
 beforeAll(() => {

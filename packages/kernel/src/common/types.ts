@@ -89,6 +89,7 @@ export interface IStorageCodec<TValue> {
   encode: (value: TValue) => string;
   decode: (text: string) => TValue;
 }
+
 /** One of the `RequestTypes` values. */
 export type TRequestType = TStringConstValue<typeof RequestTypes>;
 

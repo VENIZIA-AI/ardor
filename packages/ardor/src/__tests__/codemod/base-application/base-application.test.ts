@@ -9,6 +9,7 @@ const run = (text: string) => {
 };
 
 const KERNEL = '@venizia/ardor-kernel';
+
 const ADMIN = '@venizia/ardor-admin';
 
 describe('BaseApplicationTransform: imports', () => {

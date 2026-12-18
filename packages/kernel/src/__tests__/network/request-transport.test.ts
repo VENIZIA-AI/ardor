@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 
 import { Rejection } from '@venizia/dev-configs/testing';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { DefaultNetworkRequestService } from '#src/network/request.service';
 import { RequestBodyTypes, RequestTypes } from '#src/common/index';
 
@@ -12,10 +13,13 @@ interface IRecorded {
 }
 
 const SECRET_TOKEN = 'Bearer SECRET-TOKEN-4f1c9a';
+
 const SECRET_PASSWORD = 'hunter2-PASSWORD-7d2e';
 
 let server: ReturnType<typeof Bun.serve>;
+
 let baseURL = '';
+
 const recorded: IRecorded[] = [];
 
 beforeAll(() => {
@@ -142,7 +146,7 @@ describe('abort signals', () => {
       task: fetcher.send({
         url: `${baseURL}/delay`,
         method: 'get',
-        timeout: 5000,
+        timeout: { value: 5000, unit: DurationUnits.MILLISECOND },
         signal: controller.signal,
       }),
     });
@@ -160,7 +164,7 @@ describe('abort signals', () => {
       task: fetcher.send({
         url: `${baseURL}/echo`,
         method: 'get',
-        timeout: 5000,
+        timeout: { value: 5000, unit: DurationUnits.MILLISECOND },
         signal: controller.signal,
       }),
     });
@@ -176,7 +180,7 @@ describe('abort signals', () => {
       task: fetcher.send({
         url: `${baseURL}/delay`,
         method: 'get',
-        timeout: 50,
+        timeout: { value: 50, unit: DurationUnits.MILLISECOND },
         signal: controller.signal,
       }),
     });
@@ -189,7 +193,11 @@ describe('abort signals', () => {
     const fetcher = createFetcher({ name: 'node-fetch-timeout-only-test' });
 
     const result = await Rejection.of({
-      task: fetcher.send({ url: `${baseURL}/delay`, method: 'get', timeout: 50 }),
+      task: fetcher.send({
+        url: `${baseURL}/delay`,
+        method: 'get',
+        timeout: { value: 50, unit: DurationUnits.MILLISECOND },
+      }),
     });
     expect(result).toBeDefined();
   });

@@ -14,6 +14,7 @@ import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
 const ShellContract = TestContract;
+
 const InventoryContract = TestContract;
 
 type TShellHandle = IIPCChannelHandle<typeof InventoryContract, typeof ShellContract>;

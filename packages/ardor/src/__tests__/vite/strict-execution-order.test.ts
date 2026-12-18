@@ -18,6 +18,7 @@ import {
 // DI library that needs `Reflect.getMetadata` as it is evaluated (tsyringe and inversify do), in a
 // chunk of its own. `output.strictExecutionOrder` is the fix, and the preset turns it on.
 const GUARDED_PACKAGE = '@fixture/guarded-di';
+
 const GUARDED_GROUP = { name: 'di', test: /@fixture[\\/]guarded-di/ };
 
 const PRESET_VITE_CONFIG = resolve(

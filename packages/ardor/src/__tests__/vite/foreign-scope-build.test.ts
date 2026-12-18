@@ -9,7 +9,9 @@ import { foreignScope } from '#src/vite/foreign-scope.plugin';
 import { makeScratch, removeScratch } from './fixture.ts';
 
 const SCOPE = '@scope ([data-foreign-scope="inventory"])';
+
 const SCOPE_MINIFIED_PATTERN = /@scope\s*\(\[data-foreign-scope="?inventory"?\]\)/;
+
 const TIMEOUT = 60_000;
 
 let root = '';

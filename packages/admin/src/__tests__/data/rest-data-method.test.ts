@@ -5,6 +5,7 @@ import type { IRestRequestOptions } from '#src/common/index';
 import { DefaultRestDataProvider } from '#src/data/rest.provider';
 
 const options = { url: 'https://api.test', noAuth: { regex: /./ } };
+
 const info = { name: 'method-test', version: '1.0.0', description: 'test' };
 
 /** Records what an override of `request` is handed. */

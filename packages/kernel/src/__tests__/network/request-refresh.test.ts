@@ -23,6 +23,7 @@ interface IRecorded {
 }
 
 const REFRESH_PATH = '/auth/refresh';
+
 const originalLocal = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 
 describe('DefaultNetworkRequestService default token refresh', () => {
