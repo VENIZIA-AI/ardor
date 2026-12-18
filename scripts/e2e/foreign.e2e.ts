@@ -12,7 +12,8 @@
  * Usage: make e2e-foreign
  * Env:   CHROME_BIN  the Chrome to launch (default: the installed Google Chrome, `channel: 'chrome'`)
  */
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import type { Subprocess } from 'bun';
@@ -249,10 +250,9 @@ const toggleRemote = async (opts: { isShown: boolean }): Promise<void> => {
 
 beforeAll(async () => {
   const executablePath = process.env.CHROME_BIN;
-  const scratch = join(ROOT, '.agents', 'local', 'tmp');
-
-  mkdirSync(scratch, { recursive: true });
-  profileDir = mkdtempSync(join(scratch, 'e2e-'));
+  // A short folder: Chrome puts a unix socket under its profile and aborts with "Socket path too long" past 107
+  // characters, which a checkout under a deep home folder exceeds. TMPDIR keeps Chrome's own temporary files in it.
+  profileDir = mkdtempSync(join(process.env.XDG_RUNTIME_DIR ?? tmpdir(), 'ardor-e2e-'));
 
   const launched = await chromium.launch({
     executablePath,
