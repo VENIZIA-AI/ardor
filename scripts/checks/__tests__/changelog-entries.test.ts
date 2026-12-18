@@ -136,7 +136,7 @@ describe('changelogFeed', () => {
       src: '<Badge text="Security" />',
     });
     const xml = changelogFeed({
-      site: { title: 'T', description: 'D', siteURL: 'https://example.test/' },
+      site: { title: 'T', description: 'D', siteUrl: 'https://example.test/' },
       entries: parsed === null ? [] : [parsed],
     });
 

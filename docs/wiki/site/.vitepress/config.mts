@@ -157,7 +157,7 @@ const config = defineConfig({
       site: {
         title: 'ARDOR changelog',
         description: 'What changed in ARDOR, who is affected and what to do about it.',
-        siteURL: 'https://ardor.venizia.ai',
+        siteUrl: 'https://ardor.venizia.ai',
       },
     });
   },
