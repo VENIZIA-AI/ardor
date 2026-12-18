@@ -87,12 +87,6 @@ The full guide, including the root component and the typed hooks, is in the
 [Quickstart](https://ardor.venizia.ai/guides/get-started/5-minute-quickstart) and the
 [references](https://ardor.venizia.ai/references/hooks).
 
-## Migrating from `@minimaltech/ra-core-infra`
-
-ARDOR is that package, split and rebranded. See
-[the migration guide](https://ardor.venizia.ai/guides/migrations/from-ra-core-infra) -
-the move is four mechanical edits plus four symbol renames.
-
 ## License
 
 MIT - see [LICENSE.md](./LICENSE.md).

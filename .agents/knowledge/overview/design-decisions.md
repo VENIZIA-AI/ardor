@@ -2,11 +2,11 @@
 type: Concept
 title: Design decisions
 description: The reasoning behind ARDOR's package split, ESM-only build, DI defaults, shared IGNIS stereotypes, fetch-only transport, and doc-quality gates.
-resource: docs/wiki/content/guides/migrations/from-ra-core-infra.md
+resource: packages/ardor/package.json
 tags: [overview, design-decisions, architecture, rationale]
 ---
 
-ARDOR's shape is not arbitrary. Each structural choice traces back to a specific problem the team hit while porting the legacy `ra-core-infra` package into an IGNIS-standard framework. This concept collects the decisions an agent should treat as settled, not open questions.
+ARDOR's shape is not arbitrary. Each structural choice traces back to a specific problem the team hit while building an IGNIS-standard framework. This concept collects the decisions an agent should treat as settled, not open questions.
 
 ## The four-package split
 
