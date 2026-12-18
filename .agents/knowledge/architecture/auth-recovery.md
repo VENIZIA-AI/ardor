@@ -50,7 +50,7 @@ Recovery only covers a 401 returned by the server. When no token exists at all, 
 
 ## DefaultAuthProvider and DefaultAuthService
 
-`DefaultAuthProvider` (packages/admin/src/providers/auth.ts) is the react-admin `authProvider` built on top of this. It does not itself implement the refresh/retry loop - that lives in the network service - but it is the layer that keeps the stored session consistent with recovery outcomes:
+`DefaultAuthProvider` (packages/admin/src/auth/provider.ts) is the react-admin `authProvider` built on top of this. It does not itself implement the refresh/retry loop - that lives in the network service - but it is the layer that keeps the stored session consistent with recovery outcomes:
 
 What each method does - `login`, `checkError` with its 401 and 403 branches, `logout`, `refreshToken()`, the session hooks `onSessionStarted` and `onSessionCleared` with `sessionHookTimeout` - is in `docs/wiki/content/references/auth-provider.md`. One point belongs here: `authService.cleanUp()` is the single place session state is torn down, and `logout`, the 401 branch of `checkError` and the service's `onAuthFailure` should all go through it, so a failed silent refresh and an explicit logout leave the app in the same state.
 

@@ -29,7 +29,7 @@ The `resources` prop registers hash routes: `list` at `#/products`, `create` at 
 
 ## REST Data Provider Contract
 
-`DefaultRestDataProvider` (`packages/admin/src/providers/rest-data.ts`) maps react-admin operations to HTTP requests:
+`DefaultRestDataProvider` (`packages/admin/src/data/rest.provider.ts`) maps react-admin operations to HTTP requests:
 
 | Operation | react-admin method | HTTP verb | Path | Body or query | Total count source |
 | --- | --- | --- | --- | --- | --- |

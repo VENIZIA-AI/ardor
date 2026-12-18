@@ -124,7 +124,7 @@ The data provider constructs the service using options injected from `CoreBindin
 To supply custom network behavior - such as handling token refresh or in-memory credentials - subclass `DefaultNetworkRequestService` and override `createNetworkService()` on a `DefaultRestDataProvider` subclass (see [Auth recovery](../best-practices/auth-recovery) and [Data provider](./data-provider)).
 
 The configuration relies on the following defaults and container keys:
-- Default class: `DefaultNetworkRequestService`, instantiated by `DefaultRestDataProvider` in `packages/admin/src/providers/rest-data.ts`.
+- Default class: `DefaultNetworkRequestService`, instantiated by `DefaultRestDataProvider` in `packages/admin/src/data/rest.provider.ts`.
 - Options key: `CoreBindings.REST_DATA_PROVIDER_OPTIONS` (`@app/application/options/rest/data`).
 - Provider key: `CoreBindings.DEFAULT_REST_DATA_PROVIDER` (`@app/application/data/rest/default`).
 

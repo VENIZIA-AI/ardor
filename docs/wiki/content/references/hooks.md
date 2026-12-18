@@ -345,7 +345,7 @@ export function SaveButton() {
 
 - **Parameters**: None.
 - **Return value**: `TUseTranslateFn` (`(key: TUseTranslateKeys, options?: TUseTranslateOptions) => string`).
-- **Gotcha**: With no i18n provider mounted, ra-core's default provider answers instead of throwing: it returns the `_` text of the options when given, else the key, and fills `%{token}` placeholders from the options. Keys can be extended by augmenting `IUseTranslateKeysOverrides` (see [Module augmentation](../best-practices/module-augmentation)). Defined in `packages/admin/src/hooks/use-translate.ts`.
+- **Gotcha**: With no i18n provider mounted, ra-core's default provider answers instead of throwing: it returns the `_` text of the options when given, else the key, and fills `%{token}` placeholders from the options. Keys can be extended by augmenting `IUseTranslateKeysOverrides` (see [Module augmentation](../best-practices/module-augmentation)). Defined in `packages/admin/src/i18n/use-translate.ts`.
 
 ### useUntypedTranslate
 
@@ -360,7 +360,7 @@ export function ErrorLine(props: { code: string }) {
 
 - **Parameters**: None.
 - **Return value**: `TUseUntypedTranslateFn`, ra-core's `TranslateFunction`.
-- **Gotcha**: For a key that exists only at run time, such as a server error code or a data label. A key written in code belongs to [`useTranslate`](#usetranslate), which checks it at compile time; both read the same i18n provider and share one implementation. It is ra-core's own `useTranslate` with a `string` key. A key the catalogs do not hold comes back unchanged, or as the `_` text of the options; with no i18n provider, ra-core's default provider answers the same way. Defined in `packages/admin/src/hooks/use-translate.ts`.
+- **Gotcha**: For a key that exists only at run time, such as a server error code or a data label. A key written in code belongs to [`useTranslate`](#usetranslate), which checks it at compile time; both read the same i18n provider and share one implementation. It is ra-core's own `useTranslate` with a `string` key. A key the catalogs do not hold comes back unchanged, or as the `_` text of the options; with no i18n provider, ra-core's default provider answers the same way. Defined in `packages/admin/src/i18n/use-translate.ts`.
 
 ### useRefreshToken
 
@@ -375,7 +375,7 @@ export function RefreshTokenButton() {
 
 - **Parameters**: None.
 - **Return value**: A callback function `() => Promise<boolean>`: `true` when the token was refreshed, `false` when there is no auth provider or no refresh to make; it rejects when the auth provider's `refreshToken` rejects.
-- **Gotcha**: Requires the ra-core auth provider context and a TanStack `QueryClientProvider` in the tree. After a refresh it invalidates the cached `canAccess` answers (queries under `['auth', 'canAccess']`), not `getPermissions`, which the default auth provider always resolves with `undefined`. Defined in `packages/admin/src/hooks/use-refresh-token.ts`.
+- **Gotcha**: Requires the ra-core auth provider context and a TanStack `QueryClientProvider` in the tree. After a refresh it invalidates the cached `canAccess` answers (queries under `['auth', 'canAccess']`), not `getPermissions`, which the default auth provider always resolves with `undefined`. Defined in `packages/admin/src/auth/use-refresh-token.ts`.
 
 ### useNotifyError
 
@@ -404,7 +404,7 @@ export function DeleteAction(props: { onDelete: () => Promise<void> }) {
 
 - **Parameters**: None. The returned callback accepts `(error: ApplicationError, options?: NotificationOptions & { type?: NotificationType }) => void`.
 - **Return value**: Notification callback function.
-- **Gotcha**: Reads `error.normalized?.code` as the translation key and `error.normalized?.args` as `messageArgs`. A 5xx shows the app's own sentence for `error.normalized.code` only when the catalogue in use has a complete one: every `%{token}` filled, a plural form picked, no object or `null` among the arguments, and no argument named `_` from the server. Any other 5xx shows `ra.notification.http_error` with no arguments, and the server's own text is never shown. `options.messageArgs` replace the error's arguments, for that check and on screen. A response schema mismatch (`core.fetch.schema_mismatch`) keeps its code. The function changes with the i18n provider object: build the provider once, outside the render, or an effect that depends on the function runs again on every render. With no code that is a text, as for an error that an untyped `catch` handed over, a status of 500 or higher and an `Error` show `ra.notification.http_error` (an `abort(new Error())` reason too, because it looks like any other error). An `AbortError` below 500 and anything else, such as a text or an object with only a message, show nothing. `options` apply to that notification too; to show a text of your own for such a failure, call react-admin's `notify`. The choice of text is made by `ErrorText.resolve`; an app that builds its own error text can call it to get the same decision as the notification. Defined in `packages/admin/src/hooks/use-notify-error.ts`.
+- **Gotcha**: Reads `error.normalized?.code` as the translation key and `error.normalized?.args` as `messageArgs`. A 5xx shows the app's own sentence for `error.normalized.code` only when the catalogue in use has a complete one: every `%{token}` filled, a plural form picked, no object or `null` among the arguments, and no argument named `_` from the server. Any other 5xx shows `ra.notification.http_error` with no arguments, and the server's own text is never shown. `options.messageArgs` replace the error's arguments, for that check and on screen. A response schema mismatch (`core.fetch.schema_mismatch`) keeps its code. The function changes with the i18n provider object: build the provider once, outside the render, or an effect that depends on the function runs again on every render. With no code that is a text, as for an error that an untyped `catch` handed over, a status of 500 or higher and an `Error` show `ra.notification.http_error` (an `abort(new Error())` reason too, because it looks like any other error). An `AbortError` below 500 and anything else, such as a text or an object with only a message, show nothing. `options` apply to that notification too; to show a text of your own for such a failure, call react-admin's `notify`. The choice of text is made by `ErrorText.resolve`; an app that builds its own error text can call it to get the same decision as the notification. Defined in `packages/admin/src/error/use-notify-error.ts`.
 - **Sentences for a 5xx**: write them without parameters, because an IGNIS server outside development sends no arguments for a 5xx. `core.system_error` is the code of every server error without one of its own: a sentence for it shows for every unexpected failure. An error keeps its code in lower case (`server.pluralWords` becomes `server.pluralwords`), so write the keys of these sentences in lower case. Give your error codes a namespace of their own: a code that is also a key of another message, such as `ra.action.delete`, shows that message. A custom i18n provider that ignores `_` and decorates a missing key (such as `[missing server.closed]`) shows that text.
 - **react-admin's own notifications** keep the generic message for a 5xx, because `DefaultRestDataProvider` rejects it with that key as its `message`. To show your sentence there, call the hook in the mutation's `onError`:
 
@@ -457,7 +457,7 @@ export function useErrorLabel() {
 
 - **Parameters**: `opts = { error: ApplicationError; translate: (key: string, options?: Record<string, unknown>) => string; messageArgs?: Record<string, unknown> }`. `translate` is passed in as any function `(key: string, options?: Record<string, unknown>) => string`: use `useUntypedTranslate` from `@venizia/ardor`, `ra-core`'s `useTranslate`, or `i18nProvider.translate`. ARDOR's own typed `useTranslate` does not fit, because its key type is narrower and a key known only at run time belongs to `useUntypedTranslate`. `messageArgs`, when present, replaces the error's own arguments for the text.
 - **Return value**: a `TErrorText`: `{ type: 'text', key, args }` where `key` is the error's code (lower case) and `args` are `messageArgs` if the property is present in `opts`, else `error.normalized.args`; `{ type: 'generic', key: 'ra.notification.http_error' }` with no arguments; or `{ type: 'none' }`.
-- **Gotcha**: For a 5xx, the code becomes type `text` only when `translate(code, { ...args, _: '' })` is not empty, is not the code itself, and holds no `%{` and no `||||`; otherwise the error stays type `generic`. The refusal rule applies only to a 5xx that is hidden (status 500 or higher, not `core.fetch.schema_mismatch`): then an object, `null` or an array among the arguments, or an argument named `_` in the error's own arguments, forces type `generic` without translating. A status below 500 and the schema mismatch are always type `text` with the code, whatever the arguments. Defined in `packages/admin/src/common/error-text.ts`; `translate` is passed in, so the function itself has no React and no `ra-core` import.
+- **Gotcha**: For a 5xx, the code becomes type `text` only when `translate(code, { ...args, _: '' })` is not empty, is not the code itself, and holds no `%{` and no `||||`; otherwise the error stays type `generic`. The refusal rule applies only to a 5xx that is hidden (status 500 or higher, not `core.fetch.schema_mismatch`): then an object, `null` or an array among the arguments, or an argument named `_` in the error's own arguments, forces type `generic` without translating. A status below 500 and the schema mismatch are always type `text` with the code, whatever the arguments. Defined in `packages/admin/src/error/text.ts`; `translate` is passed in, so the function itself has no React and no `ra-core` import.
 
 ### useRequestHeaderLocale
 
@@ -472,7 +472,7 @@ export function LocaleHeaderSync() {
 
 - **Parameters**: Optional `opts?: { key?: string }`.
 - **Return value**: `void`.
-- **Gotcha**: Requires `CoreBindings.DEFAULT_REST_DATA_PROVIDER` to be bound in the container. The header name defaults to `HTTP.Headers.LOCALE` (`'x-locale'`) if `key` is omitted. Defined in `packages/admin/src/hooks/use-request-header-locale.ts`.
+- **Gotcha**: Requires `CoreBindings.DEFAULT_REST_DATA_PROVIDER` to be bound in the container. The header name defaults to `HTTP.Headers.LOCALE` (`'x-locale'`) if `key` is omitted. Defined in `packages/admin/src/i18n/use-request-header-locale.ts`.
 
 ### useFeatures
 
@@ -487,7 +487,7 @@ export function FeatureNavigation() {
 
 - **Parameters**: None. Accepts type parameter `TItem extends TFeature = TFeature`.
 - **Return value**: `Array<TItem>` (typed `Array<TFeature>` by default).
-- **Gotcha**: Inside `ArdorApplication` it returns the mounted features: the `features` prop when the shell passed one, else every bound feature. Outside, it reads `CoreBindings.FEATURES` from the container of `ApplicationContext` (`[]` when unbound) and throws without a container. Defined in `packages/admin/src/hooks/use-features.ts`.
+- **Gotcha**: Inside `ArdorApplication` it returns the mounted features: the `features` prop when the shell passed one, else every bound feature. Outside, it reads `CoreBindings.FEATURES` from the container of `ApplicationContext` (`[]` when unbound) and throws without a container. Defined in `packages/admin/src/feature/use-features.ts`.
 
 ### useRoles
 
@@ -502,7 +502,7 @@ export function AdminBadge() {
 
 - **Parameters**: None.
 - **Return value**: `ReadonlySet<string>`, the role names `DefaultAuthService.getRoles()` holds. It is the same set while the roles stay the same, so it is safe in a dependency array.
-- **Gotcha**: Re-renders when the session changes, in this tab or in another one. It is empty when nobody is signed in, and when no `CoreBindings.DEFAULT_AUTH_SERVICE` is bound, without an error. Roles are read at sign-in: a token refresh keeps them. They only show or hide interface; the backend must check every request, see [Permission provider](./permission). Throws outside `ApplicationContext`. Defined in `packages/admin/src/hooks/use-roles.ts`.
+- **Gotcha**: Re-renders when the session changes, in this tab or in another one. It is empty when nobody is signed in, and when no `CoreBindings.DEFAULT_AUTH_SERVICE` is bound, without an error. Roles are read at sign-in: a token refresh keeps them. They only show or hide interface; the backend must check every request, see [Permission provider](./permission). Throws outside `ApplicationContext`. Defined in `packages/admin/src/auth/use-roles.ts`.
 
 
 ### useMenuEntries
@@ -528,7 +528,7 @@ export function ShellNavigation() {
 
 - **Parameters**: None.
 - **Return value**: `Array<TFeatureMenuEntry>`, each `IMenuEntry` of a mounted feature plus `feature`, its name, in feature order.
-- **Gotcha**: An entry with `access` is listed only once `canAccess` allows it; while the check runs, or when it fails, it is left out. With no `canAccess` (no sign-in, or no permission provider) every entry is listed. Call it inside `ArdorApplication`. Defined in `packages/admin/src/hooks/use-menu-entries.ts`. See [Menu entries](./features#menu-entries).
+- **Gotcha**: An entry with `access` is listed only once `canAccess` allows it; while the check runs, or when it fails, it is left out. With no `canAccess` (no sign-in, or no permission provider) every entry is listed. Call it inside `ArdorApplication`. Defined in `packages/admin/src/feature/use-menu-entries.ts`. See [Menu entries](./features#menu-entries).
 
 ### useDocumentTitle
 
@@ -557,7 +557,7 @@ export function AppLayout(props: { appName: string; children: React.ReactNode })
 
 - **Parameters**: `opts: IUseDocumentTitleOptions` - `title`, `appTitle`, optional `separator` (default `' · '`), optional `enabled` (default `true`), optional `fallback` (default `false`; a base title for a layout, below).
 - **Return value**: `void`.
-- **Gotcha**: Restores the previous title on cleanup only if `document.title` still equals what this hook set; an update from a later writer is left in place. Child effects run before parent effects, so when a layout and a screen both call it, the layout's title wins on the first mount (and when the layout mounts again). Pass `fallback: true` in the layout: a fallback shows only while no other call is mounted, so the screen's title wins on the first mount, the fallback shows again when the screen unmounts, and of two fallbacks the one mounted last shows. A base title that never changes can also be the `<title>` of `index.html`. Defined in `packages/admin/src/hooks/use-document-title.ts`.
+- **Gotcha**: Restores the previous title on cleanup only if `document.title` still equals what this hook set; an update from a later writer is left in place. Child effects run before parent effects, so when a layout and a screen both call it, the layout's title wins on the first mount (and when the layout mounts again). Pass `fallback: true` in the layout: a fallback shows only while no other call is mounted, so the screen's title wins on the first mount, the fallback shows again when the screen unmounts, and of two fallbacks the one mounted last shows. A base title that never changes can also be the `<title>` of `index.html`. Defined in `packages/admin/src/application/use-document-title.ts`.
 
 ### useHtmlLang
 
@@ -572,7 +572,7 @@ export function HtmlLangSync() {
 
 - **Parameters**: None.
 - **Return value**: `void`.
-- **Gotcha**: Requires ra-core `useLocaleState` in the tree. Modifies `document.documentElement.lang`, requiring a browser DOM environment. Defined in `packages/admin/src/hooks/use-html-lang.ts`.
+- **Gotcha**: Requires ra-core `useLocaleState` in the tree. Modifies `document.documentElement.lang`, requiring a browser DOM environment. Defined in `packages/admin/src/i18n/use-html-lang.ts`.
 
 ## Browser and UI utilities
 

@@ -12,7 +12,7 @@ export default [
   {
     // ra-core names the keys of its messages (`ra.action.add_filter`, `ra.page.not_found`, ...), so a
     // locale bundle spells them in snake_case. Every other name in these files follows the house rule.
-    files: ['src/common/locales/**/*.ts'],
+    files: ['src/i18n/locales/**/*.ts'],
     rules: {
       [NamingConventionRule.NAME]: NamingConventionRule.build({
         extraSelectors: [

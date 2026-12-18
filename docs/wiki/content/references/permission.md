@@ -173,7 +173,7 @@ export class ShopApplication extends BaseArdorApplication {
 | `record` | `unknown` | `undefined` | The record being accessed; present for record-level actions and omitted for resource-level actions |
 | `signal` | `AbortSignal` | `undefined` | React-admin query cancellation signal |
 
-`signal` is received by `TReactAdminAuthProvider.canAccess` and not forwarded to `IPermissionProvider.canAccess` by `DefaultAuthProvider.value()` in `packages/admin/src/providers/auth.ts`.
+`signal` is received by `TReactAdminAuthProvider.canAccess` and not forwarded to `IPermissionProvider.canAccess` by `DefaultAuthProvider.value()` in `packages/admin/src/auth/provider.ts`.
 
 ## How react-admin consumes canAccess
 
@@ -213,7 +213,7 @@ export const ResetPermissionsButton: React.FC = () => {
 When an application subclasses `DefaultAuthProvider` and declares its own constructor, it does not need to forward four arguments to `super`. Inside `DefaultAuthProvider.value()`, the provider checks `this.permissionProvider` first; if unset, it resolves `CoreBindings.PERMISSION_PROVIDER` from the container with `isOptional: true`. An explicit permission provider passed as the fourth argument to `super(...)` takes precedence over the container binding.
 
 > [!WARNING]
-> In `packages/admin/src/providers/auth.ts`, `DefaultAuthProvider`'s constructor injects `CoreBindings.PERMISSION_PROVIDER` (optional). If a permission provider injects `CoreBindings.DEFAULT_AUTH_PROVIDER` in its constructor, the container encounters a circular dependency during resolution. Inject `CoreBindings.DEFAULT_AUTH_SERVICE` instead to inspect roles, or resolve `CoreBindings.DEFAULT_AUTH_PROVIDER` lazily inside `canAccess()` where `DefaultAuthProvider` is already constructed.
+> In `packages/admin/src/auth/provider.ts`, `DefaultAuthProvider`'s constructor injects `CoreBindings.PERMISSION_PROVIDER` (optional). If a permission provider injects `CoreBindings.DEFAULT_AUTH_PROVIDER` in its constructor, the container encounters a circular dependency during resolution. Inject `CoreBindings.DEFAULT_AUTH_SERVICE` instead to inspect roles, or resolve `CoreBindings.DEFAULT_AUTH_PROVIDER` lazily inside `canAccess()` where `DefaultAuthProvider` is already constructed.
 
 ## Related
 

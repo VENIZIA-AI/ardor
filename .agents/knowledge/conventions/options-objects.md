@@ -81,7 +81,7 @@ A class the container constructs cannot take a raw, undecorated `opts` construct
 container reads only `@inject` metadata, so every constructor parameter must carry `@inject` (rule
 C-03, see [dependency injection in the browser](/architecture/di-in-the-browser.md)). The options
 object keeps its shape - it is bound under its own key and injected like any other dependency.
-`DefaultRestDataProvider` (`packages/admin/src/providers/rest-data.ts`) takes
+`DefaultRestDataProvider` (`packages/admin/src/data/rest.provider.ts`) takes
 `@inject({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })` for its options and passes its scope
 through `super({ scope: DefaultRestDataProvider.name })`, never as an extra parameter.
 

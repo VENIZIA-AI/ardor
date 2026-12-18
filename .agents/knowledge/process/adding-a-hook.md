@@ -33,7 +33,7 @@ Fail loudly and specifically. `useInjectable` throws via `getError` with a `[use
 
 ## Write tests with renderHook
 
-Tests go in `packages/react/src/__tests__/hooks/<hook>.test.ts` (or `packages/admin/src/__tests__/hooks/` for an admin hook), not next to the hook file, and use `renderHook` from `@testing-library/react` under happy-dom, per [Testing conventions](/conventions/testing-conventions.md) and [Testing](/process/testing.md). The standard pattern:
+Tests go in `packages/react/src/__tests__/hooks/<hook>.test.ts` (or `packages/admin/src/__tests__/<domain>/` for an admin hook), not next to the hook file, and use `renderHook` from `@testing-library/react` under happy-dom, per [Testing conventions](/conventions/testing-conventions.md) and [Testing](/process/testing.md). The standard pattern:
 
 1. Build a real `Container` from `@venizia/ignis-inversion` and bind test values into it with a small helper (`bindConstantValue` in the reference test).
 2. Create a `wrapper` component that renders `ApplicationContext.Provider` with `{ container, logger }` as the value.
@@ -43,7 +43,7 @@ Cover at minimum: the happy path resolving from ApplicationContext, and the over
 
 ## Export from the barrel
 
-Add the new hook file to `packages/react/src/hooks/index.ts` (or the admin equivalent) with a plain `export * from './use-your-hook'` line, keeping the list alphabetically grouped as it already is. Barrel exports are how the hook becomes part of the package's public surface - see [Public surface](/reference/public-surface.md).
+Add the new hook file to `packages/react/src/hooks/index.ts` (or, for an admin hook, the barrel of its domain folder, such as `packages/admin/src/i18n/index.ts`) with a plain `export * from './use-your-hook'` line, keeping the list alphabetically grouped as it already is. Barrel exports are how the hook becomes part of the package's public surface - see [Public surface](/reference/public-surface.md).
 
 ## Docs and surface-gen
 

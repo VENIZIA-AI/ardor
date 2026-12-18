@@ -20,7 +20,7 @@ Create `src/main.tsx`:
 
 ## BaseArdorApplication
 
-`BaseArdorApplication` (in `packages/admin/src/applications/base.ts`) extends `AbstractArdorApplication` (in `packages/kernel/src/applications/abstract.ts`), which extends the IGNIS `Container`. The application instance is the container; call `this.bind(...)` and `this.get(...)` directly on it. A package that needs only the kernel extends `AbstractArdorApplication`.
+`BaseArdorApplication` (in `packages/admin/src/application/base.ts`) extends `AbstractArdorApplication` (in `packages/kernel/src/applications/abstract.ts`), which extends the IGNIS `Container`. The application instance is the container; call `this.bind(...)` and `this.get(...)` directly on it. A package that needs only the kernel extends `AbstractArdorApplication`.
 
 `BaseArdorApplication` binds the default providers itself (the REST data, auth and i18n providers and the auth service), each a singleton, before anything of the application. The application binds only their options (see [Providers](./providers)).
 
@@ -39,10 +39,10 @@ The `start()` method in `packages/kernel/src/applications/abstract.ts` awaits th
 
 ## ArdorApplication on Render
 
-`ArdorApplication` (in `packages/admin/src/components/application.tsx`) connects the IGNIS container to React. When rendered, it executes the following steps:
+`ArdorApplication` (in `packages/admin/src/application/component.tsx`) connects the IGNIS container to React. When rendered, it executes the following steps:
 
 1. **Reads features**: When the `features` prop is absent, calls `Features.read({ container })` to retrieve features bound under `CoreBindings.FEATURES`. The prop replaces that read.
-2. **Mounts resources and routes**: Calls `Features.mount({ features, resources, routes })` in `packages/admin/src/features/feature.ts`. Application resources and routes mount first, then each feature's in order. Duplicate resource names throw `[features] Resource '<name>' is mounted by both ... | A resource name is unique within an application`.
+2. **Mounts resources and routes**: Calls `Features.mount({ features, resources, routes })` in `packages/admin/src/feature/registry.ts`. Application resources and routes mount first, then each feature's in order. Duplicate resource names throw `[features] Resource '<name>' is mounted by both ... | A resource name is unique within an application`.
 3. **Resolves default providers**: Resolves framework providers from the container via `container.get()`:
    - `CoreBindings.DEFAULT_REST_DATA_PROVIDER`: Required `IDataProvider`.
    - `CoreBindings.DEFAULT_AUTH_PROVIDER`: `IAuthProvider`, resolved only when `CoreBindings.AUTH_PROVIDER_OPTIONS` is `{ use: true }`. With `{ use: false }`, or no auth options, `ArdorApplication` omits `authProvider`, running react-admin without sign-in so every page is public.
