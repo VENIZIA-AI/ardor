@@ -17,8 +17,7 @@ bun run test                 # builds the remote and checks the manifest and the
 
 Start the React remote on :5174 too, then the host (see the host's README), and press "Show the Vue remote". The framed page is loaded by the host's "Show the Vue frame" button. The
 browser test of the pair (`make e2e-vue`, one engine at a time: `E2E_ENGINE=chrome|chromium|msedge|firefox|webkit`)
-starts all three servers itself. Only the Vue remote is tested in another framework: Svelte and plain JavaScript use
-the same two calls and are not covered here.
+starts all three servers itself. The Svelte remote (`examples/foreign-svelte-remote`) has the same shape and its own test.
 
 | File | What it shows |
 | --- | --- |
