@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { IPCChannelStatuses, IPCErrorCodes, IPCServer } from '../../../foreign/ipc/index.ts';
 import { ForeignMount, type IForeignMounted } from '../../../foreign/host/mount.ts';
+import { TestCommands, type TestContract } from '../ipc/ipc.fixture.ts';
 import { expectIPCError, flush } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 import { makeProvider, makeRemotes } from '../support/mount.helper.ts';
@@ -36,6 +37,46 @@ const mountServing = (): Promise<IForeignMounted> => {
     ipc: new IPCServer(),
   });
 };
+
+describe('ForeignMount channel typed by a contract', () => {
+  test('invoke is checked against the contract at compile time and runs unchecked', async () => {
+    const { provider } = makeProvider({
+      onRender: (options) => {
+        options.ipc?.handle({
+          command: TestCommands.PING,
+          handler: () => {
+            return true;
+          },
+        });
+      },
+    });
+    const mounted = await ForeignMount.mount<typeof TestContract>({
+      remotes: makeRemotes({ providers: { shop: provider } }),
+      remote: 'shop',
+      container: document.createElement('div'),
+      basePath: '/',
+      ipc: new IPCServer(),
+    });
+
+    const answer: boolean | undefined = await mounted.channel?.invoke({
+      command: TestCommands.PING,
+    });
+
+    expect(answer).toBe(true);
+
+    const refused = (): unknown[] => {
+      return [
+        // @ts-expect-error a command the contract does not define
+        mounted.channel?.invoke({ command: 'nope' }),
+        // @ts-expect-error GET_TOKEN takes args
+        mounted.channel?.invoke({ command: TestCommands.GET_TOKEN }),
+      ];
+    };
+
+    expect(typeof refused).toBe('function');
+    await mounted.destroy();
+  });
+});
 
 describe('ForeignMount channel', () => {
   test('the host invokes a command the remote serves with ipc.handle', async () => {

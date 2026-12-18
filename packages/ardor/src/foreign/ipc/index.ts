@@ -5,3 +5,4 @@ export * from './error-codes.ts';
 export * from './messages.ts';
 export * from './schema.ts';
 export * from './server.ts';
+export * from './typed.ts';
