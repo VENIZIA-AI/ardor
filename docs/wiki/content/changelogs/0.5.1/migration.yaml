@@ -237,3 +237,66 @@ remote-react-entry:
     steps:
       - 'Pin the ARDOR packages to the version before this one, and import the three names from `@venizia/ardor/remote` again.'
   data: Nothing stored changes.
+
+before-unload-no-message:
+  symbols: [IUseBeforeUnloadOptions.message]
+  upgrade:
+    steps:
+      - 'Run `bun check`. It reports each `message` passed to `useBeforeUnload` as an unknown option.'
+      - 'Remove the `message` key. Browsers ignore custom text and show their own, so nothing the user sees changes. Keep the text in your code only if you show it somewhere else yourself.'
+      - 'There is no codemod: each call is a one-line edit.'
+    before: |-
+      useBeforeUnload({ enabled: isDirty, message: 'You have unsaved changes' });
+    after: |-
+      useBeforeUnload({ enabled: isDirty });
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to the version before this one, and pass `message` again if you want it.'
+  data: Nothing stored changes. The hook no longer sets `event.returnValue`; the browser still asks the user to confirm.
+
+typescript-6-peer:
+  symbols: ['peerDependencies.typescript']
+  upgrade:
+    steps:
+      - 'Install TypeScript 6 in the project: `bun add -d typescript@^6.0.0`. The IGNIS 0.5.1-2 packages need it too.'
+      - 'On TypeScript 5 the install warns about the peer, and the ARDOR codemod and the Vite plugin, which read the `typescript` package, can fail to load or report wrong results.'
+      - 'Run `bun check` after the upgrade: TypeScript 6 can report errors TypeScript 5 did not. Fix what it names.'
+    before: |-
+      "typescript": "^5.4.0"
+    after: |-
+      "typescript": "^6.0.0"
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to the version before this one, and TypeScript 5 can stay.'
+  data: Nothing stored changes.
+
+src-imports:
+  symbols: [moduleResolution]
+  upgrade:
+    steps:
+      - 'Who is hit: a project whose `tsconfig.json` sets `moduleResolution` to `node10` (or `node`). That mode does not read the `#src` imports in the `.d.ts` files of the published packages, so types from ARDOR can resolve to `any` or fail.'
+      - 'Fix: set `moduleResolution` to `bundler` (a Vite app) or `nodenext` (a Node program). A project already on one of them needs nothing.'
+      - 'Optional, to do the same in your own app: add `"imports": { "#src/*.json": "./src/*.json", "#src/*": "./src/*.js" }` to `package.json`, rewrite `@/x` to `#src/x` (a folder import ends in `/index`), and remove `paths` from the tsconfig and the alias from the Vite config.'
+    before: |-
+      "compilerOptions": { "moduleResolution": "node10" }
+    after: |-
+      "compilerOptions": { "moduleResolution": "bundler" }
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to the version before this one, and `moduleResolution` can stay as it was.'
+  data: Nothing stored changes.
+
+codemod-bin-path:
+  symbols: [ardor]
+  upgrade:
+    steps:
+      - 'Run the codemod with the `ardor` command: `bun run ardor codemod <name>`. It keeps its name, so nothing changes for a call made this way.'
+      - 'A script, a CI step or a package.json script that runs the old file path directly now fails with a missing file. Change it to the `ardor` command, or to `node_modules/@venizia/ardor/dist/codemod/cli/bin.js`.'
+    before: |-
+      bun node_modules/@venizia/ardor/dist/codemod/bin.js namespace
+    after: |-
+      bun run ardor codemod namespace
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to the version before this one, and use the old file path again.'
+  data: Nothing stored changes.
