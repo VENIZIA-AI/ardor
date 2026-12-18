@@ -269,7 +269,7 @@ An event entry has `event` (the name) and `schema`. Put an event in the contract
 
 ## Serve commands in the host
 
-A host serves a contract with a controller. Extend `BaseIPCController`, bind each command in `bindRoutes()` with `bindRoute` and each event in `bindEvents()` with `bindEvent`, then mark the class with `@controller({ transport: ControllerTransports.IPC, contract })`. The handler of a command gets the caller's name, the args as the schema parsed them, and a signal that aborts when the channel closes. `BaseIPCController`, `IPCComponent`, `IPCBindingKeys`, `controller` and `ControllerTransports` all come from `@venizia/ardor`, so an app imports nothing from `@venizia/ignis-kernel/metadata`. `@venizia/ardor/host` and `@venizia/ardor/remote` carry no IGNIS kernel: the host entry exports `ForeignOutlet`, `IPCContract` and the contract and channel types; the remote entry exports `ForeignApplication`, `IPCChannelHook` and `IPCChannelProvider`.
+A host serves a contract with a controller. Extend `BaseIPCController`, bind each command in `bindRoutes()` with `bindRoute` and each event in `bindEvents()` with `bindEvent`, then mark the class with `@controller({ transport: ControllerTransports.IPC, contract })`. The handler of a command gets the caller's name, the args as the schema parsed them, and a signal that aborts when the channel closes. `BaseIPCController`, `IPCComponent`, `IPCBindingKeys`, `controller` and `ControllerTransports` all come from `@venizia/ardor`, so an app imports nothing from `@venizia/ignis-kernel/metadata`. `@venizia/ardor/host` and `@venizia/ardor/remote` carry no IGNIS kernel: the host entry exports `ForeignOutlet`, `IPCContract` and the contract and channel types; the remote entry exports `ForeignApplication`, `AbstractForeignApplication`, `ForeignFrame` and the types of a hand-written remote, and `@venizia/ardor/remote/react` holds `IPCChannelHook` and `IPCChannelProvider`.
 
 ```ts
 import {
@@ -699,6 +699,57 @@ These codes belong to the `foreign.*` family:
 | `foreign.container_taken` | 409 | The host rendered the remote into a container that already holds it |
 
 A `destroy` that runs while the remote is still rendering waits for the render, then unmounts; if the render failed, there is nothing to unmount.
+
+## Write a remote in another framework
+
+A remote needs no React. `ForeignApplication.from` takes a `create` function that answers an application, and `AbstractForeignApplication` is that application with the hard part done: `mount` attaches the stylesheets and makes the mount element and the portal container, `unmount` removes them. You write two methods. `doMount` renders the framework's app into `mountElement` and serves commands with `ipc.handle`; `doUnmount` calls the framework's own unmount. `ipc` is the same channel a React remote gets: `invoke`, `listen`, `emit` and `handle`, with no hook or provider. The example `examples/foreign-vue-remote` does it with Vue 3.
+
+```ts
+import {
+  AbstractForeignApplication,
+  ForeignApplication,
+  type IForeignDoMountOptions,
+} from '@venizia/ardor/remote';
+
+// Stands for your framework: it renders into an element and answers the function that removes it.
+const startApp = (element: HTMLElement): { unmount(): void } => {
+  element.textContent = 'Widget';
+
+  return {
+    unmount: () => {
+      element.replaceChildren();
+    },
+  };
+};
+
+class WidgetApplication extends AbstractForeignApplication {
+  private running: { unmount(): void } | undefined;
+
+  protected doMount(opts: IForeignDoMountOptions): Promise<void> {
+    this.running = startApp(opts.mountElement);
+
+    return Promise.resolve();
+  }
+
+  protected doUnmount(): Promise<void> {
+    this.running?.unmount();
+    this.running = undefined;
+
+    return Promise.resolve();
+  }
+}
+
+export default ForeignApplication.from({
+  name: 'widget',
+  expose: './application',
+  contractVersion: '1',
+  create: (opts) => {
+    return new WidgetApplication(opts);
+  },
+});
+```
+
+The build is the same as for a React remote: `foreignScope`, `federation` with `cssInjection: 'manual'`, and your framework's Vite plugin. Remove everything the app added outside its elements in `doUnmount`: a `window` listener it never removes stays for every mount (the Vue example's browser test fails when one does, in a Chromium engine).
 
 ## Serve commands in the remote
 

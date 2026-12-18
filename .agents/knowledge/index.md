@@ -106,7 +106,7 @@ How the work gets done.
 
 ## Examples
 
-Runnable apps. [5-mins-qs](/examples/5-mins-qs.md) is the smallest thing that runs; [ipc-data-provider](/examples/ipc-data-provider.md) is the custom-transport tutorial; [shell](/examples/shell.md) is a thin shell over two feature packages, with role-based permissions; [foreign-host](/examples/foreign-host.md) and [foreign-remote](/examples/foreign-remote.md) load one ARDOR app into another through Module Federation, with IPC and scoped CSS.
+Runnable apps. [5-mins-qs](/examples/5-mins-qs.md) is the smallest thing that runs; [ipc-data-provider](/examples/ipc-data-provider.md) is the custom-transport tutorial; [shell](/examples/shell.md) is a thin shell over two feature packages, with role-based permissions; [foreign-host](/examples/foreign-host.md) and [foreign-remote](/examples/foreign-remote.md) and [foreign-vue-remote](/examples/foreign-vue-remote.md) load one ARDOR app into another through Module Federation, with IPC and scoped CSS.
 
 ## Reference
 

@@ -7,8 +7,10 @@ export class E2EServers {
   static readonly ROOT = resolve(import.meta.dir, '..', '..');
   static readonly HOST_DIR = join(E2EServers.ROOT, 'examples', 'foreign-host');
   static readonly REMOTE_DIR = join(E2EServers.ROOT, 'examples', 'foreign-remote');
+  static readonly VUE_DIR = join(E2EServers.ROOT, 'examples', 'foreign-vue-remote');
   static readonly HOST_URL = 'http://localhost:5173/';
   static readonly MANIFEST_URL = 'http://localhost:5174/mf-manifest.json';
+  static readonly VUE_MANIFEST_URL = 'http://localhost:5175/mf-manifest.json';
   static readonly SERVER_TIMEOUT = 120_000;
 
   private static readonly CONFIG = ['--config', '.configs/builders/vite.config.ts'];

@@ -25,9 +25,11 @@ const Shell = () => {
   const [theme, setTheme] = useState<TShellTheme>(ShellThemes.LIGHT);
   const [isShown, setIsShown] = useState(true);
   const [isNotesShown, setIsNotesShown] = useState(false);
+  const [isStockShown, setIsStockShown] = useState(false);
   const [count, setCount] = useState('');
   const channel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
   const notesChannel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
+  const stockChannel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
 
   const countItems = async (opts: { from: typeof channel }): Promise<void> => {
     try {
@@ -96,6 +98,24 @@ const Shell = () => {
       >
         {isNotesShown ? 'Hide the framed remote' : 'Show the framed remote'}
       </button>
+      <button
+        type="button"
+        onClick={() => {
+          setIsStockShown((shown) => {
+            return !shown;
+          });
+        }}
+      >
+        {isStockShown ? 'Hide the Vue remote' : 'Show the Vue remote'}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          return countItems({ from: stockChannel });
+        }}
+      >
+        Count the items of the Vue remote
+      </button>
       <p className="shell-text">{count}</p>
       <ForeignHostProvider identity={{ tenantId: 'demo', userId: 'admin' }}>
         {isShown ? (
@@ -104,6 +124,15 @@ const Shell = () => {
             basePath="/inventory"
             onMounted={(mounted) => {
               channel.current = mounted.channel;
+            }}
+          />
+        ) : null}
+        {isStockShown ? (
+          <ForeignOutlet<typeof InventoryContract>
+            remote="stock"
+            basePath="/stock"
+            onMounted={(mounted) => {
+              stockChannel.current = mounted.channel;
             }}
           />
         ) : null}
