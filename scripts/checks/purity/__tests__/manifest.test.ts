@@ -146,6 +146,7 @@ describe('PURITY_MANIFEST derivation', () => {
     expect(entries).toEqual([
       'packages/admin/dist/index.js',
       'packages/ardor/dist/foreign/federation/index.js',
+      'packages/ardor/dist/foreign/frame/index.js',
       'packages/ardor/dist/foreign/host/index.js',
       'packages/ardor/dist/foreign/remote/index.js',
       'packages/ardor/dist/index.js',

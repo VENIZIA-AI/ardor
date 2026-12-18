@@ -8,7 +8,7 @@ tags: [architecture, federation, css, host, remote, vite, ipc]
 
 # Foreign applications
 
-A foreign application is an app built, released and deployed apart from the host and loaded into it at run time with Module Federation. Slices V1 and V1b of the plan were approved on 17 December 2026. This concept holds what is built: the loader, the IPC channel, the host React side and the remote application helpers. The frame path is not.
+A foreign application is an app built, released and deployed apart from the host and loaded into it at run time with Module Federation. Slices V1 and V1b of the plan were approved on 17 December 2026. This concept holds what is built: the loader, the IPC channel, the host React side and the remote application helpers. The frame path (V4) is built; V5 and V6 are not.
 
 ## Entries
 
@@ -16,7 +16,8 @@ A foreign application is an app built, released and deployed apart from the host
 |---|---|---|
 | `@venizia/ardor/host` | `packages/ardor/src/foreign/host` | `react`, IGNIS helpers and inversion; never ARDOR core, react-admin or `@module-federation/runtime` |
 | `@venizia/ardor/federation` | `packages/ardor/src/foreign/federation` | `@module-federation/runtime` (optional peer), IGNIS helpers and inversion, `../wire`; holds only `ForeignFederation.remote`; no other entry, the root included, may reference the runtime |
-| `@venizia/ardor/remote` | `packages/ardor/src/foreign/remote` | `react`, IGNIS |
+| `@venizia/ardor/frame` | `packages/ardor/src/foreign/frame` | IGNIS, `../ipc`, `../wire`; `ForeignFrame.remote` and `ForeignFrameSandboxes`: an `IForeignRemote` whose provider has `isRelay: true`, so `ForeignMount` hands `render` the child carrier (`carrier`) instead of a channel; `FrameConnection` accepts a `CONNECT` from the frame's origin and `contentWindow`, sends a `MessagePort` and relays the carrier to `PortIPCCarrier`; a second `CONNECT` replaces the port; the list refuses the host's own origin; no heartbeat |
+| `@venizia/ardor/remote` | `packages/ardor/src/foreign/remote` | `react`, IGNIS; `ForeignFrame.connect` answers the handshake and resolves an `IPCChannel` over the port |
 | `@venizia/ardor/vite` | `packages/ardor/src/vite/foreign-scope.plugin.ts` | `postcss` (optional peer, loaded on the first stylesheet), `vite` |
 
 The shared wire is `packages/ardor/src/foreign/wire` (not an entry; the host and remote entries re-export what they need): `IForeignProvider { render, destroy }`, `ForeignWire.toMount` (the one place where the bridge's `dom` and `basename` become ARDOR's `container` and `basePath`), `IForeignRemote` (`{ name, load: (opts: { isFresh: boolean }) => TValueOrPromise<unknown>, contractVersion?, timeout? }`: `load` returns the remote's module, whose default export makes the provider; there is no `entry` and no `type`), `ForeignName` (the one rule for a remote name), `ForeignAttributes`, `ForeignErrorCodes`, `ForeignCommands` (the names of ARDOR's own channel commands: `CHECK_LEAVE = 'foreign.check_leave'`), `IForeignLeaveAnswer { isAllowed: boolean }` (the answer to `CHECK_LEAVE`; nobody validates it, and an answer that is not `{ isAllowed }` lets the user leave). The layer check (`scripts/checks/layer-boundaries.ts`, on the built output) fails when `host`, `remote`, `wire` or `ipc` import ARDOR core or react-admin (`ipc` also React), or a relative path outside their own folders and `wire`; the purity gate claims both new entries.
@@ -74,6 +75,6 @@ Each application is its own DI container and lists `[AutoArtifacts]` of its own 
 
 ## Not built yet
 
-`ForeignApplication.fromBridge`, the plain CSS set, the iframe path for untrusted apps, the channel handshake, heartbeats, rate limits. `ForeignComponent` is built.
+`ForeignApplication.fromBridge`, the plain CSS set, frame events and history (V5), an ARDOR app in a frame (V6), heartbeats. `ForeignComponent` is built.
 
 Testing (wiki page `Test a host and a remote`): the public entries give no `IPCServer`, `ForeignMount` or fake loader, so a user test starts the host application (`assertArdorApplicationBoots`, then `get({ key: IPCBindingKeys.SERVER })`; `examples/foreign-host/src/__tests__/application.test.ts`) and `canLeave` is a plain function; the framework's own tests import the internals from their source files (`../../../foreign/host/mount.ts`, `../../../foreign/ipc/index.ts`); `make e2e-foreign` (`scripts/e2e/foreign.e2e.ts`, Chrome, CI job "Browser test (Chrome)") checks the real pair, including 100 hide and show cycles with exact listener, node and scope-root counts.

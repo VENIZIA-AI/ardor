@@ -9,7 +9,12 @@ import {
   inject,
   MetadataRegistry,
 } from '@venizia/ignis-kernel/metadata';
-import { type IIPCServer, IPCServer, type TIPCErrorHandler } from '../ipc/index.ts';
+import {
+  type IIPCServer,
+  IPCServer,
+  type TIPCErrorHandler,
+  type TIPCRateLimit,
+} from '../ipc/index.ts';
 import { BaseIPCController } from './base.controller.ts';
 import { IPCBindingKeys, IPCControllerErrorCodes } from './keys.ts';
 
@@ -17,6 +22,8 @@ import { IPCBindingKeys, IPCControllerErrorCodes } from './keys.ts';
 export interface IIPCComponentOptions {
   /** The default `invoke` timeout of every channel of the server. */
   timeout?: IDuration;
+  /** The limit of every channel of the server: 100 calls and events in each second when absent. */
+  rateLimit?: TIPCRateLimit;
   /** Handed to the server and every channel: hears the errors no caller sees (see `TIPCErrorHandler`). */
   onError?: TIPCErrorHandler;
 }
@@ -59,6 +66,7 @@ export class IPCComponent extends BaseComponent<IIPCComponentOptions> {
 
     const server = new IPCServer({
       timeout: this.options?.timeout,
+      rateLimit: this.options?.rateLimit,
       onError: this.options?.onError,
     });
 

@@ -503,9 +503,18 @@ generated:
 - `ForeignFederation` class
 - `IForeignFederationRemoteOptions` interface
 
-### `@venizia/ardor/remote` (5)
+### `@venizia/ardor/frame` (4)
+
+- `ForeignFrame` class
+- `ForeignFrameSandboxes` class
+- `IForeignFrameRemoteOptions` interface
+- `TForeignFrameSandbox` type
+
+### `@venizia/ardor/remote` (7)
 
 - `ForeignApplication` class
+- `ForeignFrame` class
+- `IForeignFrameConnectOptions` interface
 - `IIPCChannelHandle` interface
 - `IPCChannelHook` class
 - `IPCChannelProvider` const

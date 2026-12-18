@@ -67,6 +67,11 @@
       "import": "./dist/foreign/federation/index.js",
       "default": "./dist/foreign/federation/index.js"
     },
+    "./frame": {
+      "types": "./dist/foreign/frame/index.d.ts",
+      "import": "./dist/foreign/frame/index.js",
+      "default": "./dist/foreign/frame/index.js"
+    },
     "./remote": {
       "types": "./dist/foreign/remote/index.d.ts",
       "import": "./dist/foreign/remote/index.js",
@@ -194,7 +199,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "6600 B"
+      "limit": "7150 B"
     },
     {
       "path": "dist/foreign/host/index.js",
@@ -223,7 +228,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "4800 B"
+      "limit": "5260 B"
     },
     {
       "path": "dist/foreign/federation/index.js",
@@ -252,7 +257,36 @@
         "typescript",
         "vite"
       ],
-      "limit": "760 B"
+      "limit": "780 B"
+    },
+    {
+      "path": "dist/foreign/frame/index.js",
+      "import": "*",
+      "ignore": [
+        "@module-federation/runtime",
+        "@reduxjs/toolkit",
+        "@tanstack/react-query",
+        "@venizia/ardor-admin",
+        "@venizia/ardor-kernel",
+        "@venizia/ardor-react",
+        "@venizia/ignis-boot",
+        "@venizia/ignis-connectors",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
+        "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
+        "postcss",
+        "ra-core",
+        "ra-i18n-polyglot",
+        "react",
+        "react-dom",
+        "react-redux",
+        "react-router-dom",
+        "reflect-metadata",
+        "typescript",
+        "vite"
+      ],
+      "limit": "2600 B"
     },
     {
       "path": "dist/foreign/remote/index.js",
@@ -281,7 +315,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "3650 B"
+      "limit": "6200 B"
     },
     {
       "path": "dist/repository/index.js",
@@ -459,6 +493,36 @@
         "vite"
       ],
       "limit": "1 B"
+    },
+    {
+      "name": "dist/foreign/frame/index.js (empty import)",
+      "path": "dist/foreign/frame/index.js",
+      "import": "{}",
+      "ignore": [
+        "@module-federation/runtime",
+        "@reduxjs/toolkit",
+        "@tanstack/react-query",
+        "@venizia/ardor-admin",
+        "@venizia/ardor-kernel",
+        "@venizia/ardor-react",
+        "@venizia/ignis-boot",
+        "@venizia/ignis-connectors",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
+        "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
+        "postcss",
+        "ra-core",
+        "ra-i18n-polyglot",
+        "react",
+        "react-dom",
+        "react-redux",
+        "react-router-dom",
+        "reflect-metadata",
+        "typescript",
+        "vite"
+      ],
+      "limit": "2600 B"
     },
     {
       "name": "dist/foreign/remote/index.js (empty import)",

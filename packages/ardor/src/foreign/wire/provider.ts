@@ -1,5 +1,6 @@
 import type { TValueOrPromise } from '@venizia/ignis-inversion';
-import type { IIPCChannel } from '../ipc/index.ts';
+import type { IDuration } from '@venizia/ignis-helpers/common';
+import type { IIPCCarrier, IIPCChannel } from '../ipc/index.ts';
 
 /** What a Module Federation bridge provider's `render` receives. `dom` and `basename` are the bridge's own names. */
 export interface IForeignRenderOptions {
@@ -9,6 +10,10 @@ export interface IForeignRenderOptions {
   memoryRoute?: { entryPath: string; initialState?: Record<string, unknown> };
   /** The remote's end of the channel to the host. Absent when the host opens none. */
   ipc?: IIPCChannel;
+  /** The raw end of the wire to the host, given instead of `ipc` to a provider that sets `isRelay`. */
+  carrier?: IIPCCarrier;
+  /** The connect and call timeout the host resolved for this remote, given with `carrier`. */
+  timeout?: IDuration;
   [key: string]: unknown;
 }
 
@@ -22,6 +27,8 @@ export interface IForeignDestroyOptions {
 export interface IForeignProvider {
   /** The version of the contract the remote was built against; the host compares it with the list entry. */
   contractVersion?: string;
+  /** Asks the host for the raw carrier in place of a channel: the provider passes the wire on to a frame. */
+  isRelay?: boolean;
   render(opts: IForeignRenderOptions): TValueOrPromise<void>;
   destroy(opts: IForeignDestroyOptions): TValueOrPromise<void>;
 }

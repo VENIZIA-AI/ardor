@@ -196,6 +196,7 @@ const compilerOptions: ts.CompilerOptions = {
       join(REPO, 'docs/wiki/node_modules/@module-federation/vite/lib/index.d.ts'),
     ],
     '@venizia/ardor/federation': [join(REPO, 'packages/ardor/dist/foreign/federation/index.d.ts')],
+    '@venizia/ardor/frame': [join(REPO, 'packages/ardor/dist/foreign/frame/index.d.ts')],
     '@venizia/ardor/host': [join(REPO, 'packages/ardor/dist/foreign/host/index.d.ts')],
     '@venizia/ardor/remote': [join(REPO, 'packages/ardor/dist/foreign/remote/index.d.ts')],
     '@venizia/ardor/repository': [join(REPO, 'packages/ardor/dist/repository/index.d.ts')],

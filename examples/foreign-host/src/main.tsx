@@ -24,12 +24,14 @@ const server = application.get({ key: IPCBindingKeys.SERVER });
 const Shell = () => {
   const [theme, setTheme] = useState<TShellTheme>(ShellThemes.LIGHT);
   const [isShown, setIsShown] = useState(true);
+  const [isNotesShown, setIsNotesShown] = useState(false);
   const [count, setCount] = useState('');
   const channel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
+  const notesChannel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
 
-  const countItems = async (): Promise<void> => {
+  const countItems = async (opts: { from: typeof channel }): Promise<void> => {
     try {
-      const result = await channel.current?.invoke({
+      const result = await opts.from.current?.invoke({
         command: InventoryCommands.COUNT_ITEMS,
         args: { sku: 'A-100' },
       });
@@ -67,10 +69,28 @@ const Shell = () => {
       <button
         type="button"
         onClick={() => {
-          return countItems();
+          return countItems({ from: channel });
         }}
       >
         Count the items of the remote
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          return countItems({ from: notesChannel });
+        }}
+      >
+        Count the items of the framed remote
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setIsNotesShown((shown) => {
+            return !shown;
+          });
+        }}
+      >
+        {isNotesShown ? 'Hide the framed remote' : 'Show the framed remote'}
       </button>
       <p className="shell-text">{count}</p>
       <ForeignHostProvider identity={{ tenantId: 'demo', userId: 'admin' }}>
@@ -80,6 +100,15 @@ const Shell = () => {
             basePath="/inventory"
             onMounted={(mounted) => {
               channel.current = mounted.channel;
+            }}
+          />
+        ) : null}
+        {isNotesShown ? (
+          <ForeignOutlet<typeof InventoryContract>
+            remote="notes"
+            basePath="/notes"
+            onMounted={(mounted) => {
+              notesChannel.current = mounted.channel;
             }}
           />
         ) : null}

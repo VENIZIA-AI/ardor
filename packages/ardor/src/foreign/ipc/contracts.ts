@@ -1,3 +1,4 @@
+import type { TIPCRateLimit } from './rate-limit.ts';
 import type { IIPCSchema, TIPCSchemaOutput } from './schema.ts';
 
 /** A command of a contract: its name, the schema of its args (absent when it takes none) and of its result. */
@@ -7,6 +8,8 @@ export interface IIPCCommand {
   readonly response: { readonly schema: IIPCSchema };
   /** The remotes that may call the command; any other remote gets `403 ipc.command_forbidden`. Every remote may call it when absent. */
   readonly authorize?: { readonly remotes: readonly string[] };
+  /** Replaces the channel's limit for this command alone. */
+  readonly rateLimit?: TIPCRateLimit;
 }
 
 /** An event of a contract: its name and the schema of its data. */
