@@ -145,7 +145,7 @@ export function TenantHeaderButton() {
 ```
 
 - **Parameters**: `opts: IUseInjectableByTarget<TInstance> | IUseInjectableByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TBindingKey<TValue>; container?: Container }`. `TUseInjectableOptions` is the union of the two.
-- **Return value**: for `{ target }`, the instance type of the class. For `{ key }`, the type the key carries (`BindingKeys.build<T>` gives `T`; the three `CoreBindings` providers give `IDataProvider`, `IAuthProvider` and react-admin's `I18nProvider`).
+- **Return value**: for `{ target }`, the instance type of the class. For `{ key }`, the type the key carries (`BindingKey.build<T>` gives `T`; the three `CoreBindings` providers give `IDataProvider`, `IAuthProvider` and react-admin's `I18nProvider`).
 - **Gotcha**: a plain string is not a key: `{ key: 'x' }` does not compile, and a generic you write with a typed key must be a subtype or a supertype of its type. A key bound by `toValue` or `toProvider` holds the value, not a class: `CoreBindings.DEFAULT_REST_DATA_PROVIDER` holds the `IDataProvider` the provider returns, not a `DefaultRestDataProvider`.
 - **Gotcha**: a hook resolves on every render, as the container does for every `get`. A `BindingScopes.TRANSIENT` binding gives a new instance each time, so keep an instance that holds state in a `SINGLETON` binding (the default).
 - **Gotcha**: when resolving by `{ target }`, the class must have a registered binding key recorded by a stereotype decorator (`@service()`, `@repository()`, etc.) or registration helper; resolving an undecorated class throws an error. If the key is bound to another class (two classes of the same name share `<namespace>.<ClassName>`), the hook throws and names the key and the class. A subclass bound under the key of its parent is accepted. If code minifiers rename classes, keys derived from `<namespace>.<ClassName>` change unless pinned with `binding: { namespace, key }` on the class or resolved by `{ target }` (see [Binding keys](./binding-keys)). Defined in `packages/react/src/injection/use-injectable.ts`.
@@ -221,7 +221,7 @@ export function DataProviderWidget() {
 ```
 
 - **Parameters**: `opts: IUseArtifactByTarget<TInstance> | IUseArtifactByKey` - `{ target: TClass<TInstance>; container?: Container }` or `{ key: TBindingKey<TValue>; container?: Container }`.
-- **Return value**: for `{ target }`, the instance type of the class. For `{ key }` of `CoreBindings.DEFAULT_REST_DATA_PROVIDER`, `DEFAULT_AUTH_PROVIDER` or `DEFAULT_I18N_PROVIDER`, `IDataProvider`, `IAuthProvider` or react-admin's `I18nProvider`; the same for any key made by `BindingKeys.build<T>`, which answers `T`.
+- **Return value**: for `{ target }`, the instance type of the class. For `{ key }` of `CoreBindings.DEFAULT_REST_DATA_PROVIDER`, `DEFAULT_AUTH_PROVIDER` or `DEFAULT_I18N_PROVIDER`, `IDataProvider`, `IAuthProvider` or react-admin's `I18nProvider`; the same for any key made by `BindingKey.build<T>`, which answers `T`.
 - **Gotcha**: when passing `target`, throws if the class is bound under a namespace other than `providers`. Resolves on every render, like `useInjectable`. Defined in `packages/react/src/injection/use-artifact.ts`.
 
 ### useComponent

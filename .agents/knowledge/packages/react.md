@@ -28,7 +28,7 @@ Defined in `src/application/context.ts`, this is a plain `React.createContext<IA
 `useInjectable` (`src/injection/use-injectable.ts`) is the resolution hook. It accepts an options object of one of two shapes, matching [options-objects](/conventions/options-objects.md) conventions:
 
 - `{ container?, target }` - resolve by class, using the container's metadata registry to look up the binding key registered via decorators like `@service` or `@component`. The return type is the class's instance type. The bound class is compared with `target`, and a mismatch (two classes of one name) throws.
-- `{ container?, key }` - resolve by binding key, for a binding with no class. `key` is a `TBindingKey<TValue>` (made by `BindingKeys.build<T>`) and the hook returns `TValue` with no generic; a plain string does not compile.
+- `{ container?, key }` - resolve by binding key, for a binding with no class. `key` is a `TBindingKey<TValue>` (made by `BindingKey.build<T>`) and the hook returns `TValue` with no generic; a plain string does not compile.
 
 The hooks resolve on every render through one path (`src/injection/resolve-injectable.ts`, shared by `useInjectable` and the per-stereotype hooks), so a `TRANSIENT` binding gives a new instance each time.
 

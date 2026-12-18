@@ -1,5 +1,5 @@
 import { repository, RepositoryTypes } from '@venizia/ardor';
-import { HttpRepository } from '@venizia/ardor/repository';
+import { HTTPRepository } from '@venizia/ardor/repository';
 
 import { APIDataSource } from '@/datasources/api.datasource';
 
@@ -12,7 +12,7 @@ export interface IProduct {
 // One class per resource, in the IGNIS filter vocabulary. `@repository` injects the datasource, and
 // `count` reads the total from `Content-Range`.
 @repository({ type: RepositoryTypes.REMOTE, dataSource: APIDataSource })
-export class ProductRepository extends HttpRepository<IProduct> {
+export class ProductRepository extends HTTPRepository<IProduct> {
   constructor(dataSource: APIDataSource) {
     super({ dataSource, resource: 'products' });
   }

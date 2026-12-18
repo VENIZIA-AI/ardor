@@ -1,4 +1,4 @@
-import { BindingKeys, type Container, getError, type TClass } from '@venizia/ignis-inversion';
+import { BindingKey, type Container, getError, type TClass } from '@venizia/ignis-inversion';
 
 interface IResolveInjectableOptions {
   container: Container;
@@ -24,7 +24,7 @@ export const resolveInjectable = (opts: IResolveInjectableOptions): unknown => {
   const { container, key, target, hook, namespace } = opts;
 
   if (key) {
-    const bindingKey = BindingKeys.build<unknown>({ key });
+    const bindingKey = BindingKey.build<unknown>({ key });
 
     if (!container.isBound({ key: bindingKey })) {
       throw getError({

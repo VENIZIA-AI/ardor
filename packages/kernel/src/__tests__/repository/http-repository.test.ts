@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
-import { HttpDataSource, HttpRepository } from '@/repository';
+import { HTTPDataSource, HTTPRepository } from '@/repository';
 import { DefaultNetworkRequestService } from '@/network/request.service';
 import { LocalStorageKeys } from '@/common';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 
 /**
  * ARDOR's contract with the HTTP repository it re-exports from `@venizia/ignis-connectors/http`.
@@ -26,12 +26,12 @@ const serve = (opts: { handler: THandler }) => {
 
 const repositoryFor = (opts: {
   server: ReturnType<typeof Bun.serve>;
-  settings?: Partial<ConstructorParameters<typeof HttpDataSource>[0]>;
+  settings?: Partial<ConstructorParameters<typeof HTTPDataSource>[0]>;
   paths?: { count?: string; findOne?: string; search?: string };
 }) => {
-  return new HttpRepository<ITicket>({
-    dataSource: new HttpDataSource({
-      baseUrl: `http://127.0.0.1:${opts.server.port}`,
+  return new HTTPRepository<ITicket>({
+    dataSource: new HTTPDataSource({
+      baseURL: `http://127.0.0.1:${opts.server.port}`,
       ...opts.settings,
     }),
     resource: 'tickets',
@@ -41,7 +41,7 @@ const repositoryFor = (opts: {
 
 describe('the re-exported HTTP repository', () => {
   let server: ReturnType<typeof Bun.serve>;
-  let tickets: HttpRepository<ITicket>;
+  let tickets: HTTPRepository<ITicket>;
   const seen: Array<{ pathname: string; search: string; requestCount: string | null }> = [];
 
   beforeAll(() => {
@@ -146,7 +146,7 @@ describe('the re-exported HTTP repository', () => {
     try {
       const repository = repositoryFor({ server: bare });
 
-      const result = await RejectionUtility.rejectionOf({ task: repository.count({ where: {} }) });
+      const result = await Rejection.of({ task: repository.count({ where: {} }) });
       expect(result).toMatchObject({
         message: expect.stringMatching(/no Content-Range/),
       });
@@ -291,8 +291,8 @@ describe('the re-exported HTTP repository', () => {
     // envelope instead of the record. It is refused where it is written now.
     test('configuring x-request-count is refused when the datasource is built', () => {
       expect(() => {
-        return new HttpDataSource({
-          baseUrl: 'http://127.0.0.1:1',
+        return new HTTPDataSource({
+          baseURL: 'http://127.0.0.1:1',
           headers: { 'X-Request-Count': 'true' },
         });
       }).toThrow(/x-request-count is owned/);
@@ -307,7 +307,7 @@ describe('the re-exported HTTP repository', () => {
       });
 
       try {
-        const result = await RejectionUtility.rejectionOf({
+        const result = await Rejection.of({
           task: repositoryFor({ server: odd, paths: { count: 'count' } }).count({ where: {} }),
         });
         expect(result).toMatchObject({ message: expect.stringMatching(/no numeric count/) });
@@ -351,7 +351,7 @@ describe('the re-exported HTTP repository', () => {
       });
 
       try {
-        const result = await RejectionUtility.rejectionOf({
+        const result = await Rejection.of({
           task: repositoryFor({ server: odd }).find({ filter: {} }),
         });
         expect(result).toMatchObject({ message: expect.stringMatching(/neither an array nor/) });

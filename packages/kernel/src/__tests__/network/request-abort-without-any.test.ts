@@ -1,7 +1,7 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { ApplicationError } from '@venizia/ignis-inversion';
 
 import { DefaultNetworkRequestService, NETWORK_TIMEOUT_CODE } from '@/network/request.service';
@@ -74,7 +74,7 @@ describe('DefaultNetworkRequestService, abort and timeout where AbortSignal.any 
       return controller.abort();
     }, 20);
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: get({ timeout: { use: true, milliseconds: 200 }, signal: controller.signal }),
     });
 
@@ -87,7 +87,7 @@ describe('DefaultNetworkRequestService, abort and timeout where AbortSignal.any 
   test('a timeout with a signal that never aborts rejects with the 504', async () => {
     const controller = new AbortController();
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: get({ timeout: { use: true, milliseconds: 50 }, signal: controller.signal }),
     });
 
@@ -99,7 +99,7 @@ describe('DefaultNetworkRequestService, abort and timeout where AbortSignal.any 
     const controller = new AbortController();
     controller.abort();
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: get({ timeout: { use: true, milliseconds: 200 }, signal: controller.signal }),
     });
 
@@ -113,10 +113,10 @@ describe('DefaultNetworkRequestService, abort and timeout where AbortSignal.any 
       return controller.abort();
     }, 20);
 
-    const aborted = await RejectionUtility.rejectionOf({
+    const aborted = await Rejection.of({
       task: get({ signal: controller.signal }),
     });
-    const timedOut = await RejectionUtility.rejectionOf({
+    const timedOut = await Rejection.of({
       task: get({ timeout: { use: true, milliseconds: 50 } }),
     });
 

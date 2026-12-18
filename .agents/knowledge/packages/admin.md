@@ -44,7 +44,7 @@ Errors (`src/error/index.ts`):
 
 Common (`src/common/index.ts`): the shared types (`types.ts`), listed under "Types worth knowing" below. `wire-methods.ts` (`WireMethods`, shared by auth and data) is internal.
 
-There is no CRUD service: a class that calls one REST resource is an `HttpRepository` from the kernel's `./repository` sub-path (see [kernel](/packages/kernel.md)). `BaseCrudService` and `ICrudService` were removed on 2026-10-02.
+There is no CRUD service: a class that calls one REST resource is an `HTTPRepository` from the kernel's `./repository` sub-path (see [kernel](/packages/kernel.md)). `BaseCrudService` and `ICrudService` were removed on 2026-10-02.
 
 The package also exports `ArdorApplication` - the `CoreAdmin` root component that react-admin apps mount, wired from the [DI container](/architecture/di-in-the-browser.md) as part of the [application lifecycle](/architecture/application-lifecycle.md).
 

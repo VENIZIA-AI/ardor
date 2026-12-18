@@ -85,5 +85,5 @@ Render `<RepriceButton />` in a page of your app, for example in `src/pages/home
 ## Related
 
 - [REST data provider](../../references/data-provider): `send`, aborting a request, how errors are built
-- [A route beside the CRUD ones](../../best-practices/services#a-route-beside-the-crud-ones): when the resource already has an `HttpRepository`
+- [A route beside the CRUD ones](../../best-practices/services#a-route-beside-the-crud-ones): when the resource already has an `HTTPRepository`
 - [useNotifyError](../../references/hooks#usenotifyerror): a notification instead of inline text, in a layout that renders notifications

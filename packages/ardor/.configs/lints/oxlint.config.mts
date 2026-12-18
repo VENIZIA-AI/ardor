@@ -1,7 +1,7 @@
 import { defineConfig } from 'oxlint';
-import { BrowserOxlintConfigs } from '@venizia/dev-configs/linters/oxlint';
+import { BrowserOxlintConfig } from '@venizia/dev-configs/linters/oxlint';
 
-const base = BrowserOxlintConfigs.create();
+const base = BrowserOxlintConfig.create();
 
 // A command line prints to the terminal: that output is what the user runs it for.
 export default defineConfig({

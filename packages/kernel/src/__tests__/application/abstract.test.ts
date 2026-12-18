@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
 import { describe, expect, test } from 'bun:test';
-import { BindingKeys, type Binding, BindingScopes } from '@venizia/ignis-inversion';
+import { BindingKey, type Binding, BindingScopes } from '@venizia/ignis-inversion';
 
 import { AbstractArdorApplication } from '@/application/abstract';
 import { configuration, provide } from '@/artifact/metadata';
@@ -11,7 +11,7 @@ import {
   type IArdorApplication,
   type TValueOrPromise,
 } from '@/common';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { TestArdorApplication } from './test-application';
 
 class LifecycleSteps {
@@ -215,7 +215,7 @@ describe('AbstractArdorApplication - start once', () => {
     const app = new AsyncLifecycleApplication();
     await app.start();
 
-    const result = await RejectionUtility.rejectionOf({ task: app.start() });
+    const result = await Rejection.of({ task: app.start() });
 
     expect(result).toMatchObject({
       message: expect.stringMatching(/\[start\] AsyncLifecycleApplication was already started/),
@@ -236,7 +236,7 @@ describe('AbstractArdorApplication - service registration', () => {
     binding.setTags(TestTags.TAG_AUDIT, TestTags.TAG_LOGGING);
 
     const resolved = app.get<AuditService>({
-      key: BindingKeys.build<AuditService>({ key: `${InjectionScopes.SERVICES}.Audit` }),
+      key: BindingKey.build<AuditService>({ key: `${InjectionScopes.SERVICES}.Audit` }),
     });
 
     expect(resolved).toBeInstanceOf(AuditService);
@@ -277,11 +277,11 @@ describe('AbstractArdorApplication - service registration', () => {
     app.service(LoggingService);
 
     expect(app.getMetadataRegistry().getBindingKey({ target: LoggingService })).toBe(
-      BindingKeys.build<unknown>({ key: `${InjectionScopes.SERVICES}.${LoggingService.name}` }),
+      BindingKey.build<unknown>({ key: `${InjectionScopes.SERVICES}.${LoggingService.name}` }),
     );
 
     const resolved = app.get<LoggingService>({
-      key: BindingKeys.build<LoggingService>({
+      key: BindingKey.build<LoggingService>({
         key: `${InjectionScopes.SERVICES}.${LoggingService.name}`,
       }),
     });
@@ -337,10 +337,10 @@ describe('bindingList', () => {
     await app.start();
 
     const first = app.get<AuditService>({
-      key: BindingKeys.build<AuditService>({ key: 'services.AuditService' }),
+      key: BindingKey.build<AuditService>({ key: 'services.AuditService' }),
     });
     const second = app.get<AuditService>({
-      key: BindingKeys.build<AuditService>({ key: 'services.AuditService' }),
+      key: BindingKey.build<AuditService>({ key: 'services.AuditService' }),
     });
 
     expect(first).toBeInstanceOf(ListedAuditService);
@@ -351,7 +351,7 @@ describe('bindingList', () => {
     class Replacement {}
     class OverridingApplication extends ListedApplication {
       override bindContext(): void {
-        this.bind({ key: BindingKeys.build<unknown>({ key: 'services.AuditService' }) }).toClass(
+        this.bind({ key: BindingKey.build<unknown>({ key: 'services.AuditService' }) }).toClass(
           Replacement,
         );
       }
@@ -360,7 +360,7 @@ describe('bindingList', () => {
     await app.start();
 
     expect(
-      app.get({ key: BindingKeys.build<unknown>({ key: 'services.AuditService' }) }),
+      app.get({ key: BindingKey.build<unknown>({ key: 'services.AuditService' }) }),
     ).toBeInstanceOf(Replacement);
   });
 });
@@ -398,10 +398,10 @@ describe('AbstractArdorApplication - an async getAppInfo', () => {
 });
 
 class DefaultKeys {
-  static readonly PROVIDED = BindingKeys.build<unknown>({ key: 'test.defaults.provided' });
-  static readonly LISTED = BindingKeys.build<unknown>({ key: 'test.defaults.listed' });
-  static readonly CONTEXT = BindingKeys.build<unknown>({ key: 'test.defaults.context' });
-  static readonly UNTOUCHED = BindingKeys.build<unknown>({ key: 'test.defaults.untouched' });
+  static readonly PROVIDED = BindingKey.build<unknown>({ key: 'test.defaults.provided' });
+  static readonly LISTED = BindingKey.build<unknown>({ key: 'test.defaults.listed' });
+  static readonly CONTEXT = BindingKey.build<unknown>({ key: 'test.defaults.context' });
+  static readonly UNTOUCHED = BindingKey.build<unknown>({ key: 'test.defaults.untouched' });
 }
 
 class DefaultValue {

@@ -1,20 +1,20 @@
 import 'reflect-metadata';
 
 import { describe, expect, test } from 'bun:test';
-import { BindingKeys, BindingScopes, inject } from '@venizia/ignis-inversion';
+import { BindingKey, BindingScopes, inject } from '@venizia/ignis-inversion';
 
 import { TestArdorApplication } from './test-application';
 import { service } from '@/artifact/metadata';
-import { HttpDataSource, HttpRepository } from '@/repository';
+import { HTTPDataSource, HTTPRepository } from '@/repository';
 import type { IApplicationInfo } from '@/common';
 
-class APIClient extends HttpDataSource {
+class APIClient extends HTTPDataSource {
   constructor() {
-    super({ baseUrl: 'https://api.example.com' });
+    super({ baseURL: 'https://api.example.com' });
   }
 }
 
-class OrderRepository extends HttpRepository<{ id: string }> {
+class OrderRepository extends HTTPRepository<{ id: string }> {
   constructor(@inject({ target: APIClient }) dataSource: APIClient) {
     super({ dataSource, resource: 'orders' });
   }
@@ -49,10 +49,10 @@ describe('registration by hand', () => {
     const application = await started();
 
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'datasources.APIClient' }) }),
+      application.get({ key: BindingKey.build<unknown>({ key: 'datasources.APIClient' }) }),
     ).toBeInstanceOf(APIClient);
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'repositories.OrderRepository' }) }),
+      application.get({ key: BindingKey.build<unknown>({ key: 'repositories.OrderRepository' }) }),
     ).toBeInstanceOf(OrderRepository);
   });
 
@@ -60,7 +60,7 @@ describe('registration by hand', () => {
   test('@inject({ target }) resolves a class registered by hand', async () => {
     const result = await started();
     const repository = result.get<OrderRepository>({
-      key: BindingKeys.build<OrderRepository>({ key: 'repositories.OrderRepository' }),
+      key: BindingKey.build<OrderRepository>({ key: 'repositories.OrderRepository' }),
     });
 
     expect(repository.dataSource).toBeInstanceOf(APIClient);
@@ -70,10 +70,10 @@ describe('registration by hand', () => {
     const application = await started();
 
     expect(application.getMetadataRegistry().getBindingKey({ target: AuditService })).toBe(
-      BindingKeys.build<unknown>({ key: 'services.audit' }),
+      BindingKey.build<unknown>({ key: 'services.audit' }),
     );
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'services.audit' }) }),
+      application.get({ key: BindingKey.build<unknown>({ key: 'services.audit' }) }),
     ).toBeInstanceOf(AuditService);
   });
 
@@ -81,9 +81,9 @@ describe('registration by hand', () => {
     const application = await started();
 
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'repositories.OrderRepository' }) }),
+      application.get({ key: BindingKey.build<unknown>({ key: 'repositories.OrderRepository' }) }),
     ).toBe(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'repositories.OrderRepository' }) }),
+      application.get({ key: BindingKey.build<unknown>({ key: 'repositories.OrderRepository' }) }),
     );
   });
 
@@ -94,14 +94,14 @@ describe('registration by hand', () => {
     });
 
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'services.transient' }) }),
-    ).not.toBe(application.get({ key: BindingKeys.build<unknown>({ key: 'services.transient' }) }));
+      application.get({ key: BindingKey.build<unknown>({ key: 'services.transient' }) }),
+    ).not.toBe(application.get({ key: BindingKey.build<unknown>({ key: 'services.transient' }) }));
   });
 
   test('allowOverride: false refuses to replace a binding with another class', async () => {
     const application = await started();
     const Replacement = Object.defineProperty(
-      class extends HttpRepository<{ id: string }> {
+      class extends HTTPRepository<{ id: string }> {
         readonly replacement = true;
       },
       'name',

@@ -10,9 +10,9 @@ import {
   provide,
   service,
 } from '@venizia/ignis-kernel/metadata';
-import { BindingKeys, BindingScopes } from '@venizia/ignis-inversion';
+import { BindingKey, BindingScopes } from '@venizia/ignis-inversion';
 import type { IApplicationInfo } from '@/common';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { restoreArtifactsAfterEach } from '@/__tests__/support/artifact-registry';
 
 class TestApplication extends TestArdorApplication {
@@ -39,7 +39,7 @@ let providedBuilds = 0;
 
 @configuration()
 class ProvidingConfiguration {
-  @provide({ key: BindingKeys.build<unknown>({ key: 'test.provided.shared' }) })
+  @provide({ key: BindingKey.build<unknown>({ key: 'test.provided.shared' }) })
   shared() {
     providedBuilds++;
 
@@ -47,7 +47,7 @@ class ProvidingConfiguration {
   }
 
   @provide({
-    key: BindingKeys.build<unknown>({ key: 'test.provided.fresh' }),
+    key: BindingKey.build<unknown>({ key: 'test.provided.fresh' }),
     scope: BindingScopes.TRANSIENT,
   })
   fresh() {
@@ -65,7 +65,7 @@ describe('AbstractArdorApplication.registerArtifacts', () => {
 
   test('binds a stereotyped class the application never listed', () => {
     const resolved = application.get<DiscoveredService>({
-      key: BindingKeys.build<DiscoveredService>({ key: 'services.DiscoveredService' }),
+      key: BindingKey.build<DiscoveredService>({ key: 'services.DiscoveredService' }),
     });
 
     expect(resolved).toBeInstanceOf(DiscoveredService);
@@ -75,7 +75,7 @@ describe('AbstractArdorApplication.registerArtifacts', () => {
   test('keys the binding by namespace, so a component and a service do not collide', () => {
     expect(
       application.get<DiscoveredComponent>({
-        key: BindingKeys.build<DiscoveredComponent>({ key: 'components.DiscoveredComponent' }),
+        key: BindingKey.build<DiscoveredComponent>({ key: 'components.DiscoveredComponent' }),
       }),
     ).toBeInstanceOf(DiscoveredComponent);
   });
@@ -83,7 +83,7 @@ describe('AbstractArdorApplication.registerArtifacts', () => {
   test('resolves by class, which is what survives a minifier', () => {
     const key = application.getMetadataRegistry().getBindingKey({ target: DiscoveredService });
 
-    expect(key).toBe(BindingKeys.build<unknown>({ key: 'services.DiscoveredService' }));
+    expect(key).toBe(BindingKey.build<unknown>({ key: 'services.DiscoveredService' }));
   });
 
   /**
@@ -98,7 +98,7 @@ describe('AbstractArdorApplication.registerArtifacts', () => {
 
     expect(() => {
       return application.get({
-        key: BindingKeys.build<unknown>({ key: 'services.UndecoratedService' }),
+        key: BindingKey.build<unknown>({ key: 'services.UndecoratedService' }),
       });
     }).toThrow();
   });
@@ -123,16 +123,16 @@ describe('AbstractArdorApplication.registerArtifacts', () => {
     await app.start();
 
     expect(
-      app.get({ key: BindingKeys.build<unknown>({ key: 'services.DiscoveredService' }) }),
+      app.get({ key: BindingKey.build<unknown>({ key: 'services.DiscoveredService' }) }),
     ).toBeInstanceOf(Replacement);
   });
 
   test('binds as a singleton, so two resolves are one instance', () => {
     const first = application.get<DiscoveredService>({
-      key: BindingKeys.build<DiscoveredService>({ key: 'services.DiscoveredService' }),
+      key: BindingKey.build<DiscoveredService>({ key: 'services.DiscoveredService' }),
     });
     const second = application.get<DiscoveredService>({
-      key: BindingKeys.build<DiscoveredService>({ key: 'services.DiscoveredService' }),
+      key: BindingKey.build<DiscoveredService>({ key: 'services.DiscoveredService' }),
     });
 
     expect(first).toBe(second);
@@ -151,12 +151,12 @@ describe('AbstractArdorApplication.registerArtifacts', () => {
   test('binds a @provide method under its key, built once and shared', () => {
     const before = providedBuilds;
     const first = application.get<{ build: number }>({
-      key: BindingKeys.build<{ build: number }>({ key: 'test.provided.shared' }),
+      key: BindingKey.build<{ build: number }>({ key: 'test.provided.shared' }),
     });
 
     expect(
       application.get<{ build: number }>({
-        key: BindingKeys.build<{ build: number }>({ key: 'test.provided.shared' }),
+        key: BindingKey.build<{ build: number }>({ key: 'test.provided.shared' }),
       }),
     ).toBe(first);
     expect(providedBuilds - before).toBe(1);
@@ -165,16 +165,14 @@ describe('AbstractArdorApplication.registerArtifacts', () => {
   test('a @provide scope is the method author to choose', () => {
     expect(MetadataRegistry.getInstance().artifacts.list()).toContain(ProvidingConfiguration);
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'test.provided.fresh' }) }),
-    ).not.toBe(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'test.provided.fresh' }) }),
-    );
+      application.get({ key: BindingKey.build<unknown>({ key: 'test.provided.fresh' }) }),
+    ).not.toBe(application.get({ key: BindingKey.build<unknown>({ key: 'test.provided.fresh' }) }));
   });
 
   test('bindContext overrides a provided key', async () => {
     class OverridingApplication extends TestApplication {
       override bindContext(): void {
-        this.bind({ key: BindingKeys.build<unknown>({ key: 'test.provided.shared' }) }).toValue(
+        this.bind({ key: BindingKey.build<unknown>({ key: 'test.provided.shared' }) }).toValue(
           'from bindContext',
         );
       }
@@ -183,7 +181,7 @@ describe('AbstractArdorApplication.registerArtifacts', () => {
     await overriding.start();
 
     expect(
-      overriding.get<string>({ key: BindingKeys.build<string>({ key: 'test.provided.shared' }) }),
+      overriding.get<string>({ key: BindingKey.build<string>({ key: 'test.provided.shared' }) }),
     ).toBe('from bindContext');
   });
 });
@@ -206,7 +204,7 @@ describe('AbstractArdorApplication.registerArtifacts, derived key collisions', (
     declareMinified({});
     declareMinified({});
 
-    const result = await RejectionUtility.rejectionOf({ task: new TestApplication().start() });
+    const result = await Rejection.of({ task: new TestApplication().start() });
     expect(result).toMatchObject({
       message: expect.stringMatching(
         /\[registerArtifacts\] Two classes derive the binding key 'services\.Minified'.*pin 'binding/,
@@ -222,10 +220,10 @@ describe('AbstractArdorApplication.registerArtifacts, derived key collisions', (
     await application.start();
 
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'services.First' }) }),
+      application.get({ key: BindingKey.build<unknown>({ key: 'services.First' }) }),
     ).toBeInstanceOf(first);
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'services.Second' }) }),
+      application.get({ key: BindingKey.build<unknown>({ key: 'services.Second' }) }),
     ).toBeInstanceOf(second);
   });
 });
@@ -248,10 +246,10 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
     await application.start();
 
     expect(
-      application.isBound({ key: BindingKeys.build<unknown>({ key: 'services.DevOnlyMock' }) }),
+      application.isBound({ key: BindingKey.build<unknown>({ key: 'services.DevOnlyMock' }) }),
     ).toBe(false);
     expect(() => {
-      return application.get({ key: BindingKeys.build<unknown>({ key: 'services.DevOnlyMock' }) });
+      return application.get({ key: BindingKey.build<unknown>({ key: 'services.DevOnlyMock' }) });
     }).toThrow();
     expect(MetadataRegistry.getInstance().artifacts.list()).toContain(DevOnlyMock);
   });
@@ -272,7 +270,7 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
     await application.start();
 
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'services.SelectedService' }) }),
+      application.get({ key: BindingKey.build<unknown>({ key: 'services.SelectedService' }) }),
     ).toBeInstanceOf(SelectedService);
     expect(calls).toEqual([application]);
   });
@@ -297,12 +295,12 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
 
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ key: 'components.SkippedComponent' }),
+        key: BindingKey.build<unknown>({ key: 'components.SkippedComponent' }),
       }),
     ).toBe(false);
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ key: 'configurations.SkippedConfiguration' }),
+        key: BindingKey.build<unknown>({ key: 'configurations.SkippedConfiguration' }),
       }),
     ).toBe(false);
     expect(registry.artifacts.list()).toEqual(
@@ -317,7 +315,7 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
       },
     })
     class SkippedProviders {
-      @provide({ key: BindingKeys.build<unknown>({ key: 'test.when.skipped' }) })
+      @provide({ key: BindingKey.build<unknown>({ key: 'test.when.skipped' }) })
       value() {
         return 'never';
       }
@@ -327,7 +325,7 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
     await application.start();
 
     expect(
-      application.isBound({ key: BindingKeys.build<unknown>({ key: 'test.when.skipped' }) }),
+      application.isBound({ key: BindingKey.build<unknown>({ key: 'test.when.skipped' }) }),
     ).toBe(false);
     expect(registry.artifacts.provides({ target: SkippedProviders })).toHaveLength(1);
   });
@@ -350,7 +348,7 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
     const application = new TestApplication();
     await application.start();
 
-    expect(application.isBound({ key: BindingKeys.build<unknown>({ key: 'services.Twin' }) })).toBe(
+    expect(application.isBound({ key: BindingKey.build<unknown>({ key: 'services.Twin' }) })).toBe(
       true,
     );
   });
@@ -374,7 +372,7 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
 
     expect(
       application.isBound({
-        key: BindingKeys.build<unknown>({ key: 'services.ListedButSkipped' }),
+        key: BindingKey.build<unknown>({ key: 'services.ListedButSkipped' }),
       }),
     ).toBe(false);
   });
@@ -387,7 +385,7 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
     })
     class FlaggedService {}
 
-    const result = await RejectionUtility.rejectionOf({ task: new TestApplication().start() });
+    const result = await Rejection.of({ task: new TestApplication().start() });
 
     expect(result).toMatchObject({
       message: expect.stringMatching(
@@ -409,7 +407,7 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
     await application.start();
 
     expect(
-      application.isBound({ key: BindingKeys.build<unknown>({ key: 'services.AsyncSkipped' }) }),
+      application.isBound({ key: BindingKey.build<unknown>({ key: 'services.AsyncSkipped' }) }),
     ).toBe(false);
     expect(registry.artifacts.list()).toContain(AsyncSkipped);
   });
@@ -426,7 +424,7 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
     await application.start();
 
     expect(
-      application.isBound({ key: BindingKeys.build<unknown>({ key: 'services.AsyncSelected' }) }),
+      application.isBound({ key: BindingKey.build<unknown>({ key: 'services.AsyncSelected' }) }),
     ).toBe(true);
     expect(registry.artifacts.list()).toContain(AsyncSelected);
   });
@@ -444,7 +442,7 @@ describe('AbstractArdorApplication.registerArtifacts, the when condition', () =>
     await application.start();
 
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'services.HandBound' }) }),
+      application.get({ key: BindingKey.build<unknown>({ key: 'services.HandBound' }) }),
     ).toBeInstanceOf(HandBound);
   });
 });
@@ -463,7 +461,7 @@ describe('AbstractArdorApplication.registerArtifacts, duplicate explicit keys', 
     @service({ binding: authKey })
     class MockAuth {}
 
-    const result = await RejectionUtility.rejectionOf({ task: new TestApplication().start() });
+    const result = await Rejection.of({ task: new TestApplication().start() });
 
     expect(result).toMatchObject({
       message: expect.stringMatching(/'MockAuth' and 'RealAuth' both end on 'services\.auth'/),
@@ -478,7 +476,7 @@ describe('AbstractArdorApplication.registerArtifacts, duplicate explicit keys', 
     @service({ binding: { namespace: 'services', key: 'Billing' } })
     class PinnedBilling {}
 
-    const result = await RejectionUtility.rejectionOf({ task: new TestApplication().start() });
+    const result = await Rejection.of({ task: new TestApplication().start() });
 
     expect(result).toMatchObject({
       message: expect.stringMatching(
@@ -504,7 +502,7 @@ describe('AbstractArdorApplication.registerArtifacts, duplicate explicit keys', 
     await application.start();
 
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'services.auth' }) }),
+      application.get({ key: BindingKey.build<unknown>({ key: 'services.auth' }) }),
     ).toBeInstanceOf(RealAuth);
     expect(registry.artifacts.list()).toContain(MockAuth);
   });
@@ -531,7 +529,7 @@ describe('AbstractArdorApplication.registerArtifacts, duplicate explicit keys', 
     declareFirst();
     declareSecond();
 
-    const result = await RejectionUtility.rejectionOf({ task: new TestApplication().start() });
+    const result = await Rejection.of({ task: new TestApplication().start() });
 
     expect(result).toMatchObject({
       message: expect.stringMatching(/'SameName' and 'SameName' both end on 'services\.auth'/),
@@ -554,7 +552,7 @@ describe('AbstractArdorApplication.registerArtifacts, duplicate explicit keys', 
     await application.start();
 
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'services.auth' }) }),
+      application.get({ key: BindingKey.build<unknown>({ key: 'services.auth' }) }),
     ).toBeInstanceOf(reloaded);
   });
 });
@@ -576,7 +574,7 @@ describe('AbstractArdorApplication.bindingList, allowOverride false', () => {
       }
     }
 
-    const result = await RejectionUtility.rejectionOf({ task: new ListingApplication().start() });
+    const result = await Rejection.of({ task: new ListingApplication().start() });
 
     expect(result).toMatchObject({
       message: expect.stringMatching(/'services\.Locked'.*Locked.*Shared.*bindContext/),
@@ -597,7 +595,7 @@ describe('AbstractArdorApplication.bindingList, allowOverride false', () => {
     const application = new ListingApplication();
     application.service(ByHand, { allowOverride: false });
 
-    const result = await RejectionUtility.rejectionOf({ task: application.start() });
+    const result = await Rejection.of({ task: application.start() });
 
     expect(result).toMatchObject({ message: expect.stringMatching(/'services\.ByHand'.*ByHand/) });
   });
@@ -624,7 +622,7 @@ describe('AbstractArdorApplication.bindingList, allowOverride false', () => {
       allowOverride: false,
     });
 
-    const result = await RejectionUtility.rejectionOf({ task: application.start() });
+    const result = await Rejection.of({ task: application.start() });
 
     expect(result).toMatchObject({
       message: expect.stringMatching(/'services\.auth' is held by Same/),
@@ -643,7 +641,7 @@ describe('AbstractArdorApplication.bindingList, allowOverride false', () => {
       allowOverride: false,
     });
 
-    const result = await RejectionUtility.rejectionOf({ task: application.start() });
+    const result = await Rejection.of({ task: application.start() });
 
     expect(result).toMatchObject({
       message: expect.stringMatching(/'services\.auth'.*ByHand.*Discovered/),
@@ -660,7 +658,7 @@ describe('AbstractArdorApplication.bindingList, allowOverride false', () => {
     const application = new TestApplication();
     application.service(Parent, { allowOverride: false });
 
-    const result = await RejectionUtility.rejectionOf({ task: application.start() });
+    const result = await Rejection.of({ task: application.start() });
 
     expect(result).toMatchObject({
       message: expect.stringMatching(/'services\.Parent' is held by Parent.*Child/),
@@ -687,7 +685,7 @@ describe('AbstractArdorApplication.bindingList, allowOverride false', () => {
     const application = new TestApplication();
     application.service(Twin, { allowOverride: false });
 
-    const result = await RejectionUtility.rejectionOf({ task: application.start() });
+    const result = await Rejection.of({ task: application.start() });
 
     expect(result).toMatchObject({
       message: expect.stringMatching(/'services\.Twin' is held by Twin/),
@@ -706,7 +704,7 @@ describe('AbstractArdorApplication.bindingList, allowOverride false', () => {
       }
 
       override bindContext(): void {
-        this.bind({ key: BindingKeys.build<unknown>({ key: 'services.Locked' }) }).toClass(Shared);
+        this.bind({ key: BindingKey.build<unknown>({ key: 'services.Locked' }) }).toClass(Shared);
       }
     }
 
@@ -714,7 +712,7 @@ describe('AbstractArdorApplication.bindingList, allowOverride false', () => {
     await application.start();
 
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'services.Locked' }) }),
+      application.get({ key: BindingKey.build<unknown>({ key: 'services.Locked' }) }),
     ).toBeInstanceOf(Shared);
     expect(registry.artifacts.list()).toContain(Locked);
   });
@@ -735,7 +733,7 @@ describe('AbstractArdorApplication.bindingList, allowOverride false', () => {
     await application.start();
 
     expect(
-      application.get({ key: BindingKeys.build<unknown>({ key: 'services.Open' }) }),
+      application.get({ key: BindingKey.build<unknown>({ key: 'services.Open' }) }),
     ).toBeInstanceOf(Shared);
     expect(registry.artifacts.list()).toContain(Open);
   });
@@ -746,7 +744,7 @@ describe('AbstractArdorApplication, swapping a registered class', () => {
 
   class EmailService {}
 
-  const swapKey = BindingKeys.build<unknown>({ key: 'services.EmailService' });
+  const swapKey = BindingKey.build<unknown>({ key: 'services.EmailService' });
 
   test('an unrelated class on the key of a registered one fails start', async () => {
     class FakeEmail {}
@@ -758,7 +756,7 @@ describe('AbstractArdorApplication, swapping a registered class', () => {
       }
     }
 
-    const result = await RejectionUtility.rejectionOf({ task: new SwappingApplication().start() });
+    const result = await Rejection.of({ task: new SwappingApplication().start() });
 
     expect(result).toMatchObject({
       message: expect.stringMatching(

@@ -1,7 +1,7 @@
 import { defineConfig } from 'oxlint';
-import { BrowserOxlintConfigs } from '@venizia/dev-configs/linters/oxlint';
+import { BrowserOxlintConfig } from '@venizia/dev-configs/linters/oxlint';
 
-const base = BrowserOxlintConfigs.create();
+const base = BrowserOxlintConfig.create();
 
 export default defineConfig({
   ...base,

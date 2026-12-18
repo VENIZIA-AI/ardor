@@ -46,7 +46,7 @@ Install `@venizia/ardor` unless a package genuinely needs only one layer.
 | `src/helpers/**` (networks) | `@venizia/ardor-kernel`; the logger, fetchers and socket client moved to IGNIS helpers or were removed |
 | `src/utilities/**` | `@venizia/ardor-kernel` |
 | `src/base/applications`, `src/base/services`, `src/base/decorators` | `@venizia/ardor-kernel` |
-| `src/base/services/base-crud.service.ts` | Removed - use an `HttpRepository` from `@venizia/ardor/repository` |
+| `src/base/services/base-crud.service.ts` | Removed - use an `HTTPRepository` from `@venizia/ardor/repository` |
 | `src/base/providers/base.provider.ts` | `@venizia/ardor-kernel` |
 | `src/base/providers/{default-rest-data,count-rest-data,default-auth,default-i18n}` | `@venizia/ardor-admin` |
 | `src/ui/{context,hooks}` (framework-agnostic hooks) | `@venizia/ardor-react` |
@@ -75,9 +75,9 @@ Two removals and three requirements:
   inversion `Container` the application already is.
 - **`BaseApiService` is gone.** Extend `BaseService`, decorate the class with `@service()`, and declare a `resource` field if the `@api()`
   log line should name one; `@api()` works on any `BaseService`. For calls to one REST resource,
-  reads and writes, prefer an `HttpRepository` from `@venizia/ardor/repository`. The old
+  reads and writes, prefer an `HTTPRepository` from `@venizia/ardor/repository`. The old
   `BaseCrudApiService.find()` merged `limit: 100` into every filter that had none;
-  `HttpRepository.find()` sends the filter as given, so a call site that relied on that default
+  `HTTPRepository.find()` sends the filter as given, so a call site that relied on that default
   gets the server's own page size. Pass `filter: { limit }` where it matters.
 - **Module augmentation targets the umbrella.** `@venizia/ardor` re-exports
   `IUseTranslateKeysOverrides` with `export *`, and TypeScript follows that chain to the declaring
@@ -88,7 +88,7 @@ Two removals and three requirements:
 - **Classes are resolved by class, with no augmentation.** The old `IUseInjectableKeysOverrides`
   block listed a string key for every class. Resolve a class by the class instead:
   `Ardor.useService({ target: OrderService })`, or `@inject({ target: OrderService })` in a
-  constructor. Make a key with `BindingKeys.build<T>` only for a binding that has no class.
+  constructor. Make a key with `BindingKey.build<T>` only for a binding that has no class.
 
 - **`@venizia/ignis-inversion` must satisfy the peer range in the ARDOR `package.json`.** ARDOR resolves a binding from a class through
   the metadata registry (`Ardor.useService({ target })` and the other namespace hooks), which the 0.1 line does not expose.

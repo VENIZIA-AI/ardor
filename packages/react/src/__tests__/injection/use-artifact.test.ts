@@ -4,11 +4,11 @@ import { describe, expect, test } from 'bun:test';
 import React from 'react';
 import { renderHook } from '@testing-library/react';
 
-import { BindingKeys, BindingScopes, Container } from '@venizia/ignis-inversion';
+import { BindingKey, BindingScopes, Container } from '@venizia/ignis-inversion';
 // From ARDOR's own surface, not `@venizia/ignis-kernel/metadata` directly: this is the import a
 // consumer writes, so the test fails if the re-export ever stops carrying the stereotypes.
 import { component, datasource, repository, RepositoryTypes, service } from '@venizia/ardor-kernel';
-import { HttpDataSource, HttpRepository } from '@venizia/ardor-kernel/repository';
+import { HTTPDataSource, HTTPRepository } from '@venizia/ardor-kernel/repository';
 
 import { ApplicationContext } from '@/application/context';
 import { useComponent, useProvider, useRepository, useService } from '@/injection/use-artifact';
@@ -19,14 +19,14 @@ class AuditService {
 }
 
 @datasource()
-class TicketDataSource extends HttpDataSource {
+class TicketDataSource extends HTTPDataSource {
   constructor() {
-    super({ baseUrl: 'http://127.0.0.1:1' });
+    super({ baseURL: 'http://127.0.0.1:1' });
   }
 }
 
 @repository({ type: RepositoryTypes.REMOTE, dataSource: TicketDataSource })
-class TicketRepository extends HttpRepository<{ id: string }> {
+class TicketRepository extends HTTPRepository<{ id: string }> {
   constructor(dataSource: TicketDataSource) {
     super({ dataSource, resource: 'tickets' });
   }
@@ -41,19 +41,19 @@ const createContainer = (): Container => {
   const container = new Container();
 
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: 'services.AuditService' }) })
+    .bind({ key: BindingKey.build<unknown>({ key: 'services.AuditService' }) })
     .toClass(AuditService)
     .setScope(BindingScopes.SINGLETON);
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: 'datasources.TicketDataSource' }) })
+    .bind({ key: BindingKey.build<unknown>({ key: 'datasources.TicketDataSource' }) })
     .toClass(TicketDataSource)
     .setScope(BindingScopes.SINGLETON);
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: 'repositories.TicketRepository' }) })
+    .bind({ key: BindingKey.build<unknown>({ key: 'repositories.TicketRepository' }) })
     .toClass(TicketRepository)
     .setScope(BindingScopes.SINGLETON);
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: 'components.MailComponent' }) })
+    .bind({ key: BindingKey.build<unknown>({ key: 'components.MailComponent' }) })
     .toClass(MailComponent)
     .setScope(BindingScopes.SINGLETON);
 
@@ -199,7 +199,7 @@ describe('the per-stereotype hooks and the scope of the binding', () => {
   test('a singleton service is the same instance on every render', () => {
     const container = new Container();
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: 'services.AuditService' }) })
+      .bind({ key: BindingKey.build<unknown>({ key: 'services.AuditService' }) })
       .toClass(AuditService)
       .setScope(BindingScopes.SINGLETON);
 
@@ -229,7 +229,7 @@ describe('the per-stereotype hooks and the scope of the binding', () => {
     const other = createPlain();
 
     const container = new Container();
-    container.bind({ key: BindingKeys.build<unknown>({ key: 'services.Plain' }) }).toClass(bound);
+    container.bind({ key: BindingKey.build<unknown>({ key: 'services.Plain' }) }).toClass(bound);
 
     expect(() => {
       return renderHook(

@@ -9,7 +9,7 @@ import { useRequestHeaderLocale } from '@/i18n/use-request-header-locale';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
 import { CoreBindings } from '@venizia/ardor-kernel';
 import { ApplicationContext } from '@venizia/ardor-react';
-import { BindingKeys, Container } from '@venizia/ignis-inversion';
+import { BindingKey, Container } from '@venizia/ignis-inversion';
 
 interface IWrapperProps {
   children?: React.ReactNode;
@@ -44,7 +44,7 @@ const createTestHarness = (opts: ICreateTestHarnessOptions): ITestHarness => {
   };
 
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+    .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
     .toValue(fakeDataProvider);
 
   const testI18nProvider = {

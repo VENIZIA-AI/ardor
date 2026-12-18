@@ -15,10 +15,10 @@ export {
 } from '@venizia/ignis-kernel/metadata';
 
 export {
-  ArtifactBindingKeys,
+  ArtifactBindingKey,
   ArtifactNamespaces,
   ArtifactTypes,
-  BindingKeys,
+  BindingKey,
   BindingNamespaces,
 } from '@venizia/ignis-kernel/metadata';
 
@@ -29,6 +29,6 @@ export type {
   TBindingScope,
 } from '@venizia/ignis-kernel/metadata';
 
-// The `type` of `@repository`: `REMOTE` for an `HttpRepository`, which has no model.
+// The `type` of `@repository`: `REMOTE` for an `HTTPRepository`, which has no model.
 export { RepositoryTypes } from '@venizia/ignis-kernel/repository';
 export type { TRepositoryType } from '@venizia/ignis-kernel/repository';

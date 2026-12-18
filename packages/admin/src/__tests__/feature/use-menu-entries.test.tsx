@@ -8,7 +8,7 @@ import { Feature, type TFeature } from '@/feature';
 import { useMenuEntries } from '@/feature/use-menu-entries';
 import { DefaultI18nProvider } from '@/i18n/provider';
 import { CoreBindings } from '@venizia/ardor-kernel';
-import { BindingKeys, Container } from '@venizia/ignis-inversion';
+import { BindingKey, Container } from '@venizia/ignis-inversion';
 import { ActScreen } from '@/__tests__/support/act-screen';
 
 type TCanAccess = (params: { resource: string; action: string }) => Promise<boolean>;
@@ -55,18 +55,18 @@ const createContainer = (opts: {
 }) => {
   const container = new Container();
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.FEATURES }) })
+    .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.FEATURES }) })
     .toValue(opts.features);
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+    .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
     .toValue({});
 
   if (opts.auth) {
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
       .toValue({ use: true });
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
       .toValue({
         checkAuth: () => {
           return Promise.resolve();

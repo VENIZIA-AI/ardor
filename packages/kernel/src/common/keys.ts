@@ -1,4 +1,4 @@
-import { BindingKeys, getError, type TBindingKey } from '@venizia/ignis-inversion';
+import { BindingKey, getError, type TBindingKey } from '@venizia/ignis-inversion';
 
 import type { AbstractArdorApplication } from '@/application/abstract';
 import type { DefaultAuthService } from '@/auth/service';
@@ -24,71 +24,71 @@ export type TCoreBindingType<TName extends string> = TName extends keyof ICoreBi
   : unknown;
 
 /**
- * The container keys the kernel binds and reads, each made by `BindingKeys.build<T>` with the type of
+ * The container keys the kernel binds and reads, each made by `BindingKey.build<T>` with the type of
  * its value.
  */
 export class CoreBindings {
   /** The application itself, bound by `preConfigure`. */
-  static readonly APPLICATION_INSTANCE = BindingKeys.build<AbstractArdorApplication>({
+  static readonly APPLICATION_INSTANCE = BindingKey.build<AbstractArdorApplication>({
     key: '@app/application/instance',
   });
 
   /** The `IApplicationInfo`, bound by `preConfigure`. */
-  static readonly APPLICATION_INFO = BindingKeys.build<IApplicationInfo>({
+  static readonly APPLICATION_INFO = BindingKey.build<IApplicationInfo>({
     key: '@app/application/info',
   });
 
   /** The auth provider. */
   static readonly DEFAULT_AUTH_PROVIDER: TBindingKey<TCoreBindingType<'authProvider'>> =
-    BindingKeys.build<TCoreBindingType<'authProvider'>>({
+    BindingKey.build<TCoreBindingType<'authProvider'>>({
       key: '@app/application/auth/default',
     });
 
   /** The i18n provider. */
   static readonly DEFAULT_I18N_PROVIDER: TBindingKey<TCoreBindingType<'i18nProvider'>> =
-    BindingKeys.build<TCoreBindingType<'i18nProvider'>>({
+    BindingKey.build<TCoreBindingType<'i18nProvider'>>({
       key: '@app/application/i18n/default',
     });
 
   /** The REST data provider. */
   static readonly DEFAULT_REST_DATA_PROVIDER: TBindingKey<TCoreBindingType<'restDataProvider'>> =
-    BindingKeys.build<TCoreBindingType<'restDataProvider'>>({
+    BindingKey.build<TCoreBindingType<'restDataProvider'>>({
       key: '@app/application/data/rest/default',
     });
 
   /** The `TAuthProviderOptions`: `{ use: true }` turns sign-in on; unbound means `{ use: false }`. */
-  static readonly AUTH_PROVIDER_OPTIONS = BindingKeys.build<TAuthProviderOptions>({
+  static readonly AUTH_PROVIDER_OPTIONS = BindingKey.build<TAuthProviderOptions>({
     key: '@app/application/options/auth',
   });
 
   /** The `DefaultAuthService`. */
-  static readonly DEFAULT_AUTH_SERVICE = BindingKeys.build<DefaultAuthService>({
+  static readonly DEFAULT_AUTH_SERVICE = BindingKey.build<DefaultAuthService>({
     key: '@app/application/service/auth/default',
   });
 
   /** The `IRestDataProviderOptions`. */
-  static readonly REST_DATA_PROVIDER_OPTIONS = BindingKeys.build<IRestDataProviderOptions>({
+  static readonly REST_DATA_PROVIDER_OPTIONS = BindingKey.build<IRestDataProviderOptions>({
     key: '@app/application/options/rest/data',
   });
 
   /** The options of the i18n provider; unbound means English only. */
   static readonly I18N_PROVIDER_OPTIONS: TBindingKey<TCoreBindingType<'i18nProviderOptions'>> =
-    BindingKeys.build<TCoreBindingType<'i18nProviderOptions'>>({
+    BindingKey.build<TCoreBindingType<'i18nProviderOptions'>>({
       key: '@app/application/options/i18n',
     });
 
   /** The `features()` an application mounts, bound by `preConfigure()`. */
-  static readonly FEATURES = BindingKeys.build<Array<IFeatureBase>>({
+  static readonly FEATURES = BindingKey.build<Array<IFeatureBase>>({
     key: '@app/application/features',
   });
 
   /** An `IPermissionProvider`, bound by the application; unbound means every check passes. */
-  static readonly PERMISSION_PROVIDER = BindingKeys.build<IPermissionProvider>({
+  static readonly PERMISSION_PROVIDER = BindingKey.build<IPermissionProvider>({
     key: '@app/application/permission/provider',
   });
 
   /** The `IRolePermissionProviderOptions` that `RolePermissionProvider` reads. */
-  static readonly PERMISSION_PROVIDER_OPTIONS = BindingKeys.build<IRolePermissionProviderOptions>({
+  static readonly PERMISSION_PROVIDER_OPTIONS = BindingKey.build<IRolePermissionProviderOptions>({
     key: '@app/application/options/permission',
   });
 }

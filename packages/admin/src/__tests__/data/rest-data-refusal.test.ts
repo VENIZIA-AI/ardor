@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { ApplicationError, Container, getError } from '@venizia/ignis-inversion';
 import { DefaultRestDataProvider } from '@/data/rest.provider';
 import { ErrorText } from '@/error/text';
@@ -47,7 +47,7 @@ const getOne = (resource: string) => {
     { name: 'ardor-admin-test', version: '1.0.0', description: 'x' },
   ).value(new Container());
 
-  return RejectionUtility.rejectionOf({ task: provider.getOne(resource, { id: 1 }) });
+  return Rejection.of({ task: provider.getOne(resource, { id: 1 }) });
 };
 
 describe('the message of a refused data provider request', () => {

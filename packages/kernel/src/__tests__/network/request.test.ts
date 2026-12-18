@@ -1,9 +1,9 @@
-import { HTTP, type THttpMethod } from '@venizia/ignis-helpers/common';
+import { HTTP, type THTTPMethod } from '@venizia/ignis-helpers/common';
 import { FetchSchemaError } from '@venizia/ignis-helpers/core';
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bun:test';
 import { getError, ApplicationError } from '@venizia/ignis-inversion';
 
-import { HttpDataSource, HttpExtraRequest, HttpRepository } from '@/repository';
+import { HTTPDataSource, HTTPExtraRequest, HTTPRepository } from '@/repository';
 import { DefaultNetworkRequestService } from '@/network/request.service';
 import {
   App,
@@ -19,7 +19,7 @@ import {
   RequestCountData,
   RequestTypes,
 } from '@/common';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { LogWatch } from '@/__tests__/support/log-watch';
 
 afterEach(() => {
@@ -917,7 +917,7 @@ describe('DefaultNetworkRequestService', () => {
     test('throws an error when baseURL is empty', async () => {
       const emptyBaseService = createService({ baseURL: '' });
 
-      const result = await RejectionUtility.rejectionOf({
+      const result = await Rejection.of({
         task: emptyBaseService.doRequest({
           paths: ['items'],
           method: HTTP.Methods.GET,
@@ -942,7 +942,7 @@ describe('DefaultNetworkRequestService', () => {
       const before = recordedRequests.length;
       const service = createService({ baseURL: serverBaseURL, isOpen: true });
 
-      const result = await RejectionUtility.rejectionOf({
+      const result = await Rejection.of({
         task: service.doRequest({
           paths,
           method: HTTP.Methods.GET,
@@ -968,7 +968,7 @@ describe('DefaultNetworkRequestService', () => {
         });
 
         try {
-          const result = await RejectionUtility.rejectionOf({
+          const result = await Rejection.of({
             task: service.doRequest({
               paths,
               method: HTTP.Methods.GET,
@@ -1001,7 +1001,7 @@ describe('DefaultNetworkRequestService', () => {
       const before = recordedRequests.length;
       const service = createService({ baseURL: base, isOpen: true });
 
-      const result = await RejectionUtility.rejectionOf({
+      const result = await Rejection.of({
         task: service.doRequest({ paths, method: HTTP.Methods.GET, type: RequestTypes.GET_ONE }),
       });
 
@@ -1106,7 +1106,7 @@ describe('DefaultNetworkRequestService', () => {
       expect(res.data instanceof Blob).toBe(true);
     });
 
-    const captureRequestError = async (opts: { paths: string[]; method?: THttpMethod }) => {
+    const captureRequestError = async (opts: { paths: string[]; method?: THTTPMethod }) => {
       const service = createService({ baseURL: serverBaseURL });
 
       try {
@@ -1525,7 +1525,7 @@ describe('DefaultNetworkRequestService', () => {
 
     // A repository with its own refresh would race the data provider's: two refresh calls, and the
     // loser's token invalidated by the winner's on a server that rotates refresh tokens.
-    test('an HttpDataSource given getDataSourceAuth() joins the same single refresh and retries with its token', async () => {
+    test('an HTTPDataSource given getDataSourceAuth() joins the same single refresh and retries with its token', async () => {
       let refreshCallCount = 0;
       const service = createService({ baseURL: serverBaseURL });
       service.setToken({ value: 'stale-token' });
@@ -1545,8 +1545,8 @@ describe('DefaultNetworkRequestService', () => {
         return Response.json([{ id: 'recovered' }]);
       };
 
-      const tickets = new HttpRepository<{ id: string }>({
-        dataSource: new HttpDataSource({ baseUrl: serverBaseURL, ...service.getDataSourceAuth() }),
+      const tickets = new HTTPRepository<{ id: string }>({
+        dataSource: new HTTPDataSource({ baseURL: serverBaseURL, ...service.getDataSourceAuth() }),
         resource: 'tickets',
       });
 
@@ -1565,7 +1565,7 @@ describe('DefaultNetworkRequestService', () => {
       expect(viaRepository).toEqual([{ id: 'recovered' }]);
     });
 
-    test('an HttpDataSource given getDataSourceAuth() lets the 401 stand when no refreshToken is configured', async () => {
+    test('an HTTPDataSource given getDataSourceAuth() lets the 401 stand when no refreshToken is configured', async () => {
       const service = createService({ baseURL: serverBaseURL });
       service.setToken({ value: 'stale-token' });
 
@@ -1573,12 +1573,12 @@ describe('DefaultNetworkRequestService', () => {
         return Response.json({ error: 'expired' }, { status: 401 });
       };
 
-      const tickets = new HttpRepository<{ id: string }>({
-        dataSource: new HttpDataSource({ baseUrl: serverBaseURL, ...service.getDataSourceAuth() }),
+      const tickets = new HTTPRepository<{ id: string }>({
+        dataSource: new HTTPDataSource({ baseURL: serverBaseURL, ...service.getDataSourceAuth() }),
         resource: 'tickets',
       });
 
-      const result = await RejectionUtility.rejectionOf({ task: tickets.find({ filter: {} }) });
+      const result = await Rejection.of({ task: tickets.find({ filter: {} }) });
       expect(result).toMatchObject({ statusCode: 401 });
       expect(recordedRequests).toHaveLength(1);
       expect(recordedRequests[0].headers.authorization).toBe('Bearer stale-token');
@@ -1596,8 +1596,8 @@ describe('DefaultNetworkRequestService', () => {
     }) => {
       const { service, resource, auth = service.getDataSourceAuth() } = opts;
 
-      return new HttpRepository<{ id: string }>({
-        dataSource: new HttpDataSource({ baseUrl: serverBaseURL, ...auth }),
+      return new HTTPRepository<{ id: string }>({
+        dataSource: new HTTPDataSource({ baseURL: serverBaseURL, ...auth }),
         resource,
       });
     };
@@ -1698,7 +1698,7 @@ describe('DefaultNetworkRequestService', () => {
 
       const signIn = createRepository({ service, resource: 'sign-in' });
 
-      const result = await RejectionUtility.rejectionOf({ task: signIn.find({ filter: {} }) });
+      const result = await Rejection.of({ task: signIn.find({ filter: {} }) });
       expect(result).toMatchObject({ statusCode: 401 });
       expect(refreshToken).not.toHaveBeenCalled();
       expect(recordedRequests).toHaveLength(1);
@@ -1721,7 +1721,7 @@ describe('DefaultNetworkRequestService', () => {
         );
       };
 
-      const result = await RejectionUtility.rejectionOf({
+      const result = await Rejection.of({
         task: createRepository({ service, resource: 'users' }).find({ filter: {} }),
       });
       expect(result).toMatchObject({
@@ -1760,8 +1760,8 @@ describe('DefaultNetworkRequestService', () => {
       });
 
       expect(props.headers).toHaveProperty(
-        HttpExtraRequest.HEADER,
-        HttpExtraRequest.toHeader({ extra: { facets: ['status', 'tag'], stats: true } }),
+        HTTPExtraRequest.HEADER,
+        HTTPExtraRequest.toHeader({ extra: { facets: ['status', 'tag'], stats: true } }),
       );
     });
 
@@ -1772,7 +1772,7 @@ describe('DefaultNetworkRequestService', () => {
         restDataProviderOptions: createRestDataProviderOptions(),
       });
 
-      expect(props.headers).not.toHaveProperty(HttpExtraRequest.HEADER);
+      expect(props.headers).not.toHaveProperty(HTTPExtraRequest.HEADER);
     });
 
     test('unwraps a marked { data, extra } list, keeping the rows and the total', async () => {
@@ -2006,7 +2006,7 @@ describe('doRequest with a schema', () => {
   });
 
   test('rejects with a 502 FetchSchemaError when the schema refuses', async () => {
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: request({
         parse: () => {
           throw getError({ message: 'refused' });

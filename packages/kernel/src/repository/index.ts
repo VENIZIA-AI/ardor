@@ -4,5 +4,5 @@
 export * from '@venizia/ignis-connectors/http';
 
 // The list-extras request lives in the IGNIS kernel, next to the reader both clients share.
-export { HttpExtraRequest } from '@venizia/ignis-kernel/repository';
+export { HTTPExtraRequest } from '@venizia/ignis-kernel/repository';
 export type { TExtraRequest, TExtraResult } from '@venizia/ignis-kernel/repository';

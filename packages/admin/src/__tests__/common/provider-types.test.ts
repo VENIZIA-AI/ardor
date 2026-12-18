@@ -3,7 +3,7 @@ import React from 'react';
 import { renderHook } from '@testing-library/react';
 import type { AuthProvider, DataProvider, I18nProvider } from 'ra-core';
 
-import { BindingKeys, Container } from '@venizia/ignis-inversion';
+import { BindingKey, Container } from '@venizia/ignis-inversion';
 import { CoreBindings } from '@venizia/ardor-kernel';
 import { ApplicationContext, useInjectable, useProvider } from '@venizia/ardor-react';
 
@@ -128,13 +128,13 @@ describe('the provider keys type their hooks', () => {
   const createContainer = () => {
     const container = new Container();
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
       .toValue(dataProvider);
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
       .toValue(authProvider);
     container
-      .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_I18N_PROVIDER }) })
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_I18N_PROVIDER }) })
       .toValue(i18nProvider);
 
     return container;

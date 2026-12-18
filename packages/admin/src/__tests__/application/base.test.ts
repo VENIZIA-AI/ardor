@@ -2,7 +2,7 @@ import 'reflect-metadata';
 
 import { describe, expect, test } from 'bun:test';
 import {
-  BindingKeys,
+  BindingKey,
   BindingScopes,
   type Container,
   inject,
@@ -65,14 +65,14 @@ const createApplication = (opts: ITestApplicationOptions = {}) => {
 
     bindContext(): void {
       this.bind({
-        key: BindingKeys.build<unknown>({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }),
+        key: BindingKey.build<unknown>({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }),
       }).toValue({
         url: 'http://localhost/api',
       });
 
       if (opts.auth) {
         this.bind({
-          key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }),
+          key: BindingKey.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }),
         }).toValue(opts.auth);
       }
 
@@ -142,7 +142,7 @@ describe('an application overrides a default', () => {
       context: (app) => {
         app
           .bind({
-            key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }),
+            key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }),
           })
           .toProvider(Marked)
           .setScope(BindingScopes.SINGLETON);
@@ -220,7 +220,7 @@ describe('an application overrides a default', () => {
       context: (app) => {
         app
           .bind({
-            key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }),
+            key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }),
           })
           .toProvider(Marked);
       },
@@ -270,7 +270,7 @@ describe('BaseArdorApplication.start() validates the configuration', () => {
     const application = createApplication({
       context: (target) => {
         return target
-          .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+          .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
           .toValue(legacy);
       },
     });

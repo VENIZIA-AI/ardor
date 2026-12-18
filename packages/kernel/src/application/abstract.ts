@@ -1,12 +1,12 @@
 import {
-  ArtifactBindingKeys,
+  ArtifactBindingKey,
   ArtifactGroup,
   MetadataRegistry,
 } from '@venizia/ignis-kernel/metadata';
 import { ArtifactApplication } from '@venizia/ignis-kernel/application';
 import {
   type Binding,
-  BindingKeys,
+  BindingKey,
   BindingScopes,
   getError,
   type TBindingKey,
@@ -101,7 +101,7 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
     const listed = Object.entries(this.bindingList());
 
     for (const [name, target] of listed) {
-      const key = BindingKeys.build<unknown>({ key: name });
+      const key = BindingKey.build<unknown>({ key: name });
       const holder = this.lockedKeys.get(key);
 
       if (holder !== undefined) {
@@ -364,7 +364,7 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
     const { target, namespace } = opts;
     const declared = MetadataRegistry.getInstance().artifacts.get({ target });
     const binding = opts.opts?.binding ?? declared?.binding;
-    const { key } = ArtifactBindingKeys.resolve({ target, namespace, binding });
+    const { key } = ArtifactBindingKey.resolve({ target, namespace, binding });
     const holder = this.lockedKeys.get(key);
 
     if (

@@ -304,7 +304,7 @@ Every message below comes from the code; `<...>` stands for a value filled in at
 
 ### `` [registerArtifacts] Two classes derive the binding key '<key>' from their class name, and the second would silently replace the first | A minified build renames classes - pin 'binding: { namespace, key }' or build with names kept (keepNames). A module evaluated twice by hot reload does the same - set 'bootChecks.allowDerivedKeyCollision' in that development setup ``
 
-- **Where:** `ArtifactBindingKeys.describeCollision`, `kernel/src/decorators/artifact-keys.ts` in the IGNIS repository (`@venizia/ignis-kernel` 0.5.1-0), called from IGNIS's registration (`registerDiscoveredArtifacts()`)
+- **Where:** `ArtifactBindingKey.describeCollision`, `kernel/src/decorators/artifact-keys.ts` in the IGNIS repository (`@venizia/ignis-kernel` 0.5.1-0), called from IGNIS's registration (`registerDiscoveredArtifacts()`)
 - **Why:** Two classes of one name in two files.
 - **Fix:** Rename one, or pin the key: `@service({ binding: { namespace: 'services', key: 'billing' } })`.
 
@@ -312,7 +312,7 @@ Every message below comes from the code; `<...>` stands for a value filled in at
 
 - **Where:** IGNIS's registration, run by `start()` (also for `this.service()` and the other by-hand methods)
 - **Why:** Two different classes pin the same `binding: { namespace, key }`, or one pins the key the other derives from its name.
-- **Fix:** Give one of them another key, leave one out with `when`, or make the replacement extend the class it replaces (`class FakeEmail extends EmailService`). To replace a class whatever it is, bind it in `bindContext()`: `this.bind({ key: BindingKeys.build<unknown>({ key: 'services.EmailService' }) }).toClass(FakeEmail)`.
+- **Fix:** Give one of them another key, leave one out with `when`, or make the replacement extend the class it replaces (`class FakeEmail extends EmailService`). To replace a class whatever it is, bind it in `bindContext()`: `this.bind({ key: BindingKey.build<unknown>({ key: 'services.EmailService' }) }).toClass(FakeEmail)`.
 
 ### `` [ArtifactIndexHelper] the `when` of <Class> threw | <reason> ``
 

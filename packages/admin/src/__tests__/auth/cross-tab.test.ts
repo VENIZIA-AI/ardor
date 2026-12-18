@@ -10,7 +10,7 @@ import {
 } from '@venizia/ardor-kernel';
 import { FakeStorage } from '@venizia/ardor-kernel/testing';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
-import { BindingKeys, Container } from '@venizia/ignis-inversion';
+import { BindingKey, Container } from '@venizia/ignis-inversion';
 
 class RecordingAuthProvider extends DefaultAuthProvider {
   started: Array<{ token: IAuthTokenRecord; user: IStoredAuthUser }> = [];
@@ -48,13 +48,13 @@ const settle = (): Promise<void> => {
 const buildProvider = (opts: { service: DefaultAuthService }): RecordingAuthProvider => {
   const container = new Container();
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+    .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
     .toValue({});
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+    .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
     .toValue({});
   container
-    .bind({ key: BindingKeys.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
+    .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_SERVICE }) })
     .toValue(opts.service);
 
   return container.instantiate(RecordingAuthProvider);

@@ -1,5 +1,5 @@
 import { describe, expect, jest, spyOn, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { BrowserFile } from '@/browser/file';
 
 // BrowserFile keeps the delay private: this is its value.
@@ -180,7 +180,7 @@ describe('file utilities', () => {
   test('toDataURL rejects when the reader fails', async () => {
     await withStubReader({ fail: true, text: '' }, async () => {
       const blob = new Blob(['ARDOR test content'], { type: 'text/plain' });
-      const error = await RejectionUtility.rejectionOf({ task: BrowserFile.toDataURL({ blob }) });
+      const error = await Rejection.of({ task: BrowserFile.toDataURL({ blob }) });
 
       expect((error as Error).message).toBe('read failed');
     });

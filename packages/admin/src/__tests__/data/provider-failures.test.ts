@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import type { IApplicationInfo, IRestDataProviderOptions } from '@venizia/ardor-kernel';
 
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { CountRestDataProvider } from '@/data/count-rest.provider';
 import { DefaultRestDataProvider } from '@/data/rest.provider';
 
@@ -48,7 +48,7 @@ describe('DefaultRestDataProvider failures', () => {
       }
 
       expect(task).toBeInstanceOf(Promise);
-      const result = await RejectionUtility.rejectionOf({ task: task as Promise<unknown> });
+      const result = await Rejection.of({ task: task as Promise<unknown> });
       expect(result).toBeDefined();
     },
   );

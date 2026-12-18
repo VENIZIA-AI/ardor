@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
-import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { HttpDataSource } from '@venizia/ignis-connectors/http';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { HTTPDataSource } from '@venizia/ignis-connectors/http';
 import { ApplicationError, getError } from '@venizia/ignis-inversion';
 
 import { DefaultAuthService } from '@/auth/service';
@@ -126,7 +126,7 @@ const getItems = (opts: {
 };
 
 const expectRefused = async (task: Promise<unknown>) => {
-  const error = await RejectionUtility.rejectionOf({ task });
+  const error = await Rejection.of({ task });
 
   expect(error).toMatchObject({ statusCode: 401 });
 };
@@ -136,7 +136,7 @@ const codeOf = (error: unknown): string | undefined => {
 };
 
 const expectSessionChanged = async (task: Promise<unknown>) => {
-  const error = await RejectionUtility.rejectionOf({ task });
+  const error = await Rejection.of({ task });
 
   expect(error).toMatchObject({ statusCode: 401 });
   expect(codeOf(error)).toBe(SESSION_CHANGED_CODE);
@@ -257,7 +257,7 @@ describe('doRequest, a 401 from another origin than the baseURL of the service',
 
     const service = createService();
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: getItems({ service, baseURL: OTHER }),
     });
 
@@ -385,9 +385,9 @@ describe('doRequest, a 401 from the origin of the baseURL of the service', () =>
 
 describe('getDataSourceAuth, a 401 from another origin than the baseURL of the service', () => {
   const createSource = (opts: { service: DefaultNetworkRequestService; baseURL: string }) => {
-    return new HttpDataSource({
+    return new HTTPDataSource({
       name: 'origin-source',
-      baseUrl: opts.baseURL,
+      baseURL: opts.baseURL,
       ...opts.service.getDataSourceAuth(),
     });
   };

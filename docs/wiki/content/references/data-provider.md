@@ -188,7 +188,7 @@ Each react-admin method maps to one HTTP call:
 
 The provider returns `supportAbortSignal: true`, so react-admin passes the `signal` of its queries to `getList`, `getOne`, `getMany` and `getManyReference`. A read that a newer filter or page replaced is aborted instead of running on. The writes take no signal, because react-admin passes none. One caveat of react-admin: its batched `getMany` (the references that several fields ask for in one tick) passes the signal of one caller for the whole batch, so unmounting one `ReferenceField` can abort the query of a sibling.
 
-`params.method` of `send` is a `THttpMethod`: a value of `HTTP.Methods` from `@venizia/ignis-helpers/common` (lowercase) or the uppercase text. The request goes out in uppercase, and an override of `request` or `doRequest` receives it so; an override of `send` receives what the caller wrote.
+`params.method` of `send` is a `THTTPMethod`: a value of `HTTP.Methods` from `@venizia/ignis-helpers/common` (lowercase) or the uppercase text. The request goes out in uppercase, and an override of `request` or `doRequest` receives it so; an override of `send` receives what the caller wrote.
 
 To abort a request you send yourself, pass a `signal` in `ISendParams`:
 
@@ -217,7 +217,7 @@ An aborted request rejects with the signal's reason (an `AbortError`). It is not
 `IDataProvider` extends react-admin's nine data methods with three more methods, `send`, `getNetworkService` and `getDataSourceAuth`, and the optional `supportAbortSignal` flag:
 1. `send({ resource, params, schema? })`: Issues arbitrary HTTP requests through the configured network transport with automatic authorization, tracing, and 401 refresh. The answer's `data` is `unknown`; with a `schema` (an object whose `parse` checks the value, a zod schema included) it is what the schema checked and typed, and what the schema refuses throws a `FetchSchemaError` (502) that names paths and rules, never the data. A schema sees the data as read: the rows of a list, the `Blob` of a file. A textual body is read as JSON whatever its type says. A request that carries a schema rejects, with issue `invalid_json` and without calling the schema, a textual body that is no JSON, a 204, and an empty body with no content type that is no attachment. Whatever `parse` throws is read as a refusal, so a bug inside it gives the same 502. To tell a refusal apart, compare `error.normalized.code` with `core.fetch.schema_mismatch`.
 2. `getNetworkService(): DefaultNetworkRequestService`: Returns the underlying `DefaultNetworkRequestService` to configure dynamic headers, inspect the base URL, or execute direct network requests.
-3. `getDataSourceAuth(): IDataSourceAuth`: Returns authentication resolvers (`resolvers.authToken`, `resolvers.headers`, `onUnauthorized`, `errorRootKey`) to configure an `HttpDataSource` in a repository so it shares headers, token, and 401 refresh with the data provider.
+3. `getDataSourceAuth(): IDataSourceAuth`: Returns authentication resolvers (`resolvers.authToken`, `resolvers.headers`, `onUnauthorized`, `errorRootKey`) to configure an `HTTPDataSource` in a repository so it shares headers, token, and 401 refresh with the data provider.
 
 ```ts
 import { HTTP } from '@venizia/ignis-helpers/common';
@@ -275,8 +275,8 @@ export function configureNetwork(dataProvider: IDataProvider): void {
 ## Error handling
 
 When the backend responds with an HTTP status outside the 200-299 range:
-1. `DefaultNetworkRequestService` in `packages/kernel/src/network/request.service.ts` hands the response to IGNIS's `HttpResponseReader.toApplicationError` (`@venizia/ignis-helpers/core`), which unwraps the payload using the `'error'` root key.
-2. `HttpResponseReader.toApplicationError` creates an application error with:
+1. `DefaultNetworkRequestService` in `packages/kernel/src/network/request.service.ts` hands the response to IGNIS's `HTTPResponseReader.toApplicationError` (`@venizia/ignis-helpers/core`), which unwraps the payload using the `'error'` root key.
+2. `HTTPResponseReader.toApplicationError` creates an application error with:
    - `statusCode`: HTTP status code from `response.status` (for example, 400, 401, 403, 404, 500).
    - `message`: `server.normalized?.text ?? server.message ?? \`HTTP ${response.status}\``. The data provider then changes it before it rejects (step 3).
    - `messageCode`: Server error code from `server.normalized?.code` (for example, `ERR_NOT_FOUND`).
