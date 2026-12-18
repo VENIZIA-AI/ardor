@@ -6,6 +6,7 @@ import { IgnisArtifactsVitePlugin } from '@venizia/ignis-boot/vite';
 import { defineConfig } from 'vite';
 
 const PORT = 5174;
+
 // Chunks load from the remote's origin, not the host's page: the base is absolute.
 const ORIGIN = `http://localhost:${PORT}`;
 

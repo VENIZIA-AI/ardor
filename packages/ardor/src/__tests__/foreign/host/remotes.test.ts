@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import {
   type IRetryBackoffOptions,
   RetryBackoffStrategies,
@@ -66,7 +67,7 @@ const capture = async (task: () => Promise<unknown>): Promise<unknown> => {
 const fixedBackoff = (initialDelayMs: number): IRetryBackoffOptions => {
   return {
     strategy: RetryBackoffStrategies.FIXED,
-    initialDelayMs,
+    initialDelay: { value: initialDelayMs, unit: DurationUnits.MILLISECOND },
     jitter: RetryJitterModes.NONE,
   };
 };

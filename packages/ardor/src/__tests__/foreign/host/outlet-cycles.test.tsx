@@ -11,7 +11,9 @@ import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 import { makeRemotes } from '../support/mount.helper.ts';
 
 const NAME = 'cycle';
+
 const EXPOSE = './app';
+
 const CYCLES = 100;
 
 beforeAll(() => {
@@ -26,6 +28,7 @@ afterAll(async () => {
 });
 
 const held = new Map<HTMLElement, ForeignStylesheets>();
+
 const children: IIPCChannel[] = [];
 
 /** A remote that owns its stylesheets the way an ARDOR remote does: one `ForeignStylesheets` per mount. */
@@ -53,6 +56,7 @@ const makeStyledProvider = (): IForeignProvider => {
 
 /** Live listeners and observers: every add counts, every matching remove or disconnect takes one away. */
 const live = new Map<string, number>();
+
 const observers = new Set<MutationObserver>();
 
 const watchListeners = (opts: { label: string; target: EventTarget }): void => {

@@ -8,7 +8,9 @@ interface IRegisterCall {
 }
 
 const registerCalls: IRegisterCall[] = [];
+
 const loadedIds: string[] = [];
+
 const created: unknown[] = [];
 
 await mock.module('@module-federation/runtime', () => {

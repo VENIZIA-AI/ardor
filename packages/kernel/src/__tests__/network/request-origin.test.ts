@@ -11,12 +11,19 @@ import { FakeStorage } from '#src/testing/index';
 import { LogWatch } from '#src/__tests__/support/log-watch';
 
 const OWN = 'https://api.a.test';
+
 const OTHER = 'https://b.test';
+
 const PAGE = 'https://page.a.test';
+
 const REFRESH_PATH = '/auth/refresh';
+
 const OLD = 'Bearer fake-old';
+
 const NEW = 'Bearer fake-new';
+
 const CALLER = 'Bearer fake-caller';
+
 const NO_ORIGIN_WARNING = '[isSame] No origin to compare, not the same origin';
 
 const OTHER_ORIGINS = [
@@ -45,7 +52,9 @@ const define = (opts: { name: string; value: unknown }) => {
 };
 
 const sent: Array<{ url: string; authorization: string | null }> = [];
+
 let isRefreshRefused = false;
+
 /** Runs when a target receives a request; a returned promise holds the answer back until it settles. */
 let onTargetSend: (() => void | Promise<void>) | undefined;
 

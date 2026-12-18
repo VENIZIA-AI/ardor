@@ -30,10 +30,12 @@ const AUTH_OLD = [
   '}',
   '',
 ].join('\n');
+
 const AUTH_NEW = AUTH_OLD.replace('return { paths', 'return { use: true, paths');
 
 const BASE_OLD =
   "import { BaseArdorApplication } from '@venizia/ardor-kernel';\nexport class App extends BaseArdorApplication {}\n";
+
 const BASE_NEW = BASE_OLD.replace('ardor-kernel', 'ardor-admin');
 
 const PROVIDERS = [

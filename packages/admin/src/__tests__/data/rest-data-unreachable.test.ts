@@ -13,10 +13,13 @@ import { DefaultAuthProvider } from '#src/auth/provider';
 import { DefaultRestDataProvider } from '#src/data/rest.provider';
 
 const info = { name: 'ardor-admin-test', version: '1.0.0', description: 'x' };
+
 const noAuth = { regex: /./ };
 
 let slow: ReturnType<typeof Bun.serve>;
+
 let cut: TCPSocketListener<undefined>;
+
 let deadURL = '';
 
 beforeAll(async () => {

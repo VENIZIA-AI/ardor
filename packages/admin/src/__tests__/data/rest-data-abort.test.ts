@@ -29,7 +29,9 @@ const codeOf = (error: unknown): string | undefined => {
 };
 
 let server: ReturnType<typeof Bun.serve>;
+
 let baseURL = '';
+
 const recordedFilters: Array<string | null> = [];
 
 beforeAll(() => {

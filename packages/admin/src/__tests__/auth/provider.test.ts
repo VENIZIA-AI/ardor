@@ -48,14 +48,21 @@ interface ITestAppContext {
 type TServer = ReturnType<typeof Bun.serve>;
 
 let server: TServer;
+
 let whoamiReturnsData = true;
+
 let whoamiUnauthorizedHook: (() => void) | undefined;
+
 const defaultLoginBody = { userId: 7, token: { value: 'jwt', type: 'Bearer' } };
+
 let loginBody: unknown = defaultLoginBody;
+
 let isSignInRefused = false;
+
 const recordedRequests: Array<IRecordedRequest> = [];
 
 let application: BaseArdorApplication;
+
 let authProvider: IAuthProvider;
 
 const createTestApplication = async (options: ITestAppContextOptions): Promise<ITestAppContext> => {

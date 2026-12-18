@@ -9,7 +9,9 @@ import { useMediaQuery } from '#src/viewport/use-media-query';
 import { useOnlineStatus } from '#src/browser/use-online-status';
 
 let visibility: DocumentVisibilityState = 'visible';
+
 let isOnline = true;
+
 let stateReads = 0;
 
 let restoreMatchMedia: (() => void) | undefined;

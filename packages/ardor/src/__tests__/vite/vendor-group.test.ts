@@ -20,7 +20,9 @@ const PRESET_VITE_CONFIG = resolve(
 );
 
 const LAZY_ROUTES = 6;
+
 const LIBRARY_BYTES = 50_000;
+
 /** The most any chunk of the fixture build may weigh: one lazy library, with its route, is about 50 KB. */
 const MAX_CHUNK_BYTES = 100_000;
 

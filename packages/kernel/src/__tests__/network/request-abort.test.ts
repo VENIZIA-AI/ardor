@@ -15,7 +15,9 @@ afterEach(() => {
 });
 
 const SLOW_MS = 400;
+
 const REFRESH_PATH = '/auth/refresh';
+
 const originalLocal = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
 
 const nameOf = (error: unknown): string | undefined => {

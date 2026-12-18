@@ -15,6 +15,7 @@ export interface IForeignScopeOptions {
 
 const STYLESHEET_PATTERN =
   /\.(css|less|sass|scss|styl|stylus|pcss|postcss|sss)(?:$|\?)|lang\.(css|less|sass|scss|styl|stylus|pcss|postcss|sss)$/;
+
 const NOT_A_STYLESHEET_PATTERN = /[?&](url|raw|worker|sharedworker)(?:&|$)/;
 
 /**

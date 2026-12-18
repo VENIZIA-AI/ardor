@@ -62,6 +62,7 @@ import {
   type IApplicationInfo,
   IPCComponent,
 } from '@venizia/ardor';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { RetryBackoffStrategies, RetryJitterModes } from '@venizia/ignis-helpers/core';
 
 export class Application extends AbstractArdorApplication {
@@ -82,7 +83,7 @@ export class Application extends AbstractArdorApplication {
           maxAttempts: 3,
           backoff: {
             strategy: RetryBackoffStrategies.FIXED,
-            initialDelayMs: 500,
+            initialDelay: { value: 500, unit: DurationUnits.MILLISECOND },
             jitter: RetryJitterModes.NONE,
           },
         },

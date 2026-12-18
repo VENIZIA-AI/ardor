@@ -29,7 +29,9 @@ interface ITitleEntry {
 // The calls mounted now, in the order they registered, with the tab title before the first one and
 // the title this module wrote last: the last is how a later writer outside the hook is recognised.
 const entries: Array<ITitleEntry> = [];
+
 let originalTitle: string | undefined;
+
 let writtenTitle: string | undefined;
 
 /** The last screen title mounted; with none, the last fallback. */

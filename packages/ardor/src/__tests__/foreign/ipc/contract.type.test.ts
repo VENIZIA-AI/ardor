@@ -17,6 +17,7 @@ type TEqual<A, B> =
   (<X>() => X extends A ? 1 : 2) extends <X>() => X extends B ? 1 : 2 ? true : false;
 
 type TTestContract = TIPCContract<typeof TestContract>;
+
 type TCommands = typeof TestContract.commands;
 
 describe('IPCContract.define types', () => {

@@ -17,7 +17,9 @@ import { join, resolve } from 'node:path';
 import { makeScratch } from '../../../scripts/scratch';
 
 const WIKI = resolve(import.meta.dir, '..');
+
 const REPO = resolve(WIKI, '..', '..');
+
 const CONTENT = join(WIKI, 'content');
 
 /** `changelogs/<YYYY-MM-DD>-<slug>.md`. The version folders are not dated and stay checked. */
@@ -162,11 +164,14 @@ if (abused.length > 0) {
 const checked = snippets.filter((snippet) => {
   return !snippet.noCheck;
 });
+
 const dir = makeScratch({ prefix: 'ardor-docs-snippets-' });
+
 // removed on every exit, so a crash or a failing snippet leaves nothing in .agents/local/tmp
 process.on('exit', () => {
   return rmSync(dir, { recursive: true, force: true });
 });
+
 // third-party types resolve from the admin package, which depends on everything the docs show
 Bun.spawnSync(['ln', '-s', join(REPO, 'packages/admin/node_modules'), join(dir, 'node_modules')]);
 
@@ -215,6 +220,7 @@ for (const snippet of checked) {
 }
 
 const problems: string[] = [];
+
 let previous: ts.Program | undefined;
 
 for (const [page, pageSnippets] of byPage) {
