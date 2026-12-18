@@ -4,7 +4,7 @@ import { act, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ForeignHostProvider } from '../../../foreign/host/context.tsx';
 import { ForeignOutlet } from '../../../foreign/host/outlet.tsx';
-import { IPCServer } from '../../../foreign/ipc/index.ts';
+import { type IIPCChannel, IPCChannelStatuses, IPCServer } from '../../../foreign/ipc/index.ts';
 import { ForeignStylesheets } from '../../../foreign/remote/index.ts';
 import type { IForeignProvider } from '../../../foreign/wire/index.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
@@ -25,12 +25,17 @@ afterAll(async () => {
   await unregisterDom();
 });
 
+const held = new Map<HTMLElement, ForeignStylesheets>();
+const children: IIPCChannel[] = [];
+
 /** A remote that owns its stylesheets the way an ARDOR remote does: one `ForeignStylesheets` per mount. */
 const makeStyledProvider = (): IForeignProvider => {
-  const held = new Map<HTMLElement, ForeignStylesheets>();
-
   return {
     render: async (opts) => {
+      if (opts.ipc) {
+        children.push(opts.ipc);
+      }
+
       const sheets = new ForeignStylesheets({ name: NAME, expose: opts.moduleName ?? EXPOSE });
 
       held.set(opts.dom, sheets);
@@ -44,6 +49,69 @@ const makeStyledProvider = (): IForeignProvider => {
       held.delete(opts.dom);
     },
   };
+};
+
+/** Live listeners and observers: every add counts, every matching remove or disconnect takes one away. */
+const live = new Map<string, number>();
+const observers = new Set<MutationObserver>();
+
+const watchListeners = (opts: { label: string; target: EventTarget }): void => {
+  const { label, target } = opts;
+  const add = target.addEventListener.bind(target);
+  const remove = target.removeEventListener.bind(target);
+  const keys = new Map<unknown, string>();
+  let next = 0;
+
+  const keyOf = (listener: unknown, type: string, options: unknown): string => {
+    const known = keys.get(listener) ?? `l${(next += 1)}`;
+    const capture =
+      typeof options === 'boolean' ? options : Reflect.get(Object(options), 'capture');
+
+    keys.set(listener, known);
+
+    return `${label}:${type}:${known}:${capture === true}`;
+  };
+
+  Reflect.set(target, 'addEventListener', (type: string, listener: unknown, options?: unknown) => {
+    const key = keyOf(listener, type, options);
+
+    if (!live.has(key)) {
+      live.set(key, 1);
+    }
+
+    Reflect.apply(add, target, [type, listener, options]);
+  });
+  Reflect.set(
+    target,
+    'removeEventListener',
+    (type: string, listener: unknown, options?: unknown) => {
+      live.delete(keyOf(listener, type, options));
+      Reflect.apply(remove, target, [type, listener, options]);
+    },
+  );
+};
+
+const watchObservers = (): void => {
+  const Original = globalThis.MutationObserver;
+
+  class Counting extends Original {
+    constructor(callback: MutationCallback) {
+      super(callback);
+      observers.add(this);
+    }
+
+    override disconnect(): void {
+      observers.delete(this);
+      super.disconnect();
+    }
+  }
+
+  Reflect.set(globalThis, 'MutationObserver', Counting);
+  Reflect.set(window, 'MutationObserver', Counting);
+};
+
+const countLive = (): number => {
+  return live.size + observers.size;
 };
 
 const countNodes = (): number => {
@@ -90,7 +158,13 @@ describe('ForeignOutlet mount cycles', () => {
       root.render(view({ isShown: false }));
     });
 
+    watchListeners({ label: 'window', target: window });
+    watchListeners({ label: 'document', target: document });
+    watchListeners({ label: 'html', target: document.documentElement });
+    watchObservers();
+
     const baseline = countNodes();
+    const baselineLive = countLive();
 
     for (let cycle = 0; cycle < CYCLES; cycle += 1) {
       await act(async () => {
@@ -118,6 +192,14 @@ describe('ForeignOutlet mount cycles', () => {
     expect(server.channels).toHaveLength(0);
     expect(countLinks()).toBe(0);
     expect(countNodes()).toBe(baseline);
+    expect(countLive()).toBe(baselineLive);
+    expect(held.size).toBe(0);
+    expect(children).toHaveLength(CYCLES);
+    expect(
+      children.every((child) => {
+        return child.status !== IPCChannelStatuses.CONNECTED;
+      }),
+    ).toBe(true);
 
     await act(async () => {
       root.unmount();

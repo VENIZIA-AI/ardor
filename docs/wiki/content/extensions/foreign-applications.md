@@ -376,7 +376,7 @@ await application.start();
 export const server = application.get({ key: IPCBindingKeys.SERVER });
 ```
 
-`IPCComponent` finds every controller whose metadata names the IPC transport and ignores the others. It builds one `IPCServer`, binds it under `IPCBindingKeys.SERVER` and gives it each controller. The option `timeout` sets the default timeout of the calls the host makes on every channel; a remote's list entry with its own `timeout` replaces it for that remote. The option `onError` is described under the errors of the channel below. The `contract` in `@controller` is not read by `IPCComponent`: the controller's own `bindRoute` and `bindEvent` entries carry the schemas, and the result of a command the host invokes is validated only when you bind an `IPCServer` that has a contract.
+`IPCComponent` finds every controller whose metadata names the IPC transport and ignores the others. It builds one `IPCServer`, binds it under `IPCBindingKeys.SERVER` and gives it each controller. The option `timeout` sets the default timeout of the calls of both ends on every channel; a remote's list entry with its own `timeout` replaces it for that remote. The option `onError` is described under the errors of the channel below. The `contract` in `@controller` is not read by `IPCComponent`: the controller's own `bindRoute` and `bindEvent` entries carry the schemas, and the result of a command the host invokes is validated only when you bind an `IPCServer` that has a contract.
 
 | Rule | Detail |
 |---|---|

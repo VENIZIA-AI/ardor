@@ -311,6 +311,36 @@ describe('ForeignMount timeout of a remote entry', () => {
     await mounted.destroy();
   });
 
+  test('the entry timeout beats the app timeout on the remote end', async () => {
+    const { child, mounted } = await mountHanging({ app: ms(20), entry: ms(80) });
+
+    const elapsed = await timeOf({ task: child.invoke({ command: 'hang' }) });
+
+    expect(elapsed).toBeGreaterThanOrEqual(70);
+    expect(elapsed).toBeLessThan(1000);
+    await mounted.destroy();
+  });
+
+  test('a signal still aborts a call while an entry timeout is set', async () => {
+    const { child, mounted } = await mountHanging({ entry: ms(500) });
+    const controller = new AbortController();
+
+    setTimeout(() => {
+      controller.abort();
+    }, 20);
+
+    const started = performance.now();
+
+    await expectIPCError({
+      task: child.invoke({ command: 'hang', signal: controller.signal }),
+      statusCode: 499,
+      code: IPCErrorCodes.CANCELLED,
+    });
+
+    expect(performance.now() - started).toBeLessThan(300);
+    await mounted.destroy();
+  });
+
   test('without an entry timeout the remote end takes the app timeout', async () => {
     const { child, mounted } = await mountHanging({ app: ms(30) });
 
