@@ -43,7 +43,7 @@ import {
 import type { TExtraRequest } from '@venizia/ignis-kernel/repository';
 
 import type { IDataProvider, IRestRequestOptions } from '@/common';
-import { ErrorText } from '@/error';
+import { ErrorText } from '@/error/text';
 import { type IListFilter, ListFilterBuilder } from './list-filter.builder';
 import { WireMethods } from '@/common/wire-methods';
 import { ReactAdminDataFactory } from '@/data/react-admin.factory';
