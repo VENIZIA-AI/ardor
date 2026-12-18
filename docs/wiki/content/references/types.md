@@ -129,7 +129,7 @@ Source files: `packages/ardor/src/repository/index.ts` and `packages/kernel/src/
 
 ## @venizia/ardor-react
 
-Source file: `packages/react/src/hooks/use-injectable.ts`.
+Source file: `packages/react/src/injection/use-injectable.ts`.
 
 | Type | Kind | Definition and usage | Shape |
 |---|---|---|---|

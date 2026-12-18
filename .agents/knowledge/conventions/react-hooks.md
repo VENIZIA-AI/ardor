@@ -2,7 +2,7 @@
 type: Convention
 title: React hooks
 description: Naming, parameter, and safety conventions for hooks in ARDOR's react and admin packages, including where ra-core-dependent hooks must live.
-resource: packages/react/src/hooks/use-autosave.ts
+resource: packages/react/src/editing/use-autosave.ts
 tags: [conventions, react, hooks, admin]
 ---
 

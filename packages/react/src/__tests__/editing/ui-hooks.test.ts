@@ -5,14 +5,14 @@ import { configureStore, createSlice, type Dispatch, type UnknownAction } from '
 import { Provider } from 'react-redux';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { FakeClipboard } from '@venizia/ardor-kernel/testing';
-import { useDebounce, type IUseDebounceOptions } from '@/hooks/use-debounce';
-import { useAutosave, type IUseAutosaveOptions } from '@/hooks/use-autosave';
-import { useConfirm } from '@/hooks/use-confirm';
-import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
-import { useBeforeUnload, type IUseBeforeUnloadOptions } from '@/hooks/use-before-unload';
-import { useWindowDimensions } from '@/hooks/use-window-dimensions';
-import { DispatchHooks } from '@/hooks/redux/use-app-dispatch';
-import { SelectorHooks } from '@/hooks/redux/use-app-selector';
+import { useDebounce, type IUseDebounceOptions } from '@/editing/use-debounce';
+import { useAutosave, type IUseAutosaveOptions } from '@/editing/use-autosave';
+import { useConfirm } from '@/editing/use-confirm';
+import { useCopyToClipboard } from '@/browser/use-copy-to-clipboard';
+import { useBeforeUnload, type IUseBeforeUnloadOptions } from '@/editing/use-before-unload';
+import { useWindowDimensions } from '@/viewport/use-window-dimensions';
+import { DispatchHooks } from '@/redux/use-app-dispatch';
+import { SelectorHooks } from '@/redux/use-app-selector';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 
 // A fake clock, not a sleep: the debounce fires when the test says so, on any runner.

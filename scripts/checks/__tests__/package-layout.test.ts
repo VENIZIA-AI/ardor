@@ -91,15 +91,17 @@ describe('package-layout', () => {
     expect(findLayoutViolations({ files: broken, migrated: ALL })).not.toEqual([]);
   });
 
-  test('MIGRATED is the default list, and only kernel is migrated yet', () => {
+  test('MIGRATED is the default list, and only the migrated packages are checked', () => {
     const broken = ['kernel', 'react', 'admin', 'ardor'].map((pkg) => {
       return `packages/${pkg}/src/utilities/x.ts`;
     });
 
-    expect(MIGRATED).toEqual(['kernel']);
+    expect(MIGRATED).toEqual(['kernel', 'react']);
     expect(findLayoutViolations({ files: broken })).toEqual([
       'L1 packages/kernel/src/utilities/ - not in the kernel top-level list',
       'L2 packages/kernel/src/utilities/ - catch-all folder',
+      'L1 packages/react/src/utilities/ - not in the react top-level list',
+      'L2 packages/react/src/utilities/ - catch-all folder',
     ]);
   });
 });

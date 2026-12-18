@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { act, cleanup, renderHook } from '@testing-library/react';
 
 import { FakeResizeObserver } from '@venizia/ardor-kernel/testing';
-import { useResizeEffect } from '@/hooks/use-resize-effect';
+import { useResizeEffect } from '@/viewport/use-resize-effect';
 import {
   cancelled,
   entryOf,
@@ -12,7 +12,7 @@ import {
   installObserverStubs,
   observerAt,
   restoreObserverStubs,
-} from '../resize-observer-stub';
+} from '../support/resize-observer-stub';
 
 beforeEach(installObserverStubs);
 

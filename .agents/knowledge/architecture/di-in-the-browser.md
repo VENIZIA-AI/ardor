@@ -38,7 +38,7 @@ A class the container constructs declares its dependencies as constructor parame
 
 ## Resolving from React: `useInjectable`
 
-Inside components, `useInjectable` (`packages/react/src/hooks/use-injectable.ts`) is the bridge from the IGNIS container to React. It reads the container off `ApplicationContext` (or accepts an explicit `container` override) and resolves in one of two ways:
+Inside components, `useInjectable` (`packages/react/src/injection/use-injectable.ts`) is the bridge from the IGNIS container to React. It reads the container off `ApplicationContext` (or accepts an explicit `container` override) and resolves in one of two ways:
 
 - **By key**, for a binding with no class: `useInjectable({ key: CoreBindings.SOME_KEY })` calls `container.get({ key })` directly. The `key` is a `TBindingKey<TValue>` made by `BindingKeys.build<T>`, and the result is `TValue`; a plain string does not compile.
 - **By class**: `useInjectable({ target: SomeClass })` does not guess a key from the class name. It asks `container.getMetadataRegistry().getBindingKey({ target })` to look up the key a stereotype (`@service()`, `@component()` and the rest) recorded on that class, then resolves that key. Both registration modes record that key: a stereotype at decoration time, and `application.service(X)` / `repository(X)` / `dataSource(X)` / `component(X)` (and `bindingList()`) at registration. A class that went through neither throws - register it, or resolve by `{ key }`. A binding that holds another class of the same name throws naming the key and the class.

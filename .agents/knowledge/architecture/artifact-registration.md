@@ -22,7 +22,7 @@ tags: [architecture, dependency-injection, stereotypes, registration, hooks, ign
 A class reaches a component in four steps, and each step lives in a different place: the stereotype
 **declares** it (IGNIS, `@venizia/ignis-kernel/metadata`), the import **discovers** it, the
 application **binds** it (`packages/kernel/src/application/abstract.ts`), and a hook
-**resolves** it (`packages/react/src/hooks/use-injectable.ts` and `use-artifact.ts`). The container
+**resolves** it (`packages/react/src/injection/use-injectable.ts` and `use-artifact.ts`). The container
 itself - what a binding is, scopes, `@inject` - is in [DI in the browser](/architecture/di-in-the-browser.md).
 
 ## Declare
@@ -170,7 +170,7 @@ container comes from `useApplicationContainer`: the option, else `ApplicationCon
   `TBindingKey<TValue>` and the return type is `TValue`, see
   [module augmentation](/architecture/module-augmentation.md).
 
-Every hook resolves on every render (`packages/react/src/hooks/resolve-injectable.ts`), so a
+Every hook resolves on every render (`packages/react/src/injection/resolve-injectable.ts`), so a
 `TRANSIENT` binding gives a new instance each time.
 
 `useService`, `useRepository`, `useProvider`, `useComponent` and `useConfiguration` (`use-artifact.ts`) take the same

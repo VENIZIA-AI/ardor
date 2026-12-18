@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { MediaQueryStore } from './media-query-store';
+import { MediaQueryStore } from './media-query.store';
 
 /**
  * The breakpoints of Tailwind: a name is reached at its width, in CSS pixels.
