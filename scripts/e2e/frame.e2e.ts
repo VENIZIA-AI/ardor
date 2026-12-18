@@ -1,9 +1,11 @@
 /**
- * Drives the framed apps of the foreign examples (the React app and the Vue app) in one browser engine: the page inside the iframe keeps its
- * route in memory, the host owns the address bar and the Back and Forward buttons, a flood of routes cannot break
- * the history, and a reloaded frame opens the page the address bar shows.
+ * Drives the framed apps of the foreign examples (the React, Vue and Next.js apps) in one browser engine: the page
+ * inside the iframe keeps its route, the host owns the address bar and the Back and Forward buttons, the host calls the
+ * page over the channel, a flood of routes cannot break the history, and a page loaded afresh opens the route the
+ * address bar shows.
  *
- * Needs `make build-all` first. The remotes are built and served by `vite preview` (:5174, :5175), the host by `vite dev`.
+ * Needs `make build-all` first. The remotes are built and served by `vite preview` (:5174 React, :5175 Vue), the Next.js
+ * app by `next build` and `next start` (:5178), the host by `vite dev`.
  *
  * Usage: E2E_ENGINE=chrome|chromium|msedge|firefox|webkit make e2e-frame   (default: the installed Google Chrome)
  * Env:   E2E_ENGINE  the engine to drive; firefox and webkit need `playwright-core install` of that browser first
@@ -18,16 +20,29 @@ import type { Browser, Page } from 'playwright-core';
 import { E2EEngine } from './engine.ts';
 import { E2EServers } from './servers.ts';
 
-const { HOST_DIR, REMOTE_DIR, VUE_DIR, HOST_URL, MANIFEST_URL, VUE_MANIFEST_URL, SERVER_TIMEOUT } =
-  E2EServers;
+const {
+  HOST_DIR,
+  REMOTE_DIR,
+  VUE_DIR,
+  NEXT_DIR,
+  HOST_URL,
+  MANIFEST_URL,
+  VUE_MANIFEST_URL,
+  NEXT_URL,
+  SERVER_TIMEOUT,
+} = E2EServers;
 const TEST_TIMEOUT = 60_000;
 const FLOOD = 90;
+const COUNT_ATTEMPTS = 20;
 const ENGINE = E2EEngine.NAME;
 
 const APPS = [
   {
     name: 'React',
     title: 'notes',
+    port: '5174',
+    entry: '/framed.html',
+    count: { button: 'Count the items of the framed remote', text: 'Stock of NOTE-1: 7' },
     show: 'Show the framed remote',
     base: '/notes',
     home: 'Notes (framed ARDOR remote)',
@@ -37,11 +52,26 @@ const APPS = [
   {
     name: 'Vue',
     title: 'ledger',
+    port: '5175',
+    entry: '/framed.html',
+    count: { button: 'Count the items of the Vue frame', text: 'Stock of LEDGER-1: 4' },
     show: 'Show the Vue frame',
     base: '/ledger',
     home: 'Ledger (framed Vue app)',
     orders: 'Orders (framed Vue page)',
     about: 'About (framed Vue page)',
+  },
+  {
+    name: 'Next',
+    title: 'console',
+    port: '5178',
+    entry: '/',
+    count: { button: 'Count the items of the Next frame', text: 'Stock of CONSOLE-1: 6' },
+    show: 'Show the Next frame',
+    base: '/console',
+    home: 'Console (framed Next app)',
+    orders: 'Orders (framed Next page)',
+    about: 'About (framed Next page)',
   },
 ];
 
@@ -67,8 +97,19 @@ beforeAll(async () => {
   });
   E2EServers.build({ cwd: REMOTE_DIR, label: 'remote' });
   E2EServers.build({ cwd: VUE_DIR, label: 'Vue remote' });
+  E2EServers.build({
+    cwd: NEXT_DIR,
+    label: 'Next app',
+    command: E2EServers.next({ cwd: NEXT_DIR, args: ['build'] }),
+  });
   await E2EServers.start({ cwd: REMOTE_DIR, args: ['preview'], url: MANIFEST_URL });
   await E2EServers.start({ cwd: VUE_DIR, args: ['preview'], url: VUE_MANIFEST_URL });
+  await E2EServers.start({
+    cwd: NEXT_DIR,
+    args: [],
+    url: NEXT_URL,
+    command: E2EServers.next({ cwd: NEXT_DIR, args: ['start', '-p', '5178'] }),
+  });
   await E2EServers.start({ cwd: HOST_DIR, args: [], url: HOST_URL });
 }, SERVER_TIMEOUT);
 
@@ -81,6 +122,33 @@ afterAll(async () => {
 
   await E2EServers.stopAll();
 }, SERVER_TIMEOUT);
+
+/**
+ * Asks the framed page to count its items. A server-rendered page (Next) shows its heading before it hydrates and
+ * opens the channel, so a call made too early gets no answer: ask again until the page answers.
+ */
+const countOverChannel = async (opts: { app: (typeof APPS)[number] }): Promise<void> => {
+  const { app } = opts;
+  const answer = page.getByText(app.count.text, { exact: true });
+
+  for (let attempt = 0; attempt < COUNT_ATTEMPTS - 1; attempt += 1) {
+    await page.getByRole('button', { name: app.count.button }).click();
+
+    // No answer within a second: the page has not opened its channel yet.
+    for (let poll = 0; poll < 10; poll += 1) {
+      const shown = await answer.count();
+
+      if (shown > 0) {
+        return;
+      }
+
+      await Bun.sleep(100);
+    }
+  }
+
+  await page.getByRole('button', { name: app.count.button }).click();
+  await answer.waitFor({ timeout: 1000 });
+};
 
 for (const app of APPS) {
   describe(`a framed ${app.name} app in ${ENGINE}`, () => {
@@ -97,6 +165,9 @@ for (const app of APPS) {
         await page.getByRole('button', { name: app.show }).click();
         await inFrame.getByRole('heading', { name: app.home }).waitFor();
         expect(path()).toBe(app.base);
+
+        // The host calls the framed page over the channel: the page answers from its own COUNT_ITEMS handler.
+        await countOverChannel({ app });
 
         await inFrame.getByRole('link', { name: 'Orders' }).click();
         await inFrame.getByRole('heading', { name: app.orders }).waitFor();
@@ -120,7 +191,7 @@ for (const app of APPS) {
         expect(path()).toBe(`${app.base}/orders`);
 
         const frame = page.frames().find((candidate) => {
-          return candidate.url().endsWith('/framed.html');
+          return new URL(candidate.url()).port === app.port;
         });
 
         if (!frame) {
@@ -159,9 +230,11 @@ for (const app of APPS) {
           },
         });
 
-        await frame.evaluate(() => {
-          location.reload();
-        });
+        // A new load of the app's entry page, not of its current URL: a framework that writes its own address bar
+        // (Next) would reload straight onto the route, and the host's deep link would go untested.
+        await frame.evaluate((entry) => {
+          location.assign(entry);
+        }, app.entry);
         await navigated;
         await inFrame.getByRole('heading', { name: app.about }).waitFor();
         expect(path()).toBe(`${app.base}/about`);

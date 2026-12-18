@@ -75,11 +75,65 @@ const FrameworkRemote = (props: {
   );
 };
 
+/** Pages in an iframe, from remotes.ts: the remote's name, its path in the address bar and its label. */
+const FRAMED_REMOTES = [
+  { remote: 'ledger', label: 'Vue' },
+  { remote: 'console', label: 'Next' },
+];
+
+const FramedPage = (props: {
+  remote: string;
+  label: string;
+  countItems: (opts: {
+    from: { current: IIPCTypedChannel<typeof InventoryContract> | undefined };
+  }) => Promise<void>;
+}) => {
+  const [isShown, setIsShown] = useState(false);
+  const channel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          if (isShown) {
+            channel.current = undefined;
+          } else {
+            history.pushState(null, '', `/${props.remote}`);
+          }
+
+          setIsShown((shown) => {
+            return !shown;
+          });
+        }}
+      >
+        {isShown ? `Hide the ${props.label} frame` : `Show the ${props.label} frame`}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          return props.countItems({ from: channel });
+        }}
+      >
+        Count the items of the {props.label} frame
+      </button>
+      {isShown ? (
+        <ForeignOutlet<typeof InventoryContract>
+          remote={props.remote}
+          basePath={`/${props.remote}`}
+          onMounted={(mounted) => {
+            channel.current = mounted.channel;
+          }}
+        />
+      ) : null}
+    </>
+  );
+};
+
 const Shell = () => {
   const [theme, setTheme] = useState<TShellTheme>(ShellThemes.LIGHT);
   const [isShown, setIsShown] = useState(true);
   const [isNotesShown, setIsNotesShown] = useState(false);
-  const [isLedgerShown, setIsLedgerShown] = useState(false);
   const [count, setCount] = useState('');
   const channel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
   const notesChannel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
@@ -151,20 +205,6 @@ const Shell = () => {
       >
         {isNotesShown ? 'Hide the framed remote' : 'Show the framed remote'}
       </button>
-      <button
-        type="button"
-        onClick={() => {
-          if (!isLedgerShown) {
-            history.pushState(null, '', '/ledger');
-          }
-
-          setIsLedgerShown((shown) => {
-            return !shown;
-          });
-        }}
-      >
-        {isLedgerShown ? 'Hide the Vue frame' : 'Show the Vue frame'}
-      </button>
       <p className="shell-text">{count}</p>
       <ForeignHostProvider identity={{ tenantId: 'demo', userId: 'admin' }}>
         {isShown ? (
@@ -179,9 +219,9 @@ const Shell = () => {
         {FRAMEWORK_REMOTES.map((entry) => {
           return <FrameworkRemote key={entry.remote} {...entry} countItems={countItems} />;
         })}
-        {isLedgerShown ? (
-          <ForeignOutlet<typeof InventoryContract> remote="ledger" basePath="/ledger" />
-        ) : null}
+        {FRAMED_REMOTES.map((entry) => {
+          return <FramedPage key={entry.remote} {...entry} countItems={countItems} />;
+        })}
         {isNotesShown ? (
           <ForeignOutlet<typeof InventoryContract>
             remote="notes"

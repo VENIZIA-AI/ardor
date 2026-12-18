@@ -9,7 +9,7 @@
 import pkg from '../../../../../packages/ardor/package.json';
 import type { THomeContent, TSiteInfo } from './shared/home-types';
 
-export const COUNTS = { packages: 4, examples: 8, testFiles: 152, nodeBuiltins: 0 };
+export const COUNTS = { packages: 4, examples: 9, testFiles: 153, nodeBuiltins: 0 };
 
 export const VERSION: string = pkg.version;
 

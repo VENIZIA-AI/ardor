@@ -48,6 +48,6 @@ page has the same elements, scope roots and links, and in a Chromium engine the 
 WebKit have no listener counter, so a leaked `window` listener only fails in Chromium. The check fails when the card
 padding changes (C29) and when the component adds a `window` listener it never removes (C30, Chromium).
 
-`scripts/e2e/frame.e2e.ts` (`make e2e-frame`) runs the same Back, Back, Forward, flood, reload and deep-link scenario for
-the React frame (`notes`) and the Vue frame (`ledger`) in the chosen engine (C31). Removing the `syncRoute` call fails
+`scripts/e2e/frame.e2e.ts` (`make e2e-frame`) runs the same count, Back, Back, Forward, flood, reload and deep-link scenario for
+the React frame (`notes`), the Vue frame (`ledger`) and the Next frame (`console`) in the chosen engine (C31). Removing the `syncRoute` call fails
 the Vue scenario.

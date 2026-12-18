@@ -106,7 +106,7 @@ How the work gets done.
 
 ## Examples
 
-Runnable apps. [5-mins-qs](/examples/5-mins-qs.md) is the smallest thing that runs; [ipc-data-provider](/examples/ipc-data-provider.md) is the custom-transport tutorial; [shell](/examples/shell.md) is a thin shell over two feature packages, with role-based permissions; [foreign-host](/examples/foreign-host.md) and [foreign-remote](/examples/foreign-remote.md) and [foreign-vue-remote](/examples/foreign-vue-remote.md) and [foreign-svelte-remote](/examples/foreign-svelte-remote.md) and [foreign-preact-remote](/examples/foreign-preact-remote.md) load one ARDOR app into another through Module Federation, with IPC and scoped CSS.
+Runnable apps. [5-mins-qs](/examples/5-mins-qs.md) is the smallest thing that runs; [ipc-data-provider](/examples/ipc-data-provider.md) is the custom-transport tutorial; [shell](/examples/shell.md) is a thin shell over two feature packages, with role-based permissions; [foreign-host](/examples/foreign-host.md) and [foreign-remote](/examples/foreign-remote.md) and [foreign-vue-remote](/examples/foreign-vue-remote.md) and [foreign-svelte-remote](/examples/foreign-svelte-remote.md) and [foreign-preact-remote](/examples/foreign-preact-remote.md) load one app into another through Module Federation, with IPC and scoped CSS; [foreign-next-app](/examples/foreign-next-app.md) is a Next.js app the host shows in a frame.
 
 ## Reference
 

@@ -10,6 +10,8 @@ export class E2EServers {
   static readonly VUE_DIR = join(E2EServers.ROOT, 'examples', 'foreign-vue-remote');
   static readonly SVELTE_DIR = join(E2EServers.ROOT, 'examples', 'foreign-svelte-remote');
   static readonly PREACT_DIR = join(E2EServers.ROOT, 'examples', 'foreign-preact-remote');
+  static readonly NEXT_DIR = join(E2EServers.ROOT, 'examples', 'foreign-next-app');
+  static readonly NEXT_URL = 'http://localhost:5178/';
   static readonly HOST_URL = 'http://localhost:5173/';
   static readonly MANIFEST_URL = 'http://localhost:5174/mf-manifest.json';
   static readonly VUE_MANIFEST_URL = 'http://localhost:5175/mf-manifest.json';
@@ -25,6 +27,8 @@ export class E2EServers {
     const env = { ...process.env };
 
     delete env.NODE_ENV;
+    // Next.js sends usage data unless told not to.
+    env.NEXT_TELEMETRY_DISABLED = '1';
 
     return env;
   })();
@@ -79,29 +83,42 @@ export class E2EServers {
     return [join(opts.cwd, 'node_modules', '.bin', 'vite'), ...opts.args, ...E2EServers.CONFIG];
   }
 
-  /** Runs `vite build` in a folder and throws with its stderr when it fails. */
-  static build(opts: { cwd: string; label: string }): void {
-    const built = Bun.spawnSync(E2EServers.vite({ cwd: opts.cwd, args: ['build'] }), {
-      cwd: opts.cwd,
-      env: E2EServers.childEnv,
-      stdout: 'ignore',
-      stderr: 'pipe',
-    });
+  /** The command of a Next.js app: `next build`, or `next start` on the port of `NEXT_URL`. */
+  static next(opts: { cwd: string; args: string[] }): string[] {
+    return [join(opts.cwd, 'node_modules', '.bin', 'next'), ...opts.args];
+  }
+
+  /** Runs `vite build` (or the `command` given) in a folder and throws with its stderr when it fails. */
+  static build(opts: { cwd: string; label: string; command?: string[] }): void {
+    const built = Bun.spawnSync(
+      opts.command ?? E2EServers.vite({ cwd: opts.cwd, args: ['build'] }),
+      {
+        cwd: opts.cwd,
+        env: E2EServers.childEnv,
+        stdout: 'ignore',
+        stderr: 'pipe',
+      },
+    );
 
     if (built.exitCode !== 0) {
       throw new Error(`[e2e] the ${opts.label} build failed: ${built.stderr.toString()}`);
     }
   }
 
-  /** Starts a Vite server on a port that must be free, and waits until `url` answers 200. */
-  static async start(opts: { cwd: string; args: string[]; url: string }): Promise<Subprocess> {
+  /** Starts a Vite server (or the `command` given) on a port that must be free, and waits until `url` answers 200. */
+  static async start(opts: {
+    cwd: string;
+    args: string[];
+    url: string;
+    command?: string[];
+  }): Promise<Subprocess> {
     const isTaken = await E2EServers.answers({ url: opts.url });
 
     if (isTaken) {
       throw new Error(`[e2e] ${opts.url} already answers: stop what runs on that port first`);
     }
 
-    const server = Bun.spawn(E2EServers.vite(opts), {
+    const server = Bun.spawn(opts.command ?? E2EServers.vite(opts), {
       cwd: opts.cwd,
       env: E2EServers.childEnv,
       stdout: 'ignore',
