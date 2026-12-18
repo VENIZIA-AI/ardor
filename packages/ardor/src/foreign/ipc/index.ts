@@ -3,6 +3,7 @@ export * from './channel.ts';
 export * from './contracts.ts';
 export * from './error-codes.ts';
 export * from './messages.ts';
+export * from './rate-limit.ts';
 export * from './schema.ts';
 export * from './server.ts';
 export * from './server-keys.ts';

@@ -10,6 +10,8 @@ export class IPCErrorCodes extends ConstClass {
   static readonly TIMEOUT = 'ipc.timeout';
   static readonly CANCELLED = 'ipc.cancelled';
   static readonly INVALID = 'ipc.invalid';
+  /** The other side sent more calls in a window than the limit allows. */
+  static readonly RATE_LIMITED = 'ipc.rate_limited';
   /** Raised while handlers are wired, never on the wire: two sources serve one command. */
   static readonly COMMAND_DUPLICATE = 'ipc.command_duplicate';
 }
@@ -46,6 +48,7 @@ export class IPCErrorFactory {
     [IPCErrorCodes.TIMEOUT]: HTTP.ResultCodes.RS_5.GatewayTimeout,
     [IPCErrorCodes.CANCELLED]: IPCErrorFactory.CLIENT_CLOSED_REQUEST,
     [IPCErrorCodes.INVALID]: HTTP.ResultCodes.RS_4.UnprocessableEntity,
+    [IPCErrorCodes.RATE_LIMITED]: HTTP.ResultCodes.RS_4.TooManyRequests,
     [IPCErrorCodes.COMMAND_DUPLICATE]: HTTP.ResultCodes.RS_5.InternalServerError,
   };
 
@@ -63,6 +66,8 @@ export class IPCErrorFactory {
       '[IPC] the command got no answer in time | raise the timeout or answer sooner',
     [IPCErrorCodes.CANCELLED]: '[IPC] the call was cancelled by its signal',
     [IPCErrorCodes.INVALID]: '[IPC] a value does not match its schema',
+    [IPCErrorCodes.RATE_LIMITED]:
+      '[IPC] too many calls in one window | send fewer, or raise the limit on the side that serves them',
     [IPCErrorCodes.COMMAND_DUPLICATE]:
       '[IPC] a command is served twice | serve each command from one handler',
   };

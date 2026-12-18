@@ -7,7 +7,7 @@ description: Load an app built by another team or framework into an ARDOR host a
 
 A foreign application is an app that is built and deployed on its own and loaded into a host at run time through Module Federation. It can be an ARDOR app or any other app. The host keeps one list of remotes and loads the one a user opens; the remote keeps its own build, its own release and its own CSS.
 
-This page covers what is built: the remote list and loader of the host, the component that shows a remote, the typed channel between host and remote (commands with an answer, and events), the helpers a remote uses to start, the stylesheet side of the remote, and the Vite plugin that scopes a remote's CSS. The iframe path for untrusted apps is not built yet. The repository holds a runnable pair: `examples/foreign-host`, an ARDOR shell, and `examples/foreign-remote`, an ARDOR remote with Tailwind 4; each README gives the run steps.
+This page covers what is built: the remote list and loader of the host, the component that shows a remote, the typed channel between host and remote (commands with an answer, and events), the helpers a remote uses to start, the stylesheet side of the remote, and the Vite plugin that scopes a remote's CSS. An app you do not trust runs in an iframe (see [Show an app you do not trust](#show-an-app-you-do-not-trust)). The repository holds a runnable pair: `examples/foreign-host`, an ARDOR shell, and `examples/foreign-remote`, an ARDOR remote with Tailwind 4; each README gives the run steps.
 
 To start from zero, follow the two examples in this order: build the remote (`examples/foreign-remote`: a `ForeignApplication.fromArdor` entry, its contract and the `foreignScope` plugin), list it in the host (`examples/foreign-host/src/remotes.ts`), show it with `ForeignOutlet`, then call across the channel in both directions (the example remote asks the host for a token with `GET_AUTH_TOKEN`; the host calls `COUNT_ITEMS`, which the remote's `InventoryController` serves, through the typed channel of Call a command of the remote). To test the pair, see Test a host and a remote. Each step has its section below; the examples run as they are. 
 
@@ -20,7 +20,7 @@ To start from zero, follow the two examples in this order: build the remote (`ex
 | `@venizia/ardor/vite` | The build of the remote. | `vite`; `postcss` only when you use `foreignScope` |
 
 > [!WARNING]
-> A remote runs as code of the host's page: it reads the same DOM, cookies and tokens as the host. List only remotes you trust. Whoever can change the list the function returns, or the files of a listed remote, can run code in the host. An app you do not trust belongs on the iframe path, which is not built yet.
+> A remote runs as code of the host's page: it reads the same DOM, cookies and tokens as the host. List only remotes you trust. Whoever can change the list the function returns, or the files of a listed remote, can run code in the host. An app you do not trust belongs in an iframe: see [Show an app you do not trust](#show-an-app-you-do-not-trust).
 
 ## List the remotes
 
@@ -824,6 +824,47 @@ When the check answers `isAllowed: false`, `blocker.reset()` keeps the user on t
 
 `check({ timeout })` takes another `IDuration` for one call, for example `{ unit: 'millisecond', value: 500 }`.
 
+## Show an app you do not trust
+
+An app you do not trust (another team, another site) runs in an `<iframe>` with a sandbox and talks to the host over the same typed channel. The host lists it with `ForeignFrame.remote` from `@venizia/ardor/frame`; the framed page calls `ForeignFrame.connect` from `@venizia/ardor/remote`.
+
+```ts
+import { ForeignFrame } from '@venizia/ardor/frame';
+
+export const remotes = () => {
+  return [
+    ForeignFrame.remote({ name: 'notes', url: 'https://notes.example/app', contractVersion: '1' }),
+  ];
+};
+```
+
+```tsx
+import { ForeignFrame, IPCChannelProvider } from '@venizia/ardor/remote';
+
+const channel = await ForeignFrame.connect({ contractVersion: '1' });
+
+export const App = () => {
+  return (
+    <IPCChannelProvider channel={channel}>
+      <main>Notes</main>
+    </IPCChannelProvider>
+  );
+};
+```
+
+| Option of `ForeignFrame.remote` | Meaning |
+|---|---|
+| `name` | The name in the list, as for any remote. |
+| `url` | The framed page: `http:` or `https:`, on another origin than the host (the host's own is refused). |
+| `contractVersion` | The version the page must state in `connect`; a different one rejects with `409 foreign.contract_mismatch`. |
+| `timeout` | How long the frame has to connect, and the default timeout of its calls. Without it, 10 seconds. |
+| `rateLimit` | `{ use: true, limit, window }` or `{ use: false }`: the most calls and events a frame sends. Default: 100 a second. |
+| `sandbox` | Permissions beyond the base, from `ForeignFrameSandboxes`: `POPUPS`, `DOWNLOADS`, `MODALS`. |
+
+The frame always gets `allow-scripts allow-forms allow-same-origin` (its own origin, never the host's) and `referrerpolicy="no-referrer"`. The host accepts the first message from the frame's own origin and window only, then hands it one `MessagePort`; every call after that runs on the port. The host's `IPCServer` checks calls from the frame (schemas, `authorize`, timeout) as it does for a federated remote, and the framed page checks the commands it serves. A frame that reloads connects again and replaces the old port. A frame that does not connect in time, or a page that is not in a frame, rejects with `503 foreign.frame_unreachable`; the outlet shows its fallback.
+
+The frame shares no cookies or storage with the host: ask the host for a token with a command. A call over the limit is answered `429 ipc.rate_limited` and an event over it is dropped; the limit is per channel, so one frame never slows another. Set it for every channel with the `rateLimit` option of `IPCComponent`, for one remote with `rateLimit` on its list entry, and for one command with `rateLimit` on its contract entry; the narrower one wins. Servers decide who may frame whom: the host's `Content-Security-Policy` `frame-src` lists the frame's origin, and the frame's `frame-ancestors` lists the host. Put an untrusted app on another site than the host: a frame on the same site shares the host's process, so a busy loop in it can freeze the host.
+
 ## Test a host and a remote
 
 Two levels. The first runs under `bun test` and needs no browser; the second runs the real pair in Chrome.
@@ -891,5 +932,5 @@ A timeout or an abort only stops the caller from waiting: the handler on the oth
 
 - `ForeignApplication.fromBridge`.
 - The plain CSS set for browsers without `@scope`.
-- The iframe path for untrusted apps.
-- The handshake of the channel, heartbeats and rate limits.
+- Heartbeats for the frame channel.
+- Events and history of a framed app.

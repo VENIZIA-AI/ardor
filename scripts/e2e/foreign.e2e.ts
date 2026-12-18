@@ -470,6 +470,55 @@ for (const mode of modes) {
       TEST_TIMEOUT,
     );
 
+    test(
+      'a framed remote talks both ways, survives a frame reload and leaves nothing behind',
+      async () => {
+        const frames = page.locator('iframe[title="notes"]');
+        const inFrame = page.frameLocator('iframe[title="notes"]');
+
+        await page.getByRole('button', { name: 'Show the framed remote' }).click();
+        await inFrame.getByRole('heading', { name: 'Notes (framed ARDOR remote)' }).waitFor();
+        const sandbox = await frames.getAttribute('sandbox');
+
+        expect(sandbox).toBe('allow-scripts allow-forms allow-same-origin');
+
+        await inFrame.getByRole('button', { name: 'Ask the host for a frame token' }).click();
+        await inFrame.getByText('demo-token-for-notes', { exact: true }).waitFor();
+
+        await page.getByRole('button', { name: 'Count the items of the framed remote' }).click();
+        await page.getByText('Stock of NOTE-1: 7', { exact: true }).waitFor();
+
+        await page.getByRole('button', { name: /^Theme: / }).click();
+        await inFrame.getByText('Frame theme from the host: dark').waitFor();
+        await page.getByRole('button', { name: /^Theme: / }).click();
+        await inFrame.getByText('Frame theme from the host: light').waitFor();
+
+        const frame = page.frames().find((candidate) => {
+          return candidate.url().endsWith('/framed.html');
+        });
+
+        if (!frame) {
+          throw new Error('[e2e] the framed page is not among the frames');
+        }
+
+        await frame.evaluate(() => {
+          location.reload();
+        });
+        await inFrame.getByRole('heading', { name: 'Notes (framed ARDOR remote)' }).waitFor();
+        await page.getByRole('button', { name: 'Count the items of the remote' }).click();
+        await page.getByText('Stock of A-100: 3', { exact: true }).waitFor();
+        await page.getByRole('button', { name: 'Count the items of the framed remote' }).click();
+        await page.getByText('Stock of NOTE-1: 7', { exact: true }).waitFor();
+
+        await page.getByRole('button', { name: 'Hide the framed remote' }).click();
+        await frames.waitFor({ state: 'detached' });
+        const remaining = await frames.count();
+
+        expect(remaining).toBe(0);
+      },
+      TEST_TIMEOUT,
+    );
+
     test('no error reached the page', () => {
       expect(pageErrors).toEqual([]);
     });

@@ -16,6 +16,7 @@ import {
   IPCMessageTypes,
   type TIPCMessage,
 } from './messages.ts';
+import { IPC_DEFAULT_RATE_LIMIT, IPCRateCounter, type TIPCRateLimit } from './rate-limit.ts';
 import { IPCSchema } from './schema.ts';
 import type {
   IIPCAuthorize,
@@ -72,6 +73,12 @@ export interface IIPCChannelOptions {
   /** The default `invoke` timeout; 10 s when absent. */
   timeout?: IDuration;
   /**
+   * How many calls and events this side accepts from the other: a call over the limit is answered `429
+   * ipc.rate_limited`, an event over it is dropped. 100 in each second when absent. A command's own `rateLimit`
+   * replaces it for that command.
+   */
+  rateLimit?: TIPCRateLimit;
+  /**
    * Validates, where the contract entry has a schema, the args of commands this side serves, the data
    * of events it receives: it adds the contract-wide checks, and the host sets it. A binding that carries its own
    * contract entry (`bind`) validates its args either way; nobody validates a result.
@@ -123,7 +130,8 @@ interface IPendingCall {
   dispose(): void;
 }
 
-const DEFAULT_TIMEOUT_MS = 10 * DurationMultipliers.SECOND;
+/** The `invoke` timeout of a channel that is given none, in milliseconds. */
+export const IPC_DEFAULT_TIMEOUT_MS = 10 * DurationMultipliers.SECOND;
 
 /** The logger scopes of the IPC layer. */
 export class IPCLogScopes extends ConstClass {
@@ -180,6 +188,8 @@ export class IPCChannel implements IIPCChannel {
   private readonly pending = new Map<string, IPendingCall>();
   private readonly serving = new Set<AbortController>();
   private readonly unsubscribe: () => void;
+  private readonly rate: IPCRateCounter;
+  private readonly commandRates = new Map<string, IPCRateCounter>();
   private sequence = 0;
   private events: Promise<void> = Promise.resolve();
   private currentStatus: TIPCChannelStatus = IPCChannelStatuses.CONNECTED;
@@ -190,9 +200,10 @@ export class IPCChannel implements IIPCChannel {
     this.carrier = opts.carrier;
     this.timeoutMs = IPCChannel.toMilliseconds({
       timeout: opts.timeout,
-      fallback: DEFAULT_TIMEOUT_MS,
+      fallback: IPC_DEFAULT_TIMEOUT_MS,
     });
     this.isValidating = opts.isValidating === true;
+    this.rate = new IPCRateCounter(opts.rateLimit ?? IPC_DEFAULT_RATE_LIMIT);
     this.onError = opts.onError;
 
     const commandEntries = Object.values(opts.contract?.commands ?? {});
@@ -419,6 +430,10 @@ export class IPCChannel implements IIPCChannel {
         return;
       }
       case IPCMessageTypes.EMIT: {
+        if (!this.rate.take()) {
+          return;
+        }
+
         const run = (): Promise<void> => {
           return this.dispatch({ message });
         };
@@ -485,6 +500,8 @@ export class IPCChannel implements IIPCChannel {
       });
     }
 
+    this.checkRate({ command, entry });
+
     const value = await this.checkArgs({
       command,
       entry: this.isValidating ? entry : binding.schema,
@@ -493,6 +510,26 @@ export class IPCChannel implements IIPCChannel {
     const result = await binding.handler({ args: value, remote: this.remote, signal });
 
     return result;
+  }
+
+  private checkRate(opts: { command: string; entry: IIPCCommand | undefined }): void {
+    const { command, entry } = opts;
+    let counter = this.rate;
+
+    if (entry?.rateLimit) {
+      let own = this.commandRates.get(command);
+
+      if (!own) {
+        own = new IPCRateCounter(entry.rateLimit);
+        this.commandRates.set(command, own);
+      }
+
+      counter = own;
+    }
+
+    if (!counter.take()) {
+      throw IPCErrorFactory.create({ code: IPCErrorCodes.RATE_LIMITED });
+    }
   }
 
   private checkArgs(opts: {

@@ -3,6 +3,7 @@ import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
 import {
   DirectIPCCarrier,
+  type IIPCCarrier,
   type IIPCChannel,
   type IIPCServer,
   type IIPCTypedChannel,
@@ -10,13 +11,17 @@ import {
   type IIPCContract,
   IPCChannel,
   IPCCloseReasons,
+  type TIPCRateLimit,
 } from '../ipc/index.ts';
 import { ForeignErrorCodes, ForeignScopes, type IForeignProvider } from '../wire/index.ts';
 import type { IForeignRemotesLike } from './types.ts';
 
 interface IForeignMountEnds {
   parent: IIPCChannel;
-  child: IIPCChannel;
+  /** The remote's end as a channel; absent for a relay provider. */
+  child?: IIPCChannel;
+  /** The remote's end as a carrier: what a relay provider gets. */
+  carrier: IIPCCarrier;
 }
 
 /** Options of `ForeignMount.mount`. */
@@ -66,7 +71,13 @@ export class ForeignMount {
 
     ForeignMount.checkContract({ provider, remote, expected: entry.contractVersion });
 
-    const ends = ForeignMount.open({ remote, server: ipc, timeout: entry.timeout });
+    const ends = ForeignMount.open({
+      remote,
+      server: ipc,
+      timeout: entry.timeout,
+      rateLimit: entry.rateLimit,
+      isRelay: provider.isRelay === true,
+    });
 
     try {
       await provider.render({
@@ -74,6 +85,7 @@ export class ForeignMount {
         dom: container,
         basename: basePath,
         ipc: ends?.child,
+        ...(provider.isRelay === true && ends ? { carrier: ends.carrier } : {}),
       });
     } catch (error) {
       ForeignMount.close({ remote, ends, server: ipc });
@@ -116,22 +128,29 @@ export class ForeignMount {
     remote: string;
     server: IIPCServer | undefined;
     timeout: IDuration | undefined;
+    rateLimit: TIPCRateLimit | undefined;
+    isRelay: boolean;
   }): IForeignMountEnds | undefined {
-    const { remote, server, timeout } = opts;
+    const { remote, server, timeout, rateLimit, isRelay } = opts;
 
     if (!server) {
       return undefined;
     }
 
     const { parent, child } = DirectIPCCarrier.pair();
-    const parentEnd = server.connect({ remote, carrier: parent, timeout });
+    const parentEnd = server.connect({ remote, carrier: parent, timeout, rateLimit });
+
+    if (isRelay) {
+      return { parent: parentEnd, carrier: child };
+    }
+
     const childEnd = new IPCChannel({
       remote: ForeignScopes.HOST,
       carrier: child,
       timeout: timeout ?? server.timeout,
     });
 
-    return { parent: parentEnd, child: childEnd };
+    return { parent: parentEnd, child: childEnd, carrier: child };
   }
 
   private static close(opts: {
@@ -146,7 +165,12 @@ export class ForeignMount {
     }
 
     server.disconnect({ remote, channel: ends.parent });
-    ends.child.close({ reason: IPCCloseReasons.HOST_CLOSED });
+
+    if (ends.child) {
+      ends.child.close({ reason: IPCCloseReasons.HOST_CLOSED });
+    } else {
+      ends.carrier.close();
+    }
   }
 
   private static async discard(opts: {

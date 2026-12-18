@@ -11,6 +11,7 @@ import {
 import type { IIPCCarrier } from './carriers.ts';
 import type { IIPCCommand, IIPCContract, IIPCEvent } from './contracts.ts';
 import { IPCErrorCodes, IPCErrorFactory } from './error-codes.ts';
+import type { TIPCRateLimit } from './rate-limit.ts';
 
 /** What a command handler receives. On the validating side `args` has passed the contract's schema. */
 export interface IIPCCommandContext {
@@ -67,6 +68,8 @@ export interface IIPCServerOptions {
   contract?: IIPCContract;
   /** The default `invoke` timeout of every channel (10 s when absent). */
   timeout?: IDuration;
+  /** The limit of every channel: 100 calls and events in each second when absent. */
+  rateLimit?: TIPCRateLimit;
   /** Handed to every channel: hears the errors no caller sees (see `TIPCErrorHandler`). */
   onError?: TIPCErrorHandler;
 }
@@ -78,6 +81,8 @@ export interface IIPCServerConnectOptions {
   carrier: IIPCCarrier;
   /** The default `invoke` timeout of this channel; replaces the server's. */
   timeout?: IDuration;
+  /** The limit of this channel; replaces the server's. */
+  rateLimit?: TIPCRateLimit;
 }
 
 /** Options of `IPCServer.disconnect`. */
@@ -125,12 +130,14 @@ export class IPCServer implements IIPCServer {
   private readonly sources: IIPCHandlerSource[] = [];
   private readonly contract: IIPCContract | undefined;
   readonly timeout?: IDuration;
+  private readonly rateLimit: TIPCRateLimit | undefined;
   private readonly onError: TIPCErrorHandler | undefined;
   private readonly registry = new Map<string, IIPCChannel[]>();
 
   constructor(opts: IIPCServerOptions = {}) {
     this.contract = opts.contract;
     this.timeout = opts.timeout;
+    this.rateLimit = opts.rateLimit;
     this.onError = opts.onError;
 
     const sources = opts.sources ?? [];
@@ -170,6 +177,7 @@ export class IPCServer implements IIPCServer {
       carrier,
       contract: this.contract,
       timeout: opts.timeout ?? this.timeout,
+      rateLimit: opts.rateLimit ?? this.rateLimit,
       isValidating: true,
       commands: IPCServer.merge({ sources: this.sources }),
       onError: this.onError,

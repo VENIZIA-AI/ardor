@@ -1,0 +1,290 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { ForeignFrame } from '../../../foreign/frame/index.ts';
+import { DirectIPCCarrier, IPCMessageTypes } from '../../../foreign/ipc/index.ts';
+import { PortIPCCarrier } from '../../../foreign/ipc/port-carrier.ts';
+import {
+  ForeignFrameMessageTypes,
+  type IForeignProvider,
+  type IForeignRemote,
+} from '../../../foreign/wire/index.ts';
+import { flush, rejectionOf } from '../ipc/ipc.helper.ts';
+import { registerDom, unregisterDom } from '../support/dom.helper.ts';
+
+beforeAll(() => {
+  registerDom({ stylesheetsLoad: true });
+});
+
+afterAll(async () => {
+  await unregisterDom();
+});
+
+const URL_OF_FRAME = 'https://widgets.example/app';
+const ORIGIN = 'https://widgets.example';
+
+interface IPosted {
+  data: unknown;
+  origin: string;
+  ports: MessagePort[];
+}
+
+interface IFakeFrame {
+  posted: IPosted[];
+  window: { postMessage(data: unknown, origin: string, ports?: MessagePort[]): void };
+}
+
+const makeFakeFrame = (): IFakeFrame => {
+  const posted: IPosted[] = [];
+
+  return {
+    posted,
+    window: {
+      postMessage: (data, origin, ports) => {
+        posted.push({ data, origin, ports: ports ?? [] });
+      },
+    },
+  };
+};
+
+const providerOf = (remote: IForeignRemote): IForeignProvider => {
+  const loaded = remote.load({ isFresh: false });
+  const make =
+    typeof loaded === 'object' && loaded !== null ? Reflect.get(loaded, 'default') : undefined;
+
+  if (typeof make !== 'function') {
+    throw new Error('the remote did not load a provider');
+  }
+
+  return make();
+};
+
+const portOf = (opts: { frame: IFakeFrame; index: number }): MessagePort => {
+  const [port] = opts.frame.posted[opts.index]?.ports ?? [];
+
+  if (!port) {
+    throw new Error('no port was posted');
+  }
+
+  return port;
+};
+
+const startRender = (opts: {
+  url?: string;
+  contractVersion?: string;
+  timeout?: number;
+}): {
+  provider: IForeignProvider;
+  dom: HTMLElement;
+  iframe: HTMLIFrameElement;
+  frame: IFakeFrame;
+  host: ReturnType<typeof DirectIPCCarrier.pair>;
+  rendered: Promise<void>;
+} => {
+  const remote = ForeignFrame.remote({
+    name: 'widgets',
+    url: opts.url ?? URL_OF_FRAME,
+    contractVersion: opts.contractVersion,
+    timeout:
+      opts.timeout === undefined
+        ? undefined
+        : { value: opts.timeout, unit: DurationUnits.MILLISECOND },
+  });
+  const provider = providerOf(remote);
+  const dom = document.createElement('div');
+  const host = DirectIPCCarrier.pair();
+  const rendered = Promise.resolve(provider.render({ dom, carrier: host.child }));
+  const iframe = dom.querySelector('iframe');
+
+  if (!iframe) {
+    throw new Error('no iframe was appended');
+  }
+
+  const frame = makeFakeFrame();
+
+  Object.defineProperty(iframe, 'contentWindow', { value: frame.window, configurable: true });
+
+  return { provider, dom, iframe, frame, host, rendered };
+};
+
+const sendFromFrame = (opts: {
+  frame: IFakeFrame;
+  origin?: string;
+  source?: unknown;
+  data: unknown;
+}): void => {
+  const event = new MessageEvent('message', { data: opts.data, origin: opts.origin ?? ORIGIN });
+
+  Object.defineProperty(event, 'source', { value: opts.source ?? opts.frame.window });
+  globalThis.dispatchEvent(event);
+};
+
+const CONNECT = { type: ForeignFrameMessageTypes.CONNECT, contractVersion: '1' };
+
+describe('ForeignFrame.remote', () => {
+  test('puts a sandboxed iframe in the container and the frame origin on the port message', async () => {
+    const { iframe, frame, rendered, provider } = startRender({ contractVersion: '1' });
+
+    expect(iframe.getAttribute('src')).toBe(URL_OF_FRAME);
+    expect(iframe.getAttribute('sandbox')).toBe('allow-scripts allow-forms allow-same-origin');
+    expect(iframe.getAttribute('referrerpolicy')).toBe('no-referrer');
+    expect(provider.isRelay).toBe(true);
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    expect(frame.posted).toHaveLength(1);
+    expect(frame.posted[0]?.origin).toBe(ORIGIN);
+    expect(frame.posted[0]?.data).toEqual({ type: ForeignFrameMessageTypes.CONNECTED });
+    expect(frame.posted[0]?.ports).toHaveLength(1);
+  });
+
+  test('relays messages both ways between the host carrier and the frame port', async () => {
+    const { frame, rendered, host } = startRender({ contractVersion: '1' });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    const framePort = new PortIPCCarrier({ port: portOf({ frame, index: 0 }) });
+    const fromHost: unknown[] = [];
+    const fromFrame: unknown[] = [];
+
+    framePort.subscribe({
+      handler: ({ message }) => {
+        return fromHost.push(message);
+      },
+    });
+    host.parent.subscribe({
+      handler: ({ message }) => {
+        return fromFrame.push(message);
+      },
+    });
+
+    host.parent.send({
+      message: { type: IPCMessageTypes.INVOKE, id: '1', command: 'ping' },
+    });
+    framePort.send({ message: { type: IPCMessageTypes.RESULT, id: '9', result: 'pong' } });
+    await Bun.sleep(20);
+
+    expect(fromHost).toEqual([{ type: IPCMessageTypes.INVOKE, id: '1', command: 'ping' }]);
+    expect(fromFrame).toEqual([{ type: IPCMessageTypes.RESULT, id: '9', result: 'pong' }]);
+  });
+
+  test('drops what does not have the shape of a message', async () => {
+    const { frame, rendered, host } = startRender({ contractVersion: '1' });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    const port = portOf({ frame, index: 0 });
+    const received: unknown[] = [];
+
+    host.parent.subscribe({
+      handler: ({ message }) => {
+        return received.push(message);
+      },
+    });
+    port.postMessage({ type: 'NOT_A_TYPE' });
+    port.postMessage('text');
+    await Bun.sleep(20);
+    await flush();
+
+    expect(received).toEqual([]);
+  });
+
+  test('refuses a different contract version with 409 and tells the frame', async () => {
+    const { frame, rendered } = startRender({ contractVersion: '2' });
+    const failure = rejectionOf({ task: rendered });
+
+    sendFromFrame({ frame, data: CONNECT });
+
+    const result2 = await failure;
+    expect(result2).toMatchObject({
+      statusCode: 409,
+      normalized: { code: 'foreign.contract_mismatch' },
+    });
+    expect(frame.posted[0]?.data).toMatchObject({ type: ForeignFrameMessageTypes.CONNECT_ERROR });
+    expect(frame.posted[0]?.ports).toHaveLength(0);
+  });
+
+  test('ignores a CONNECT from another origin or another window, then times out', async () => {
+    const { frame, rendered, iframe } = startRender({ contractVersion: '1', timeout: 40 });
+    const failure = rejectionOf({ task: rendered });
+
+    sendFromFrame({ frame, origin: 'https://evil.example', data: CONNECT });
+    sendFromFrame({ frame, source: makeFakeFrame().window, data: CONNECT });
+
+    const result3 = await failure;
+    expect(result3).toMatchObject({
+      statusCode: 504,
+      normalized: { code: 'foreign.frame_unreachable' },
+    });
+    expect(frame.posted).toHaveLength(0);
+    expect(iframe.isConnected).toBe(false);
+  });
+
+  test('a reloaded frame replaces the port', async () => {
+    const { frame, rendered, host } = startRender({ contractVersion: '1' });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+    sendFromFrame({ frame, data: CONNECT });
+
+    expect(frame.posted).toHaveLength(2);
+
+    const framePort = new PortIPCCarrier({ port: portOf({ frame, index: 1 }) });
+    const seen: unknown[] = [];
+
+    framePort.subscribe({
+      handler: ({ message }) => {
+        return seen.push(message);
+      },
+    });
+    host.parent.send({ message: { type: IPCMessageTypes.EMIT, event: 'tick' } });
+    await Bun.sleep(20);
+
+    expect(seen).toEqual([{ type: IPCMessageTypes.EMIT, event: 'tick' }]);
+  });
+
+  test('destroy removes the iframe and closes the carrier', async () => {
+    const { frame, rendered, provider, dom, host } = startRender({ contractVersion: '1' });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+    await provider.destroy({ dom });
+
+    expect(dom.querySelector('iframe')).toBeNull();
+    expect(host.parent.isClosed).toBe(true);
+  });
+
+  test('rejects a url that is not http(s) or has the host origin', () => {
+    for (const url of ['javascript:alert(1)', 'not a url', 'http://localhost/inside']) {
+      expect(() => {
+        return ForeignFrame.remote({ name: 'widgets', url });
+      }).toThrow();
+    }
+  });
+
+  test('adds the permissions the app lists and drops values that are not permissions', async () => {
+    const remote: IForeignRemote = Reflect.apply(ForeignFrame.remote, ForeignFrame, [
+      {
+        name: 'widgets',
+        url: URL_OF_FRAME,
+        timeout: { value: 20, unit: DurationUnits.MILLISECOND },
+        sandbox: ['allow-popups', 'allow-top-navigation'],
+      },
+    ]);
+    const provider = providerOf(remote);
+    const dom = document.createElement('div');
+    const host = DirectIPCCarrier.pair();
+
+    const pending = rejectionOf({
+      task: Promise.resolve(provider.render({ dom, carrier: host.child })),
+    });
+
+    expect(dom.querySelector('iframe')?.getAttribute('sandbox')).toBe(
+      'allow-scripts allow-forms allow-same-origin allow-popups',
+    );
+    await pending;
+  });
+});

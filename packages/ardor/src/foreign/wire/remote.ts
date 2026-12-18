@@ -1,4 +1,5 @@
 import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TIPCRateLimit } from '../ipc/index.ts';
 
 /** What the loader of a remote is told. */
 export interface IForeignLoadContext {
@@ -16,4 +17,6 @@ export interface IForeignRemote {
   contractVersion?: string;
   /** The default `invoke` timeout of this remote's channel: it beats the app's and a call's own beats it. */
   timeout?: IDuration;
+  /** The limit of this remote's channel; replaces the app's. */
+  rateLimit?: TIPCRateLimit;
 }

@@ -7,6 +7,7 @@ import {
 } from '@venizia/ignis-helpers/common';
 import { type IHTTPRetryOptions, Retry } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
+import type { TIPCRateLimit } from '../ipc/index.ts';
 import {
   ForeignErrorCodes,
   ForeignName,
@@ -43,6 +44,8 @@ export interface IForeignLoadOptions {
 
 type TParsedRemote = { remote: IForeignRemote } | { problem: string };
 
+type TParsedRate = { rateLimit: TIPCRateLimit | undefined } | { problem: string };
+
 type TParsedTimeout = { timeout: IDuration | undefined } | { problem: string };
 
 const TIMEOUT_RULE = 'timeout must be { unit, value } with a known unit and a positive value';
@@ -75,6 +78,43 @@ const parseTimeout = (opts: { value: unknown }): TParsedTimeout => {
   return { timeout };
 };
 
+const RATE_RULE =
+  'rateLimit must be { use: false } or { use: true, limit, window } with a positive whole limit and a window like timeout';
+
+const parseRateLimit = (opts: { value: unknown }): TParsedRate => {
+  const { value } = opts;
+
+  if (value === undefined) {
+    return { rateLimit: undefined };
+  }
+
+  if (typeof value !== 'object' || value === null) {
+    return { problem: RATE_RULE };
+  }
+
+  const use: unknown = Reflect.get(value, 'use');
+
+  if (use === false) {
+    return { rateLimit: { use: false } };
+  }
+
+  const limit: unknown = Reflect.get(value, 'limit');
+  const window = parseTimeout({ value: Reflect.get(value, 'window') });
+
+  if (
+    use !== true ||
+    typeof limit !== 'number' ||
+    !Number.isInteger(limit) ||
+    limit <= 0 ||
+    'problem' in window ||
+    window.timeout === undefined
+  ) {
+    return { problem: RATE_RULE };
+  }
+
+  return { rateLimit: { use: true, limit, window: window.timeout } };
+};
+
 const parseRemote = (opts: { value: unknown }): TParsedRemote => {
   const { value } = opts;
 
@@ -105,6 +145,12 @@ const parseRemote = (opts: { value: unknown }): TParsedRemote => {
     return parsed;
   }
 
+  const rate = parseRateLimit({ value: Reflect.get(value, 'rateLimit') });
+
+  if ('problem' in rate) {
+    return rate;
+  }
+
   const remote: IForeignRemote = {
     name,
     load: (context) => {
@@ -114,6 +160,7 @@ const parseRemote = (opts: { value: unknown }): TParsedRemote => {
     },
     ...(contractVersion === undefined ? {} : { contractVersion }),
     ...(parsed.timeout === undefined ? {} : { timeout: parsed.timeout }),
+    ...(rate.rateLimit === undefined ? {} : { rateLimit: rate.rateLimit }),
   };
 
   return { remote };

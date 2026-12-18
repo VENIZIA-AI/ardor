@@ -1,0 +1,280 @@
+import { DurationMultipliers, HTTP, type IDuration } from '@venizia/ignis-helpers/common';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
+import { getError } from '@venizia/ignis-inversion';
+import { IPC_DEFAULT_TIMEOUT_MS } from '../ipc/channel.ts';
+import { type IIPCCarrier } from '../ipc/carriers.ts';
+import type { TIPCRateLimit } from '../ipc/rate-limit.ts';
+import { PortIPCCarrier } from '../ipc/port-carrier.ts';
+import {
+  ForeignErrorCodes,
+  ForeignFrameMessageTypes,
+  ForeignScopes,
+  type IForeignFrameConnectErrorMessage,
+  type IForeignProvider,
+  type IForeignRemote,
+  type IForeignRenderOptions,
+} from '../wire/index.ts';
+import { ForeignFrameSandboxes, type TForeignFrameSandbox } from './sandboxes.ts';
+
+/** What `ForeignFrame.remote` takes. */
+export interface IForeignFrameRemoteOptions {
+  name: string;
+  /** The URL of the framed page: `http:` or `https:`, on another origin than the host. */
+  url: string;
+  /** The version the framed page must state; a different one is refused with `409 foreign.contract_mismatch`. */
+  contractVersion?: string;
+  /** How long the frame has to connect, and the default `invoke` timeout of its channel. */
+  timeout?: IDuration;
+  /** The limit of calls and events the frame may send: 100 in each second when absent. */
+  rateLimit?: TIPCRateLimit;
+  /** Permissions beyond the base: the frame can run scripts and keeps its own origin. */
+  sandbox?: TForeignFrameSandbox[];
+}
+
+const BASE_SANDBOX = ['allow-scripts', 'allow-forms', 'allow-same-origin'];
+
+interface IConnectionOptions {
+  name: string;
+  origin: string;
+  contractVersion: string | undefined;
+  timeout: IDuration | undefined;
+  frame: HTMLIFrameElement;
+  carrier: IIPCCarrier;
+}
+
+/** One framed page wired to the host's carrier; a reloaded frame replaces the port. */
+class FrameConnection {
+  private port: PortIPCCarrier | undefined;
+  private readonly unsubscribe: () => void;
+  private readonly logger = LoggerFactory.getLogger([ForeignScopes.FRAME]);
+  private readonly listener: (event: MessageEvent) => void;
+  private isClosed = false;
+  private settle: { resolve: () => void; reject: (error: unknown) => void } | undefined;
+
+  constructor(private readonly opts: IConnectionOptions) {
+    this.unsubscribe = opts.carrier.subscribe({
+      handler: ({ message }) => {
+        this.port?.send({ message });
+      },
+    });
+
+    this.listener = (event) => {
+      this.onMessage({ event });
+    };
+
+    globalThis.addEventListener('message', this.listener);
+  }
+
+  /** Resolves when the frame has connected once; rejects on a refused frame or on the timeout. */
+  async ready(): Promise<void> {
+    const { name, timeout } = this.opts;
+    const milliseconds =
+      DurationMultipliers.toMilliseconds(timeout ?? null) ?? IPC_DEFAULT_TIMEOUT_MS;
+
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.settle = undefined;
+        reject(
+          getError({
+            statusCode: HTTP.ResultCodes.RS_5.GatewayTimeout,
+            messageCode: ForeignErrorCodes.FRAME_UNREACHABLE,
+            message: `[ForeignFrame] "${name}" did not connect in time | check the url and that the page calls ForeignFrame.connect`,
+          }),
+        );
+      }, milliseconds);
+
+      this.settle = {
+        resolve: () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        },
+      };
+    });
+  }
+
+  close(): void {
+    if (this.isClosed) {
+      return;
+    }
+
+    this.isClosed = true;
+    globalThis.removeEventListener('message', this.listener);
+    this.unsubscribe();
+    this.port?.close();
+    this.port = undefined;
+    this.opts.carrier.close();
+  }
+
+  private onMessage(opts: { event: MessageEvent }): void {
+    const { event } = opts;
+    const { origin, frame, contractVersion, name } = this.opts;
+
+    if (event.origin !== origin || event.source !== frame.contentWindow) {
+      return;
+    }
+
+    const data: unknown = event.data;
+
+    if (
+      typeof data !== 'object' ||
+      data === null ||
+      Reflect.get(data, 'type') !== ForeignFrameMessageTypes.CONNECT
+    ) {
+      return;
+    }
+
+    const stated: unknown = Reflect.get(data, 'contractVersion');
+
+    if (contractVersion !== undefined && stated !== contractVersion) {
+      const error = getError({
+        statusCode: HTTP.ResultCodes.RS_4.Conflict,
+        messageCode: ForeignErrorCodes.CONTRACT_MISMATCH,
+        message: `[ForeignFrame] "${name}" was built for contract "${typeof stated === 'string' ? stated : 'none'}" but the remote list states "${contractVersion}" | redeploy the remote or fix the list`,
+      });
+      const refusal: IForeignFrameConnectErrorMessage = {
+        type: ForeignFrameMessageTypes.CONNECT_ERROR,
+        code: ForeignErrorCodes.CONTRACT_MISMATCH,
+        message: error.message,
+      };
+
+      frame.contentWindow?.postMessage(refusal, origin);
+      this.settle?.reject(error);
+      this.settle = undefined;
+
+      return;
+    }
+
+    this.attach();
+  }
+
+  private attach(): void {
+    const { frame, origin } = this.opts;
+    const channel = new MessageChannel();
+
+    this.port?.close();
+
+    const port = new PortIPCCarrier({ port: channel.port1 });
+
+    port.subscribe({
+      handler: ({ message }) => {
+        this.opts.carrier.send({ message });
+      },
+    });
+    this.port = port;
+
+    try {
+      frame.contentWindow?.postMessage({ type: ForeignFrameMessageTypes.CONNECTED }, origin, [
+        channel.port2,
+      ]);
+    } catch (error) {
+      this.logger.warn('The frame refused the port | Error: %o', error);
+    }
+
+    this.settle?.resolve();
+    this.settle = undefined;
+  }
+}
+
+/** Remotes that run in an iframe, for pages the host does not trust. */
+export class ForeignFrame {
+  /** A remote for the host's list; throws when `url` is not an http(s) URL or has the host's own origin. */
+  static remote(opts: IForeignFrameRemoteOptions): IForeignRemote {
+    const { name, url, contractVersion, timeout, rateLimit, sandbox } = opts;
+    const origin = ForeignFrame.readOrigin({ name, url });
+    const sandboxValue = [
+      ...BASE_SANDBOX,
+      ...(sandbox ?? []).filter((item) => {
+        return ForeignFrameSandboxes.isValid(item);
+      }),
+    ].join(' ');
+
+    const provider = (): IForeignProvider => {
+      let connection: FrameConnection | undefined;
+      let frame: HTMLIFrameElement | undefined;
+
+      return {
+        contractVersion,
+        isRelay: true,
+        render: async (renderOptions: IForeignRenderOptions) => {
+          const { dom, carrier } = renderOptions;
+
+          if (!carrier) {
+            throw getError({
+              statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+              messageCode: ForeignErrorCodes.FRAME_UNREACHABLE,
+              message: `[ForeignFrame] "${name}" needs the host to open a channel | give ForeignHostProvider an ipc server`,
+            });
+          }
+
+          const element = dom.ownerDocument.createElement('iframe');
+
+          element.setAttribute('sandbox', sandboxValue);
+          element.setAttribute('referrerpolicy', 'no-referrer');
+          element.setAttribute('title', name);
+          element.style.cssText = 'border:0;width:100%;height:100%';
+          frame = element;
+          connection = new FrameConnection({
+            name,
+            origin,
+            contractVersion,
+            timeout,
+            frame: element,
+            carrier,
+          });
+          dom.append(element);
+          element.setAttribute('src', url);
+
+          try {
+            await connection.ready();
+          } catch (error) {
+            connection.close();
+            element.remove();
+            throw error;
+          }
+        },
+        destroy: () => {
+          connection?.close();
+          frame?.remove();
+        },
+      };
+    };
+
+    return {
+      name,
+      ...(contractVersion === undefined ? {} : { contractVersion }),
+      ...(timeout === undefined ? {} : { timeout }),
+      ...(rateLimit === undefined ? {} : { rateLimit }),
+      load: () => {
+        return { default: provider };
+      },
+    };
+  }
+
+  private static readOrigin(opts: { name: string; url: string }): string {
+    const { name, url } = opts;
+
+    if (!URL.canParse(url) || !/^https?:$/.test(new URL(url).protocol)) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+        messageCode: ForeignErrorCodes.LIST_UNREADABLE,
+        message: `[ForeignFrame] the url of "${name}" must be an http: or https: URL | give the address of the framed page`,
+      });
+    }
+
+    const { origin } = new URL(url);
+
+    if (origin === globalThis.location?.origin) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+        messageCode: ForeignErrorCodes.LIST_UNREADABLE,
+        message: `[ForeignFrame] "${name}" has the host's own origin | an untrusted page must live on another origin, and a framed page of the same origin escapes the sandbox`,
+      });
+    }
+
+    return origin;
+  }
+}
