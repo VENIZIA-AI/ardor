@@ -1,4 +1,4 @@
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { HTTP, type IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
 import {
@@ -8,7 +8,12 @@ import {
   IPCChannel,
   IPCCloseReasons,
 } from '../ipc/index.ts';
-import { ForeignErrorCodes, ForeignScopes, type IForeignProvider } from '../wire/index.ts';
+import {
+  ForeignErrorCodes,
+  ForeignRemoteTypes,
+  ForeignScopes,
+  type IForeignProvider,
+} from '../wire/index.ts';
 import type { IForeignRemotesLike } from './types.ts';
 
 interface IForeignMountEnds {
@@ -58,7 +63,8 @@ export class ForeignMount {
 
     ForeignMount.checkContract({ provider, remote, expected: entry.contractVersion });
 
-    const ends = ForeignMount.open({ remote, server: ipc });
+    const timeout = entry.type === ForeignRemoteTypes.FEDERATION ? entry.timeout : undefined;
+    const ends = ForeignMount.open({ remote, server: ipc, timeout });
 
     try {
       await provider.render({
@@ -107,18 +113,20 @@ export class ForeignMount {
   private static open(opts: {
     remote: string;
     server: IIPCServer | undefined;
+    timeout: IDuration | undefined;
   }): IForeignMountEnds | undefined {
-    const { remote, server } = opts;
+    const { remote, server, timeout } = opts;
 
     if (!server) {
       return undefined;
     }
 
     const { parent, child } = DirectIPCCarrier.pair();
-    const parentEnd = server.connect({ remote, carrier: parent });
+    const parentEnd = server.connect({ remote, carrier: parent, timeout });
     const childEnd = new IPCChannel({
       remote: ForeignScopes.HOST,
       carrier: child,
+      timeout: timeout ?? server.timeout,
     });
 
     return { parent: parentEnd, child: childEnd };

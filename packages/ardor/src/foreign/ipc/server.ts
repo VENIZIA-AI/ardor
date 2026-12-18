@@ -76,6 +76,8 @@ export interface IIPCServerConnectOptions {
   remote: string;
   /** The parent end of the pair: the server's channel validates, the remote's end does not. */
   carrier: IIPCCarrier;
+  /** The default `invoke` timeout of this channel; replaces the server's. */
+  timeout?: IDuration;
 }
 
 /** Options of `IPCServer.disconnect`. */
@@ -87,6 +89,8 @@ export interface IIPCServerDisconnectOptions {
 
 /** The channels of the host, one per connect, each serving every handler of the sources. */
 export interface IIPCServer {
+  /** The default `invoke` timeout of the channels; the remote end of a mount takes it when its entry gives none. */
+  readonly timeout?: IDuration;
   /** Every open channel the server holds. */
   readonly channels: readonly IIPCChannel[];
   /**
@@ -115,7 +119,7 @@ export interface IIPCServer {
 export class IPCServer implements IIPCServer {
   private readonly sources: IIPCHandlerSource[] = [];
   private readonly contract: IIPCContract | undefined;
-  private readonly timeout: IDuration | undefined;
+  readonly timeout?: IDuration;
   private readonly onError: TIPCErrorHandler | undefined;
   private readonly registry = new Map<string, IIPCChannel[]>();
 
@@ -160,7 +164,7 @@ export class IPCServer implements IIPCServer {
       remote,
       carrier,
       contract: this.contract,
-      timeout: this.timeout,
+      timeout: opts.timeout ?? this.timeout,
       isValidating: true,
       commands: IPCServer.merge({ sources: this.sources }),
       onError: this.onError,
