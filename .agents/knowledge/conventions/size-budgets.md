@@ -32,7 +32,7 @@ A raised limit is the measured size x 1.02, rounded up to 10 B, at most.
 | Package | Entry | File | Limit |
 |---|---|---|---|
 | kernel | `.` | `dist/index.js` | 11 870 B |
-| kernel | `./repository` | `dist/repositories/index.js` | 380 B |
+| kernel | `./repository` | `dist/repository/index.js` | 380 B |
 | kernel | `./testing` | `dist/testing/index.js` | 1 670 B |
 | react | `.` | `dist/index.js` | 4 620 B |
 | admin | `.` | `dist/index.js` | 15 590 B |

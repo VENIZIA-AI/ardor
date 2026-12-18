@@ -2,7 +2,7 @@
 type: Concept
 title: Network layer
 description: The fetch transport beneath DefaultNetworkRequestService - the IGNIS NativeFetchNetworkRequest it sends through, query and body encoding, headers, response decoding and the traps in each - and where the socket client lives now.
-resource: packages/kernel/src/utilities
+resource: packages/kernel/src/network
 tags: [architecture, network, transport, fetch, kernel, ignis]
 ---
 
@@ -37,7 +37,7 @@ Every HTTP call ARDOR makes goes down one stack: `DefaultRestDataProvider` asks 
 
 ## Body encoding
 
-A body is shaped twice. First `getRequestProps` (`packages/kernel/src/services/network-request-base.ts`) builds it from `payload` (`{ data, type }`, an `IRequestPayload`) by `payload.type`, through the protected hook `encodeBody` (which still takes `body` and `bodyType`, so that an override written for those names is not handed the wrapper) and the `RequestBodyEncoder` it delegates to (`packages/kernel/src/utilities/request-body-encoder.ts`) - the `content-type` each type sets is in [Header protocol](/architecture/header-protocol.md):
+A body is shaped twice. First `getRequestProps` (`packages/kernel/src/network/abstract-request.service.ts`) builds it from `payload` (`{ data, type }`, an `IRequestPayload`) by `payload.type`, through the protected hook `encodeBody` (which still takes `body` and `bodyType`, so that an override written for those names is not handed the wrapper) and the `RequestBodyEncoder` it delegates to (`packages/kernel/src/network/request-body.encoder.ts`) - the `content-type` each type sets is in [Header protocol](/architecture/header-protocol.md):
 
 - **`x-www-form-urlencoded`** builds a `URLSearchParams`. **`form-data`** builds a `FormData`. Both skip a key only when its value is `undefined` or `null`, so `0`, `false` and `''` are sent. A `Date` becomes ISO-8601, an object or array becomes JSON, any other primitive goes through `String()`.
 - Only `form-data` carries files: a `Blob` or `File` is appended with its `name` as the filename, and a top-level array or `FileList` becomes repeated entries under one key, each item encoded by the same rules. `x-www-form-urlencoded` carries text only and throws for a `Blob`. The `form-data` branch sets no `content-type`, but it does not remove one either: a `content-type` among the service's stored headers still goes out and replaces the multipart boundary.
@@ -45,7 +45,7 @@ A body is shaped twice. First `getRequestProps` (`packages/kernel/src/services/n
 
 The input names `body` and `bodyType` are gone from `ISendParams`, `IRestRequestOptions`, `IGetRequestPropsParams` and `encode`: `RequestBodyEncoder.assertPayload` throws for either key, and for a `payload` that is not `{ data, type? }`, in the base `send`, `request`, `getRequestProps` and `encode`; an override of one of the first three that does not call the base runs no check. The new key has its own name so that no old request can be read as a new one.
 
-`RequestBodyEncoder.encode` has overloads that type the result: `FormData` for `form-data`, `URLSearchParams` for `x-www-form-urlencoded`, the passed body type for `json`, `none`, `binary` and no type, and `IEncodedBody` (`body: unknown`) for a `payload.type` known only as a `string`. They are types only; `src/__tests__/utilities/request-body-encoder.test.ts` pins them with `@ts-expect-error`.
+`RequestBodyEncoder.encode` has overloads that type the result: `FormData` for `form-data`, `URLSearchParams` for `x-www-form-urlencoded`, the passed body type for `json`, `none`, `binary` and no type, and `IEncodedBody` (`body: unknown`) for a `payload.type` known only as a `string`. They are types only; `src/__tests__/network/request-body-encoder.test.ts` pins them with `@ts-expect-error`.
 
 Then the fetcher passes a string, `Blob`, `ArrayBuffer`, typed array, `FormData`, `URLSearchParams` or `ReadableStream` straight to `fetch` and `JSON.stringify`s a plain object or an array, so a `binary` body is sent as its bytes and a string is not quoted a second time; no body stays no body. A `timeout` is combined with the caller's `signal` through `AbortSignal.any`, so either aborts the request. The request is logged at debug level only, to the logger `doRequest` passes; the body is never logged and the headers pass through `redactSecrets`. With no logger the fetcher logs nothing.
 
@@ -57,7 +57,7 @@ Then the fetcher passes a string, `Blob`, `ArrayBuffer`, typed array, `FormData`
 
 ## What comes back
 
-After the retry and the non-2xx throw (an `ApplicationError`, see [Error flow](/architecture/error-flow.md)), `NetworkResponseReader.read` (`packages/kernel/src/utilities/network-response-reader.ts`) decodes a 2xx response:
+After the retry and the non-2xx throw (an `ApplicationError`, see [Error flow](/architecture/error-flow.md)), `NetworkResponseReader.read` (`packages/kernel/src/network/response.reader.ts`) decodes a 2xx response:
 
 - A 204 returns `{ data: {} }`. With a `schema` a textual body is parsed as JSON whatever its type says, and a textual body that is no JSON, a 204, and an empty body with no content type that is no attachment throw a `FetchSchemaError` (502, issue `invalid_json`) as the IGNIS fetchers do, without calling the schema. A JSON `null` and a file still reach the schema. Whatever `parse` throws, a bug inside it included, also becomes a `FetchSchemaError` (502), with the thrown `issues` or one `custom` issue. A `DATA_WITH_COUNT` list reads `count` by `NetworkResponseReader.parseCount` (non-negative integer or digit string).
 - A `content-disposition` of type `attachment` (as IGNIS's `HttpResponseReader.parseContentDisposition` reads it, any case), or a `content-type` that is missing or not textual per `NetworkResponseReader.TEXTUAL_RE`, returns the blob as `data` (IGNIS's `HttpResponseReader.readFile`), plus `filename` (`filename*=` first, then a quoted, then a bare `filename=`; a `filename*` that cannot be decoded is dropped and the plain `filename` is used; the public `NetworkResponseReader.readFilename({ headers })` returns the same name through the same parser) and `contentDisposition` when present.

@@ -57,7 +57,7 @@ Response payload read by `readSignInSession`:
 
 `readSignInSession` also accepts `{ token: "<jwt>" }` (bare JWT string), decoding claims without signature verification to extract `userId` from `userId` or `sub`, defaulting `type` to `Bearer`. If no token or user identifier exists, `login` throws.
 
-`DefaultAuthProvider.saveSession` delegates to `DefaultAuthService.saveAuth` (`packages/kernel/src/services/auth.ts`), writing to `localStorage`:
+`DefaultAuthProvider.saveSession` delegates to `DefaultAuthService.saveAuth` (`packages/kernel/src/auth/service.ts`), writing to `localStorage`:
 
 - `LocalStorageKeys.KEY_AUTH_TOKEN` (`@app/auth/token`): `JSON.stringify({ value, type, provider })`.
 - `LocalStorageKeys.KEY_AUTH_IDENTITY` (`@app/auth/identity`): `JSON.stringify({ userId, username, referenceId, provider })`.

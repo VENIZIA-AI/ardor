@@ -14,7 +14,7 @@ import type { TClass } from '@venizia/ignis-inversion';
 import type * as Ignis from '@venizia/ignis-kernel';
 import type { TExtraRequest } from '@venizia/ignis-kernel/repository';
 
-import type { AbstractArdorApplication } from '@/applications/abstract';
+import type { AbstractArdorApplication } from '@/application/abstract';
 
 import type {
   Environments,

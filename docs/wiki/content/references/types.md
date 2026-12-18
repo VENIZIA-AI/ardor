@@ -26,7 +26,7 @@ export const exportParams: ISendParams = {
 
 ## @venizia/ardor-kernel
 
-Source files: `packages/kernel/src/common/types.ts`, `packages/kernel/src/common/constants.ts`, `packages/kernel/src/common/keys.ts`, and `packages/kernel/src/services/network-request.ts`.
+Source files: `packages/kernel/src/common/types.ts`, `packages/kernel/src/common/constants.ts`, `packages/kernel/src/common/keys.ts`, and `packages/kernel/src/network/request.service.ts`.
 
 ### Primitives and value helpers
 
@@ -110,7 +110,7 @@ export type UserLeaf = TFullPaths<UserRecord>;
 
 ### Repositories (@venizia/ardor/repository)
 
-Source files: `packages/ardor/src/repository/index.ts` and `packages/kernel/src/repositories/index.ts`.
+Source files: `packages/ardor/src/repository/index.ts` and `packages/kernel/src/repository/index.ts`.
 
 | Type | Kind | Definition and usage | Shape |
 |---|---|---|---|

@@ -275,7 +275,7 @@ export function configureNetwork(dataProvider: IDataProvider): void {
 ## Error handling
 
 When the backend responds with an HTTP status outside the 200-299 range:
-1. `DefaultNetworkRequestService` in `packages/kernel/src/services/network-request.ts` hands the response to IGNIS's `HttpResponseReader.toApplicationError` (`@venizia/ignis-helpers/core`), which unwraps the payload using the `'error'` root key.
+1. `DefaultNetworkRequestService` in `packages/kernel/src/network/request.service.ts` hands the response to IGNIS's `HttpResponseReader.toApplicationError` (`@venizia/ignis-helpers/core`), which unwraps the payload using the `'error'` root key.
 2. `HttpResponseReader.toApplicationError` creates an application error with:
    - `statusCode`: HTTP status code from `response.status` (for example, 400, 401, 403, 404, 500).
    - `message`: `server.normalized?.text ?? server.message ?? \`HTTP ${response.status}\``. The data provider then changes it before it rejects (step 3).
