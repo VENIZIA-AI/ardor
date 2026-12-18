@@ -230,7 +230,7 @@ describe('the move off the kernel logger: the enableDebug prop', () => {
 describe("a BaseHelper, LoggerFactory or ILogger the file owns is not ARDOR's", () => {
   test('a BaseHelper from another module is left alone, whatever else the file imports from ARDOR', () => {
     const text = lines(
-      "import { BaseHelper } from '#src/kits/core';",
+      "import { BaseHelper } from '@/kits/core';",
       "import { BaseService } from '@venizia/ardor';",
       '',
       'export class A extends BaseHelper {}',
@@ -245,7 +245,7 @@ describe("a BaseHelper, LoggerFactory or ILogger the file owns is not ARDOR's", 
   test('a local BaseHelper does not clash: Logger becomes LoggerFactory and the BaseHelper stays', () => {
     const result = run(
       lines(
-        "import { BaseHelper } from '#src/kits/core';",
+        "import { BaseHelper } from '@/kits/core';",
         "import { Logger } from '@venizia/ardor-kernel';",
         '',
         "const logger = Logger.getInstance({ scope: 'A' });",
@@ -255,7 +255,7 @@ describe("a BaseHelper, LoggerFactory or ILogger the file owns is not ARDOR's", 
 
     expect(result.text).toBe(
       lines(
-        "import { BaseHelper } from '#src/kits/core';",
+        "import { BaseHelper } from '@/kits/core';",
         "import { LoggerFactory } from '@venizia/ignis-helpers/core';",
         '',
         "const logger = LoggerFactory.getLogger(['A']);",
@@ -267,7 +267,7 @@ describe("a BaseHelper, LoggerFactory or ILogger the file owns is not ARDOR's", 
   test("IGNIS's LoggerFactory is imported under an alias when the file already has its own", () => {
     const result = run(
       lines(
-        "import { LoggerFactory } from '#src/kits/core';",
+        "import { LoggerFactory } from '@/kits/core';",
         "import { Logger } from '@venizia/ardor-kernel';",
         '',
         "const logger = Logger.getInstance({ scope: 'A' });",
@@ -277,7 +277,7 @@ describe("a BaseHelper, LoggerFactory or ILogger the file owns is not ARDOR's", 
 
     expect(result.text).toBe(
       lines(
-        "import { LoggerFactory } from '#src/kits/core';",
+        "import { LoggerFactory } from '@/kits/core';",
         "import { LoggerFactory as IgnisLoggerFactory } from '@venizia/ignis-helpers/core';",
         '',
         "const logger = IgnisLoggerFactory.getLogger(['A']);",

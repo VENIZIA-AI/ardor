@@ -102,6 +102,18 @@ describe('ardor foreign layers', () => {
     ).toEqual([]);
   });
 
+  test('a #src import is resolved inside dist: a higher layer is still caught', () => {
+    const text =
+      "import { a } from '#src/admin/x';\nimport { b } from '#src/foreign/wire/y';\nimport { c } from '#src/foreign/host/z';\n";
+
+    expect(
+      check({ label: 'ardor/wire', folder: 'packages/ardor/dist/foreign/wire', text }),
+    ).toHaveLength(2);
+    expect(
+      check({ label: 'ardor/host', folder: 'packages/ardor/dist/foreign/host', text }),
+    ).toHaveLength(1);
+  });
+
   test('wire may import only itself', () => {
     const found = check({
       label: 'ardor/wire',
