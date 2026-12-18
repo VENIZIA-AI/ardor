@@ -57,9 +57,10 @@ export class IPCComponent extends BaseComponent<IIPCComponentOptions> {
       return bound;
     }
 
-    const options =
-      this.options ?? this.application.get({ key: IPCBindingKeys.OPTIONS, isOptional: true });
-    const server = new IPCServer({ timeout: options?.timeout, onError: options?.onError });
+    const server = new IPCServer({
+      timeout: this.options?.timeout,
+      onError: this.options?.onError,
+    });
 
     this.application.bind({ key: IPCBindingKeys.SERVER }).toValue(server);
 

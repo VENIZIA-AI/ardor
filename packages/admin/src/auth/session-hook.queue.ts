@@ -1,3 +1,4 @@
+import type { TValueOrPromise } from '@venizia/ignis-inversion';
 import { Execution } from '@venizia/ignis-helpers/core';
 
 /**
@@ -26,7 +27,7 @@ export class SessionHookQueue {
    * `timeoutMs`, go to `onFailure` and never reach the caller. A hook that waits for a provider
    * method waits behind itself until that timeout.
    */
-  run(opts: { name: string; run: () => void | Promise<void> }): Promise<void> {
+  run(opts: { name: string; run: () => TValueOrPromise<void> }): Promise<void> {
     const done = this.tail.then(async () => {
       try {
         const timeoutMs = this.opts.timeoutMs();

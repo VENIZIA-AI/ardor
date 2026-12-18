@@ -2,10 +2,10 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 import { act, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ForeignHostProvider } from '../../../foreign/host/context.tsx';
+import { ForeignHostContextProvider } from '../../../foreign/host/context.tsx';
 import { ForeignOutlet } from '../../../foreign/host/outlet.tsx';
 import { type IIPCChannel, IPCChannelStatuses, IPCServer } from '../../../foreign/ipc/index.ts';
-import { ForeignStylesheets } from '../../../foreign/remote/index.ts';
+import { ForeignStylesheets } from '../../../foreign/remote/stylesheets.ts';
 import type { IForeignProvider } from '../../../foreign/wire/index.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 import { makeRemotes } from '../support/mount.helper.ts';
@@ -148,9 +148,9 @@ describe('ForeignOutlet mount cycles', () => {
 
     const view = (opts: { isShown: boolean }): ReactElement => {
       return (
-        <ForeignHostProvider remotes={remotes} ipc={server}>
-          {opts.isShown ? <ForeignOutlet remote={NAME} expose={EXPOSE} basePath="/" /> : null}
-        </ForeignHostProvider>
+        <ForeignHostContextProvider remotes={remotes} ipc={server}>
+          {opts.isShown ? <ForeignOutlet remote={NAME} basePath="/" /> : null}
+        </ForeignHostContextProvider>
       );
     };
 

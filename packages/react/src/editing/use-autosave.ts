@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
+import type { TValueOrPromise } from '@venizia/ignis-inversion';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 
 import { useDebounce } from './use-debounce.ts';
@@ -10,7 +11,7 @@ export interface IUseAutosaveOptions<TData, TReturn> {
   /** The value to save; a change starts the `interval` wait. */
   data: TData;
   /** Called with the latest `data` once it has been still for `interval`. A rejection is logged, not thrown. */
-  onSave: (data: TData) => Promise<TReturn> | TReturn | void;
+  onSave: (data: TData) => TValueOrPromise<TReturn | void>;
   /** @default 2 seconds */
   interval?: IDuration;
   /** Save the latest `data` on unmount. */

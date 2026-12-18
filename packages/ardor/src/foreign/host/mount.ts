@@ -11,12 +11,7 @@ import {
   IPCChannel,
   IPCCloseReasons,
 } from '../ipc/index.ts';
-import {
-  ForeignErrorCodes,
-  ForeignRemoteTypes,
-  ForeignScopes,
-  type IForeignProvider,
-} from '../wire/index.ts';
+import { ForeignErrorCodes, ForeignScopes, type IForeignProvider } from '../wire/index.ts';
 import type { IForeignRemotesLike } from './types.ts';
 
 interface IForeignMountEnds {
@@ -29,8 +24,6 @@ export interface IForeignHostMountOptions {
   remotes: IForeignRemotesLike;
   /** The `name` of a list entry. */
   remote: string;
-  /** The module the remote exposes. */
-  expose?: string;
   /** The element the remote renders into. */
   container: HTMLElement;
   basePath: string;
@@ -53,7 +46,7 @@ export interface IForeignMounted<T extends IIPCContract = ILooseIPCContract> {
   destroy(): Promise<void>;
 }
 
-/** Mounts a FEDERATION remote into an element, with its channel to the host. */
+/** Mounts a remote into an element, with its channel to the host. */
 export class ForeignMount {
   /**
    * Loads the remote, checks its contract version, opens the channel and renders. A version that differs
@@ -63,30 +56,28 @@ export class ForeignMount {
   static async mount<T extends IIPCContract = ILooseIPCContract>(
     opts: IForeignHostMountOptions,
   ): Promise<IForeignMounted<T>> {
-    const { remotes, remote, expose, container, basePath, isFresh, props, ipc } = opts;
+    const { remotes, remote, container, basePath, isFresh, props, ipc } = opts;
 
     const [make, entry] = await Promise.all([
-      remotes.load({ remote, expose, isFresh }),
+      remotes.load({ remote, isFresh }),
       remotes.get({ remote }),
     ]);
     const provider = make();
 
     ForeignMount.checkContract({ provider, remote, expected: entry.contractVersion });
 
-    const timeout = entry.type === ForeignRemoteTypes.FEDERATION ? entry.timeout : undefined;
-    const ends = ForeignMount.open({ remote, server: ipc, timeout });
+    const ends = ForeignMount.open({ remote, server: ipc, timeout: entry.timeout });
 
     try {
       await provider.render({
         ...props,
         dom: container,
         basename: basePath,
-        moduleName: expose,
         ipc: ends?.child,
       });
     } catch (error) {
       ForeignMount.close({ remote, ends, server: ipc });
-      await ForeignMount.discard({ provider, container, expose });
+      await ForeignMount.discard({ provider, container });
 
       throw error;
     }
@@ -96,7 +87,7 @@ export class ForeignMount {
     return {
       channel: ends?.parent,
       destroy: () => {
-        task ??= ForeignMount.teardown({ provider, container, expose, remote, ends, server: ipc });
+        task ??= ForeignMount.teardown({ provider, container, remote, ends, server: ipc });
 
         return task;
       },
@@ -161,12 +152,11 @@ export class ForeignMount {
   private static async discard(opts: {
     provider: IForeignProvider;
     container: HTMLElement;
-    expose: string | undefined;
   }): Promise<void> {
-    const { provider, container, expose } = opts;
+    const { provider, container } = opts;
 
     try {
-      await provider.destroy({ dom: container, moduleName: expose });
+      await provider.destroy({ dom: container });
     } catch (error) {
       LoggerFactory.getLogger([ForeignScopes.MOUNT]).warn(
         'Destroy after a failed render failed | Error: %o',
@@ -178,15 +168,14 @@ export class ForeignMount {
   private static async teardown(opts: {
     provider: IForeignProvider;
     container: HTMLElement;
-    expose: string | undefined;
     remote: string;
     ends: IForeignMountEnds | undefined;
     server: IIPCServer | undefined;
   }): Promise<void> {
-    const { provider, container, expose, remote, ends, server } = opts;
+    const { provider, container, remote, ends, server } = opts;
 
     try {
-      await provider.destroy({ dom: container, moduleName: expose });
+      await provider.destroy({ dom: container });
     } finally {
       ForeignMount.close({ remote, ends, server });
     }

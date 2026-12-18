@@ -1,20 +1,19 @@
 import { mock } from 'bun:test';
 
-import type { IDuration } from '@venizia/ignis-helpers/common';
+import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
 
 import type {
   IForeignDestroyOptions,
   IForeignProvider,
+  IForeignRemote,
   IForeignRenderOptions,
-  TForeignRemote,
 } from '../../../foreign/wire/index.ts';
-import { ForeignRemoteTypes } from '../../../foreign/wire/index.ts';
 import type { IForeignRemotesLike } from '../../../foreign/host/types.ts';
 
 /** A provider that records its calls; `onRender` runs inside `render`. */
 export const makeProvider = (opts: {
   contractVersion?: string;
-  onRender?: (render: IForeignRenderOptions) => void | Promise<void>;
+  onRender?: (render: IForeignRenderOptions) => TValueOrPromise<void>;
   renderError?: Error;
 }) => {
   const render = mock(async (renderOptions: IForeignRenderOptions): Promise<void> => {
@@ -43,10 +42,11 @@ export const makeRemotes = (opts: {
 }): IForeignRemotesLike => {
   return {
     get: (getOptions) => {
-      const entry: TForeignRemote = {
-        type: ForeignRemoteTypes.FEDERATION,
+      const entry: IForeignRemote = {
         name: getOptions.remote,
-        entry: 'http://localhost/remote.js',
+        load: () => {
+          return Promise.resolve(undefined);
+        },
         contractVersion: opts.contractVersions?.[getOptions.remote],
         timeout: opts.timeouts?.[getOptions.remote],
       };

@@ -68,22 +68,18 @@ const servers: IIPCServer[] = [];
 
 const boot = async (opts: {
   controllers: Array<TClass<unknown>>;
-  /** Bound under `IPCBindingKeys.OPTIONS`; the component gets no options at registration. */
+  /** Handed to `component()` at registration. */
   options?: IIPCComponentOptions;
 }): Promise<IIPCServer> => {
   const application = new TestApplication();
 
   application.bind({ key: CoreBindings.APPLICATION_INSTANCE }).toValue(application);
 
-  if (opts.options) {
-    application.bind({ key: IPCBindingKeys.OPTIONS }).toValue(opts.options);
-  }
-
   for (const target of opts.controllers) {
     application.controller(target);
   }
 
-  application.component(IPCComponent);
+  application.component(IPCComponent, { options: opts.options });
   await application.registerComponents();
 
   const server = application.get({ key: IPCBindingKeys.SERVER });
@@ -204,7 +200,7 @@ describe('IPCComponent', () => {
 });
 
 describe('IPCComponent options and invalid controllers', () => {
-  test('the component reads its options from IPCBindingKeys.OPTIONS when none were passed', async () => {
+  test('the component hands its options to the server', async () => {
     const onError = mock(() => {});
     const server = await boot({ controllers: [TokenController], options: { onError } });
     const remote = connect({ server, remote: 'billing' });

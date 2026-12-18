@@ -6,8 +6,6 @@ export class ForeignScopes extends ConstClass {
   static readonly HOST = 'host';
   /** The logger scope of `ForeignMount`. */
   static readonly MOUNT = 'ForeignMount';
-  /** The logger scope of `ForeignLeave`. */
-  static readonly LEAVE = 'ForeignLeave';
   /** The logger scope of `ForeignOutlet`. */
   static readonly OUTLET = 'ForeignOutlet';
 }

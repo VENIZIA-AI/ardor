@@ -20,11 +20,11 @@ pair; [foreign-remote](/examples/foreign-remote.md) is the other half.
   `@controller({ transport: ControllerTransports.IPC, contract })`.
 - **The shell wiring** - an `AbstractArdorApplication` (no react-admin) registers the controller,
   `IPCComponent` and `ForeignComponent` with `{ remotes, fallback }`. `main.tsx` renders
-  `ForeignShellProvider` (identity as a prop) and `ForeignOutlet` under `ApplicationContext.Provider`;
+  `ForeignHostProvider` (identity as a prop) and `ForeignOutlet` under `ApplicationContext.Provider`;
   the theme button calls `IPCServer.broadcast` on the server bound under `IPCBindingKeys.SERVER`; a
   "Hide the remote" / "Show the remote" button renders the outlet or nothing, so the outlet unmounts and mounts.
-- **The remote list** - `ForeignRemotes` with one `FEDERATION` entry, `http://localhost:5174/mf-manifest.json`,
-  `contractVersion: '1'`.
+- **The remote list** - `src/remotes.ts` returns one `IForeignRemote`, made by `ForeignFederation.remote({ name: 'inventory', entry: 'http://localhost:5174/mf-manifest.json', contractVersion: '1' })` from `@venizia/ardor/federation`;
+  `ForeignComponent` takes the function as its `remotes` option and builds the loader itself.
 
 ## How to run
 
@@ -33,9 +33,8 @@ Start the remote first (`bun run server:dev` in `examples/foreign-remote`, port 
 
 ## Tests
 
-`src/__tests__/shell-controller.test.ts` starts the real `Application` and mounts a stand-in remote with
-`ForeignMount` (an `IForeignRemotesLike` whose provider keeps the `ipc` it is given): the controller
-answers `GET_AUTH_TOKEN` with the remote's name, and a `THEME_CHANGED` broadcast reaches the remote end.
+`src/__tests__/application.test.ts` starts the real `Application` and checks that the channel server is bound under
+`IPCBindingKeys.SERVER`. The token command and the theme broadcast are checked in Chrome (below).
 CI runs it through `make test-examples`.
 
 ## Browser test

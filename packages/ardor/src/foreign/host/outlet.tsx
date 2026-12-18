@@ -1,12 +1,16 @@
-import { ConstClass, type TConstValue } from '@venizia/ignis-helpers/common';
+import {
+  ConstClass,
+  DurationUnits,
+  type IDuration,
+  type TConstValue,
+} from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { useForeignHost } from './context.tsx';
-import type { IIPCContract, ILooseIPCContract } from '../ipc/index.ts';
-import { ForeignLeave } from './leave.ts';
+import type { IIPCContract, IIPCTypedChannel, ILooseIPCContract } from '../ipc/index.ts';
 import type { IForeignOutletProps } from './types.ts';
 import { ForeignMount, type IForeignMounted } from './mount.ts';
-import { ForeignScopes } from '../wire/index.ts';
+import { ForeignCommands, ForeignScopes, type IForeignLeaveAnswer } from '../wire/index.ts';
 
 class ForeignOutletPhases extends ConstClass {
   static readonly LOADING = 'LOADING';
@@ -34,6 +38,44 @@ const callHost = (opts: { name: string; call: () => void }): void => {
   }
 };
 
+const LEAVE_TIMEOUT: IDuration = { unit: DurationUnits.SECOND, value: 3 };
+
+/**
+ * Asks the remote whether the user may leave. Only an answer of `{ isAllowed: false }` blocks; no channel, a
+ * timeout, an unserved command or any other failure lets the user leave, so a broken remote never traps them.
+ */
+export const checkLeave = async (opts: {
+  channel: IIPCTypedChannel<ILooseIPCContract> | undefined;
+  timeout?: IDuration;
+  signal?: AbortSignal;
+}): Promise<IForeignLeaveAnswer> => {
+  const { channel, timeout, signal } = opts;
+
+  if (!channel) {
+    return { isAllowed: true };
+  }
+
+  try {
+    const answer: unknown = await channel.invoke({
+      command: ForeignCommands.CHECK_LEAVE,
+      timeout: timeout ?? LEAVE_TIMEOUT,
+      signal,
+    });
+    const isBlocked =
+      typeof answer === 'object' && answer !== null && Reflect.get(answer, 'isAllowed') === false;
+
+    return { isAllowed: !isBlocked };
+  } catch (error) {
+    LoggerFactory.getLogger([ForeignScopes.OUTLET]).debug(
+      'Leave check got no answer, the user may leave | Remote: %s | Error: %o',
+      channel.remote,
+      error,
+    );
+
+    return { isAllowed: true };
+  }
+};
+
 const preferDefined = <T,>(opts: { over: T | undefined; base: T | undefined }): T | undefined => {
   if (opts.over === undefined) {
     return opts.base;
@@ -44,8 +86,8 @@ const preferDefined = <T,>(opts: { over: T | undefined; base: T | undefined }): 
 
 const Instance = (props: IForeignOutletProps): ReactElement => {
   const host = useForeignHost();
-  const { remote, expose, basePath, isFresh, props: remoteProps } = props;
-  const ipc = props.ipc ?? host.ipc;
+  const { remote, basePath, props: remoteProps } = props;
+  const { ipc } = host;
   const fallback = {
     loading: preferDefined({ over: props.fallback?.loading, base: host.fallback?.loading }),
     error: preferDefined({ over: props.fallback?.error, base: host.fallback?.error }),
@@ -100,10 +142,9 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
         const result = await ForeignMount.mount({
           remotes: latest.remotes,
           remote,
-          expose,
           container,
           basePath,
-          isFresh: isFresh === true || attempt > 0,
+          isFresh: attempt > 0,
           props: latest.remoteProps,
           ipc: latest.ipc,
         });
@@ -143,7 +184,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
           call: () => {
             latestRef.current.onBeforeLeave?.({
               check: (options) => {
-                return ForeignLeave.check({
+                return checkLeave({
                   channel,
                   timeout: options?.timeout,
                   signal: options?.signal,
@@ -171,7 +212,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
       isCancelled = true;
       queueRef.current = queueRef.current.then(stop);
     };
-  }, [remote, expose, basePath, isFresh, attempt]);
+  }, [remote, basePath, attempt]);
 
   return (
     <>

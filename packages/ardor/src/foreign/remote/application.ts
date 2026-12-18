@@ -2,6 +2,7 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 import { type IIPCChannel, IPCServerKeys } from '../ipc/index.ts';
 import {
+  ForeignCommands,
   ForeignErrorCodes,
   ForeignWire,
   type IForeignProvider,
@@ -165,7 +166,7 @@ class ForeignArdorApplication<
 export class ForeignApplication {
   /** A provider that keeps one application for each container the host renders into. */
   static from(opts: IForeignApplicationFromOptions): TForeignProvider {
-    const { name, expose, contractVersion, create } = opts;
+    const { name, expose, contractVersion, canLeave, create } = opts;
 
     return (): IForeignProvider => {
       const applications = new WeakMap<
@@ -177,6 +178,17 @@ export class ForeignApplication {
         contractVersion,
         render: async (renderOptions) => {
           const mount = ForeignWire.toMount(renderOptions);
+
+          if (canLeave) {
+            mount.ipc?.handle({
+              command: ForeignCommands.CHECK_LEAVE,
+              handler: async () => {
+                const result = await canLeave();
+
+                return { isAllowed: result };
+              },
+            });
+          }
 
           if (applications.has(mount.container)) {
             throw getError({
@@ -230,12 +242,13 @@ export class ForeignApplication {
   static fromArdor<A extends IForeignArdorApplication>(
     opts: IForeignApplicationFromArdorOptions<A>,
   ): TForeignProvider {
-    const { name, expose, contractVersion } = opts;
+    const { name, expose, contractVersion, canLeave } = opts;
 
     return ForeignApplication.from({
       name,
       expose,
       contractVersion,
+      canLeave,
       create: (created) => {
         return new ForeignArdorApplication({ ...created, source: opts });
       },

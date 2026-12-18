@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bu
 
 import { act, type ReactElement, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { ForeignHostProvider, useForeignHost } from '../../../foreign/host/context.tsx';
+import { ForeignHostContextProvider, useForeignHost } from '../../../foreign/host/context.tsx';
 import type { IForeignIdentity, IForeignRemotesLike } from '../../../foreign/host/types.ts';
 import { ForeignOutlet } from '../../../foreign/host/outlet.tsx';
 import { ForeignErrorCodes } from '../../../foreign/wire/index.ts';
@@ -62,9 +62,9 @@ describe('ForeignOutlet', () => {
 
     const { host } = await show({
       element: (
-        <ForeignHostProvider remotes={remotes} fallback={{ loading: <i>wait</i> }}>
+        <ForeignHostContextProvider remotes={remotes} fallback={{ loading: <i>wait</i> }}>
           <ForeignOutlet remote="shop" basePath="/shop" />
-        </ForeignHostProvider>
+        </ForeignHostContextProvider>
       ),
     });
 
@@ -87,7 +87,7 @@ describe('ForeignOutlet', () => {
 
     const { host } = await show({
       element: (
-        <ForeignHostProvider
+        <ForeignHostContextProvider
           remotes={remotes}
           onError={onError}
           fallback={{
@@ -97,7 +97,7 @@ describe('ForeignOutlet', () => {
           }}
         >
           <ForeignOutlet remote="shop" basePath="/" />
-        </ForeignHostProvider>
+        </ForeignHostContextProvider>
       ),
     });
 
@@ -113,9 +113,9 @@ describe('ForeignOutlet', () => {
 
     const { root } = await show({
       element: (
-        <ForeignHostProvider remotes={remotes}>
+        <ForeignHostContextProvider remotes={remotes}>
           <ForeignOutlet remote="shop" basePath="/" />
-        </ForeignHostProvider>
+        </ForeignHostContextProvider>
       ),
     });
 
@@ -134,9 +134,9 @@ describe('ForeignOutlet', () => {
 
     const view = (identity: IForeignIdentity): ReactElement => {
       return (
-        <ForeignHostProvider remotes={remotes} identity={identity}>
+        <ForeignHostContextProvider remotes={remotes} identity={identity}>
           <ForeignOutlet remote="shop" basePath="/" />
-        </ForeignHostProvider>
+        </ForeignHostContextProvider>
       );
     };
 
@@ -162,7 +162,7 @@ describe('ForeignOutlet', () => {
 
     const { host } = await show({
       element: (
-        <ForeignHostProvider
+        <ForeignHostContextProvider
           remotes={context}
           fallback={{
             loading: <i>context</i>,
@@ -177,7 +177,7 @@ describe('ForeignOutlet', () => {
             props={{ theme: 'light' }}
             fallback={{ loading: <i>outlet</i> }}
           />
-        </ForeignHostProvider>
+        </ForeignHostContextProvider>
       ),
     });
 
@@ -199,9 +199,9 @@ describe('ForeignOutlet edge cases', () => {
 
     const { host } = await show({
       element: (
-        <ForeignHostProvider remotes={remotes} fallback={{ loading: <i>context</i> }}>
+        <ForeignHostContextProvider remotes={remotes} fallback={{ loading: <i>context</i> }}>
           <ForeignOutlet remote="shop" basePath="/" fallback={{ loading: undefined }} />
-        </ForeignHostProvider>
+        </ForeignHostContextProvider>
       ),
     });
 
@@ -217,9 +217,9 @@ describe('ForeignOutlet edge cases', () => {
 
     const view = (identity: IForeignIdentity): ReactElement => {
       return (
-        <ForeignHostProvider remotes={remotes} identity={identity}>
+        <ForeignHostContextProvider remotes={remotes} identity={identity}>
           <ForeignOutlet remote="shop" basePath="/" identity={{ tenantId: undefined }} />
-        </ForeignHostProvider>
+        </ForeignHostContextProvider>
       );
     };
 
@@ -259,7 +259,7 @@ describe('ForeignOutlet edge cases', () => {
 
     const { host } = await show({
       element: (
-        <ForeignHostProvider
+        <ForeignHostContextProvider
           remotes={remotes}
           fallback={{
             error: ({ retry }) => {
@@ -268,7 +268,7 @@ describe('ForeignOutlet edge cases', () => {
           }}
         >
           <ForeignOutlet remote="shop" basePath="/" />
-        </ForeignHostProvider>
+        </ForeignHostContextProvider>
       ),
     });
 
@@ -297,9 +297,9 @@ describe('ForeignOutlet edge cases', () => {
 
     const { host, root } = await show({
       element: (
-        <ForeignHostProvider remotes={remotes}>
+        <ForeignHostContextProvider remotes={remotes}>
           <ForeignOutlet remote="shop" basePath="/" />
-        </ForeignHostProvider>
+        </ForeignHostContextProvider>
       ),
     });
 
@@ -329,7 +329,7 @@ describe('ForeignOutlet edge cases', () => {
 
     const { host } = await show({
       element: (
-        <ForeignHostProvider
+        <ForeignHostContextProvider
           remotes={remotes}
           onError={onError}
           fallback={{
@@ -339,7 +339,7 @@ describe('ForeignOutlet edge cases', () => {
           }}
         >
           <ForeignOutlet remote="shop" basePath="/" />
-        </ForeignHostProvider>
+        </ForeignHostContextProvider>
       ),
     });
 
@@ -357,9 +357,9 @@ describe('ForeignOutlet edge cases', () => {
     const { host } = await show({
       element: (
         <StrictMode>
-          <ForeignHostProvider remotes={remotes}>
+          <ForeignHostContextProvider remotes={remotes}>
             <ForeignOutlet remote="shop" basePath="/" />
-          </ForeignHostProvider>
+          </ForeignHostContextProvider>
         </StrictMode>
       ),
     });

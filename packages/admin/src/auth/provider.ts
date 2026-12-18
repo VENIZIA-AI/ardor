@@ -1,4 +1,4 @@
-import { type Container, getError, inject } from '@venizia/ignis-inversion';
+import { type Container, getError, inject, type TValueOrPromise } from '@venizia/ignis-inversion';
 import { removeDoubleSlashes } from 'ra-core';
 
 import {
@@ -239,7 +239,7 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
   protected onSessionStarted(_opts: {
     token: IAuthTokenRecord;
     user: IStoredAuthUser;
-  }): void | Promise<void> {
+  }): TValueOrPromise<void> {
     return undefined;
   }
 
@@ -251,7 +251,7 @@ export class DefaultAuthProvider extends BaseProvider<IAuthProvider> {
    * clear of the storage, in another tab of the application ends the session here too, with the reason
    * `external`. It is awaited; a throw or a rejection is logged and the caller carries on.
    */
-  protected onSessionCleared(_opts: { reason: TSessionClearReason }): void | Promise<void> {
+  protected onSessionCleared(_opts: { reason: TSessionClearReason }): TValueOrPromise<void> {
     return undefined;
   }
 

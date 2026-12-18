@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test
 import type { IDuration } from '@venizia/ignis-helpers/common';
 import { act, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { ForeignHostProvider } from '../../../foreign/host/context.tsx';
+import { ForeignHostContextProvider } from '../../../foreign/host/context.tsx';
 import { ForeignOutlet } from '../../../foreign/host/outlet.tsx';
 import { IPCServer } from '../../../foreign/ipc/index.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
@@ -78,7 +78,7 @@ const mountWith = async (opts: {
 
   const root = await show({
     element: (
-      <ForeignHostProvider remotes={remotes} ipc={new IPCServer()}>
+      <ForeignHostContextProvider remotes={remotes} ipc={new IPCServer()}>
         <ForeignOutlet
           remote="shop"
           basePath="/"
@@ -86,7 +86,7 @@ const mountWith = async (opts: {
             check = leave.check;
           }}
         />
-      </ForeignHostProvider>
+      </ForeignHostContextProvider>
     ),
   });
   opts.onRoot?.(root);
@@ -145,7 +145,7 @@ describe('ForeignOutlet onBeforeLeave', () => {
     const remotes = makeRemotes({ providers: { shop: provider } });
     const root = await show({
       element: (
-        <ForeignHostProvider remotes={remotes} ipc={new IPCServer()}>
+        <ForeignHostContextProvider remotes={remotes} ipc={new IPCServer()}>
           <ForeignOutlet
             remote="shop"
             basePath="/"
@@ -153,7 +153,7 @@ describe('ForeignOutlet onBeforeLeave', () => {
               throw new Error('guard failed');
             }}
           />
-        </ForeignHostProvider>
+        </ForeignHostContextProvider>
       ),
     });
 
