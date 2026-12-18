@@ -25,6 +25,7 @@ const server = application.get({ key: IPCBindingKeys.SERVER });
 const FRAMEWORK_REMOTES = [
   { remote: 'stock', label: 'Vue' },
   { remote: 'tally', label: 'Svelte' },
+  { remote: 'counter', label: 'Preact' },
 ];
 
 const FrameworkRemote = (props: {

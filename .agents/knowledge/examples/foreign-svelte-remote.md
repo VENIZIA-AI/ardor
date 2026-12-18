@@ -30,6 +30,6 @@ with no bridge package. It has the shape of [foreign-vue-remote](/examples/forei
 CI runs it in Chrome. Firefox and WebKit run with `E2E_ENGINE=firefox` or `webkit` after `playwright-core install`; they passed on 2026-12-18, and no job repeats them.
 
 `scripts/e2e/remote.e2e.ts` (`make e2e-svelte` runs it with `E2E_REMOTE=svelte`) checks C28 (the channel both ways), C29 (the
-Svelte card has the computed styles of the React card, light and dark) and C30 (100 show and hide cycles leave the page
+Svelte card has the computed styles of the React card, light and dark) and C30 (100 show and hide cycles, after three warm-up cycles, leave the page
 as it was). The check fails when the card padding changes (C29) and when the component adds a `window` listener it never
 removes (C30, Chromium).

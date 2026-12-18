@@ -251,6 +251,9 @@ jobs:
       - name: Browser test of the Svelte remote
         run: make e2e-svelte
 
+      - name: Browser test of the Preact remote
+        run: make e2e-preact
+
   # A job of its own because it is the longest gate: it builds for itself and runs beside the tests.
   preset-smoke:
     name: VULCAN preset smoke

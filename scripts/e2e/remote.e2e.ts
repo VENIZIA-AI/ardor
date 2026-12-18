@@ -1,13 +1,13 @@
 /**
- * Drives a remote written in another framework (E2E_REMOTE: vue, svelte) next to the React remote in the foreign
+ * Drives a remote written in another framework (E2E_REMOTE: vue, svelte, preact) next to the React remote in the foreign
  * host, in one browser engine: the channel works both ways, its CSS equals the React remote's under @scope, and a
  * hundred show and hide cycles leave nothing behind. The remote is built and served by `vite preview` on its port
- * (:5175 Vue, :5176 Svelte), the React remote the same on :5174, the host by `vite dev` on :5173.
+ * (:5175 Vue, :5176 Svelte, :5177 Preact), the React remote the same on :5174, the host by `vite dev` on :5173.
  *
  * Needs `make build-all` first. A cycle check reads Chrome's own counters (listeners and nodes) in a Chromium
  * based engine; Firefox and WebKit have none, so there it counts the nodes, scope roots and links of the page.
  *
- * Usage: E2E_REMOTE=vue|svelte E2E_ENGINE=chrome|chromium|msedge|firefox|webkit make e2e-vue|e2e-svelte
+ * Usage: E2E_REMOTE=vue|svelte|preact E2E_ENGINE=chrome|chromium|msedge|firefox|webkit make e2e-vue|e2e-svelte|e2e-preact
  * Env:   E2E_REMOTE  the remote to drive
  *        E2E_ENGINE  the engine to drive (default: the installed Google Chrome); firefox and webkit need
  *                    `playwright-core install` of that browser first
@@ -41,6 +41,14 @@ const REMOTES = {
     title: 'Tally',
     count: 5,
   },
+  preact: {
+    label: 'Preact',
+    dir: E2EServers.PREACT_DIR,
+    manifestUrl: E2EServers.PREACT_MANIFEST_URL,
+    scope: 'counter',
+    title: 'Counter',
+    count: 11,
+  },
 };
 
 const REMOTE_NAME = process.env.E2E_REMOTE ?? '';
@@ -58,6 +66,7 @@ const { label, scope, title, count } = SELECTED;
 const lower = title.toLowerCase();
 const TEST_TIMEOUT = 60_000;
 const CYCLES = 100;
+const WARM_UP_CYCLES = 3;
 const CARD_PROPS = [
   'font-size',
   'color',
@@ -243,6 +252,12 @@ describe(`a ${label} remote over federation in ${E2EEngine.NAME}`, () => {
 
   test(`C30: ${CYCLES} show and hide cycles leave the page as it was`, async () => {
     await toggleRemote({ isShown: false });
+
+    // The first cycles load chunks and fill the caches of the framework and of Chrome: what they keep is not a leak.
+    for (let cycle = 0; cycle < WARM_UP_CYCLES; cycle += 1) {
+      await toggleRemote({ isShown: true });
+      await toggleRemote({ isShown: false });
+    }
 
     const baseline = await measure();
 
