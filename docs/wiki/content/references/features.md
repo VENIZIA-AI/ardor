@@ -110,7 +110,7 @@ The `Features` helpers: `define()` types a feature, `read()` resolves bound feat
 | `[extension]` | `TExtension` | None | Custom shell metadata, such as the industries a feature serves. |
 
 - **`name`:** Used in resource ownership checks and diagnostic errors.
-- **`configurations`:** Listing them by value prevents bundlers from dropping unreferenced modules under `sideEffects: false` and enables discovery checks during startup. Handled as `feature.configurations ?? []` in `packages/kernel/src/applications/abstract.ts`.
+- **`configurations`:** Listing them by value prevents bundlers from dropping unreferenced modules under `sideEffects: false` and enables discovery checks during startup. Handled as `feature.configurations ?? []` in `packages/kernel/src/application/abstract.ts`.
 - **`artifacts`:** The shape of the application's `artifacts()` index. A feature package that lists its own classes carries them: importing the feature module imports their modules, so discovery binds them, and `start()` checks each was discovered.
 - **`menu`:** Each entry is `{ label, to, access?, icon? }`. `label` is a translation key; `icon` is a name your shell maps to an icon, since ARDOR renders no menu. See [Menu entries](#menu-entries).
 - **`resources`:** Handled as `feature.resources ?? []` in `packages/admin/src/feature/registry.ts`.
@@ -191,9 +191,9 @@ export const AccountFeature: TFeature = Features.define({
 
 ARDOR enforces isolation during startup and mount:
 
-- **Duplicate feature name (`start`):** If two features share a name, `registerFeatures()` in `packages/kernel/src/applications/abstract.ts` throws:
+- **Duplicate feature name (`start`):** If two features share a name, `registerFeatures()` in `packages/kernel/src/application/abstract.ts` throws:
   `[features] Two features are named '${feature.name}' | A feature name is unique within an application`
-- **Undiscovered configuration (`start`):** If a class in `configurations` was not discovered by the metadata registry, `registerFeatures()` in `packages/kernel/src/applications/abstract.ts` throws:
+- **Undiscovered configuration (`start`):** If a class in `configurations` was not discovered by the metadata registry, `registerFeatures()` in `packages/kernel/src/application/abstract.ts` throws:
   `[features] '${feature.name}' lists ${target.name}, which was never discovered | Decorate it with @configuration() and import its module before start()`
 - **Undiscovered artifact (`start`):** If a class in `artifacts` was not discovered, `registerFeatures()` throws, naming the group:
   `[features] 'orders' lists OrderService in artifacts.services, which was never discovered | Decorate it with its stereotype and import its module before start()`

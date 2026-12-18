@@ -2,7 +2,7 @@
 type: Concept
 title: Artifact registration
 description: How a class gets from a stereotype decorator to a React component - declared with @service() and the rest, discovered at import time, bound by registerDiscoveredArtifacts() before bindingList() and bindContext(), resolved by useInjectable and the per-stereotype hooks.
-resource: packages/kernel/src/applications/abstract.ts
+resource: packages/kernel/src/application/abstract.ts
 tags: [architecture, dependency-injection, stereotypes, registration, hooks, ignis]
 ---
 
@@ -21,13 +21,13 @@ tags: [architecture, dependency-injection, stereotypes, registration, hooks, ign
 
 A class reaches a component in four steps, and each step lives in a different place: the stereotype
 **declares** it (IGNIS, `@venizia/ignis-kernel/metadata`), the import **discovers** it, the
-application **binds** it (`packages/kernel/src/applications/abstract.ts`), and a hook
+application **binds** it (`packages/kernel/src/application/abstract.ts`), and a hook
 **resolves** it (`packages/react/src/hooks/use-injectable.ts` and `use-artifact.ts`). The container
 itself - what a binding is, scopes, `@inject` - is in [DI in the browser](/architecture/di-in-the-browser.md).
 
 ## Declare
 
-`packages/kernel/src/metadata/index.ts` re-exports, name by name, from
+`packages/kernel/src/artifact/metadata.ts` re-exports, name by name, from
 `@venizia/ignis-kernel/metadata`: the class stereotypes `service`, `component`, `configuration`,
 `model`, `repository`, `datasource` and the root `injectable({ type })` they all call; the `provide`
 method decorator and `inject`; the constants `BindingNamespaces`, `ArtifactNamespaces`,

@@ -18,7 +18,7 @@ const PATH_PATTERN = /^packages\/([^/]+)\/src\/(.+)$/;
 const TESTS_FOLDER = '__tests__';
 
 /** The packages the rules apply to; a package not listed is skipped. */
-export const MIGRATED: string[] = ['admin'];
+export const MIGRATED: string[] = ['kernel', 'admin'];
 
 /** The folders allowed directly under each package's `src/`, besides `__tests__`. */
 const TOP_LEVEL: Record<string, string[]> = {

@@ -33,13 +33,13 @@ export function PriceDisplay(props: { amount: number }) {
 
 ## The container is the application
 
-`AbstractArdorApplication` in `packages/kernel/src/applications/abstract.ts` extends the IGNIS `ArtifactApplication` (from `@venizia/ignis-kernel/application`), which extends `Container` from `@venizia/ignis-inversion`. `BaseArdorApplication` (`packages/admin/src/application/base.ts`) extends `AbstractArdorApplication`. The application instance is the container.
+`AbstractArdorApplication` in `packages/kernel/src/application/abstract.ts` extends the IGNIS `ArtifactApplication` (from `@venizia/ignis-kernel/application`), which extends `Container` from `@venizia/ignis-inversion`. `BaseArdorApplication` (`packages/admin/src/application/base.ts`) extends `AbstractArdorApplication`. The application instance is the container.
 
 `preConfigure()` binds `CoreBindings.APPLICATION_INSTANCE` and `CoreBindings.APPLICATION_INFO`, then the base application binds the default providers, then stereotype discovery in `registerDiscoveredArtifacts()` binds your classes, `registerFeatures()` binds `CoreBindings.FEATURES`, and last come `bindingList()` and `bindContext()`. The order is "least explicit first, so the most explicit wins" (see [Configuration](./configuration#the-bind-order)).
 
 ## Stereotype decorators and derived keys
 
-ARDOR exports class stereotypes from `@venizia/ardor` (re-exported from `packages/kernel/src/metadata/index.ts`). Each derives a conventional binding key `<namespace>.<ClassName>` and records it on the class in `MetadataRegistry`:
+ARDOR exports class stereotypes from `@venizia/ardor` (re-exported from `packages/kernel/src/artifact/metadata.ts`). Each derives a conventional binding key `<namespace>.<ClassName>` and records it on the class in `MetadataRegistry`:
 
 | Stereotype decorator | Namespace | Default derived key |
 | --- | --- | --- |
@@ -221,7 +221,7 @@ When `OrderProcessingService` is resolved, the container reads the key recorded 
 
 ## Scopes: singleton by default in the browser
 
-In ARDOR, all registrations default to `BindingScopes.SINGLETON`, so every component and every class that injects the same dependency shares one instance (`packages/kernel/src/applications/abstract.ts`). To opt out, set the scope on the class with `@service({ scope: BindingScopes.TRANSIENT })` (`BindingScopes` from `@venizia/ignis-inversion`) if an instance must hold mutable, caller-specific state.
+In ARDOR, all registrations default to `BindingScopes.SINGLETON`, so every component and every class that injects the same dependency shares one instance (`packages/kernel/src/application/abstract.ts`). To opt out, set the scope on the class with `@service({ scope: BindingScopes.TRANSIENT })` (`BindingScopes` from `@venizia/ignis-inversion`) if an instance must hold mutable, caller-specific state.
 
 A hook resolves on every render, as the container does for every `get`. A `TRANSIENT` binding therefore gives a new instance on each render, so state kept on it is lost: keep an instance that holds state in a `SINGLETON` binding (the default), or hold it yourself in `useState`.
 
