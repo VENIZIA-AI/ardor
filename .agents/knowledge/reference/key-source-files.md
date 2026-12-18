@@ -22,7 +22,7 @@ Use this as the fast-lookup index before grepping the whole repo. It groups file
 - `packages/react/src/hooks/use-artifact.ts` - the per-stereotype resolution hooks `useService`, `useProvider`, `useComponent`, `useConfiguration`.
 
 ## Providers and data flow
-- `packages/kernel/src/artifact/bases.ts` and `packages/kernel/src/artifact/index.ts` - base provider contracts.
+- `packages/kernel/src/artifact/bases.ts` - base provider contracts.
 - `packages/admin/src/providers/rest-data.ts`, `packages/admin/src/providers/count-rest-data.ts` (react-admin object in `src/utilities/react-admin-data.ts`) - the data provider pipeline implementations, see [Data provider pipeline](/architecture/data-provider-pipeline.md).
 - `packages/admin/src/providers/auth.ts` (types in `auth-types.ts`; its sign-in readers in `src/utilities/sign-in-response.ts`, session checks in `session-check.ts`, react-admin object in `react-admin-auth.ts`, session-hook queue in `src/utilities/session-hook-queue.ts`) - the auth provider, tied to [Auth recovery](/architecture/auth-recovery.md) and [No-auth paths](/architecture/no-auth-paths.md).
 - `packages/admin/src/providers/i18n.ts` - the i18n provider, see [i18n](/architecture/i18n.md).
@@ -49,7 +49,7 @@ Use this as the fast-lookup index before grepping the whole repo. It groups file
 ## React hooks (generic, non-admin)
 - `packages/react/src/hooks/` - `use-autosave.ts`, `use-before-unload.ts`, `use-confirm.ts`, `use-copy-to-clipboard.ts`, `use-debounce.ts`, `use-window-dimensions.ts`, `use-stored-state.ts`, `use-element-size.ts`, `use-resize-effect.ts`, `use-intersection.ts`, `use-media-query.ts`, `use-online-status.ts`, `use-document-visibility.ts` (with `resize-observation.ts` behind the resize hooks), and `redux/use-app-dispatch.ts` / `redux/use-app-selector.ts`. See [React hooks conventions](/conventions/react-hooks.md).
 
-## Utilities
+## Browser and runtime config
 - `packages/kernel/src/browser/file.ts`, `storage.ts`, `storage-codecs.ts`, `clipboard.ts` and `packages/kernel/src/application/runtime-config.ts` - the static utility classes (`BrowserFile`, `RuntimeConfig` and the storage and clipboard helpers) used throughout the kernel.
 
 ## Package entry points
