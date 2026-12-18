@@ -10,7 +10,7 @@ Writing maintainable frontend applications requires clear structural boundaries 
 <div class="guide-cards">
 <a href="./binding-keys" class="guide-card">
   <h3>Binding Keys and Registration</h3>
-  <p>Register classes via stereotype discovery or by hand, manage singleton scopes, and bind provider options</p>
+  <p>Register classes by listing them in `artifacts()` or by hand, manage singleton scopes, and bind provider options</p>
 </a>
 <a href="./module-augmentation" class="guide-card highlight">
   <h3>Module Augmentation</h3>
@@ -32,7 +32,7 @@ Writing maintainable frontend applications requires clear structural boundaries 
 <div class="roadmap-stage">
   <div class="stage-header"><span class="stage-num">1</span><h4>Container Registration</h4></div>
   <p><a href="./binding-keys">Binding Keys and Registration</a></p>
-  <span class="stage-desc">Choose between stereotype discovery and manual registration with singleton defaults</span>
+  <span class="stage-desc">Choose between listing classes in `artifacts()` and manual registration with singleton defaults</span>
 </div>
 <div class="roadmap-stage">
   <div class="stage-header"><span class="stage-num">2</span><h4>Type Safety</h4></div>

@@ -114,6 +114,10 @@ export class IPCConfiguration {
 class Application extends BaseArdorApplication {
   // ... getAppInfo()
 
+  override artifacts(): TArtifactIndexInput {
+    return [AutoArtifacts];
+  }
+
   bindContext(): void {
     this.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })
       .toProvider(IPCDataProvider)
@@ -122,7 +126,7 @@ class Application extends BaseArdorApplication {
 }
 ```
 
-`registerDiscoveredArtifacts()` binds each `@provide` method under its key, lazy and singleton, following
+The application binds each `@provide` method of a listed configuration under its key, lazy and singleton, following
 [Binding key namespaces](/conventions/binding-key-namespaces.md) conventions for `CoreBindings`.
 `BaseArdorApplication` binds the default providers itself; the one line in `bindContext()` replaces the data provider with the IPC one.
 `noAuth: { regex: /./ }` opts out of the auth pipeline entirely (every path is no-auth) -

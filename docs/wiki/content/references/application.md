@@ -55,7 +55,8 @@ export async function boot(): Promise<ShopApplication> {
 | `ArdorApplication` | component | `@venizia/ardor` | Root component connecting container to react-admin `CoreAdmin` |
 | `IArdorApplication` | interface | `@venizia/ardor` | Container interface contract in `packages/kernel/src/common/types.ts` |
 | `IApplicationInfo` | interface | `@venizia/ardor` | Application metadata shape returned by `getAppInfo()` |
-| `IArdorArtifactIndex` | interface | `@venizia/ardor` | Stereotyped class index shape returned by `artifacts()` |
+| `IArtifactIndex` | interface | `@venizia/ardor` | One artifact index: classes grouped by kind |
+| `TArtifactIndexInput` | type | `@venizia/ardor` | What `artifacts()` returns: an index, a group, `{ when, index }`, or an array of them |
 | `TMixinOpts` | type | `@venizia/ignis-kernel` | Options of `service()`, `repository()`, `dataSource()`, `component()` |
 | `IArdorApplicationProps` | interface | `@venizia/ardor` | Props accepted by `ArdorApplication` in `packages/admin/src/common/types.ts` |
 | `CoreBindings` | class | `@venizia/ardor` | Container binding keys in `packages/kernel/src/common/keys.ts` |
@@ -87,12 +88,13 @@ Signature: `preConfigure(): TValueOrPromise<void>`
 The exact execution order in `packages/kernel/src/application/abstract.ts` is:
 
 1. Binds `CoreBindings.APPLICATION_INSTANCE`: `this.bind({ key: CoreBindings.APPLICATION_INSTANCE }).toValue(this);`.
-2. Checks the value of `this.getAppInfo()` (a non-blank string `name`, a string `version`, and an `id` that `LocalStorageKeys.scoped` accepts, when there is one; a failure throws, so `start()` rejects) and binds it under `CoreBindings.APPLICATION_INFO`. When `getAppInfo()` returns a promise, `preConfigure()` waits for it, checks and binds the resolved value, then runs steps 3 to 7.
+2. Checks the value of `this.getAppInfo()` (a non-blank string `name`, a string `version`, and an `id` that `LocalStorageKeys.scoped` accepts, when there is one; a failure throws, so `start()` rejects) and binds it under `CoreBindings.APPLICATION_INFO`. When `getAppInfo()` returns a promise, `preConfigure()` waits for it, checks and binds the resolved value, then runs steps 3 to 8.
 3. Invokes `this.bindDefaults()`: empty in `AbstractArdorApplication`; `BaseArdorApplication` binds the four default providers here.
-4. Invokes `this.registerDiscoveredArtifacts()` (IGNIS): discovers and binds stereotyped classes, and the `@provide` methods of the `@configuration()` and `@component()` classes.
+4. Registers the `configurations` of each feature, then invokes `this.registerArtifacts()` (IGNIS) with `artifacts()` and the `artifacts` of each feature: binds exactly the classes they list, and the `@provide` methods of the `@configuration()` and `@component()` classes among them.
 5. Invokes `this.registerFeatures({ features: this.features() })`: validates features and binds `CoreBindings.FEATURES`.
 6. Iterates entries of `this.bindingList()`: binds each target under its literal key as `BindingScopes.SINGLETON`. A key held by a class declared `allowOverride: false` throws.
-7. Returns `this.bindContext()`: executes custom manual bindings and awaits if asynchronous.
+7. Awaits `this.bindContext()`: executes custom manual bindings and awaits if asynchronous.
+8. Names the decorated classes this application did not register (a warning when it registered nothing, else a debug line).
 
 Each step binds over the one before it, so the most explicit wins a shared key.
 
@@ -182,38 +184,42 @@ export class ShopApplication extends BaseArdorApplication {
 }
 ```
 
-### registerDiscoveredArtifacts()
+### registerArtifacts()
 
-Signature: `registerDiscoveredArtifacts(): Promise<void>`
+Signature: `registerArtifacts(index): Promise<void>` (IGNIS)
 
-Discovers and binds stereotyped classes, and binds the `@provide` methods of `@configuration()` and `@component()` classes only:
+`preConfigure()` calls it with what the application lists: `artifacts()` and the `artifacts` of each feature. It binds exactly those classes, and the `@provide` methods of the `@configuration()` and `@component()` classes among them. It does not bind a class only because a decorator marked it. An application that lists nothing registers nothing.
 
-1. Retrieves discovered classes from `MetadataRegistry.getInstance().artifacts.list()`.
-2. Asserts indexed classes via `this.assertIndexed()`: verifies every class in `this.resolvedIndexes ?? this.artifacts()` was discovered. A class whose `when` returns `false` is still discovered, so an index may list it.
-3. Calls the `when` of each class that declares one, once, with `{ application }`. A class whose `when` returns `false` is left out of the steps below.
-4. Checks derived keys via `ArtifactBindingKey.assertNoDerivedCollision()`: ensures no key collisions under minification.
-5. Checks pinned keys: two different classes that end on one key, where at least one declared it with `binding`, throw. A class declared again under its own name by a hot reload is not counted.
-6. Binds each remaining class under its resolved key using its declared scope (`BindingScopes.SINGLETON` by default).
-7. Binds every `@provide` method of those classes to a lazy provider (`toProvider`), a singleton unless its `scope` says otherwise, resolving on first `get()`.
+1. Calls the `when` of each listed class that declares one, once, with `{ application }`. A class whose `when` returns `false` is left out of the steps below.
+2. Checks derived keys via `ArtifactBindingKey.assertNoDerivedCollision()`: ensures no key collisions under minification.
+3. Checks pinned keys: two different classes that end on one key, where at least one declared it with `binding`, throw. A class declared again under its own name by a hot reload is not counted.
+4. Binds each remaining class under its resolved key using its declared scope (`BindingScopes.SINGLETON` by default).
+5. Binds every `@provide` method of those classes to a lazy provider (`toProvider`), a singleton unless its `scope` says otherwise, resolving on first `get()`.
 
 A stereotype's `order` sorts the classes of one kind (lower first, then index order). Its `after` orders configurations: a name or class that is not a registered configuration, or a cycle between configurations, throws at `start()` (`[sortConfigurationsTopologically] ...`). Bindings are lazy, so `order` changes only the order of registration and the sweeps. A `when` may return a boolean or a promise; `start()` awaits it. A `when` that throws stops `start()`. A by-hand `service(X)` binds the class whatever its `when` says.
 
+The decorators still record each class on one list that the whole page shares. An application does not read that list to register. Each application is its own container, and a host and a remote on one page would otherwise bind each other's classes. At the end of `preConfigure()` the application names the decorated classes it did not register: a warning when it registered nothing at all, a debug line otherwise, because the list also holds the classes of another application on the page.
+
 ### artifacts()
 
-Signature: `artifacts(): Array<IArdorArtifactIndex>`
+Signature: `artifacts(): TArtifactIndexInput`
 
-Returns artifact index definitions checked by `start()` (default `[]`). `IArdorArtifactIndex` in `packages/kernel/src/common/types.ts` holds indexed classes grouped by kind. Its field names come from the installed IGNIS: a group a newer IGNIS adds passes the type, but `start()` does not check it.
+Returns what the application registers (default `[]`). `TArtifactIndexInput` is the same input as IGNIS's `configs.artifacts`: an `IArtifactIndex`, a group such as `AutoArtifacts`, a `{ when, index }` entry, or an array of them. Both types are exported from `@venizia/ardor`.
 
-| Kind | Type | Description |
-|---|---|---|
-| `configurations` | `ReadonlyArray<TClass<unknown>>` | Optional list of `@configuration()` classes to verify upon startup |
-| `dataSources` | `ReadonlyArray<TClass<unknown>>` | Optional list of `@datasource()` classes to verify upon startup |
-| `components` | `ReadonlyArray<TClass<unknown>>` | Optional list of `@component()` classes to verify upon startup |
-| `repositories` | `ReadonlyArray<TClass<unknown>>` | Optional list of `@repository()` classes to verify upon startup |
-| `services` | `ReadonlyArray<TClass<unknown>>` | Optional list of `@service()` classes to verify upon startup |
-| `controllers` | `ReadonlyArray<TClass<unknown>>` | Optional list of controller classes (remains empty in browser applications) |
+```ts
+import { AutoArtifacts } from '@venizia/ignis-boot/auto';
+import { type TArtifactIndexInput } from '@venizia/ardor';
 
-Artifact indexes ensure that bundlers do not drop classes that are only imported for decorator side-effects. The `ignis-artifacts generate` command emits the index, while the [Quickstart](../guides/get-started/5-minute-quickstart) uses `AutoArtifacts` from `@venizia/ignis-boot/auto` instead. An artifact group with `isArtifactGroup: true` provides inlined `content` or a `resolve()` function that `start()` awaits dynamically.
+class Shape {
+  artifacts(): TArtifactIndexInput {
+    return [AutoArtifacts];
+  }
+}
+```
+
+An `IArtifactIndex` groups classes by kind (`configurations`, `dataSources`, `components`, `repositories`, `services`, `controllers`). Its field names come from the installed IGNIS. A hand-written index types a component as IGNIS's `BaseComponent` and a configuration as `BaseConfiguration`; a feature's `configurations` stay plain classes.
+
+`AutoArtifacts` lists the decorated classes of the package's own `src`, and needs `IgnisArtifactsVitePlugin.create()` in the Vite config (see the [Quickstart](../guides/get-started/5-minute-quickstart)). The `ignis-artifacts generate` command emits an index by hand instead. An artifact group with `isArtifactGroup: true` provides inlined `content` or a `resolve()` function that IGNIS awaits when it registers.
 
 ### features()
 
@@ -362,7 +368,7 @@ export function renderAdmin(application: BaseArdorApplication, reduxStore: Store
 
 `packages/kernel/src/application/abstract.ts` and `Feature.mount()` throw errors during startup and render when configuration constraints or artifact expectations are violated:
 
-The messages of `registerArtifacts()`, `bindingList()` and the artifact indexes (`[registerArtifacts]`, `[bindingList]`, `[artifacts]`) are listed with their cause and fix in [Auto boot: When it does not work](../guides/core-concepts/auto-boot#when-it-does-not-work). The `[features]` messages are in [Features: Mount order and conflict checks](./features#mount-order-and-conflict-checks).
+The messages of `registerArtifacts()`, `bindingList()` and the artifact groups (`[registerArtifacts]`, `[bindingList]`, `[ArtifactGroup]`, `[artifacts]`) are listed with their cause and fix in [Auto boot: When it does not work](../guides/core-concepts/auto-boot#when-it-does-not-work). The `[features]` messages are in [Features: Mount order and conflict checks](./features#mount-order-and-conflict-checks).
 
 ### `[<caller>] Binding key already registered: '<key>'`
 

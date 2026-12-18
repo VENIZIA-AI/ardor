@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test';
 import { BindingKey, type Container, inject } from '@venizia/ignis-inversion';
 import { component } from '@venizia/ignis-kernel/metadata';
 
-import { TestArdorApplication } from './test-application.ts';
+import { DiscoveringTestApplication } from './test-application.ts';
 import { restoreArtifactsAfterEach } from '#src/__tests__/support/artifact-registry';
 import { CoreBindings, type IApplicationInfo } from '#src/common/index';
 import { BaseComponent } from '#src/artifact/bases';
@@ -28,7 +28,7 @@ class LabelComponent extends BaseComponent<ILabelOptions> {
   }
 }
 
-class HookApplication extends TestArdorApplication {
+class HookApplication extends DiscoveringTestApplication {
   constructor(private readonly bindIt: (app: HookApplication) => void) {
     super();
   }

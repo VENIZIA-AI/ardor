@@ -1,22 +1,28 @@
-import { ArtifactGroup, ArtifactTypes } from '@venizia/ignis-kernel/metadata';
+import type { IArtifactGroup, IArtifactIndex, TArtifactIndexInput } from '@venizia/ignis-kernel';
+import { BaseComponent } from '@venizia/ignis-kernel/component';
+import { ArtifactTypes } from '@venizia/ignis-kernel/metadata';
 import { BindingKey, BindingScopes } from '@venizia/ignis-inversion';
 import 'reflect-metadata';
 
 import { afterEach, describe, expect, test } from 'bun:test';
 
 import { TestArdorApplication } from './test-application.ts';
-import { component, configuration, service } from '#src/artifact/metadata';
-import type { IApplicationInfo, IArdorArtifactIndex } from '#src/common/index';
+import { LogWatch } from '../support/log-watch.ts';
+import { component, service } from '#src/artifact/metadata';
+import type { IApplicationInfo } from '#src/common/index';
 import { Rejection } from '@venizia/dev-configs/testing';
 
 @service()
 class IndexedService {}
 
 @component()
-class IndexedComponent {}
+class IndexedComponent extends BaseComponent {
+  constructor() {
+    super({ scope: IndexedComponent.name });
+  }
 
-@configuration()
-class IndexedConfiguration {}
+  binding(): void {}
+}
 
 const transientEmitter = ArtifactTypes.define({
   type: 'artifact-index-emitter',
@@ -30,29 +36,26 @@ class IndexedEmitter {}
 @transientEmitter({ scope: BindingScopes.SINGLETON })
 class SingletonEmitter {}
 
-// Never decorated: an index that lists it names a class discovery never saw.
-class ForgottenService {}
-class ForgottenEmitter {}
-class ForgottenConfiguration {}
+// Decorated, and listed by no index in this file: an application registers nothing it was not given.
+@service()
+class UnlistedIndexService {}
 
-// The exact shape `ignis-artifacts generate` emits, empty kinds included.
-const generated: IArdorArtifactIndex = {
-  configurations: [IndexedConfiguration],
+const generated: IArtifactIndex = {
   dataSources: [],
-  components: [IndexedComponent],
+  components: [],
   repositories: [],
   services: [IndexedService],
   controllers: [],
 };
 
-const createApplication = (opts: { artifacts: Array<IArdorArtifactIndex> }) => {
+const createApplication = (opts: { artifacts?: TArtifactIndexInput }) => {
   class IndexedApplication extends TestArdorApplication {
     getAppInfo(): IApplicationInfo {
-      return { name: 'artifact-index', version: '1.0.0', description: 'generated artifact index' };
+      return { name: 'artifact-index', version: '1.0.0', description: 'what artifacts() lists' };
     }
 
-    override artifacts(): Array<IArdorArtifactIndex> {
-      return opts.artifacts;
+    override artifacts(): TArtifactIndexInput {
+      return opts.artifacts ?? super.artifacts();
     }
 
     bindContext(): void {}
@@ -61,15 +64,29 @@ const createApplication = (opts: { artifacts: Array<IArdorArtifactIndex> }) => {
   return new IndexedApplication();
 };
 
+const keyOf = (opts: { key: string }) => {
+  return BindingKey.build<unknown>(opts);
+};
+
 // What IGNIS's `ArtifactGroup` looks like to a reader: a brand, the folder and module it came from,
-// and a flat index as `content` when a bundler plugin inlined it. Its kind fields are getters that
-// throw, so a check that reads `group.services` fails the boot.
-class FakeArtifactGroup {
+// a flat index as `content` when a bundler plugin inlined it, and `resolve` when it did not. Its kind
+// fields throw, so a walker that reads `group.services` fails the boot.
+class FakeArtifactGroup implements IArtifactGroup {
   readonly isArtifactGroup = true as const;
   readonly folder: string | undefined = undefined;
   readonly site: string | undefined = undefined;
+  resolveCalls = 0;
 
-  constructor(readonly content: IArdorArtifactIndex | undefined) {}
+  constructor(
+    readonly content: IArtifactIndex | undefined,
+    private readonly resolver?: () => Promise<IArtifactIndex>,
+  ) {}
+
+  async resolve(): Promise<IArtifactIndex> {
+    this.resolveCalls++;
+
+    return this.resolver ? this.resolver() : {};
+  }
 
   get services(): never {
     throw new Error('a group has no services until it is resolved');
@@ -77,34 +94,113 @@ class FakeArtifactGroup {
 }
 
 describe('AbstractArdorApplication.artifacts', () => {
-  test('starts with a generated index whose every class was discovered, and binds them', async () => {
-    const application = createApplication({ artifacts: [generated] });
+  afterEach(() => {
+    LogWatch.restore();
+  });
+
+  test('registers what it lists', async () => {
+    const application = createApplication({
+      artifacts: { ...generated, components: [IndexedComponent] },
+    });
+    await application.start();
+
+    expect(application.get({ key: keyOf({ key: 'services.IndexedService' }) })).toBeInstanceOf(
+      IndexedService,
+    );
+    expect(application.get({ key: keyOf({ key: 'components.IndexedComponent' }) })).toBeInstanceOf(
+      IndexedComponent,
+    );
+  });
+
+  test('does not register a decorated class it does not list', async () => {
+    const application = createApplication({ artifacts: generated });
     await application.start();
 
     expect(
-      application.get({ key: BindingKey.build<unknown>({ key: 'services.IndexedService' }) }),
-    ).toBeInstanceOf(IndexedService);
-    expect(
-      application.get({ key: BindingKey.build<unknown>({ key: 'components.IndexedComponent' }) }),
-    ).toBeInstanceOf(IndexedComponent);
+      application.get({ key: keyOf({ key: 'services.UnlistedIndexService' }), isOptional: true }),
+    ).toBeUndefined();
   });
 
-  test('throws when an index lists a class that was never discovered', async () => {
-    const application = createApplication({
-      artifacts: [{ ...generated, services: [IndexedService, ForgottenService] }],
-    });
+  test('an application that lists nothing registers nothing, and says which decorated classes it left out', async () => {
+    const warn = LogWatch.on({ scope: 'IndexedApplication', method: 'warn' });
+    const application = createApplication({});
+    await application.start();
 
-    const result = await Rejection.of({ task: application.start() });
-    expect(result).toMatchObject({
-      message: expect.stringMatching(
-        /\[artifacts\] 'services' lists ForgottenService, which was never discovered/,
-      ),
+    expect(
+      application.get({ key: keyOf({ key: 'services.IndexedService' }), isOptional: true }),
+    ).toBeUndefined();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]?.[0])).toContain('did not register');
+    expect(String(warn.mock.calls[0]?.[0])).toContain('IndexedService');
+  });
+
+  test('lists the classes it left out at debug, not warn, once it registered something', async () => {
+    const warn = LogWatch.on({ scope: 'IndexedApplication', method: 'warn' });
+    const debug = LogWatch.on({ scope: 'IndexedApplication', method: 'debug' });
+    const application = createApplication({ artifacts: { components: [IndexedComponent] } });
+    await application.start();
+
+    expect(warn).not.toHaveBeenCalled();
+    const left = debug.mock.calls
+      .map((call) => {
+        return String(call[0]);
+      })
+      .find((line) => {
+        return line.includes('did not register');
+      });
+
+    expect(left).toContain('IndexedService');
+  });
+
+  test('reads every index of an array', async () => {
+    const application = createApplication({
+      artifacts: [generated, { components: [IndexedComponent] }],
     });
+    await application.start();
+
+    expect(application.get({ key: keyOf({ key: 'services.IndexedService' }) })).toBeInstanceOf(
+      IndexedService,
+    );
+    expect(application.get({ key: keyOf({ key: 'components.IndexedComponent' }) })).toBeInstanceOf(
+      IndexedComponent,
+    );
+  });
+
+  test('registers a { when, index } entry only when when answers true', async () => {
+    const left = createApplication({
+      artifacts: [
+        {
+          when: () => {
+            return false;
+          },
+          index: { services: [IndexedService] },
+        },
+      ],
+    });
+    const taken = createApplication({
+      artifacts: [
+        {
+          when: () => {
+            return true;
+          },
+          index: { services: [IndexedService] },
+        },
+      ],
+    });
+    await left.start();
+    await taken.start();
+
+    expect(
+      left.get({ key: keyOf({ key: 'services.IndexedService' }), isOptional: true }),
+    ).toBeUndefined();
+    expect(taken.get({ key: keyOf({ key: 'services.IndexedService' }) })).toBeInstanceOf(
+      IndexedService,
+    );
   });
 
   test('binds a class of a defined type with the scope of its definition', async () => {
     const application = createApplication({
-      artifacts: [{ ...generated, custom: { 'artifact-index-emitter': [IndexedEmitter] } }],
+      artifacts: { custom: { 'artifact-index-emitter': [IndexedEmitter] } },
     });
     await application.start();
 
@@ -115,7 +211,7 @@ describe('AbstractArdorApplication.artifacts', () => {
 
   test('a class that sets its own scope keeps it over the scope of its type', async () => {
     const application = createApplication({
-      artifacts: [{ ...generated, custom: { 'artifact-index-emitter': [SingletonEmitter] } }],
+      artifacts: { custom: { 'artifact-index-emitter': [SingletonEmitter] } },
     });
     await application.start();
 
@@ -123,135 +219,28 @@ describe('AbstractArdorApplication.artifacts', () => {
     expect(application.get<object>({ key })).toBe(application.get<object>({ key }));
   });
 
-  test('throws when an index lists a class of a defined type that was never discovered', async () => {
-    const application = createApplication({
-      artifacts: [{ ...generated, custom: { 'artifact-index-emitter': [ForgottenEmitter] } }],
-    });
-
-    const result = await Rejection.of({ task: application.start() });
-    expect(result).toMatchObject({
-      message: expect.stringMatching(
-        /\[artifacts\] 'custom.artifact-index-emitter' lists ForgottenEmitter, which was never discovered/,
-      ),
-    });
-  });
-
-  /**
-   * The positive control for the check above: it reads every kind of every index, not only the
-   * first index or the `services` field.
-   */
-  test('checks every kind of every index', async () => {
-    const application = createApplication({
-      artifacts: [generated, { configurations: [ForgottenConfiguration] }],
-    });
-
-    const result = await Rejection.of({ task: application.start() });
-    expect(result).toMatchObject({
-      message: expect.stringMatching(
-        /\[artifacts\] 'configurations' lists ForgottenConfiguration, which was never discovered/,
-      ),
-    });
-  });
-
-  describe('with an IGNIS artifact group', () => {
-    test('starts, checking the inlined content', async () => {
-      const application = createApplication({
-        artifacts: [new FakeArtifactGroup({ services: [IndexedService] }) as IArdorArtifactIndex],
+  describe('with a group', () => {
+    test('registers the content a build inlined, without resolving it', async () => {
+      const group = new FakeArtifactGroup({ services: [IndexedService] }, async () => {
+        return { services: [UnlistedIndexService] };
       });
+      const application = createApplication({ artifacts: group });
       await application.start();
 
-      expect(
-        application.get({ key: BindingKey.build<unknown>({ key: 'services.IndexedService' }) }),
-      ).toBeInstanceOf(IndexedService);
+      expect(group.resolveCalls).toBe(0);
+      expect(application.get({ key: keyOf({ key: 'services.IndexedService' }) })).toBeInstanceOf(
+        IndexedService,
+      );
     });
 
-    // `ArtifactGroup.define()` and `application()` build this shape: no content, no own resolve. It
-    // resolves through the resolver `@venizia/ignis-boot/auto` installs.
-    describe('and no resolve of its own', () => {
-      afterEach(() => {
-        ArtifactGroup.setResolver({ resolve: undefined });
-      });
-
-      test('resolves through the resolver installed in the realm', async () => {
-        ArtifactGroup.setResolver({
-          resolve: async () => {
-            @service()
-            class RealmService {}
-
-            return { services: [RealmService] };
-          },
-        });
-        const application = createApplication({
-          artifacts: [new FakeArtifactGroup(undefined) as IArdorArtifactIndex],
-        });
-        await application.start();
-
-        expect(
-          application.get<object>({
-            key: BindingKey.build<object>({ key: 'services.RealmService' }),
-          }).constructor.name,
-        ).toBe('RealmService');
-      });
-
-      test('throws the IGNIS error naming @venizia/ignis-boot/auto when no resolver is installed', async () => {
-        const application = createApplication({
-          artifacts: [new FakeArtifactGroup(undefined) as IArdorArtifactIndex],
-        });
-
-        const result = await Rejection.of({ task: application.start() });
-        expect(result).toMatchObject({
-          message: expect.stringMatching(
-            /\[ArtifactGroup\] '<application>' has no content.*Import @venizia\/ignis-boot\/auto/,
-          ),
-        });
-      });
-    });
-
-    test('throws when the inlined content lists a class that was never discovered', async () => {
-      const application = createApplication({
-        artifacts: [new FakeArtifactGroup({ services: [ForgottenService] }) as IArdorArtifactIndex],
-      });
-
-      const result = await Rejection.of({ task: application.start() });
-      expect(result).toMatchObject({
-        message: expect.stringMatching(
-          /\[artifacts\] 'services' lists ForgottenService, which was never discovered/,
-        ),
-      });
-    });
-  });
-
-  describe('with a group that has no content', () => {
-    // Resolving a real group imports the application's modules, which decorates them; the fake one
-    // decorates inside `resolve()` so the class is discoverable only after start() called it.
-    class ResolvingGroup {
-      readonly isArtifactGroup = true as const;
-      readonly folder: string | undefined = undefined;
-      readonly site: string | undefined = undefined;
-      readonly content: IArdorArtifactIndex | undefined = undefined;
-      resolveCalls = 0;
-
-      constructor(private readonly resolver: () => Promise<IArdorArtifactIndex>) {}
-
-      async resolve(): Promise<IArdorArtifactIndex> {
-        this.resolveCalls++;
-
-        return this.resolver();
-      }
-
-      get services(): never {
-        throw new Error('a group has no services until it is resolved');
-      }
-    }
-
-    test('resolves it before registering, so a class nothing imported is bound', async () => {
-      const group = new ResolvingGroup(async () => {
+    test('resolves a group with no content before registering, so a class nothing imported is bound', async () => {
+      const group = new FakeArtifactGroup(undefined, async () => {
         @service()
         class LateService {}
 
         return { services: [LateService] };
       });
-      const application = createApplication({ artifacts: [group as IArdorArtifactIndex] });
+      const application = createApplication({ artifacts: group });
       await application.start();
 
       expect(group.resolveCalls).toBe(1);
@@ -261,113 +250,25 @@ describe('AbstractArdorApplication.artifacts', () => {
       ).toBe('LateService');
     });
 
-    test('checks the index it resolved', async () => {
-      const group = new ResolvingGroup(async () => {
-        return { services: [ForgottenService] };
-      });
-      const application = createApplication({ artifacts: [group as IArdorArtifactIndex] });
-
-      const result = await Rejection.of({ task: application.start() });
-      expect(result).toMatchObject({
-        message: expect.stringMatching(
-          /\[artifacts\] 'services' lists ForgottenService, which was never discovered/,
-        ),
-      });
-    });
-
-    test('does not resolve a group that carries content', async () => {
-      const group = new ResolvingGroup(async () => {
-        return { services: [ForgottenService] };
-      });
-      Object.assign(group, { content: { services: [IndexedService] } });
-      const application = createApplication({ artifacts: [group as IArdorArtifactIndex] });
-      await application.start();
-
-      expect(group.resolveCalls).toBe(0);
-    });
-
-    // `ArtifactGroup.pick` builds a slice of another group: it keeps `resolve` and `kinds` and has no
-    // `content` when its source group is resolved from source. `resolve()` returns only the picked kinds.
-    test('resolves a picked slice and checks the kinds it keeps', async () => {
-      const slice = new ResolvingGroup(async () => {
-        @service()
-        class PickedService {}
-
-        return { services: [PickedService] };
-      });
-      Object.assign(slice, { kinds: ['services'] });
-      const application = createApplication({ artifacts: [slice as IArdorArtifactIndex] });
-      await application.start();
-
-      expect(slice.resolveCalls).toBe(1);
-      expect(
-        application.get<object>({
-          key: BindingKey.build<object>({ key: 'services.PickedService' }),
-        }).constructor.name,
-      ).toBe('PickedService');
-    });
-
-    test('starts with an empty slice, which is not an error', async () => {
-      const slice = new ResolvingGroup(async () => {
+    test('refuses a group that resolves to no class, as IGNIS does', async () => {
+      const group = new FakeArtifactGroup(undefined, async () => {
         return {};
       });
-      Object.assign(slice, { kinds: ['controllers'] });
-      const application = createApplication({ artifacts: [slice as IArdorArtifactIndex] });
+      const application = createApplication({ artifacts: group });
 
-      const result = await application.start();
-      expect(result).toBeUndefined();
-      expect(slice.resolveCalls).toBe(1);
+      const result = await Rejection.of({ task: application.start() });
+      expect(result).toMatchObject({ message: expect.stringMatching(/resolved to no class/) });
+      expect(group.resolveCalls).toBe(1);
     });
 
     test('lets a failing resolve stop the boot', async () => {
-      const group = new ResolvingGroup(async () => {
+      const group = new FakeArtifactGroup(undefined, async () => {
         throw new Error('scan failed');
       });
-      const application = createApplication({ artifacts: [group as IArdorArtifactIndex] });
+      const application = createApplication({ artifacts: group });
 
       const result = await Rejection.of({ task: application.start() });
       expect(result).toMatchObject({ message: 'scan failed' });
-    });
-  });
-
-  describe('with an index that holds an entry which is not a class', () => {
-    // What a cycle leaves behind: a bundler's eager class list is built while the module of the class
-    // is still evaluating, so the slot holds undefined.
-    const withEntry = (entry: unknown): IArdorArtifactIndex => {
-      return { services: [IndexedService, entry as never] };
-    };
-
-    test('names the kind, the position and the cause instead of a TypeError', async () => {
-      const application = createApplication({ artifacts: [withEntry(undefined)] });
-
-      const error = await Rejection.of({ task: application.start() });
-
-      expect(error).toBeInstanceOf(Error);
-      expect(error).not.toBeInstanceOf(TypeError);
-      expect(String(error)).toContain(
-        "[artifacts] 'services' lists an entry that is not a class (position 1)",
-      );
-      expect(String(error)).toContain('import cycle');
-    });
-
-    test('says so for null and for a value that is not a function', async () => {
-      for (const entry of [null, 'IndexedService', 42]) {
-        const application = createApplication({ artifacts: [withEntry(entry)] });
-
-        const result = await Rejection.of({ task: application.start() });
-        expect(String(result)).toContain(
-          "[artifacts] 'services' lists an entry that is not a class (position 1)",
-        );
-      }
-    });
-
-    test('also checks the content of a group', async () => {
-      const application = createApplication({
-        artifacts: [new FakeArtifactGroup(withEntry(undefined)) as IArdorArtifactIndex],
-      });
-
-      const result = await Rejection.of({ task: application.start() });
-      expect(String(result)).toContain('lists an entry that is not a class');
     });
   });
 });

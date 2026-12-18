@@ -31,11 +31,10 @@ Subclasses implement two abstract methods:
 
 ## The start() Lifecycle
 
-The `start()` method in `packages/kernel/src/application/abstract.ts` awaits three steps in order:
+The `start()` method in `packages/kernel/src/application/abstract.ts` awaits two steps in order:
 
-1. **`resolveArtifactIndexes()`**: Evaluates `this.artifacts()`. Plain artifact indexes or pre-inlined groups (from `IgnisArtifactsPlugin`) are kept as-is. Dynamic groups with a `resolve()` function (such as `AutoArtifacts` from `@venizia/ignis-boot/auto`) have `resolve()` awaited to import modules and trigger decorators. Stored in `this.resolvedIndexes` for verification.
-2. **`preConfigure()`**: Directly binds `CoreBindings.APPLICATION_INSTANCE` and `CoreBindings.APPLICATION_INFO`. It then binds the default providers, runs stereotypes and `@provide` methods, binds the features under `CoreBindings.FEATURES`, and runs `bindingList()` and `bindContext()`. For details, see [The bind order](./configuration#the-bind-order).
-3. **`postConfigure()`**: Runs after `preConfigure()` and `bindContext()` complete. It is declared in `AbstractArdorApplication` and empty there; `BaseArdorApplication` overrides it to call `ApplicationProvider.assertConfigured`, which resolves the providers so a missing options binding rejects `start()` and not the first render. A subclass that overrides `postConfigure()` for post-startup logic, like cache warmups or runtime checks, calls `super.postConfigure()` first.
+1. **`preConfigure()`**: Directly binds `CoreBindings.APPLICATION_INSTANCE` and `CoreBindings.APPLICATION_INFO`. It then binds the default providers, registers what `artifacts()` and `features()` list and their `@provide` methods, binds the features under `CoreBindings.FEATURES`, and runs `bindingList()` and `bindContext()`. For details, see [The bind order](./configuration#the-bind-order).
+2. **`postConfigure()`**: Runs after `preConfigure()` and `bindContext()` complete. It is declared in `AbstractArdorApplication` and empty there; `BaseArdorApplication` overrides it to call `ApplicationProvider.assertConfigured`, which resolves the providers so a missing options binding rejects `start()` and not the first render. A subclass that overrides `postConfigure()` for post-startup logic, like cache warmups or runtime checks, calls `super.postConfigure()` first.
 
 ## ArdorApplication on Render
 

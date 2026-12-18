@@ -160,3 +160,29 @@ ignis-uppercase-names:
       - 'Run `bun node_modules/.bin/devz codemod class-renames --reverse --write --all` for the renamed classes.'
       - 'Write the `baseUrl` key and the other old names again by hand: only the classes have a reverse mode.'
   data: 'Nothing stored changes. A `baseUrl` left in a settings object that is not type checked is ignored, so the data source reads no base URL. Search for it.'
+
+artifacts-register-what-is-listed:
+  symbols: [AbstractArdorApplication.artifacts, AbstractArdorApplication.start, IArdorArtifactIndex, IFeatureBase.artifacts]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace --write` inside the package. It renames `IArdorArtifactIndex` to `IArtifactIndex` where an ARDOR package exports it.'
+      - 'Make `artifacts()` return `TArtifactIndexInput` and list what the app registers. An app that already returns `[AutoArtifacts]` changes nothing but the type.'
+      - 'An app that listed nothing and relied on its decorated classes being found: add `[AutoArtifacts]` from `@venizia/ignis-boot/auto`, add `IgnisArtifactsVitePlugin.create()` from `@venizia/ignis-boot/vite` to its Vite config, and add `@venizia/ignis-boot` to its dependencies. Or register each class by hand in `bindContext()`.'
+      - 'Start the app. If it registers nothing, `start()` warns and names each decorated class it left out. Add each one to a list, or register it by hand.'
+      - 'A hand-written index types a component as `BaseComponent` and a configuration as `BaseConfiguration`, as IGNIS does. A `features()` entry keeps listing plain classes in `configurations`.'
+      - 'Delete the code that matched the `[artifacts] ... was never discovered` and `[features] ... was never discovered` errors: they no longer exist.'
+    before: |-
+      override artifacts(): Array<IArdorArtifactIndex> {
+        return [AutoArtifacts];
+      }
+    after: |-
+      override artifacts(): TArtifactIndexInput {
+        return [AutoArtifacts];
+      }
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.1-2 or earlier.'
+      - 'Rename `IArtifactIndex` back to `IArdorArtifactIndex`, and type `artifacts()` as `Array<IArdorArtifactIndex>` again in place of `TArtifactIndexInput`.'
+      - 'The codemod has no reverse mode, so this step is by hand.'
+  data: Nothing stored changes. A class that was found before and is listed nowhere is not registered now, and its key is not bound.
+  codemod: namespace

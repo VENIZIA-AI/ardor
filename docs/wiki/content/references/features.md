@@ -101,7 +101,7 @@ The `Feature` helpers: `define()` types a feature, `read()` resolves bound featu
 | --- | --- | --- | --- |
 | `name` | `string` | None (required) | Unique identifier for the feature within an application. |
 | `configurations` | `Array<TClass<unknown>>` | `undefined` | Stereotyped `@configuration()` classes of the feature. |
-| `artifacts` | `IArdorArtifactIndex` | `undefined` | The feature's own stereotyped classes, by value, per group (`services`, `repositories`, ...). |
+| `artifacts` | `IArtifactIndex` | `undefined` | The feature's own stereotyped classes, by value, per group (`services`, `repositories`, ...). |
 | `resources` | `Array<ResourceProps>` | `undefined` | React-admin `<Resource>` definitions mounted into the view tree. |
 | `routes` | `Array<TArdorRoute>` | `undefined` | Custom routes; each may declare `access`, `auth` and `layout`. |
 | `messages` | `TFeatureMessages` | `undefined` | Locale codes mapped to message objects or lazy loaders. |
@@ -110,8 +110,8 @@ The `Feature` helpers: `define()` types a feature, `read()` resolves bound featu
 | `[extension]` | `TExtension` | None | Custom shell metadata, such as the industries a feature serves. |
 
 - **`name`:** Used in resource ownership checks and diagnostic errors.
-- **`configurations`:** Listing them by value prevents bundlers from dropping unreferenced modules under `sideEffects: false` and enables discovery checks during startup. Handled as `feature.configurations ?? []` in `packages/kernel/src/application/abstract.ts`.
-- **`artifacts`:** The shape of the application's `artifacts()` index. A feature package that lists its own classes carries them: importing the feature module imports their modules, so discovery binds them, and `start()` checks each was discovered.
+- **`configurations`:** Listing them by value prevents bundlers from dropping unreferenced modules under `sideEffects: false`, and the application registers them. Handled as `feature.configurations ?? []` in `packages/kernel/src/application/abstract.ts`.
+- **`artifacts`:** One index, the shape of an entry of the application's `artifacts()`. A feature package that lists its own classes carries them: the application registers what the index lists, with the application's own.
 - **`menu`:** Each entry is `{ label, to, access?, icon? }`. `label` is a translation key; `icon` is a name your shell maps to an icon, since ARDOR renders no menu. See [Menu entries](#menu-entries).
 - **`resources`:** Handled as `feature.resources ?? []` in `packages/admin/src/feature/registry.ts`.
 - **`routes`:** Handled as `feature.routes ?? []` in `packages/admin/src/feature/registry.ts`. A route without `access` or `auth: { use: true }` is open to anyone who types its path, signed in or not, unless the application sets `requireAuth`. See [A route that needs permission](#a-route-that-needs-permission) and [Public pages and pages outside the layout](#public-pages-and-pages-outside-the-layout).
@@ -193,10 +193,6 @@ ARDOR enforces isolation during startup and mount:
 
 - **Duplicate feature name (`start`):** If two features share a name, `registerFeatures()` in `packages/kernel/src/application/abstract.ts` throws:
   `[features] Two features are named '${feature.name}' | A feature name is unique within an application`
-- **Undiscovered configuration (`start`):** If a class in `configurations` was not discovered by the metadata registry, `registerFeatures()` in `packages/kernel/src/application/abstract.ts` throws:
-  `[features] '${feature.name}' lists ${target.name}, which was never discovered | Decorate it with @configuration() and import its module before start()`
-- **Undiscovered artifact (`start`):** If a class in `artifacts` was not discovered, `registerFeatures()` throws, naming the group:
-  `[features] 'orders' lists OrderService in artifacts.services, which was never discovered | Decorate it with its stereotype and import its module before start()`
 - **Duplicate resource name (`mount`):** If a resource name is mounted more than once, `Feature.mount()` in `packages/admin/src/feature/registry.ts` throws:
   `[features] Resource '${resource.name}' is mounted by both '${owner}' and '${entry.owner}' | A resource name is unique within an application`
 - **Duplicate route path (`mount`):** Two routes with one path, or a route whose path is `/<resource name>`, throw and name both owners; `orders` and `/orders` are one path:
