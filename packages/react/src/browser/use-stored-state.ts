@@ -1,5 +1,7 @@
 import React from 'react';
 
+import { DurationMultipliers, type IDuration } from '@venizia/ignis-helpers/common';
+
 import {
   BrowserStorage,
   type IStorageCodec,
@@ -17,8 +19,10 @@ export interface IUseStoredStateOptions<TValue> {
   storage?: TStorageArea;
   /** @default JSON */
   codec?: IStorageCodec<TValue>;
-  /** Write storage once, this many milliseconds after the last `setValue`; `value` changes at once. Above 0, also pass a stable `codec`. @default 0 */
-  writeDelayMs?: number;
+  /** Write storage once, this long after the last `setValue`; `value` changes at once. When set, also pass a stable `codec`. */
+  writeDelay?: IDuration;
+  /** Removed: pass `writeDelay: { value, unit }`. */
+  writeDelayMs?: never;
 }
 
 /** The value `useStoredState` holds, and how to change or remove it. */
@@ -72,7 +76,7 @@ interface IDecoded<TValue> {
  * A value kept in `localStorage` or `sessionStorage`, in step with other hooks on the key, with code
  * that writes through `BrowserStorage`, and with other tabs. Pass a stable `codec` and `defaultValue`.
  * A write or a removal that the storage refuses is kept in this hook until the storage next changes.
- * With `writeDelayMs` the value waits in the same place for the delay: a change of the storage from
+ * With `writeDelay` the value waits in the same place for the delay: a change of the storage from
  * outside drops it, and an unmount, a new key or storage, a `pagehide` event or a hidden page writes it at once.
  *
  * @example
@@ -88,7 +92,8 @@ interface IDecoded<TValue> {
 export const useStoredState: IUseStoredState = <TValue>(
   opts: IUseStoredStateOptions<TValue>,
 ): IUseStoredStateReturn<TValue> => {
-  const { key, defaultValue, storage, codec, writeDelayMs = 0 } = opts;
+  const { key, defaultValue, storage, codec } = opts;
+  const writeDelayMs = DurationMultipliers.toMilliseconds(opts.writeDelay ?? null) ?? 0;
   const decoded = React.useRef<IDecoded<TValue>>(undefined);
   const keptRef = React.useRef<IKept<TValue>>(undefined);
   const timerRef = React.useRef<ReturnType<typeof setTimeout>>(undefined);

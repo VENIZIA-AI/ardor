@@ -5,6 +5,11 @@ import { useAutosave } from '#src/editing/use-autosave';
 import { useConfirm } from '#src/editing/use-confirm';
 import { useCopyToClipboard } from '#src/browser/use-copy-to-clipboard';
 import { useWindowDimensions } from '#src/viewport/use-window-dimensions';
+import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
+
+const millis = (value: number): IDuration => {
+  return { value, unit: DurationUnits.MILLISECOND };
+};
 
 describe('useWindowDimensions', () => {
   test('answers 0 x 0 in a render that has no window, then measures the browser', () => {
@@ -80,7 +85,7 @@ describe('hooks log through the application logger', () => {
 
       const { rerender, unmount } = renderHook(
         ({ data }) => {
-          return useAutosave({ data, onSave, interval: 5 });
+          return useAutosave({ data, onSave, interval: millis(5) });
         },
         { initialProps: { data: 'a' } },
       );

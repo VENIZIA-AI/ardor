@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 
 import { useDebounce } from './use-debounce.ts';
@@ -10,8 +11,8 @@ export interface IUseAutosaveOptions<TData, TReturn> {
   data: TData;
   /** Called with the latest `data` once it has been still for `interval`. A rejection is logged, not thrown. */
   onSave: (data: TData) => Promise<TReturn> | TReturn | void;
-  /** @default 2000 */
-  interval?: number;
+  /** @default 2 seconds */
+  interval?: IDuration;
   /** Save the latest `data` on unmount. */
   enableSaveOnUnmount?: boolean;
   /** @default true */
@@ -20,12 +21,14 @@ export interface IUseAutosaveOptions<TData, TReturn> {
 
 const logger = LoggerFactory.getLogger(['useAutosave']);
 
+const DEFAULT_INTERVAL: IDuration = { value: 2, unit: DurationUnits.SECOND };
+
 /**
- * Calls `onSave` with `data` after it has stopped changing for `interval` milliseconds. The first
+ * Calls `onSave` with `data` after it has stopped changing for `interval`. The first
  * render does not save. The latest `onSave` is always the one called.
  */
 export const useAutosave = <TData, TReturn>(opts: IUseAutosaveOptions<TData, TReturn>) => {
-  const { data, onSave, interval = 2000, enableSaveOnUnmount, enabled = true } = opts;
+  const { data, onSave, interval = DEFAULT_INTERVAL, enableSaveOnUnmount, enabled = true } = opts;
 
   const valueOnCleanup = React.useRef(data);
   const initialRender = React.useRef(true);

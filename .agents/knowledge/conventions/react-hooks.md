@@ -26,7 +26,7 @@ One shape for every hook:
 
 `useAutosave` takes an `IUseAutosaveOptions<TData, TReturn>` with `data`, `onSave`, `interval`, `enableSaveOnUnmount`, `enabled`.
 
-Every field on the options interface carries a JSDoc comment describing what it does and, where relevant, its default (`@default 2000` on `interval`). Document each field this way; it is the primary API surface a consumer sees in their editor.
+Every field on the options interface carries a JSDoc comment describing what it does and, where relevant, its default (`@default 2 seconds` on `interval`, an `IDuration`). Document each field this way; it is the primary API surface a consumer sees in their editor.
 
 ## What a hook may need from the tree
 
