@@ -702,7 +702,7 @@ A `destroy` that runs while the remote is still rendering waits for the render, 
 
 ## Write a remote in another framework
 
-A remote needs no React. `ForeignApplication.from` takes a `create` function that answers an application, and `AbstractForeignApplication` is that application with the hard part done: `mount` attaches the stylesheets and makes the mount element and the portal container, `unmount` removes them. You write two methods. `doMount` renders the framework's app into `mountElement` and serves commands with `ipc.handle`; `doUnmount` calls the framework's own unmount. `ipc` is the same channel a React remote gets: `invoke`, `listen`, `emit` and `handle`, with no hook or provider. The example `examples/foreign-vue-remote` does it with Vue 3.
+A remote needs no React. `ForeignApplication.from` takes a `create` function that answers an application, and `AbstractForeignApplication` is that application with the hard part done: `mount` attaches the stylesheets and makes the mount element and the portal container, `unmount` removes them. You write two methods. `doMount` renders the framework's app into `mountElement` and serves commands with `ipc.handle`; `doUnmount` calls the framework's own unmount. `ipc` is the same channel a React remote gets: `invoke`, `listen`, `emit` and `handle`, with no hook or provider. The examples `examples/foreign-vue-remote` (Vue 3) and `examples/foreign-svelte-remote` (Svelte 5) do it.
 
 ```ts
 import {

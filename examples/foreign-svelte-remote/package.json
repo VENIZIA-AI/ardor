@@ -1,0 +1,43 @@
+{
+  "name": "foreign-svelte-remote",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A remote written in Svelte 5 and loaded over Module Federation: ForeignApplication.from with a hand-written mount and unmount, a channel to the host and CSS scoped at compile time",
+  "type": "module",
+  "imports": {
+    "#src/*.svelte": "./src/*.svelte",
+    "#src/*": "./src/*.js"
+  },
+  "scripts": {
+    "server:dev": "vite --config .configs/builders/vite.config.ts",
+    "compile": "sh scripts/compile.sh",
+    "preview": "vite preview --config .configs/builders/vite.config.ts",
+    "typecheck": "bun check --no-pretty -p tsconfig.json",
+    "lint": "devz lint",
+    "lint:fix": "devz lint --fix",
+    "test": "bun test --max-concurrency=10",
+    "clean": "sh scripts/clean.sh"
+  },
+  "dependencies": {
+    "@venizia/ardor": "workspace:*",
+    "@venizia/ignis-helpers": "catalog:",
+    "@venizia/ignis-inversion": "catalog:",
+    "foreign-host": "workspace:*",
+    "svelte": "catalog:"
+  },
+  "devDependencies": {
+    "@module-federation/vite": "catalog:",
+    "@sveltejs/vite-plugin-svelte": "catalog:",
+    "@types/bun": "catalog:",
+    "@venizia/dev-configs": "catalog:",
+    "eslint": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "postcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  },
+  "engines": {
+    "bun": ">=1.4"
+  }
+}

@@ -1,14 +1,16 @@
 /**
- * Drives the Vue remote (examples/foreign-vue-remote) next to the React remote in the foreign host, in one browser
- * engine: the channel works both ways, its CSS equals the React remote's under @scope, and a hundred show and hide
- * cycles leave nothing behind. The Vue remote is built and served by `vite preview` on :5175, the React remote the
- * same on :5174, the host by `vite dev` on :5173.
+ * Drives a remote written in another framework (E2E_REMOTE: vue, svelte) next to the React remote in the foreign
+ * host, in one browser engine: the channel works both ways, its CSS equals the React remote's under @scope, and a
+ * hundred show and hide cycles leave nothing behind. The remote is built and served by `vite preview` on its port
+ * (:5175 Vue, :5176 Svelte), the React remote the same on :5174, the host by `vite dev` on :5173.
  *
  * Needs `make build-all` first. A cycle check reads Chrome's own counters (listeners and nodes) in a Chromium
  * based engine; Firefox and WebKit have none, so there it counts the nodes, scope roots and links of the page.
  *
- * Usage: E2E_ENGINE=chrome|chromium|msedge|firefox|webkit make e2e-vue   (default: the installed Google Chrome)
- * Env:   E2E_ENGINE  the engine to drive; firefox and webkit need `playwright-core install` of that browser first
+ * Usage: E2E_REMOTE=vue|svelte E2E_ENGINE=chrome|chromium|msedge|firefox|webkit make e2e-vue|e2e-svelte
+ * Env:   E2E_REMOTE  the remote to drive
+ *        E2E_ENGINE  the engine to drive (default: the installed Google Chrome); firefox and webkit need
+ *                    `playwright-core install` of that browser first
  */
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,8 +22,40 @@ import type { Browser, CDPSession, Page } from 'playwright-core';
 import { E2EEngine } from './engine.ts';
 import { E2EServers } from './servers.ts';
 
-const { HOST_DIR, REMOTE_DIR, VUE_DIR, HOST_URL, MANIFEST_URL, VUE_MANIFEST_URL, SERVER_TIMEOUT } =
-  E2EServers;
+const { HOST_DIR, REMOTE_DIR, HOST_URL, MANIFEST_URL, SERVER_TIMEOUT } = E2EServers;
+
+const REMOTES = {
+  vue: {
+    label: 'Vue',
+    dir: E2EServers.VUE_DIR,
+    manifestUrl: E2EServers.VUE_MANIFEST_URL,
+    scope: 'stock',
+    title: 'Stock',
+    count: 8,
+  },
+  svelte: {
+    label: 'Svelte',
+    dir: E2EServers.SVELTE_DIR,
+    manifestUrl: E2EServers.SVELTE_MANIFEST_URL,
+    scope: 'tally',
+    title: 'Tally',
+    count: 5,
+  },
+};
+
+const REMOTE_NAME = process.env.E2E_REMOTE ?? '';
+const SELECTED = Object.entries(REMOTES).find(([name]) => {
+  return name === REMOTE_NAME;
+})?.[1];
+
+if (!SELECTED) {
+  throw new Error(
+    `[e2e] E2E_REMOTE is "${REMOTE_NAME}": use one of ${Object.keys(REMOTES).join(', ')}`,
+  );
+}
+
+const { label, scope, title, count } = SELECTED;
+const lower = title.toLowerCase();
 const TEST_TIMEOUT = 60_000;
 const CYCLES = 100;
 const CARD_PROPS = [
@@ -63,19 +97,21 @@ const readStyle = async (opts: {
   }, opts);
 };
 
-const toggleVue = async (opts: { isShown: boolean }): Promise<void> => {
-  const heading = page.getByRole('heading', { name: 'Stock (Vue remote)' });
+const toggleRemote = async (opts: { isShown: boolean }): Promise<void> => {
+  const heading = page.getByRole('heading', { name: `${title} (${label} remote)` });
 
   await page
-    .getByRole('button', { name: opts.isShown ? 'Show the Vue remote' : 'Hide the Vue remote' })
+    .getByRole('button', {
+      name: opts.isShown ? `Show the ${label} remote` : `Hide the ${label} remote`,
+    })
     .click();
   await heading.waitFor({ state: opts.isShown ? 'visible' : 'detached' });
 
   if (!opts.isShown) {
     // The element leaves before the host's async destroy has unmounted the app and detached the stylesheets.
-    await page.waitForFunction(() => {
-      return document.querySelectorAll('[data-foreign-scope="stock"]').length === 0;
-    });
+    await page.waitForFunction((scopeName) => {
+      return document.querySelectorAll(`[data-foreign-scope="${scopeName}"]`).length === 0;
+    }, scope);
   }
 };
 
@@ -132,9 +168,9 @@ beforeAll(async () => {
   }
 
   E2EServers.build({ cwd: REMOTE_DIR, label: 'React remote' });
-  E2EServers.build({ cwd: VUE_DIR, label: 'Vue remote' });
+  E2EServers.build({ cwd: SELECTED.dir, label: `${label} remote` });
   await E2EServers.start({ cwd: REMOTE_DIR, args: ['preview'], url: MANIFEST_URL });
-  await E2EServers.start({ cwd: VUE_DIR, args: ['preview'], url: VUE_MANIFEST_URL });
+  await E2EServers.start({ cwd: SELECTED.dir, args: ['preview'], url: SELECTED.manifestUrl });
   await E2EServers.start({ cwd: HOST_DIR, args: [], url: HOST_URL });
   // The first load can make Vite optimize dependencies and reload the page: warm up, drop its errors, load afresh.
   await page.goto(HOST_URL);
@@ -142,7 +178,7 @@ beforeAll(async () => {
   pageErrors.length = 0;
   await page.goto(HOST_URL);
   await page.getByRole('heading', { name: 'Inventory (ARDOR remote)' }).waitFor();
-  await toggleVue({ isShown: true });
+  await toggleRemote({ isShown: true });
 }, SERVER_TIMEOUT);
 
 afterAll(async () => {
@@ -155,64 +191,64 @@ afterAll(async () => {
   await E2EServers.stopAll();
 }, SERVER_TIMEOUT);
 
-describe(`a Vue remote over federation in ${E2EEngine.NAME}`, () => {
+describe(`a ${label} remote over federation in ${E2EEngine.NAME}`, () => {
   test(
     'C28: the channel works both ways',
     async () => {
-      await page.getByRole('button', { name: 'Ask the host for a stock token' }).click();
-      await page.getByText('demo-token-for-stock', { exact: true }).waitFor();
+      await page.getByRole('button', { name: `Ask the host for a ${lower} token` }).click();
+      await page.getByText(`demo-token-for-${lower}`, { exact: true }).waitFor();
 
-      await page.getByRole('button', { name: 'Count the items of the Vue remote' }).click();
-      await page.getByText('Stock of A-100: 8', { exact: true }).waitFor();
+      await page.getByRole('button', { name: `Count the items of the ${label} remote` }).click();
+      await page.getByText(`Stock of A-100: ${count}`, { exact: true }).waitFor();
 
       await page.getByRole('button', { name: /^Theme: / }).click();
-      await page.getByText('Stock theme: dark', { exact: true }).waitFor();
+      await page.getByText(`${title} theme: dark`, { exact: true }).waitFor();
       await page.getByRole('button', { name: /^Theme: / }).click();
-      await page.getByText('Stock theme: light', { exact: true }).waitFor();
+      await page.getByText(`${title} theme: light`, { exact: true }).waitFor();
     },
     TEST_TIMEOUT,
   );
 
   test(
-    'C29: the Vue card has the computed styles of the React card, and neither leaks into the host',
+    `C29: the ${label} card has the computed styles of the React card, and neither leaks into the host`,
     async () => {
       const react = await readStyle({ selector: '.rounded-lg.border-2', props: CARD_PROPS });
-      const vue = await readStyle({ selector: '.card', props: CARD_PROPS });
+      const other = await readStyle({ selector: '.card', props: CARD_PROPS });
       const scopeRoot = await readStyle({
-        selector: '[data-foreign-scope="stock"]',
+        selector: `[data-foreign-scope="${scope}"]`,
         props: ['font-size'],
       });
       const hostText = await readStyle({ selector: '.shell-text', props: ['font-size'] });
 
-      expect(vue).toEqual(react);
+      expect(other).toEqual(react);
       expect(scopeRoot['font-size']).toBe('40px');
       expect(hostText['font-size']).toBe('16px');
 
       await page.getByRole('button', { name: /^Theme: / }).click();
-      await page.getByText('Stock theme: dark', { exact: true }).waitFor();
+      await page.getByText(`${title} theme: dark`, { exact: true }).waitFor();
       await page.getByText('Theme from the host: dark', { exact: true }).waitFor();
 
       const reactDark = await readStyle({ selector: '.rounded-lg.border-2', props: CARD_PROPS });
-      const vueDark = await readStyle({ selector: '.card', props: CARD_PROPS });
+      const otherDark = await readStyle({ selector: '.card', props: CARD_PROPS });
 
-      expect(vueDark).toEqual(reactDark);
-      expect(vueDark['background-color']).toBe('rgb(0, 0, 0)');
+      expect(otherDark).toEqual(reactDark);
+      expect(otherDark['background-color']).toBe('rgb(0, 0, 0)');
 
       await page.getByRole('button', { name: /^Theme: / }).click();
-      await page.getByText('Stock theme: light', { exact: true }).waitFor();
+      await page.getByText(`${title} theme: light`, { exact: true }).waitFor();
       await page.getByText('Theme from the host: light', { exact: true }).waitFor();
     },
     TEST_TIMEOUT,
   );
 
   test(`C30: ${CYCLES} show and hide cycles leave the page as it was`, async () => {
-    await toggleVue({ isShown: false });
+    await toggleRemote({ isShown: false });
 
     const baseline = await measure();
 
     for (let cycle = 0; cycle < CYCLES; cycle += 1) {
-      await toggleVue({ isShown: true });
-      await toggleVue({ isShown: false });
+      await toggleRemote({ isShown: true });
+      await toggleRemote({ isShown: false });
     }
 
     const after = await measure();
@@ -224,13 +260,13 @@ describe(`a Vue remote over federation in ${E2EEngine.NAME}`, () => {
       expect(baseline.chromeNodes).toBeGreaterThan(0);
     }
 
-    // The answer of the React remote (3) replaces the Vue answer (8) on the page, so the wait below is for a new one.
+    // The answer of the React remote (3) replaces the answer of the other remote on the page, so the wait below is for a new one.
     await page.getByRole('button', { name: 'Count the items of the remote' }).click();
     await page.getByText('Stock of A-100: 3', { exact: true }).waitFor();
 
-    await toggleVue({ isShown: true });
-    await page.getByRole('button', { name: 'Count the items of the Vue remote' }).click();
-    await page.getByText('Stock of A-100: 8', { exact: true }).waitFor();
+    await toggleRemote({ isShown: true });
+    await page.getByRole('button', { name: `Count the items of the ${label} remote` }).click();
+    await page.getByText(`Stock of A-100: ${count}`, { exact: true }).waitFor();
   }, 180_000);
 
   test('no error reached the page', () => {
