@@ -2,6 +2,7 @@ import { ConstClass, type TConstValue } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { useForeignHost } from './context.tsx';
+import { ForeignLeave } from './leave.ts';
 import type { IForeignOutletProps } from './types.ts';
 import { ForeignMount, type IForeignMounted } from './mount.ts';
 import { ForeignScopes } from '../wire/index.ts';
@@ -46,6 +47,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
     remoteProps,
     onError: host.onError,
     onMounted: props.onMounted,
+    onBeforeLeave: props.onBeforeLeave,
     hasErrorView,
   });
 
@@ -56,6 +58,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
       remoteProps,
       onError: host.onError,
       onMounted: props.onMounted,
+    onBeforeLeave: props.onBeforeLeave,
       hasErrorView,
     };
   });
@@ -114,6 +117,13 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
       if (!isCancelled) {
         setState({ phase: ForeignOutletPhases.MOUNTED });
         latestRef.current.onMounted?.({ channel: mounted?.channel });
+        const channel = mounted?.channel;
+
+        latestRef.current.onBeforeLeave?.({
+          check: (options) => {
+            return ForeignLeave.check({ channel, timeout: options?.timeout });
+          },
+        });
       }
     };
 

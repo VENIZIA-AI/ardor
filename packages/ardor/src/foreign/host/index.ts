@@ -5,8 +5,10 @@ export {
   type IForeignRemotesOptions,
 } from './remotes.ts';
 export {
+  ForeignCommands,
   ForeignErrorCodes,
   ForeignRemoteTypes,
+  type IForeignLeaveAnswer,
   type IForeignFederationRemote,
   type IForeignFrameRemote,
   type IForeignProvider,
@@ -17,6 +19,7 @@ export { ArdorHost, ForeignHostProvider } from './context.tsx';
 export type * from './types.ts';
 export { ForeignMount, type IForeignHostMountOptions, type IForeignMounted } from './mount.ts';
 export { ForeignOutlet } from './outlet.tsx';
+export { ForeignLeave, type IForeignLeaveCheckOptions } from './leave.ts';
 export {
   type IIPCCarrier,
   type IIPCChannel,

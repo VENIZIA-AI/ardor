@@ -809,6 +809,65 @@ bundle carries the schemas of the commands it serves. A remote that is not an AR
 `ipc.handle({ command, handler })`, and its args are not validated. Event data the host sends is not
 validated in the remote.
 
+## Ask before the user leaves a remote
+
+Before the host navigates away from a remote, it can ask the remote whether the user may leave, for example because a form has unsaved changes. ARDOR defines the command `CHECK_LEAVE` (`ForeignCommands.CHECK_LEAVE`, value `foreign.check_leave`). It takes no args, and the remote answers `{ isAllowed: boolean }`.
+
+An ARDOR remote answers from a `BaseIPCController`, with the contract entry `ForeignLeaveCommand`:
+
+```ts
+import { BaseIPCController } from '@venizia/ardor';
+import { ForeignLeaveCommand } from '@venizia/ardor/remote';
+
+export class OrderFormController extends BaseIPCController {
+  isDirty = false;
+
+  override bindRoutes(): void {
+    this.bindRoute({ configs: ForeignLeaveCommand }).to({
+      handler: () => {
+        return { isAllowed: !this.isDirty };
+      },
+    });
+  }
+
+  override bindEvents(): void {}
+}
+```
+
+A remote that is not an ARDOR app answers with `ipc.handle({ command: ForeignCommands.CHECK_LEAVE, handler })` on the `ipc` its `render` receives.
+
+On the host, `ForeignLeave.check({ channel, timeout })` sends it and answers `{ isAllowed }`:
+
+| What happens | `isAllowed` |
+|---|---|
+| The remote answers `{ isAllowed: false }` | `false`: stay |
+| The remote answers `{ isAllowed: true }`, or anything else | `true` |
+| No answer within the timeout (`504 ipc.timeout`); 3 seconds unless you pass `timeout` | `true` |
+| The remote does not serve the command (`501 ipc.command_unknown`) | `true` |
+| The channel is closed (`503 ipc.channel_closed`), or there is none | `true` |
+| Any other failure, such as a handler that throws (`500`) | `true` |
+
+Only an explicit `false` keeps the user, so a slow or broken remote never traps them.
+
+`ForeignOutlet` hands you the check through its `onBeforeLeave` prop. It calls the prop with `{ check }` each time the remote mounts; keep the latest one and call it from your router guard. A check kept from a remote that has since unmounted finds its channel closed and answers `isAllowed: true`.
+
+```tsx
+const leaveRef = useRef<(() => Promise<{ isAllowed: boolean }>) | undefined>(undefined);
+
+<ForeignOutlet
+  remote="orders"
+  basePath="/orders"
+  onBeforeLeave={({ check }) => {
+    leaveRef.current = check;
+  }}
+/>;
+
+// In the router guard, before leaving /orders:
+const { isAllowed } = leaveRef.current ? await leaveRef.current() : { isAllowed: true };
+```
+
+`check({ timeout })` takes another `IDuration` for one call, for example `{ unit: 'millisecond', value: 500 }`.
+
 ## Errors of the channel
 
 Errors carry a `normalized.code`. They cross the channel with their code and text.
@@ -837,4 +896,3 @@ A timeout or an abort only stops the caller from waiting: the handler on the oth
 - The plain CSS set for browsers without `@scope`.
 - The iframe path for untrusted apps (`FRAME` entries).
 - The handshake of the channel, heartbeats and rate limits.
-- Child controllers on the remote side that answer commands the host invokes, and the `CHECK_LEAVE` command.
