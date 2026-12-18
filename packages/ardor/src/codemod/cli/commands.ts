@@ -30,7 +30,8 @@ Moves the names removed from @venizia/ardor to what replaces them:
   Logger.getInstance({ scope }), new Logger({ scope })  LoggerFactory.getLogger([scope]) (enableDebug is dropped, with a note)
   Logger (a type)                                       ILogger
   ISendResponse                                         INetworkResponse
-  IAuthUser, IArtifactIndex                             IStoredAuthUser, IArdorArtifactIndex
+  IAuthUser                                             IStoredAuthUser
+  IArdorArtifactIndex                                   IArtifactIndex
   IApplication                                          IArdorApplicationProps
   IReactAdminDataProvider, IReactAdminAuthProvider      TReactAdminDataProvider, TReactAdminAuthProvider
   ValueOf, ValueOrPromise                               TValueOf, TValueOrPromise

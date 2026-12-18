@@ -1,7 +1,7 @@
 ---
 type: Convention
 title: Binding key namespaces
-description: An ARDOR binding key is either a fixed CoreBindings constant or a `<namespace>.<key>` string, built by a stereotype (discovery) or by the application's service/repository/dataSource/component methods (by hand); both record the key on the class, so both resolve by target.
+description: An ARDOR binding key is either a fixed CoreBindings constant or a `<namespace>.<key>` string, built by a stereotype (listed in `artifacts()`) or by the application's service/repository/dataSource/component methods (by hand); both record the key on the class, so both resolve by target.
 resource: packages/kernel/src/common/keys.ts
 tags: [conventions, di, bindings]
 ---
@@ -11,7 +11,7 @@ tags: [conventions, di, bindings]
 
 - [The two shapes](#the-two-shapes)
 - [Only the stereotype and the hooks check the namespace](#only-the-stereotype-and-the-hooks-check-the-namespace)
-- [Discovery: declare with a stereotype](#discovery-declare-with-a-stereotype)
+- [Declare with a stereotype, list it in `artifacts()`](#declare-with-a-stereotype-list-it-in-artifacts)
 - [The minifier trap](#the-minifier-trap)
 - [How a key becomes a type](#how-a-key-becomes-a-type)
 - [Storage keys are the same idea, different registry](#storage-keys-are-the-same-idea-different-registry)
@@ -41,8 +41,8 @@ export class CoreBindings {
 ```
 
 The framework binds the first two itself in `preConfigure()`, and `BaseArdorApplication` binds the four
-`DEFAULT_*` keys in `bindDefaults()`; every other `CoreBindings` key is declared with `@provide` in the application's `@configuration()` class and bound by
-`registerDiscoveredArtifacts()`. Which is which is listed per key in
+`DEFAULT_*` keys in `bindDefaults()`; every other `CoreBindings` key is declared with `@provide` in the application's `@configuration()` class and bound when
+`artifacts()` or a feature lists the configuration. Which is which is listed per key in
 [binding keys](/reference/binding-keys.md).
 
 **Per-artifact keys** have the shape `<namespace>.<key>`, with the namespace from
@@ -51,7 +51,7 @@ The framework binds the first two itself in `preConfigure()`, and `BaseArdorAppl
 
 | Mode | How | Key |
 |---|---|---|
-| Discovery | a stereotype (`@service()`, `@repository(...)`, `@datasource()`, `@component()`) and `registerDiscoveredArtifacts()` in `preConfigure()` | the stereotype's `binding`, else `<namespace>.<ClassName>` |
+| Listed | a stereotype (`@service()`, `@repository(...)`, `@datasource()`, `@component()`) and the class listed in `artifacts()` or in a feature's `artifacts` (`registerArtifacts()` in `preConfigure()`) | the stereotype's `binding`, else `<namespace>.<ClassName>` |
 | By hand | `this.service(X)`, `this.repository(X)`, `this.dataSource(X)`, `this.component(X)` in `bindContext()` | `opts.binding` > the class's stereotype `binding` > `<namespace>.<ClassName>` |
 
 Both live in `packages/kernel/src/application/abstract.ts`. The by-hand methods take
@@ -66,7 +66,7 @@ this.service(AuditService, { binding: { namespace: 'services', key: 'audit' } })
 
 `allowOverride: false` throws when another class takes a key that a locked class holds (a subclass included); only `bindContext()` replaces it. Registering the same class again is allowed.
 
-Every kind defaults to `BindingScopes.SINGLETON`, discovery included. IGNIS's server defaults
+Every kind defaults to `BindingScopes.SINGLETON`, listed classes included. IGNIS's server defaults
 services and repositories to transient; ARDOR does not, because every component then shares one
 repository or service. a stereotype's `scope` (`@service({ scope })`) overrides it, and there is no per-call `scope` option; a hook resolves on every render, so a transient
 binding gives a new instance each time.
@@ -85,11 +85,12 @@ namespace; a `{ key }` is the caller's to get right.
 `bindingList()` checks nothing. A typo there binds the class under a key nobody
 asks for, and the failure surfaces later as an unresolved binding inside `useInjectable`.
 
-## Discovery: declare with a stereotype
+## Declare with a stereotype, list it in `artifacts()`
 
 A stereotype from `@venizia/ignis-kernel/metadata`, re-exported by
-`packages/kernel/src/artifact/metadata.ts`, marks the class and `preConfigure()` binds it. How the
-class gets discovered is in [DI in the browser](/architecture/di-in-the-browser.md).
+`packages/kernel/src/artifact/metadata.ts`, records the key on the class. The stereotype alone
+binds nothing: `preConfigure()` binds the classes that `artifacts()` and `features()` list (for
+example `[AutoArtifacts]`). How a class gets listed is in [DI in the browser](/architecture/di-in-the-browser.md).
 
 ```typescript
 import { BaseService, service } from '@venizia/ardor';
@@ -137,7 +138,7 @@ is still resolved by `{ target }`, whichever way its key was made; only a value 
 key an application types, by building it with `BindingKey.build<T>`.
 
 One limit remains: **a derived key is still `<namespace>.<Class.name>`**, and the container stores
-bindings by that string. Two stereotyped classes with the same name in one namespace make `start()` throw
+bindings by that string. Two listed classes with the same name in one namespace make `start()` throw
 (`describeCollision`); registration by hand replaces silently, and resolving the first class by `target` then throws, naming the key and the class, because the hook compares the bound class with the target. Two same-named classes in
 different feature folders hit this, and so can a minified build whose chunks reuse a short name. An
 explicit `binding` avoids it.
@@ -150,10 +151,10 @@ reads the key recorded on the class first, the derived key only for a raw `bind(
 in `remote-repository.test.ts`, a `test.failing` until 2026-10-07, now passes as a plain test. Both
 packages are needed: an older inversion reads the derived key first.
 
-**Two classes deriving one key throw at `start()`.** IGNIS's `registerDiscoveredArtifacts()` runs
-`ArtifactBindingKey.assertNoDerivedCollision` over the discovered list before binding
-(`packages/kernel/src/application/abstract.ts`), so a second class with the same derived key no
-longer silently replaces the first. A pinned `binding` is never counted, and a subclass discovered
+**Two classes deriving one key throw at `start()`.** IGNIS's `registerArtifacts()`, which
+`preConfigure()` calls (`packages/kernel/src/application/abstract.ts`), runs
+`ArtifactBindingKey.assertNoDerivedCollision` over the classes the application lists, so a second class with the same derived key no
+longer silently replaces the first. A pinned `binding` is never counted, and a subclass listed
 after its same-named parent is an override. Only `start()` checks, never decoration, so a hot reload
 that re-evaluates a module is not an error. A pinned key is checked too: two different classes of different names that pin one key (or one pins what the other derives) throw `The key '<key>' is claimed by both <A> and <B>`; before, the later import won in silence. `service()` and the other by-hand methods derive through
 `ArtifactBindingKey.resolve`, the one IGNIS derivation, re-exported from ARDOR's metadata barrel.

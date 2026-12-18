@@ -45,10 +45,10 @@ Create `src/application.ts`:
 
 <<< @/../../../examples/5-mins-qs/src/application.ts{ts}
 
-`src/application.ts` creates the application container by extending `BaseArdorApplication`. Its `artifacts()` method returns `AutoArtifacts`, which supplies the list of decorated classes discovered at build time.
+`src/application.ts` creates the application container by extending `BaseArdorApplication`. Its `artifacts()` method returns `AutoArtifacts`, which supplies the list of decorated classes the build found. The application registers exactly that list; an application that lists nothing registers nothing.
 
 > [!WARNING]
-> The module that imports `AutoArtifacts` must not define decorated classes or be imported by them. Violating this rule creates an import cycle that leads to `[artifacts] 'services' lists an entry that is not a class (position N)` during startup. Keep each decorated class in its own file and keep `application.ts` free of decorated classes.
+> The module that imports `AutoArtifacts` must not define decorated classes or be imported by them. Violating this rule creates an import cycle, and the list holds an entry that is not a class when startup registers it. Keep each decorated class in its own file and keep `application.ts` free of decorated classes.
 
 ## 5. Pages
 
@@ -70,7 +70,7 @@ Create `src/main.tsx`:
 
 <<< @/../../../examples/5-mins-qs/src/main.tsx{tsx}
 
-`src/main.tsx` starts the application container and mounts the React root. It passes no store: `reduxStore` is optional, so pass one only when the app has Redux state. `await application.start()` binds the application, its info, the default providers, the discovered classes and their `@provide` methods, then your `bindContext()` (the full order is in [Application](../core-concepts/application)). `ArdorApplication` receives the started container, wraps the tree in providers, and renders the `products` resource.
+`src/main.tsx` starts the application container and mounts the React root. It passes no store: `reduxStore` is optional, so pass one only when the app has Redux state. `await application.start()` binds the application, its info, the default providers, the classes `artifacts()` lists and their `@provide` methods, then your `bindContext()` (the full order is in [Application](../core-concepts/application)). `ArdorApplication` receives the started container, wraps the tree in providers, and renders the `products` resource.
 
 ## 7. Configure Vite
 
@@ -78,7 +78,7 @@ Replace the template's `vite.config.ts` at the project root with this one. `bun 
 
 <<< @/../../../examples/5-mins-qs/.configs/builders/vite.config.ts{ts}
 
-This file configures Vite with `IgnisArtifactsVitePlugin` to discover decorated classes under `src/` at build time. It forwards `/api` to the stub API on port 3100; point the proxy at your own backend when you have one. It also does what the preset does for the build (see [Vite setup](./vite-setup)): `strictExecutionOrder: true` runs each module after the modules it imports, which guards a production build against `Reflect.getMetadata is not a function`, and React gets a chunk of its own. How the plugin finds your classes, and what to do when it does not, is in [Auto boot](../core-concepts/auto-boot).
+This file configures Vite with `IgnisArtifactsVitePlugin` to list the decorated classes under `src/` at build time. It forwards `/api` to the stub API on port 3100; point the proxy at your own backend when you have one. It also does what the preset does for the build (see [Vite setup](./vite-setup)): `strictExecutionOrder: true` runs each module after the modules it imports, which guards a production build against `Reflect.getMetadata is not a function`, and React gets a chunk of its own. How the plugin finds your classes, and what to do when it does not, is in [Auto boot](../core-concepts/auto-boot).
 
 ## 8. Run it
 
@@ -109,7 +109,7 @@ For complete authentication options and contracts, see [Auth provider](../../ref
 
 ## What you built
 
-An ARDOR admin with a datasource, a repository, an application configuration that sets the options of the data, authentication and i18n providers, and a localized resource page. The application discovered its decorated classes through `AutoArtifacts`, and `ArdorApplication` mounted the UI with dependency injection intact. The project that [Create a project](create-a-project) generates is built the same way, plus Tailwind, an nginx image and runtime configuration.
+An ARDOR admin with a datasource, a repository, an application configuration that sets the options of the data, authentication and i18n providers, and a localized resource page. The application registered its decorated classes through `AutoArtifacts`, and `ArdorApplication` mounted the UI with dependency injection intact. The project that [Create a project](create-a-project) generates is built the same way, plus Tailwind, an nginx image and runtime configuration.
 
 ## Next steps
 

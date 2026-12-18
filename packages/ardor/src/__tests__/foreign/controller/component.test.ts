@@ -6,14 +6,10 @@ import {
   AbstractArdorApplication,
   CoreBindings,
   type IApplicationInfo,
+  type TArtifactIndexInput,
 } from '@venizia/ardor-kernel';
 import type { TClass } from '@venizia/ignis-helpers/common';
-import {
-  ControllerTransports,
-  controller,
-  type IArtifactMetadata,
-  MetadataRegistry,
-} from '@venizia/ignis-kernel/metadata';
+import { ControllerTransports, controller, MetadataRegistry } from '@venizia/ignis-kernel/metadata';
 
 import {
   DirectIPCCarrier,
@@ -52,8 +48,12 @@ class TestApplication extends AbstractArdorApplication {
   bindContext(): void {}
 }
 
-/** Started for real: discovery binds the controllers and `start()` runs the component. */
+/** Started for real: it lists the controller and `start()` runs the component. */
 class StartedApplication extends AbstractArdorApplication {
+  override artifacts(): TArtifactIndexInput {
+    return { controllers: [TokenController] };
+  }
+
   getAppInfo(): IApplicationInfo {
     return { name: 'ipc-started', version: '1.0.0', description: 'IPC component on start' };
   }
@@ -254,38 +254,7 @@ describe('IPCComponent options and invalid controllers', () => {
 });
 
 describe('IPCComponent on a started ARDOR application', () => {
-  const { artifacts } = MetadataRegistry.getInstance();
-  let saved: Array<{ target: object; metadata: IArtifactMetadata }> = [];
-
-  /** Leaves only `targets` discoverable, so the controllers other suites decorate stay out of this start. */
-  const discoverOnly = (opts: { targets: object[] }): void => {
-    saved = artifacts.list().flatMap((target) => {
-      const metadata = artifacts.get({ target });
-
-      return metadata ? [{ target, metadata }] : [];
-    });
-    artifacts.reset();
-
-    for (const entry of saved) {
-      if (opts.targets.includes(entry.target)) {
-        artifacts.register(entry);
-      }
-    }
-  };
-
-  afterEach(() => {
-    artifacts.reset();
-
-    for (const entry of saved) {
-      artifacts.register(entry);
-    }
-
-    saved = [];
-  });
-
   test('start() serves a controller bound with bindRoute through the server under IPCBindingKeys.SERVER', async () => {
-    discoverOnly({ targets: [TokenController] });
-
     const application = new StartedApplication();
 
     await application.start();

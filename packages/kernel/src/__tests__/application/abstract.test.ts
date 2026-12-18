@@ -12,7 +12,7 @@ import {
   type TValueOrPromise,
 } from '#src/common/index';
 import { Rejection } from '@venizia/dev-configs/testing';
-import { TestArdorApplication } from './test-application.ts';
+import { DiscoveringTestApplication } from './test-application.ts';
 
 class LifecycleSteps {
   static readonly PRE_CONFIGURE = 'preConfigure';
@@ -71,7 +71,7 @@ class LoggingService {
   }
 }
 
-class AppInfoTestApplication extends TestArdorApplication {
+class AppInfoTestApplication extends DiscoveringTestApplication {
   bindContextExecuted = false;
   appInfoAtBindContext: IApplicationInfo | null = null;
 
@@ -91,7 +91,7 @@ class AppInfoTestApplication extends TestArdorApplication {
   }
 }
 
-class AsyncLifecycleApplication extends TestArdorApplication {
+class AsyncLifecycleApplication extends DiscoveringTestApplication {
   readonly executionLog: Array<string> = [];
 
   getAppInfo(): IApplicationInfo {
@@ -117,7 +117,7 @@ class AsyncLifecycleApplication extends TestArdorApplication {
   }
 }
 
-class ContainerBindingApplication extends TestArdorApplication {
+class ContainerBindingApplication extends DiscoveringTestApplication {
   getAppInfo(): IApplicationInfo {
     return {
       name: 'ARDOR-container-binding-test',
@@ -129,7 +129,7 @@ class ContainerBindingApplication extends TestArdorApplication {
   bindContext(): void {}
 }
 
-class PostConfigureOverrideApplication extends TestArdorApplication {
+class PostConfigureOverrideApplication extends DiscoveringTestApplication {
   readonly lifecycleOrder: Array<string> = [];
 
   getAppInfo(): IApplicationInfo {
@@ -155,7 +155,7 @@ class PostConfigureOverrideApplication extends TestArdorApplication {
   }
 }
 
-class AsyncPostConfigureApplication extends TestArdorApplication {
+class AsyncPostConfigureApplication extends DiscoveringTestApplication {
   postConfigureCompleted = false;
 
   getAppInfo(): IApplicationInfo {
@@ -320,7 +320,7 @@ describe('AbstractArdorApplication - postConfigure override behavior', () => {
 describe('bindingList', () => {
   class ListedAuditService {}
 
-  class ListedApplication extends TestArdorApplication {
+  class ListedApplication extends DiscoveringTestApplication {
     getAppInfo(): IApplicationInfo {
       return { name: 'listed', version: '0.0.0', description: 'bindingList test' };
     }
@@ -365,7 +365,7 @@ describe('bindingList', () => {
   });
 });
 
-class AsyncAppInfoApplication extends TestArdorApplication {
+class AsyncAppInfoApplication extends DiscoveringTestApplication {
   async getAppInfo(): Promise<IApplicationInfo> {
     await new Promise<void>((resolve) => {
       setTimeout(resolve, 10);
@@ -420,7 +420,7 @@ class DefaultsOverridingConfiguration {
   }
 }
 
-class DefaultsApplication extends TestArdorApplication {
+class DefaultsApplication extends DiscoveringTestApplication {
   infoAtDefaults: IApplicationInfo | undefined;
 
   getAppInfo(): IApplicationInfo {

@@ -1,11 +1,11 @@
 import 'reflect-metadata';
 
+import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { BindingScopes, getError } from '@venizia/ignis-inversion';
 
 import {
   BaseArdorApplication,
-  configuration,
   CoreBindings,
   DefaultRestDataProvider,
   type IApplicationInfo,
@@ -13,11 +13,9 @@ import {
   type INetworkResponse,
   type IResponseSchema,
   NetworkResponseReader,
-  type IRestDataProviderOptions,
   type ISendParams,
-  provide,
   RequestBodyEncoder,
-  type TAuthProviderOptions,
+  type TArtifactIndexInput,
 } from '@venizia/ardor';
 
 // --- the transport: what a desktop shell exposes instead of fetch (Tauri's `invoke`, a Worker
@@ -148,23 +146,11 @@ export class IPCDataProvider extends DefaultRestDataProvider {
   }
 }
 
-// Discovered, never referenced by name: start() binds its @provide methods.
-@configuration()
-export class IPCConfiguration {
-  // The base class still needs its options; the URL is never used by the IPC send.
-  @provide({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })
-  restDataProviderOptions(): IRestDataProviderOptions {
-    return { url: 'ipc://local', noAuth: { regex: /./ } };
-  }
-
-  // No react-admin shell here: nothing signs in through an auth provider.
-  @provide({ key: CoreBindings.AUTH_PROVIDER_OPTIONS })
-  authProviderOptions(): TAuthProviderOptions {
-    return { use: false };
-  }
-}
-
 class Application extends BaseArdorApplication {
+  override artifacts(): TArtifactIndexInput {
+    return [AutoArtifacts];
+  }
+
   getAppInfo(): IApplicationInfo {
     return { name: 'ipc-example', version: '0.0.0', description: 'ARDOR over an IPC transport' };
   }

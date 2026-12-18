@@ -90,7 +90,7 @@ export function SocketAddress() {
 }
 ```
 
-`Ardor.useInjectable({ key })` throws when nothing is bound under the key, so bind it in a configuration the application discovers or in `bindContext()`. `@inject({ key })` is not checked against the parameter it decorates: annotate that parameter with `TBindingKeyValue<typeof AppBindings.SOCKET_URL>`, which names the type the key carries.
+`Ardor.useInjectable({ key })` throws when nothing is bound under the key, so bind it in a configuration that `artifacts()` or a feature lists, or in `bindContext()`. `@inject({ key })` is not checked against the parameter it decorates: annotate that parameter with `TBindingKeyValue<typeof AppBindings.SOCKET_URL>`, which names the type the key carries.
 
 > [!WARNING]
 > Do not derive the keys from the application's `bindingList()`. `bindingList()` binds classes, and a class resolves by `{ target }`.

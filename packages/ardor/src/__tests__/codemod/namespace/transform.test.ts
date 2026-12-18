@@ -422,7 +422,7 @@ describe('NamespaceTransform: ISendResponse', () => {
 
 const SHADOWED_TYPE_RENAMES: Array<[string, string]> = [
   ['IAuthUser', 'IStoredAuthUser'],
-  ['IArtifactIndex', 'IArdorArtifactIndex'],
+  ['IArdorArtifactIndex', 'IArtifactIndex'],
   ['IApplication', 'IArdorApplicationProps'],
   ['IReactAdminDataProvider', 'TReactAdminDataProvider'],
   ['IReactAdminAuthProvider', 'TReactAdminAuthProvider'],

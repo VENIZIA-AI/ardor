@@ -87,7 +87,8 @@ export type UserLeaf = TFullPaths<UserRecord>;
 | `IDataSourceAuth` | `interface` | Bridge settings returned by `getDataSourceAuth()`. | `resolvers` (`authToken`, `headers`), `onUnauthorized`, `errorRootKey` |
 | `IApplicationInfo` | `interface` | Application metadata, bound under `CoreBindings.APPLICATION_INFO`. | `name`, `version`, `description`, `id`, `author`; extends IGNIS's `IApplicationInfo`, so your own keys read as `unknown` |
 | `IFeatureBase` | `interface` | Base feature configuration, bound under `CoreBindings.FEATURES`. | `name`, `configurations`, `artifacts`, `permissions` |
-| `IArdorArtifactIndex` | `interface` | Artifact registry index emitted by code generation and verified at application `start()`. | - |
+| `IArtifactIndex` | `interface` | One artifact index: classes grouped by kind, as IGNIS reads it. | - |
+| `TArtifactIndexInput` | `type` | What `artifacts()` returns: an index, a group such as `AutoArtifacts`, `{ when, index }`, or an array of them. | - |
 | `IPermissionProvider` | `interface` | Authorization checker contract, bound under `CoreBindings.PERMISSION_PROVIDER`. | `canAccess` |
 | `IArdorApplication` | `interface` | Application lifecycle contract implemented by `AbstractArdorApplication`. | - |
 

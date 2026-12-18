@@ -23,11 +23,16 @@ export {
 } from '@venizia/ignis-kernel/metadata';
 
 export type {
+  IArtifactGroup,
+  IArtifactIndex,
   IArtifactMetadata,
   IArtifactRegistrationOptions,
   TBindingNamespace,
   TBindingScope,
 } from '@venizia/ignis-kernel/metadata';
+
+// The index `artifacts()` returns and `features()` lists, from the IGNIS root: a type only, so no server code loads.
+export type { TArtifactIndexInput } from '@venizia/ignis-kernel';
 
 // The `type` of `@repository`: `REMOTE` for an `HTTPRepository`, which has no model.
 export { RepositoryTypes } from '@venizia/ignis-kernel/repository';

@@ -6,7 +6,7 @@ import { LoggerFactory } from '@venizia/ignis-helpers/core';
 export class LogWatch {
   private static readonly restores: Array<() => void> = [];
 
-  static on(opts: { scope: string; method: 'error' | 'warn' }) {
+  static on(opts: { scope: string; method: 'error' | 'warn' | 'debug' }) {
     const spy = spyOn(LoggerFactory.getLogger([opts.scope]), opts.method).mockImplementation(() => {
       return undefined;
     });

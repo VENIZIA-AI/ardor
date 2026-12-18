@@ -27,8 +27,8 @@ different value (`'@app/instance'`). See [Binding key namespaces](/conventions/b
 
 **Stereotype** - a class decorator from `@venizia/ignis-kernel/metadata`, re-exported by ARDOR
 (`service`, `component`, `configuration` and the rest). At import time it records the binding key
-on the class and appends the class to a process-global discovery list, which IGNIS's `registerDiscoveredArtifacts()`
-binds during `preConfigure()`, after the defaults of `BaseArdorApplication` and before the features, so
+on the class and appends the class to a process-wide list. That list registers nothing: the application
+binds the classes `artifacts()` and `features()` list, during `preConfigure()`, after the defaults of `BaseArdorApplication` and before the features, so
 a `bindingList()` entry under the same key overrides it, and a `bindContext()` binding overrides both - except that a class declared
 `allowOverride: false` is replaced by `bindContext()` alone. See
 [Binding key namespaces](/conventions/binding-key-namespaces.md).
@@ -49,7 +49,7 @@ Contrast with a class bound with `.toClass(...)` and a static value bound with `
 
 **Service** - a class of application logic (for example `PricingService`), as opposed to the
 framework-level providers, bound under `services.<ClassName>`. Two ways to register it, as in IGNIS:
-mark it `@service()` so the application discovers it, or call `this.service(X)` in `bindContext()`.
+mark it `@service()` and list it in `artifacts()`, or call `this.service(X)` in `bindContext()`.
 Both record the key on the class, so `useService({ target })` resolves either and asserts the class
 landed in the `services` namespace. A repository is the same with `@repository` /
 `this.repository(X)` / `useRepository`. See [Public surface](/reference/public-surface.md).

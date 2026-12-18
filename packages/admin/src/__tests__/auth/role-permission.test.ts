@@ -2,7 +2,11 @@ import 'reflect-metadata';
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { BindingScopes } from '@venizia/ignis-inversion';
-import { restoreArtifactsAfterEach } from '#src/__tests__/support/artifact-registry';
+import type { IArtifactIndex } from '@venizia/ignis-kernel';
+import {
+  discoveredIndex,
+  restoreArtifactsAfterEach,
+} from '#src/__tests__/support/artifact-registry';
 
 import { BaseArdorApplication } from '#src/application/index';
 import type { IAuthProvider } from '#src/common/index';
@@ -45,6 +49,10 @@ class PermissionConfiguration {
 }
 
 class ShopApplication extends BaseArdorApplication {
+  override artifacts(): IArtifactIndex {
+    return discoveredIndex();
+  }
+
   getAppInfo(): IApplicationInfo {
     return { name: 'shop', version: '1.0.0', description: 'role grants through the auth provider' };
   }

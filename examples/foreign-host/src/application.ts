@@ -1,13 +1,15 @@
 import 'reflect-metadata';
 
+import AutoArtifacts from '@venizia/ignis-boot/auto';
+
 import {
   AbstractArdorApplication,
   ForeignComponent,
   type IApplicationInfo,
   IPCComponent,
+  type TArtifactIndexInput,
 } from '@venizia/ardor';
 
-import { ShellController } from '#src/controllers/shell.controller';
 import { remotes } from '#src/remotes';
 
 export class Application extends AbstractArdorApplication {
@@ -15,8 +17,11 @@ export class Application extends AbstractArdorApplication {
     return { name: 'foreign-host', version: '0.0.0', description: 'ARDOR shell for a foreign app' };
   }
 
+  override artifacts(): TArtifactIndexInput {
+    return [AutoArtifacts];
+  }
+
   bindContext(): void {
-    this.controller(ShellController);
     this.component(IPCComponent);
     this.component(ForeignComponent, {
       options: { remotes, fallback: { loading: 'Loading the inventory remote' } },

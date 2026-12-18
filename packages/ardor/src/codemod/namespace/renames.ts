@@ -102,7 +102,7 @@ export class TypeExportRenames {
   static readonly TARGETS: Readonly<Record<string, string>> = {
     ISendResponse: 'INetworkResponse',
     IAuthUser: 'IStoredAuthUser',
-    IArtifactIndex: 'IArdorArtifactIndex',
+    IArdorArtifactIndex: 'IArtifactIndex',
     IApplication: 'IArdorApplicationProps',
     IReactAdminDataProvider: 'TReactAdminDataProvider',
     IReactAdminAuthProvider: 'TReactAdminAuthProvider',

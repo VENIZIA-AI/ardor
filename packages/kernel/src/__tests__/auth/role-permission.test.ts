@@ -14,7 +14,7 @@ import {
   type IPermissionProvider,
   type IRolePermissionProviderOptions,
 } from '#src/common/index';
-import { TestArdorApplication } from '../application/test-application.ts';
+import { DiscoveringTestApplication } from '../application/test-application.ts';
 
 class Roles {
   static readonly ADMIN = 'admin';
@@ -324,7 +324,7 @@ class PermissionConfiguration {
   }
 }
 
-class PermissionApplication extends TestArdorApplication {
+class PermissionApplication extends DiscoveringTestApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'role-permission-test', version: '1.0.0', description: 'role grants' };
   }
