@@ -17,7 +17,7 @@ interface ITestFailingPayload {
   error: Error;
 }
 
-class TestApiService extends BaseService {
+class TestAPIService extends BaseService {
   protected resource: string;
 
   constructor(opts: { scope: string; resource: string }) {
@@ -50,7 +50,7 @@ describe('api decorator', () => {
   });
 
   test('returns the awaited result of the original method', async () => {
-    const service = new TestApiService({
+    const service = new TestAPIService({
       scope: 'test-scope',
       resource: 'items',
     });
@@ -68,7 +68,7 @@ describe('api decorator', () => {
   });
 
   test('rethrows the error unchanged and calls logger error once with method name and resource when original method throws', async () => {
-    const service = new TestApiService({
+    const service = new TestAPIService({
       scope: 'test-scope',
       resource: 'items',
     });

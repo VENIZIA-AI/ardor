@@ -14,7 +14,7 @@ import {
 } from '@/common';
 import { BaseService } from '@/artifact/bases';
 import { BrowserStorage } from '@/browser/storage';
-import { StorageCodecs } from '@/browser/storage-codecs';
+import { StorageCodec } from '@/browser/storage-codec';
 import { AuthTokenStore } from './token.store';
 
 /** What a subscriber of `DefaultAuthService` is told: `isExternal` is a change another tab of the application made. */
@@ -71,7 +71,7 @@ export class DefaultAuthService extends BaseService {
           key,
           fallback: null,
           storage: StorageAreas.LOCAL,
-          codec: StorageCodecs.text(),
+          codec: StorageCodec.text(),
         });
       })
       .join('\u0000');

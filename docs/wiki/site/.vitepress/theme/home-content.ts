@@ -164,7 +164,7 @@ createRoot(document.getElementById('root')!).render(
     {
       name: 'features',
       title: 'Features and runtime config',
-      text: 'Features.define packages configurations, resources, routes and messages. RuntimeConfig.get lets one image serve every environment.',
+      text: 'Feature.define packages configurations, resources, routes and messages. RuntimeConfig.get lets one image serve every environment.',
       href: '/references/features',
     },
     {

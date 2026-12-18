@@ -1,7 +1,7 @@
 // The public surface: the feature type and its statics. `FeatureMessagesHelper` stays internal to the
 // admin package.
 export {
-  Features,
+  Feature,
   type IMenuEntry,
   type IRouteAccess,
   type TArdorRoute,

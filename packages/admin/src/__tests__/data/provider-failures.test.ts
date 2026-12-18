@@ -11,8 +11,8 @@ const applicationInfo: IApplicationInfo = {
   description: 'ARDOR test application',
 };
 
-const restDataProviderOptions = (opts: { baseUrl: string }): IRestDataProviderOptions => {
-  return { url: opts.baseUrl, noAuth: { regex: /./ } };
+const restDataProviderOptions = (opts: { baseURL: string }): IRestDataProviderOptions => {
+  return { url: opts.baseURL, noAuth: { regex: /./ } };
 };
 
 const METHODS = [
@@ -33,7 +33,7 @@ describe('DefaultRestDataProvider failures', () => {
     '%s rejects instead of throwing when its params are unusable',
     async (method) => {
       const provider = new DefaultRestDataProvider(
-        restDataProviderOptions({ baseUrl: 'http://127.0.0.1:1' }),
+        restDataProviderOptions({ baseURL: 'http://127.0.0.1:1' }),
         applicationInfo,
       );
       let task: unknown;
@@ -56,7 +56,7 @@ describe('DefaultRestDataProvider failures', () => {
 
 describe('CountRestDataProvider list extras', () => {
   let server: ReturnType<typeof Bun.serve>;
-  let baseUrl = '';
+  let baseURL = '';
   const requests: Array<{ pathname: string; headers: Headers }> = [];
 
   beforeAll(() => {
@@ -82,7 +82,7 @@ describe('CountRestDataProvider list extras', () => {
         return Response.json([{ id: 1 }]);
       },
     });
-    baseUrl = `http://127.0.0.1:${server.port}`;
+    baseURL = `http://127.0.0.1:${server.port}`;
   });
 
   afterAll(async () => {
@@ -104,7 +104,7 @@ describe('CountRestDataProvider list extras', () => {
 
   test('keeps the extra the list route answered as meta.extra, beside the total', async () => {
     const provider = new CountRestDataProvider(
-      restDataProviderOptions({ baseUrl }),
+      restDataProviderOptions({ baseURL }),
       applicationInfo,
     );
 
@@ -120,7 +120,7 @@ describe('CountRestDataProvider list extras', () => {
 
   test('asks the list route for the extra but not the /count route', async () => {
     const provider = new CountRestDataProvider(
-      restDataProviderOptions({ baseUrl }),
+      restDataProviderOptions({ baseURL }),
       applicationInfo,
     );
 
@@ -143,7 +143,7 @@ describe('CountRestDataProvider list extras', () => {
 
   test('without an extra the result has no meta and nothing is asked', async () => {
     const provider = new CountRestDataProvider(
-      restDataProviderOptions({ baseUrl }),
+      restDataProviderOptions({ baseURL }),
       applicationInfo,
     );
 

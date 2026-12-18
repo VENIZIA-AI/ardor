@@ -1,12 +1,12 @@
 import type * as TS from 'typescript';
 
-import { HttpMethodReceivers, SenderCalls } from './receivers';
+import { HTTPMethodReceivers, SenderCalls } from './receivers';
 import { NamespaceModules } from '../namespace/renames';
 import type { IFinding, TTypeScript } from '../namespace/transform';
 import type { ICodemodInput, ICodemodResult } from '../cli/command';
 import { CodemodSource, type ISourceEdit } from '../engine/source';
 
-class HttpMethodNames {
+class HTTPMethodNames {
   static readonly MODULE = '@venizia/ignis-helpers/common';
   static readonly CLASS = 'RequestMethods';
   static readonly TYPE = 'TRequestMethod';
@@ -16,7 +16,7 @@ class HttpMethodNames {
   static readonly MEMBERS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']);
 }
 
-class HttpMethodReasons {
+class HTTPMethodReasons {
   static readonly USE =
     'rewrite by hand: HTTP.Methods is lowercase and ARDOR hands an override the uppercase method, so compare method.toLowerCase() with HTTP.Methods.X';
 
@@ -46,7 +46,7 @@ interface IOldImport {
  * (`send({ params })`, `doRequest({ ... })`, an `ISendParams`); every other use is listed,
  * because it could change without an error.
  */
-export class HttpMethodsTransform {
+export class HTTPMethodsTransform {
   static run(opts: ICodemodInput): ICodemodResult {
     const { ts, fileName, text } = opts;
 
@@ -69,7 +69,7 @@ export class HttpMethodsTransform {
     let target: TS.NamedImports | undefined;
 
     const isOldName = (name: string): boolean => {
-      return name === HttpMethodNames.CLASS || name === HttpMethodNames.TYPE;
+      return name === HTTPMethodNames.CLASS || name === HTTPMethodNames.TYPE;
     };
 
     const exportedName = (element: TS.ExportSpecifier): string => {
@@ -96,7 +96,7 @@ export class HttpMethodsTransform {
         bound.add(node.name.text);
 
         if (ts.isBindingElement(node) && isOldName(node.name.text)) {
-          list(node, node.name.text, HttpMethodReasons.USE);
+          list(node, node.name.text, HTTPMethodReasons.USE);
         }
       }
 
@@ -123,7 +123,7 @@ export class HttpMethodsTransform {
         });
 
         for (const element of oldExports) {
-          list(element, exportedName(element), HttpMethodReasons.EXPORT);
+          list(element, exportedName(element), HTTPMethodReasons.EXPORT);
         }
 
         continue;
@@ -142,7 +142,7 @@ export class HttpMethodsTransform {
 
       const isTypeOnly = CodemodSource.isTypeOnlyClause({ ts, clause: statement.importClause });
 
-      if (module === HttpMethodNames.MODULE && !isTypeOnly) {
+      if (module === HTTPMethodNames.MODULE && !isTypeOnly) {
         target ??= named;
       }
 
@@ -163,15 +163,15 @@ export class HttpMethodsTransform {
         }
 
         if (isOld) {
-          list(specifier, local, HttpMethodReasons.TAKEN);
+          list(specifier, local, HTTPMethodReasons.TAKEN);
         }
 
-        if (module === HttpMethodNames.MODULE) {
+        if (module === HTTPMethodNames.MODULE) {
           present.set(imported, { local, isTypeOnly: isTypeOnly || specifier.isTypeOnly });
         }
 
         // The module's own import of the replacement name is not "taken".
-        if (module !== HttpMethodNames.MODULE || imported !== local) {
+        if (module !== HTTPMethodNames.MODULE || imported !== local) {
           bound.add(local);
         }
       }
@@ -189,33 +189,33 @@ export class HttpMethodsTransform {
       return bound.has(name) ? undefined : name;
     };
 
-    const receivers = new HttpMethodReceivers({ ts, sourceFile });
+    const receivers = new HTTPMethodReceivers({ ts, sourceFile });
     const needed = new Map<string, string>();
 
     const rewrite = (node: TS.Identifier, entry: IOldImport): void => {
-      const isType = entry.imported === HttpMethodNames.TYPE;
-      const name = isType ? HttpMethodNames.NEW_TYPE : HttpMethodNames.NEW_CLASS;
+      const isType = entry.imported === HTTPMethodNames.TYPE;
+      const name = isType ? HTTPMethodNames.NEW_TYPE : HTTPMethodNames.NEW_CLASS;
       const local = localOf({ name, isValue: !isType });
       const access = node.parent;
       let reason: string | undefined;
 
       if (isType) {
-        reason = ts.isTypeReferenceNode(access) ? undefined : HttpMethodReasons.USE;
+        reason = ts.isTypeReferenceNode(access) ? undefined : HTTPMethodReasons.USE;
       } else if (!ts.isPropertyAccessExpression(access) || access.expression !== node) {
-        reason = HttpMethodReasons.USE;
-      } else if (!HttpMethodNames.MEMBERS.has(access.name.text)) {
-        reason = HttpMethodReasons.MEMBER;
+        reason = HTTPMethodReasons.USE;
+      } else if (!HTTPMethodNames.MEMBERS.has(access.name.text)) {
+        reason = HTTPMethodReasons.MEMBER;
       } else {
-        reason = HttpMethodsTransform.reasonOfValue({ ts, access, receivers });
+        reason = HTTPMethodsTransform.reasonOfValue({ ts, access, receivers });
       }
 
       if (reason === undefined && local === undefined) {
-        reason = HttpMethodReasons.TAKEN;
+        reason = HTTPMethodReasons.TAKEN;
       }
 
       if (reason !== undefined || local === undefined) {
         entry.isKept = true;
-        list(node, node.text, reason ?? HttpMethodReasons.TAKEN);
+        list(node, node.text, reason ?? HTTPMethodReasons.TAKEN);
 
         return;
       }
@@ -246,7 +246,7 @@ export class HttpMethodsTransform {
 
           if (entry) {
             entry.isKept = true;
-            list(element, name, HttpMethodReasons.EXPORT);
+            list(element, name, HTTPMethodReasons.EXPORT);
           }
         }
 
@@ -264,7 +264,7 @@ export class HttpMethodsTransform {
           rewrite(node, entry);
         } else if (!entry && isOldName(node.text) && !bound.has(node.text)) {
           // Reached another way: through a namespace import or an `import()` type.
-          list(node, node.text, HttpMethodReasons.USE);
+          list(node, node.text, HTTPMethodReasons.USE);
         }
       }
 
@@ -280,7 +280,7 @@ export class HttpMethodsTransform {
     const renamed = edits.length;
 
     if (renamed > 0) {
-      edits.push(...HttpMethodsTransform.importEdits({ ts, sourceFile, entries, target, needed }));
+      edits.push(...HTTPMethodsTransform.importEdits({ ts, sourceFile, entries, target, needed }));
     }
 
     return { text: CodemodSource.apply({ text, edits }), renamed, findings };
@@ -290,7 +290,7 @@ export class HttpMethodsTransform {
   private static reasonOfValue(opts: {
     ts: TTypeScript;
     access: TS.PropertyAccessExpression;
-    receivers: HttpMethodReceivers;
+    receivers: HTTPMethodReceivers;
   }): string | undefined {
     const { ts, access, receivers } = opts;
     const property = access.parent;
@@ -300,12 +300,12 @@ export class HttpMethodsTransform {
       property.initializer !== access ||
       CodemodSource.nameOf({ ts, node: property.name }) !== 'method'
     ) {
-      return HttpMethodReasons.USE;
+      return HTTPMethodReasons.USE;
     }
 
-    return HttpMethodsTransform.isSentByArdor({ ts, literal: property.parent, receivers })
+    return HTTPMethodsTransform.isSentByArdor({ ts, literal: property.parent, receivers })
       ? undefined
-      : HttpMethodReasons.ELSEWHERE;
+      : HTTPMethodReasons.ELSEWHERE;
   }
 
   /**
@@ -315,7 +315,7 @@ export class HttpMethodsTransform {
   private static isSentByArdor(opts: {
     ts: TTypeScript;
     literal: TS.Node;
-    receivers: HttpMethodReceivers;
+    receivers: HTTPMethodReceivers;
   }): boolean {
     const { ts, literal, receivers } = opts;
     const holder = literal.parent;
@@ -358,7 +358,7 @@ export class HttpMethodsTransform {
         text: `{ ${all.join(', ')} }`,
       });
     } else if (names.length > 0) {
-      insertion = `import { ${names.join(', ')} } from '${HttpMethodNames.MODULE}';\n`;
+      insertion = `import { ${names.join(', ')} } from '${HTTPMethodNames.MODULE}';\n`;
     }
 
     const declarations = new Set(

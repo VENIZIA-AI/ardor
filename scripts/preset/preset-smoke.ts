@@ -95,11 +95,11 @@ const isRecord = (value: unknown): value is TRecord =>
 const errorCodeOf = (error: unknown): unknown =>
   isRecord(error) && 'code' in error ? error.code : undefined;
 
-const readJson = (opts: { path: string }): TRecord => {
+const readJSON = (opts: { path: string }): TRecord => {
   const value: unknown = JSON.parse(readFileSync(opts.path, 'utf8'));
 
   if (!isRecord(value)) {
-    throw new Error(`[readJson] ${opts.path} | expected a JSON object`);
+    throw new Error(`[readJSON] ${opts.path} | expected a JSON object`);
   }
 
   return value;
@@ -210,7 +210,7 @@ const packAll = (opts: { directory: string; destination: string }): Map<string, 
       continue;
     }
 
-    const manifest = readJson({ path: manifestPath });
+    const manifest = readJSON({ path: manifestPath });
 
     if (manifest.private === true || typeof manifest.name !== 'string') {
       continue;
@@ -368,7 +368,7 @@ const NO_INSTALL = { VULCAN_NO_INSTALL: '1' };
 /** Pins one package of the root catalog, the way a user moves the catalog first. */
 const setCatalog = (opts: { project: string; name: string; version: string }) => {
   const path = join(opts.project, 'package.json');
-  const manifest = readJson({ path });
+  const manifest = readJSON({ path });
   const workspaces = isRecord(manifest.workspaces) ? manifest.workspaces : {};
   const catalog = isRecord(workspaces.catalog) ? workspaces.catalog : {};
 
@@ -380,14 +380,14 @@ const setCatalog = (opts: { project: string; name: string; version: string }) =>
 
 /** The range the built preset asks of `name` (its `peers`). */
 const peerRange = (opts: { presetRoot: string; name: string }): string => {
-  const peers = readJson({ path: appPresetPath({ presetRoot: opts.presetRoot }) }).peers;
+  const peers = readJSON({ path: appPresetPath({ presetRoot: opts.presetRoot }) }).peers;
 
   return isRecord(peers) ? String(peers[opts.name]) : '';
 };
 
 /** The versions the app preset itself lists for a package: VULCAN holds a catalog pin equal to one of them satisfied by construction. */
 const listedVersions = (opts: { presetRoot: string; name: string }): string[] => {
-  const preset = readJson({ path: appPresetPath({ presetRoot: opts.presetRoot }) });
+  const preset = readJSON({ path: appPresetPath({ presetRoot: opts.presetRoot }) });
 
   return ['dependencies', 'devDependencies']
     .map((section) => {
@@ -406,7 +406,7 @@ const addOverrides = (opts: {
   vendor?: boolean;
 }) => {
   const path = join(opts.project, 'package.json');
-  const manifest = readJson({ path });
+  const manifest = readJSON({ path });
 
   const place = (tarball: string): string => {
     if (opts.vendor !== true) {
@@ -434,7 +434,7 @@ const appPresetPath = (opts: { presetRoot: string }): string =>
   presetPath({ presetRoot: opts.presetRoot, kind: PresetKinds.APP });
 
 const checksOf = (opts: { presetRoot: string; kind?: typeof PresetKinds.LIB }): string[] => {
-  const { checks } = readJson({
+  const { checks } = readJSON({
     path: presetPath({ presetRoot: opts.presetRoot, kind: opts.kind ?? PresetKinds.APP }),
   });
 
@@ -443,7 +443,7 @@ const checksOf = (opts: { presetRoot: string; kind?: typeof PresetKinds.LIB }): 
 
 /** A dependency the app declares must be installed in the project, not found above the scratch folder. */
 const assertDeclaredDependenciesInstalled = (opts: { project: string; folder: string }): void => {
-  const manifest = readJson({ path: join(opts.project, opts.folder, 'package.json') });
+  const manifest = readJSON({ path: join(opts.project, opts.folder, 'package.json') });
   const declared = ['dependencies', 'devDependencies'].flatMap((field) => {
     const group = manifest[field];
 
@@ -478,7 +478,7 @@ const assertImportsDeclared = (opts: { project: string; folder: string }): void 
  * class the Ignis artifacts plugin finds (`AdminConfiguration`) is in the built bundle.
  */
 const assertSubpathImports = (opts: { directory: string }) => {
-  const manifest = readJson({ path: join(opts.directory, 'package.json') });
+  const manifest = readJSON({ path: join(opts.directory, 'package.json') });
 
   assert({
     condition:
@@ -551,7 +551,7 @@ const assertRootLayout = (opts: { directory: string }) => {
 };
 
 const assertScriptStandard = (opts: { directory: string }) => {
-  const declared = readJson({ path: join(opts.directory, 'package.json') }).scripts;
+  const declared = readJSON({ path: join(opts.directory, 'package.json') }).scripts;
   const scripts = isRecord(declared) ? Object.keys(declared) : [];
 
   assert({
@@ -1127,7 +1127,7 @@ const main = async () => {
 
     cpSync(presetRoot, withoutLib, { recursive: true });
     const manifestPath = join(withoutLib, 'package.json');
-    const manifest = readJson({ path: manifestPath });
+    const manifest = readJSON({ path: manifestPath });
     const declared = isRecord(manifest.vulcan) ? manifest.vulcan : {};
     const { lib: _lib, ...presetsField } = isRecord(declared.presets) ? declared.presets : {};
 
@@ -1173,7 +1173,7 @@ const main = async () => {
       ],
     });
     const lib = join(project, 'libs/merchant');
-    const manifestOfLib = readJson({ path: join(lib, 'package.json') });
+    const manifestOfLib = readJSON({ path: join(lib, 'package.json') });
     const scripts = isRecord(manifestOfLib.scripts)
       ? Object.keys(manifestOfLib.scripts).sort()
       : [];
@@ -1849,7 +1849,7 @@ const main = async () => {
       // still pins an older dev-configs hits that refusal: the catalog moves first, as the message says.
       const devConfigs = '@venizia/dev-configs';
       const devConfigsRange = peerRange({ presetRoot, name: devConfigs });
-      const { workspaces } = readJson({ path: join(project, 'package.json') });
+      const { workspaces } = readJSON({ path: join(project, 'package.json') });
       const catalog = isRecord(workspaces) ? workspaces.catalog : undefined;
       const pinned = String((isRecord(catalog) ? catalog[devConfigs] : undefined) ?? '');
 

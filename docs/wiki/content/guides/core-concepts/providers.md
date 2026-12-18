@@ -76,7 +76,7 @@ ARDOR coordinates data, authentication, and internationalization through provide
 </g>
 </svg>
 
-`ArdorApplication` resolves the providers from the container when it builds props for react-admin (`ApplicationProviders.resolve`, `packages/admin/src/application/providers.ts`); see [Application](./application).
+`ArdorApplication` resolves the providers from the container when it builds props for react-admin (`ApplicationProvider.resolve`, `packages/admin/src/application/providers.ts`); see [Application](./application).
 
 ## Reading a provider
 

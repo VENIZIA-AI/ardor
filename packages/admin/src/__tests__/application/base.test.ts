@@ -12,7 +12,7 @@ import { restoreArtifactsAfterEach } from '@/__tests__/support/artifact-registry
 
 import { BaseArdorApplication } from '@/application';
 import type { IDataProvider } from '@/common';
-import { ApplicationProviders } from '@/application/providers';
+import { ApplicationProvider } from '@/application/providers';
 import { CountRestDataProvider } from '@/data/count-rest.provider';
 import {
   configuration,
@@ -93,7 +93,7 @@ const started = async (opts: ITestApplicationOptions = {}) => {
 describe('BaseArdorApplication binds the default providers', () => {
   test('with only the REST options bound it starts, and resolves data and i18n but no auth provider', async () => {
     const application = await started();
-    const providers = ApplicationProviders.resolve({ container: application });
+    const providers = ApplicationProvider.resolve({ container: application });
 
     expect(typeof providers.dataProvider.getList).toBe('function');
     expect(typeof providers.i18nProvider.translate).toBe('function');
@@ -104,7 +104,7 @@ describe('BaseArdorApplication binds the default providers', () => {
 
   test('{ use: true } resolves the auth provider and the auth service', async () => {
     const application = await started({ auth: { use: true } });
-    const providers = ApplicationProviders.resolve({ container: application });
+    const providers = ApplicationProvider.resolve({ container: application });
 
     expect(typeof providers.authProvider?.login).toBe('function');
     expect(
@@ -115,7 +115,7 @@ describe('BaseArdorApplication binds the default providers', () => {
   test('{ use: false } resolves no auth provider', async () => {
     const application = await started({ auth: { use: false } });
 
-    expect(ApplicationProviders.resolve({ container: application }).authProvider).toBeUndefined();
+    expect(ApplicationProvider.resolve({ container: application }).authProvider).toBeUndefined();
   });
 
   test('each default is a singleton: two reads give one instance', async () => {

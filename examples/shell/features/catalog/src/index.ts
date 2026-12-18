@@ -1,4 +1,4 @@
-import { Features } from '@venizia/ardor';
+import { Feature } from '@venizia/ardor';
 
 import {
   CatalogAccess,
@@ -16,7 +16,7 @@ import { ProductRepository } from './repositories/product.repository';
 
 export { CatalogAccess, CatalogPaths, CatalogPermissions } from './constants';
 
-export const catalogFeature = Features.define({
+export const catalogFeature = Feature.define({
   name: CatalogFeature.NAME,
   resources: [{ name: CatalogAccess.RESOURCE, list: ProductListPage }],
   routes: [

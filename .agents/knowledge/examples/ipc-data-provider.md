@@ -11,7 +11,7 @@ tags: [tutorial, data-provider, ipc, transport, examples]
 
 - [What send() is the seam for](#what-send-is-the-seam-for)
 - [Step 1: model the transport](#step-1-model-the-transport)
-- [Step 2: subclass IpcDataProvider](#step-2-subclass-ipcdataprovider)
+- [Step 2: subclass IPCDataProvider](#step-2-subclass-ipcdataprovider)
 - [Step 3: what still comes from the base class](#step-3-what-still-comes-from-the-base-class)
 - [Step 4: provide it](#step-4-provide-it)
 - [Step 5: run it](#step-5-run-it)
@@ -43,10 +43,10 @@ map keyed by resource name, each entry a function taking `ISendParams` and retur
 with a `{ message, statusCode }` shape if the command doesn't exist - matching the error shape the
 rest of ARDOR expects, per [Error flow](/architecture/error-flow.md).
 
-## Step 2: subclass IpcDataProvider
+## Step 2: subclass IPCDataProvider
 
 ```ts
-export class IpcDataProvider extends DefaultRestDataProvider {
+export class IPCDataProvider extends DefaultRestDataProvider {
   override send<TResult>(opts: {
     resource: string;
     params: ISendParams;
@@ -99,7 +99,7 @@ provider options, even though the URL is never dereferenced by `send()`:
 
 ```ts
 @configuration()
-export class IpcConfiguration {
+export class IPCConfiguration {
   @provide({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })
   restDataProviderOptions(): IRestDataProviderOptions {
     return { url: 'ipc://local', noAuth: { regex: /./ } };
@@ -116,7 +116,7 @@ class Application extends BaseArdorApplication {
 
   bindContext(): void {
     this.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })
-      .toProvider(IpcDataProvider)
+      .toProvider(IPCDataProvider)
       .setScope(BindingScopes.SINGLETON);
   }
 }

@@ -5,7 +5,7 @@ import type { IStorageCodec } from '@/common';
 /**
  * The codecs `BrowserStorage` takes, in place of its JSON default.
  */
-export class StorageCodecs {
+export class StorageCodec {
   /** A bare string, not JSON. Create once; outside `allowed`, decode and encode throw. */
   static text<TText extends string = string>(
     opts: { allowed?: ReadonlyArray<TText> } = {},
@@ -23,7 +23,7 @@ export class StorageCodecs {
 
     const check = (text: string): TText => {
       if (!isAllowed(text)) {
-        throw getError({ message: '[StorageCodecs.text] The text is not in the allowed list' });
+        throw getError({ message: '[StorageCodec.text] The text is not in the allowed list' });
       }
 
       return text;

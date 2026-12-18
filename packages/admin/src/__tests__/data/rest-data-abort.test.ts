@@ -29,7 +29,7 @@ const codeOf = (error: unknown): string | undefined => {
 };
 
 let server: ReturnType<typeof Bun.serve>;
-let baseUrl = '';
+let baseURL = '';
 const recordedFilters: Array<string | null> = [];
 
 beforeAll(() => {
@@ -51,7 +51,7 @@ beforeAll(() => {
       });
     },
   });
-  baseUrl = `http://127.0.0.1:${server.port}`;
+  baseURL = `http://127.0.0.1:${server.port}`;
 });
 
 afterAll(async () => {
@@ -64,7 +64,7 @@ afterEach(() => {
 
 const createDataProvider = (opts: { timeout?: IRestDataProviderOptions['timeout'] } = {}) => {
   const provider = new DefaultRestDataProvider(
-    { url: baseUrl, noAuth: { regex: /./ }, timeout: opts.timeout },
+    { url: baseURL, noAuth: { regex: /./ }, timeout: opts.timeout },
     applicationInfo,
   );
 
@@ -167,7 +167,7 @@ describe('DefaultRestDataProvider, abort', () => {
 
   test('CountRestDataProvider aborts the count request with the list request', async () => {
     const provider = new CountRestDataProvider(
-      { url: baseUrl, noAuth: { regex: /./ } },
+      { url: baseURL, noAuth: { regex: /./ } },
       applicationInfo,
     );
     const dataProvider = provider.value(new Container());
@@ -225,7 +225,7 @@ describe('DefaultRestDataProvider, timeout', () => {
   test('an invalid milliseconds throws when the provider is built', () => {
     expect(() => {
       return new DefaultRestDataProvider(
-        { url: baseUrl, timeout: { use: true, milliseconds: 0 } },
+        { url: baseURL, timeout: { use: true, milliseconds: 0 } },
         applicationInfo,
       );
     }).toThrow('milliseconds');

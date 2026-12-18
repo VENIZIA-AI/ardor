@@ -213,7 +213,7 @@ describe('DefaultAuthService with an application id', () => {
     }
 
     const probe = (authService: DefaultAuthService) => {
-      return new Probe({ name: 'probe', baseUrl: 'http://x.invalid', authService }).token();
+      return new Probe({ name: 'probe', baseURL: 'http://x.invalid', authService }).token();
     };
 
     expect(probe(shop)?.value).toBe('alice-token');

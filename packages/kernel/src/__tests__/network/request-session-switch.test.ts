@@ -20,7 +20,7 @@ const originalLocal = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'
 
 describe('DefaultNetworkRequestService, a 401 that answers a request of a session that is gone', () => {
   let server: ReturnType<typeof Bun.serve>;
-  let baseUrl = '';
+  let baseURL = '';
   let itemsHook: (() => void) | undefined;
   let refreshHook: (() => void) | undefined;
   let isAlwaysUnauthorized = false;
@@ -46,7 +46,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
           : Response.json({ error: 'expired' }, { status: 401 });
       },
     });
-    baseUrl = `http://127.0.0.1:${server.port}`;
+    baseURL = `http://127.0.0.1:${server.port}`;
   });
 
   afterAll(async () => {
@@ -87,7 +87,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
   const createService = (): DefaultNetworkRequestService => {
     return new DefaultNetworkRequestService({
       name: 'session-switch-test',
-      baseUrl,
+      baseURL,
       authRecovery: { refreshTokenPath: REFRESH_PATH },
       authService,
     });
@@ -115,7 +115,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
   const contextOf = (): IDataSourceRequestContext => {
     return {
       paths: ['orders'],
-      url: `${baseUrl}/orders`,
+      url: `${baseURL}/orders`,
     };
   };
 
@@ -209,7 +209,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
       }
       const service = new CustomService({
         name: 'session-switch-custom',
-        baseUrl,
+        baseURL,
         authRecovery: { refreshTokenPath: REFRESH_PATH },
         authService,
       });
@@ -240,7 +240,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
       const createEnding = () => {
         return new EndingService({
           name: 'session-switch-ending',
-          baseUrl,
+          baseURL,
           authRecovery: { refreshTokenPath: REFRESH_PATH },
           authService,
         });
@@ -288,7 +288,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
 
       const service = new DefaultNetworkRequestService({
         name: 'session-switch-no-auth',
-        baseUrl,
+        baseURL,
         noAuth: { paths: ['items'] },
         authRecovery: { refreshTokenPath: REFRESH_PATH },
         authService,
@@ -312,7 +312,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
       }
       const options = {
         name: 'session-switch-bare',
-        baseUrl,
+        baseURL,
         authRecovery: { refreshTokenPath: REFRESH_PATH },
       };
 
@@ -434,7 +434,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
     test('through a real HttpDataSource the call rejects with the session-changed code, not the raw 401', async () => {
       const source = new HttpDataSource({
         name: 'session-switch-source',
-        baseUrl,
+        baseUrl: baseURL,
         ...createService().getDataSourceAuth(),
       });
 
@@ -467,7 +467,7 @@ describe('DefaultNetworkRequestService, a 401 that answers a request of a sessio
       isAlwaysUnauthorized = true;
       const source = new HttpDataSource({
         name: 'retry-401-source',
-        baseUrl,
+        baseUrl: baseURL,
         ...createService().getDataSourceAuth(),
       });
 

@@ -9,10 +9,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { ArdorApplication } from '@/application/component';
 import type { TI18nSource } from '@/common';
 import type { TArdorRoute, TFeature } from '@/feature';
-import { Features } from '@/feature';
+import { Feature } from '@/feature';
 import { useFeatures } from '@/feature/use-features';
 import { DefaultI18nProvider } from '@/i18n/provider';
-import { SelectorHooks, useApplicationLogger } from '@venizia/ardor-react';
+import { SelectorHook, useApplicationLogger } from '@venizia/ardor-react';
 import { CoreBindings, DefaultAuthService } from '@venizia/ardor-kernel';
 import { FakeStorage } from '@venizia/ardor-kernel/testing';
 import { type ILogger, LoggerFactory, LogLevels } from '@venizia/ignis-helpers/core';
@@ -31,7 +31,7 @@ const createContainer = (opts: {
   list?: () => React.ReactElement;
   i18nSources?: Record<string, TI18nSource>;
 }) => {
-  const reports = Features.define({
+  const reports = Feature.define({
     name: 'reports',
     resources: [{ name: 'reports', list: opts.list ?? ReportList }],
     messages: { en: opts.load },
@@ -257,13 +257,13 @@ const InvoiceReminders = () => {
   return <h1>Reminders</h1>;
 };
 
-const invoices = Features.define({
+const invoices = Feature.define({
   name: 'invoices',
   resources: [{ name: 'invoices', list: InvoiceList }],
   routes: [{ path: '/reminders', element: <InvoiceReminders /> }],
 });
 
-const reports = Features.define({
+const reports = Feature.define({
   name: 'reports',
   resources: [{ name: 'reports', list: ReportList }],
   messages: { en: { reports: { title: 'Monthly reports' } } },
@@ -358,7 +358,7 @@ describe('ArdorApplication features prop', () => {
       );
     };
 
-    const names = Features.define({
+    const names = Feature.define({
       name: 'names',
       routes: [{ path: '/names', element: <MountedNames /> }],
     });
@@ -908,7 +908,7 @@ describe('ArdorApplication and the data cache of a signed-out user', () => {
 });
 
 describe('ArdorApplication reduxStore', () => {
-  const { useAppSelector } = SelectorHooks.create<{ greeting: string }>();
+  const { useAppSelector } = SelectorHook.create<{ greeting: string }>();
 
   const Greeting = () => {
     return (
@@ -1258,7 +1258,7 @@ describe('ArdorApplication route access', () => {
       return denied();
     });
     const access = { resource: 'settings', action: 'edit' };
-    const feature = Features.define({
+    const feature = Feature.define({
       name: 'settings',
       routes: [{ path: '/from-feature', element: <AdminPage />, access }],
     });
@@ -1585,7 +1585,7 @@ describe('ArdorApplication route toggles', () => {
     const error = spyOn(console, 'error').mockImplementation(() => {
       return undefined;
     });
-    const reminders = Features.define({
+    const reminders = Feature.define({
       name: 'reminders',
       routes: [{ path: '/reminders', element: null }],
     });

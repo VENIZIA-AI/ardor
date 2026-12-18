@@ -10,7 +10,7 @@ import {
 } from 'node:fs';
 import { relative, resolve } from 'node:path';
 
-import { CodemodFiles } from '../engine/files';
+import { CodemodFile } from '../engine/files';
 import type { IFinding, TTypeScript } from '../namespace/transform';
 
 /** A usage error: nothing was read or written. */
@@ -196,12 +196,12 @@ export class CodemodCommand {
     const files = [
       ...new Set(
         targets.flatMap((target) => {
-          return CodemodFiles.collect({ target });
+          return CodemodFile.collect({ target });
         }),
       ),
     ];
     const dirtyOf = targets.map((target) => {
-      return CodemodFiles.dirty({ target });
+      return CodemodFile.dirty({ target });
     });
 
     if (

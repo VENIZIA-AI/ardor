@@ -8,7 +8,7 @@ import { Roles } from '../src/constants/shell';
 
 type TRow = Record<string, string | number>;
 
-class StubApi {
+class StubAPI {
   static readonly PORT = 3100;
   static readonly SIGN_IN = '/api/auth/sign-in';
   static readonly ROW = /^\/api\/(\w+)(?:\/(\d+))?$/;
@@ -99,11 +99,11 @@ const list = (opts: { rows: Array<TRow>; filter: string | null }) => {
 };
 
 Bun.serve({
-  port: StubApi.PORT,
+  port: StubAPI.PORT,
   fetch: (request) => {
     const url = new URL(request.url);
 
-    if (url.pathname === StubApi.SIGN_IN && request.method === 'POST') {
+    if (url.pathname === StubAPI.SIGN_IN && request.method === 'POST') {
       return signIn(request);
     }
 
@@ -115,7 +115,7 @@ Bun.serve({
       return failure({ status: HTTP.ResultCodes.RS_4.Unauthorized, message: 'Unauthorized' });
     }
 
-    const match = url.pathname.match(StubApi.ROW);
+    const match = url.pathname.match(StubAPI.ROW);
     const rows = match?.[1] ? ROWS.get(match[1]) : undefined;
 
     if (!rows || request.method !== 'GET') {

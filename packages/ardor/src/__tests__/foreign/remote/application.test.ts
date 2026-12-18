@@ -16,14 +16,14 @@ const EXPOSE = './application';
 class RecordingApplication extends AbstractForeignApplication {
   readonly calls: string[] = [];
   seen: IForeignDoMountOptions | undefined;
-  seenIpc: IIPCChannel | undefined;
+  seenIPC: IIPCChannel | undefined;
   failure: Error | undefined;
   gate: Promise<void> | undefined;
 
   protected async doMount(opts: IForeignDoMountOptions): Promise<void> {
     this.calls.push('doMount');
     this.seen = opts;
-    this.seenIpc = this.ipc;
+    this.seenIPC = this.ipc;
 
     if (this.gate) {
       await this.gate;
@@ -170,7 +170,7 @@ describe('AbstractForeignApplication', () => {
 
     await application.mount({ container: newContainer(), basePath: '/', ipc: channel });
 
-    expect(application.seenIpc).toBe(channel);
+    expect(application.seenIPC).toBe(channel);
     expect(application.seen?.ipc).toBe(channel);
 
     await application.unmount();

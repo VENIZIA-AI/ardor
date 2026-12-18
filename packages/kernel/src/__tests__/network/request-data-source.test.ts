@@ -23,7 +23,7 @@ interface IRecorded {
 }
 
 let server: ReturnType<typeof Bun.serve>;
-let baseUrl = '';
+let baseURL = '';
 
 let respond: () => Response = () => {
   return Response.json({ data: 'ok' });
@@ -48,7 +48,7 @@ beforeAll(() => {
       return respond();
     },
   });
-  baseUrl = `http://127.0.0.1:${server.port}`;
+  baseURL = `http://127.0.0.1:${server.port}`;
 });
 
 afterAll(async () => {
@@ -74,13 +74,13 @@ class TokenService extends DefaultNetworkRequestService {
 const createClients = (opts: { token?: IAuthTokenRecord } = {}) => {
   const service = new TokenService({
     name: 'two-clients',
-    baseUrl,
+    baseURL,
     noAuth: { regex: opts.token ? undefined : /./ },
   });
   service.token = opts.token;
   const source = new HttpDataSource({
     name: 'two-clients-source',
-    baseUrl,
+    baseUrl: baseURL,
     ...service.getDataSourceAuth(),
   });
 
@@ -320,7 +320,7 @@ describe('where the two clients differ, as the docs say', () => {
   test('a relative base URL: both resolve it only where a location exists, and refuse it where there is none', async () => {
     const service = new DefaultNetworkRequestService({
       name: 'relative',
-      baseUrl: '/api',
+      baseURL: '/api',
       noAuth: { regex: /./ },
     });
     const source = new HttpDataSource({ name: 'relative-source', baseUrl: '/api' });

@@ -26,7 +26,7 @@ export function Total() {
 
 ## One name for every hook: `Ardor`
 
-`@venizia/ardor` also exports `Ardor`, a namespace that holds every hook on this page except the Redux factories (`DispatchHooks.create`, `SelectorHooks.create`), the way `React.useState` holds a React hook. `Ardor.useRepository(...)` is the same function as `useRepository(...)`, and the React Rules of Hooks check a call through `Ardor` like any other hook call.
+`@venizia/ardor` also exports `Ardor`, a namespace that holds every hook on this page except the Redux factories (`DispatchHook.create`, `SelectorHook.create`), the way `React.useState` holds a React hook. `Ardor.useRepository(...)` is the same function as `useRepository(...)`, and the React Rules of Hooks check a call through `Ardor` like any other hook call.
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
@@ -52,8 +52,8 @@ It costs nothing in the bundle: a bundler keeps only the hooks you call through 
 | Resolve a component from the `components` namespace | `useComponent` | `ApplicationContext` with a container, or explicit option | Bound component instance |
 | Resolve a configuration class from the `configurations` namespace | `useConfiguration` | `ApplicationContext` with a container, or explicit option | Bound configuration instance |
 | Access the application logger from context | `useApplicationLogger` | `ApplicationContext` with a logger | `ILogger` |
-| Build typed dispatch hooks for a Redux store | `DispatchHooks.create` | react-redux `Provider` | `{ useAppDispatch, useMultipleAppDispatch }` |
-| Build typed selector hooks for Redux state | `SelectorHooks.create` | react-redux `Provider` | `{ useAppSelector, useShallowEqualSelector, useDeepEqualSelector }` |
+| Build typed dispatch hooks for a Redux store | `DispatchHook.create` | react-redux `Provider` | `{ useAppDispatch, useMultipleAppDispatch }` |
+| Build typed selector hooks for Redux state | `SelectorHook.create` | react-redux `Provider` | `{ useAppSelector, useShallowEqualSelector, useDeepEqualSelector }` |
 | Translate message keys with the active i18n provider | `useTranslate` | ra-core i18n context (optional; ra-core's default provider answers without one) | Translation function |
 | Translate message keys without key type checking | `useUntypedTranslate` | ra-core i18n context (optional; ra-core's default provider answers without one) | Translation function |
 | Refresh session token and invalidate canAccess queries | `useRefreshToken` | ra-core auth provider context, TanStack `QueryClientProvider` | Refresh callback |
@@ -281,15 +281,15 @@ export function LoggerButton() {
 
 ## Redux
 
-### DispatchHooks.create
+### DispatchHook.create
 
 ```ts
 import type { Dispatch, UnknownAction } from '@reduxjs/toolkit';
-import { DispatchHooks } from '@venizia/ardor';
+import { DispatchHook } from '@venizia/ardor';
 
 type AppDispatch = Dispatch<UnknownAction>;
 
-export const { useAppDispatch, useMultipleAppDispatch } = DispatchHooks.create<AppDispatch>();
+export const { useAppDispatch, useMultipleAppDispatch } = DispatchHook.create<AppDispatch>();
 
 export function useResetAction() {
   const dispatch = useAppDispatch();
@@ -305,10 +305,10 @@ export function useResetAction() {
 - **Return value**: `{ useAppDispatch, useMultipleAppDispatch }` - typed `useDispatch` hook returning `TDispatch`, and callback `(...actions) => void` dispatching non-falsy actions in sequential order.
 - **Gotcha**: Requires a react-redux `Provider` in the tree. Falsy action arguments passed to `useMultipleAppDispatch` are skipped. Defined in `packages/react/src/redux/use-app-dispatch.ts`.
 
-### SelectorHooks.create
+### SelectorHook.create
 
 ```ts
-import { SelectorHooks } from '@venizia/ardor';
+import { SelectorHook } from '@venizia/ardor';
 
 interface RootState {
   user: { name: string };
@@ -316,7 +316,7 @@ interface RootState {
 }
 
 export const { useAppSelector, useShallowEqualSelector, useDeepEqualSelector } =
-  SelectorHooks.create<RootState>();
+  SelectorHook.create<RootState>();
 
 export function useUserState() {
   const userName = useAppSelector((state) => state.user.name);
@@ -823,7 +823,7 @@ export function SidebarWidth() {
 }
 ```
 
-- **Parameters**: `opts: IUseStoredStateOptions<TValue>` - `key`: `string | null` (used as it is: name it `@app/prefs/<name>` to keep it after a sign-out, `@app/store/<name>` for the user's data, which sign-out removes), `defaultValue`, optional `storage` (`local`, the default, or `session`), optional `codec` (JSON by default; [`StorageCodecs.text()`](./index#a-bare-string-as-the-stored-text) for a key whose data is a bare string), optional `writeDelayMs` (default `0`: write at once). `key` may be `null`: see the last paragraph of this section.
+- **Parameters**: `opts: IUseStoredStateOptions<TValue>` - `key`: `string | null` (used as it is: name it `@app/prefs/<name>` to keep it after a sign-out, `@app/store/<name>` for the user's data, which sign-out removes), `defaultValue`, optional `storage` (`local`, the default, or `session`), optional `codec` (JSON by default; [`StorageCodec.text()`](./index#a-bare-string-as-the-stored-text) for a key whose data is a bare string), optional `writeDelayMs` (default `0`: write at once). `key` may be `null`: see the last paragraph of this section.
 - **Return value**: `IUseStoredStateReturn<TValue>`: `value`, `setValue(next | updater)` and `remove()`.
 - **Gotcha**: An updater passed to `setValue` runs against the value at the moment you call it (the stored one, or the one the hook keeps after a refused write), not the value of the last render, so several updaters in one tick compose like a functional `setState`. The one value the hook cannot see is a write it is not told about: after the storage refused a write, the hook keeps its own value, and an updater builds on that kept value, not on a raw `localStorage.setItem` made meanwhile that fired no event. A write through `BrowserStorage`, or a `storage` event from another tab, replaces the kept value. Hooks on the same key follow each other in one tab, code that writes through [`BrowserStorage`](./#browser-storage) reaches them, and a change in another tab arrives through the `storage` event. Where storage is missing or throws, `value` is `defaultValue`. A `setValue` or `remove` that the storage refuses (private mode, a full quota) is kept in the hook until the storage next changes, so the UI still reacts, but it is not stored and other hooks do not see it. With `writeDelayMs` above `0`, `value` changes at once and the storage is written once, that many milliseconds after the last `setValue`; the value waits in the hook in the meantime, the place a refused write is kept, so an updater builds on it and other hooks and tabs see it only after the write. `remove()` cancels the pending write, and so does any change of the storage from outside (a write through `BrowserStorage`, or a `storage` event from another tab): the later write wins. An unmount, or a new `key` or `storage`, writes the pending value at once, to the key it was set for. A `pagehide` event, or the page turning hidden, writes the pending value at once, so a tab closed inside the delay loses nothing. Two hooks on one key in a tab each keep their own timer, and the first write to land cancels the pending write of the other, so the earlier timer wins, not the last `setValue`; give a key one writer. Pass a stable `defaultValue` and `codec`. On a server the first render is `defaultValue`. Defined in `packages/react/src/browser/use-stored-state.ts`.
 

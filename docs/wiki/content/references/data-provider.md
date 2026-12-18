@@ -231,18 +231,18 @@ import {
 } from '@venizia/ardor';
 
 // What checks the answer: any object with `parse`, a zod schema included.
-const exportAnswer: IResponseSchema<{ downloadUrl: string }> = {
+const exportAnswer: IResponseSchema<{ downloadURL: string }> = {
   parse: (data) => {
     if (
       typeof data !== 'object' ||
       data === null ||
-      !('downloadUrl' in data) ||
-      typeof data.downloadUrl !== 'string'
+      !('downloadURL' in data) ||
+      typeof data.downloadURL !== 'string'
     ) {
-      throw getError({ message: '[exportProducts] the answer holds no downloadUrl' });
+      throw getError({ message: '[exportProducts] the answer holds no downloadURL' });
     }
 
-    return { downloadUrl: data.downloadUrl };
+    return { downloadURL: data.downloadURL };
   },
 };
 
@@ -258,7 +258,7 @@ export async function exportProducts(dataProvider: IDataProvider): Promise<strin
     },
   });
 
-  return response.data.downloadUrl;
+  return response.data.downloadURL;
 }
 
 export function configureNetwork(dataProvider: IDataProvider): void {

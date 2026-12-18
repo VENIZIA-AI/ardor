@@ -83,7 +83,7 @@ import {
 } from '@venizia/ardor';
 
 @configuration()
-export class ApiConfiguration {
+export class APIConfiguration {
   @provide({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })
   restDataProviderOptions(): IRestDataProviderOptions {
     return { url: '/api', noAuth: { paths: ['/auth/sign-in'] } };
@@ -104,7 +104,7 @@ export class App extends BaseArdorApplication {
 }
 ```
 
-`start()` discovers `ApiConfiguration` through its stereotype and binds each provided key as lazy and singleton. `{ use: true }` turns sign-in on; `{ use: false }`, or no binding, is a guest application.
+`start()` discovers `APIConfiguration` through its stereotype and binds each provided key as lazy and singleton. `{ use: true }` turns sign-in on; `{ use: false }`, or no binding, is a guest application.
 
 To replace a default, bind your provider class under its key in `bindContext()`, which runs last:
 
@@ -210,7 +210,7 @@ Note the two calling conventions. ARDOR's own APIs take options objects: `bind({
 
 ## One repository per resource
 
-A class about one REST resource is a repository: extend `HttpRepository` from `@venizia/ardor/repository` and name it `<Resource>Repository`. Declare it `@repository({ type: RepositoryTypes.REMOTE, dataSource: ApiDataSource })` (or register it by hand with `this.repository(X)`) and resolve it with `Ardor.useRepository({ target })`. The [repository reference](../references/repository) has the datasource settings and the wiring.
+A class about one REST resource is a repository: extend `HttpRepository` from `@venizia/ardor/repository` and name it `<Resource>Repository`. Declare it `@repository({ type: RepositoryTypes.REMOTE, dataSource: APIDataSource })` (or register it by hand with `this.repository(X)`) and resolve it with `Ardor.useRepository({ target })`. The [repository reference](../references/repository) has the datasource settings and the wiring.
 
 `@api()` works on any `BaseService` method. On failure it logs `[methodName] resource: <resource> | error: <error>` through the service's logger, where `<resource>` is the class's `resource` field or `-`, then rethrows. The return value is untouched.
 

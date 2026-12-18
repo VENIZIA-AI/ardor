@@ -106,7 +106,7 @@ export class NetworkResponseReader {
     }
 
     const { status, url } = response;
-    const json = await NetworkResponseReader.readSchemaJson({ response });
+    const json = await NetworkResponseReader.readSchemaJSON({ response });
     const read = await NetworkResponseReader.readUnchecked({ ...opts, json });
     const { contentType, isAttachment } = NetworkResponseReader.describeBody({ response });
 
@@ -158,7 +158,7 @@ export class NetworkResponseReader {
    * The JSON of a textual body, whatever textual type it names, for a schema to check; nothing for a
    * file. Throws `invalid_json` for a 204 and for a textual body that is no JSON.
    */
-  private static async readSchemaJson(opts: {
+  private static async readSchemaJSON(opts: {
     response: Response;
   }): Promise<{ body: unknown } | undefined> {
     const { response } = opts;

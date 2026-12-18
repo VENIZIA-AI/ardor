@@ -18,9 +18,9 @@ app needs together:
   under a `CoreBindings` key with its own options object, following
   [Options objects](/conventions/options-objects.md). See [Data provider pipeline](/architecture/data-provider-pipeline.md),
   [Auth recovery](/architecture/auth-recovery.md) and [I18n](/architecture/i18n.md).
-- **Discovery by `AutoArtifacts`** - `ApiDataSource extends HttpDataSource` (`src/datasources/`), declared `@datasource()` with the relative
+- **Discovery by `AutoArtifacts`** - `APIDataSource extends HttpDataSource` (`src/datasources/`), declared `@datasource()` with the relative
   `baseUrl: '/api'`, and `ProductRepository extends HttpRepository<IProduct>` (`src/repositories/`), declared
-  `@repository({ type: RepositoryTypes.REMOTE, dataSource: ApiDataSource })`, each in a file of its own. `IgnisArtifactsVitePlugin` (in `.configs/builders/vite.config.ts`) lists every decorated class under `src/` in the bundle; `Application.artifacts()` returns `AutoArtifacts`; the module that imports it holds no decorated class and is imported by none. `start()` binds each class as a
+  `@repository({ type: RepositoryTypes.REMOTE, dataSource: APIDataSource })`, each in a file of its own. `IgnisArtifactsVitePlugin` (in `.configs/builders/vite.config.ts`) lists every decorated class under `src/` in the bundle; `Application.artifacts()` returns `AutoArtifacts`; the module that imports it holds no decorated class and is imported by none. `start()` binds each class as a
   singleton, `@repository` injects the datasource, and `useRepository({ target })` resolves by
   class, which survives a minifier because the plugin pins the name of each class it lists (ignis-boot 0.2.1-11; -10 used `keepNames` for the whole build): the production bundle keeps those names, renames the rest, and works. This ties into [DI in the browser](/architecture/di-in-the-browser.md) and
   [Binding key namespaces](/conventions/binding-key-namespaces.md).

@@ -4,7 +4,7 @@ import { type IHttpRetryOptions, RetryUtility } from '@venizia/ignis-helpers/cor
 import { getError } from '@venizia/ignis-inversion';
 import {
   ForeignErrorCodes,
-  ForeignNames,
+  ForeignName,
   ForeignRemoteTypes,
   type IForeignProvider,
   type TForeignProvider,
@@ -45,7 +45,7 @@ type TParsedRemote = { remote: TForeignRemote } | { problem: string };
 
 const DEFAULT_EXPOSE = 'application';
 
-const toHttpUrl = (opts: { value: unknown }): URL | undefined => {
+const toHTTPURL = (opts: { value: unknown }): URL | undefined => {
   const { value } = opts;
 
   if (typeof value !== 'string' || !URL.canParse(value)) {
@@ -72,8 +72,8 @@ const parseRemote = (opts: { value: unknown }): TParsedRemote => {
   const name: unknown = Reflect.get(value, 'name');
   const contractVersion: unknown = Reflect.get(value, 'contractVersion');
 
-  if (typeof name !== 'string' || !ForeignNames.isValid({ name })) {
-    return { problem: ForeignNames.RULE };
+  if (typeof name !== 'string' || !ForeignName.isValid({ name })) {
+    return { problem: ForeignName.RULE };
   }
 
   if (contractVersion !== undefined && typeof contractVersion !== 'string') {
@@ -83,7 +83,7 @@ const parseRemote = (opts: { value: unknown }): TParsedRemote => {
   if (type === ForeignRemoteTypes.FEDERATION) {
     const entry: unknown = Reflect.get(value, 'entry');
 
-    if (typeof entry !== 'string' || !toHttpUrl({ value: entry })) {
+    if (typeof entry !== 'string' || !toHTTPURL({ value: entry })) {
       return { problem: 'entry must be an http: or https: URL' };
     }
 
@@ -95,7 +95,7 @@ const parseRemote = (opts: { value: unknown }): TParsedRemote => {
   if (type === ForeignRemoteTypes.FRAME) {
     const url: unknown = Reflect.get(value, 'url');
     const origin: unknown = Reflect.get(value, 'origin');
-    const parsed = toHttpUrl({ value: url });
+    const parsed = toHTTPURL({ value: url });
 
     if (typeof url !== 'string' || !parsed) {
       return { problem: 'url must be an http: or https: URL' };

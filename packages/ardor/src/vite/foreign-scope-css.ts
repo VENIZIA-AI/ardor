@@ -1,7 +1,7 @@
 import type { AtRule, ChildNode, PluginCreator, Root } from 'postcss';
 
 import { ForeignAttributes } from '../foreign/wire/attributes';
-import { ForeignNames } from '../foreign/wire/names';
+import { ForeignName } from '../foreign/wire/names';
 
 /** The options of the PostCSS step `foreignScopeCss`. */
 export interface IForeignScopeCssOptions {
@@ -166,7 +166,7 @@ const wrap = (opts: { root: Root; scope: AtRule }): void => {
  */
 export const foreignScopeCss: PluginCreator<IForeignScopeCssOptions> = (opts) => {
   const name = opts?.name ?? '';
-  ForeignNames.assert({ name, scope: 'foreignScope' });
+  ForeignName.assert({ name, scope: 'foreignScope' });
 
   const prefix = `${name}${KEYFRAMES_SEPARATOR}`;
   const params = `([${ForeignAttributes.SCOPE}="${name}"])`;

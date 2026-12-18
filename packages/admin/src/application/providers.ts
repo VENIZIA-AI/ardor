@@ -20,7 +20,7 @@ export class DefaultBindingTags {
 /**
  * Resolves the providers `ArdorApplication` hands to react-admin.
  */
-export class ApplicationProviders {
+export class ApplicationProvider {
   /**
    * What `ArdorApplication` resolves from the container when it mounts: the one place, so a test of
    * the boot resolves exactly what the app does. The auth provider is resolved only when
@@ -46,7 +46,7 @@ export class ApplicationProviders {
     // Options without the toggle come from an app written before it: failing here beats every page going public.
     if (authOptions !== undefined && typeof authOptions.use !== 'boolean') {
       throw getError({
-        message: `[ApplicationProviders.resolve] ${CoreBindings.AUTH_PROVIDER_OPTIONS} has no use toggle | Bind { use: true, ...paths } to sign in, or { use: false } for an app with no sign-in`,
+        message: `[ApplicationProvider.resolve] ${CoreBindings.AUTH_PROVIDER_OPTIONS} has no use toggle | Bind { use: true, ...paths } to sign in, or { use: false } for an app with no sign-in`,
       });
     }
 
@@ -59,7 +59,7 @@ export class ApplicationProviders {
 
       if (!binding?.hasTag(DefaultBindingTags.DEFAULT)) {
         throw getError({
-          message: `[ApplicationProviders.resolve] ${CoreBindings.DEFAULT_AUTH_PROVIDER} holds an auth provider of the application, but ${CoreBindings.AUTH_PROVIDER_OPTIONS} is not bound, so sign-in would be off and the provider ignored | Bind { use: true, ...paths } to use it, or { use: false } for an app with no sign-in`,
+          message: `[ApplicationProvider.resolve] ${CoreBindings.DEFAULT_AUTH_PROVIDER} holds an auth provider of the application, but ${CoreBindings.AUTH_PROVIDER_OPTIONS} is not bound, so sign-in would be off and the provider ignored | Bind { use: true, ...paths } to use it, or { use: false } for an app with no sign-in`,
         });
       }
     }
@@ -69,7 +69,7 @@ export class ApplicationProviders {
     if (isAuthRequired && !isSignInOn) {
       throw getError({
         message:
-          '[ApplicationProviders.resolve] isAuthRequired is true but sign-in is off | Bind CoreBindings.AUTH_PROVIDER_OPTIONS to { use: true }',
+          '[ApplicationProvider.resolve] isAuthRequired is true but sign-in is off | Bind CoreBindings.AUTH_PROVIDER_OPTIONS to { use: true }',
       });
     }
 
@@ -93,9 +93,9 @@ export class ApplicationProviders {
    */
   static assertConfigured(opts: { container: Container; isAuthRequired?: boolean }): void {
     try {
-      ApplicationProviders.resolve(opts);
+      ApplicationProvider.resolve(opts);
     } catch (error) {
-      throw ApplicationProviders.explainFailure({ error });
+      throw ApplicationProvider.explainFailure({ error });
     }
   }
 
@@ -107,14 +107,14 @@ export class ApplicationProviders {
 
     if (typeof unboundKey === 'string') {
       return getError({
-        message: `[ApplicationProviders.assertConfigured] '${unboundKey}' is not bound | Bind it in a @configuration() class (a @provide method for an options key) or in bindContext()`,
+        message: `[ApplicationProvider.assertConfigured] '${unboundKey}' is not bound | Bind it in a @configuration() class (a @provide method for an options key) or in bindContext()`,
       });
     }
 
     const reason = error instanceof Error ? error.message : String(error);
 
     return getError({
-      message: `[ApplicationProviders.assertConfigured] The providers could not be built: ${reason} | Fix the binding the message names`,
+      message: `[ApplicationProvider.assertConfigured] The providers could not be built: ${reason} | Fix the binding the message names`,
     });
   }
 }

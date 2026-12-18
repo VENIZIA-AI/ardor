@@ -1,7 +1,7 @@
 import type { Processor } from 'postcss';
 import type { Plugin } from 'vite';
 
-import { ForeignNames } from '../foreign/wire/names';
+import { ForeignName } from '../foreign/wire/names';
 import { foreignScopeCss } from './foreign-scope-css';
 
 /** The options of the `foreignScope` plugin. */
@@ -36,7 +36,7 @@ const NOT_A_STYLESHEET_PATTERN = /[?&](url|raw|worker|sharedworker)(?:&|$)/;
  * ```
  */
 export const foreignScope = (opts: IForeignScopeOptions): Plugin => {
-  ForeignNames.assert({ name: opts.name, scope: 'foreignScope' });
+  ForeignName.assert({ name: opts.name, scope: 'foreignScope' });
 
   let processor: Promise<Processor> | undefined;
 

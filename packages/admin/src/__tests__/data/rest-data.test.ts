@@ -56,10 +56,10 @@ const parseFilterQuery = (opts: { raw?: string }): Record<string, unknown> => {
   return {};
 };
 
-const createProvider = (opts: { baseUrl: string }): DefaultRestDataProvider => {
-  const { baseUrl } = opts;
+const createProvider = (opts: { baseURL: string }): DefaultRestDataProvider => {
+  const { baseURL } = opts;
   const restDataProviderOptions: IRestDataProviderOptions = {
-    url: baseUrl,
+    url: baseURL,
     noAuth: { regex: /./ },
   };
   const applicationInfo: IApplicationInfo = {
@@ -72,7 +72,7 @@ const createProvider = (opts: { baseUrl: string }): DefaultRestDataProvider => {
 };
 
 let server: ReturnType<typeof Bun.serve>;
-let baseUrl = '';
+let baseURL = '';
 const recordedRequests: IRecordedRequest[] = [];
 
 beforeAll(() => {
@@ -180,7 +180,7 @@ beforeAll(() => {
       });
     },
   });
-  baseUrl = `http://127.0.0.1:${server.port}`;
+  baseURL = `http://127.0.0.1:${server.port}`;
 });
 
 afterAll(async () => {
@@ -193,7 +193,7 @@ afterEach(() => {
 
 describe('getList behavior', () => {
   test('sends filter.limit and filter.skip, and no filter.offset, based on pagination', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     await provider.getList({
       resource: 'posts',
       params: {
@@ -214,7 +214,7 @@ describe('getList behavior', () => {
   });
 
   test('sends filter.order as array based on sort params', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     await provider.getList({
       resource: 'posts',
       params: {
@@ -231,7 +231,7 @@ describe('getList behavior', () => {
   });
 
   test('forwards an extra param whose value is falsy but meant', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     await provider.getList({
       resource: 'posts',
       params: {
@@ -254,7 +254,7 @@ describe('getList behavior', () => {
   });
 
   test('wraps filter without where into where and lifts include and fields to filter root', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     await provider.getList({
       resource: 'posts',
       params: {
@@ -281,7 +281,7 @@ describe('getList behavior', () => {
   });
 
   test('omits limit, skip, and offset when noLimit is true', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     await provider.getList({
       resource: 'posts',
       params: {
@@ -303,7 +303,7 @@ describe('getList behavior', () => {
   });
 
   test('promotes filter.params and meta keys to top-level query parameters', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     await provider.getList({
       resource: 'posts',
       params: {
@@ -331,7 +331,7 @@ describe('getList behavior', () => {
   });
 
   test('resolves the number of rows as the total when the response has no content-range', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     const result = await provider.getList({
       resource: 'unranged',
       params: {
@@ -345,7 +345,7 @@ describe('getList behavior', () => {
   });
 
   test('resolves total count parsed from content-range response header', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     const result = await provider.getList({
       resource: 'posts',
       params: {
@@ -364,7 +364,7 @@ describe('the record id in the path', () => {
   const ids = ['a/b', 'a?b=c', 'a#b', 'a b', 'a%2Fb', '...', 'a..b'];
 
   test.each(ids)('getOne, update and delete send the id %p as one path segment', async (id) => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     const segment = encodeURIComponent(id);
 
     await provider.getOne({ resource: 'posts', params: { id } });
@@ -391,7 +391,7 @@ describe('the record id in the path', () => {
   });
 
   test.each(['.', '..'])('the id %p is refused before any request', async (id) => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
 
     const outcomes = await Promise.allSettled([
       provider.getOne({ resource: 'posts', params: { id } }),
@@ -415,7 +415,7 @@ describe('the record id in the path', () => {
   });
 
   test('an empty id, a lone surrogate id and a resource with a line break are refused before any request', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
 
     const outcomes = await Promise.allSettled([
       provider.getOne({ resource: 'posts', params: { id: '' } }),
@@ -433,7 +433,7 @@ describe('the record id in the path', () => {
   });
 
   test('a numeric id is sent as it is', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
 
     await provider.getOne({ resource: 'posts', params: { id: 77 } });
 
@@ -443,7 +443,7 @@ describe('the record id in the path', () => {
 
 describe('getOne behavior', () => {
   test('requests resource by id and forwards meta.filter without params as query', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     await provider.getOne({
       resource: 'posts',
       params: {
@@ -471,7 +471,7 @@ describe('getOne behavior', () => {
 
 describe('getMany behavior', () => {
   test('sends where.id with inq merged over meta.filter.where', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     await provider.getMany({
       resource: 'posts',
       params: {
@@ -505,7 +505,7 @@ describe('getMany behavior', () => {
   // The stub server refuses a request line this long (the 431 a real server answers), so the test
   // reads what getMany hands the transport.
   test('keeps a long id list on the collection GET, never a POST read route', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     const doRequest = spyOn(provider.getNetworkService(), 'doRequest').mockResolvedValue({
       data: [],
     });
@@ -526,7 +526,7 @@ describe('getMany behavior', () => {
 
 describe('getManyReference behavior', () => {
   test('sets target reference id in where clause and applies pagination', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     await provider.getManyReference({
       resource: 'comments',
       params: {
@@ -557,7 +557,7 @@ describe('getManyReference behavior', () => {
   });
 
   test('sends the reference filter without pagination instead of throwing, like getList', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     const params: Parameters<typeof provider.getManyReference>[0]['params'] = {
       target: 'postId',
       id: 7,
@@ -578,7 +578,7 @@ describe('getManyReference behavior', () => {
 
 describe('mutation operations behavior', () => {
   test('create posts record body to resource path', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     await provider.create({
       resource: 'posts',
       params: {
@@ -594,7 +594,7 @@ describe('mutation operations behavior', () => {
   });
 
   test('update patches resource by id with record body', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     await provider.update({
       resource: 'posts',
       params: {
@@ -612,7 +612,7 @@ describe('mutation operations behavior', () => {
   });
 
   test('updateMany sends one bulk patch with the id selector in the body', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     await provider.updateMany({
       resource: 'posts',
       params: {
@@ -635,7 +635,7 @@ describe('mutation operations behavior', () => {
    * proxy with 8k buffers refuses near 170; in the body the request line stays the resource path.
    */
   test('updateMany keeps a 2000-id selector off the request line', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     // UUID-shaped and deterministic: the length is what loads the request line.
     const ids = Array.from({ length: 2000 }, (_, index) => {
       return `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`;
@@ -661,7 +661,7 @@ describe('mutation operations behavior', () => {
     });
 
     try {
-      const provider = createProvider({ baseUrl: `http://127.0.0.1:${counting.port}` });
+      const provider = createProvider({ baseURL: `http://127.0.0.1:${counting.port}` });
 
       const updated = await provider.updateMany({
         resource: 'posts',
@@ -677,7 +677,7 @@ describe('mutation operations behavior', () => {
   });
 
   test('updateMany refuses data that carries its own where field', () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
 
     expect(() => {
       return provider.updateMany({
@@ -689,7 +689,7 @@ describe('mutation operations behavior', () => {
   });
 
   test('updateMany throws error when ids array is empty', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     expect(() => {
       return provider.updateMany({
         resource: 'posts',
@@ -702,7 +702,7 @@ describe('mutation operations behavior', () => {
   });
 
   test('delete sends delete request to resource by id', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     await provider.delete({
       resource: 'posts',
       params: {
@@ -719,7 +719,7 @@ describe('mutation operations behavior', () => {
   // One request, not one per id: the fan-out was not atomic, and a failure part-way reported one
   // error after the other deletes had already landed.
   test('deleteMany sends one bulk delete with the id selector in the body', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     await provider.deleteMany({
       resource: 'posts',
       params: {
@@ -736,7 +736,7 @@ describe('mutation operations behavior', () => {
   });
 
   test('deleteMany throws error when ids array is empty', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     expect(() => {
       return provider.deleteMany({
         resource: 'posts',
@@ -750,7 +750,7 @@ describe('mutation operations behavior', () => {
 
 describe('send behavior', () => {
   test('forwards method, body, query, headers, and requestCountData with default requestType', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     const networkService = provider.getNetworkService();
     const doRequestSpy = spyOn(networkService, 'doRequest');
 
@@ -780,7 +780,7 @@ describe('send behavior', () => {
   });
 
   test('a number header is sent as its text, and a null one removes the header of that name', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     const headers: Record<string, string | number> = { 'x-count': 5, 'x-request-count': 0 };
     // What an untyped caller can pass: the type allows no null.
     Reflect.set(headers, 'x-request-count', null);
@@ -795,7 +795,7 @@ describe('send behavior', () => {
   });
 
   test('forwards form-url-encoded bodyType correctly', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     await provider.send({
       resource: 'oauth/token',
       params: {
@@ -814,7 +814,7 @@ describe('send behavior', () => {
   });
 
   test('throws error when method is missing', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     expect(() => {
       return provider.send({
         resource: 'invalid',
@@ -835,7 +835,7 @@ describe('list extras', () => {
   };
 
   test('asks for meta.extra in x-request-extra and answers it in meta.extra', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
 
     const result = await provider.getList({
       resource: 'posts',
@@ -854,7 +854,7 @@ describe('list extras', () => {
   });
 
   test('asks for nothing and answers no meta without meta.extra', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
 
     const result = await provider.getList({ resource: 'posts', params: listParams() });
 
@@ -863,7 +863,7 @@ describe('list extras', () => {
   });
 
   test('getManyReference asks and answers the same way', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
 
     const result = await provider.getManyReference({
       resource: 'posts',
@@ -878,10 +878,10 @@ describe('list extras', () => {
 describe('getDataSourceAuth', () => {
   // A repository built on it sends the provider's channel and a tracing id named after the app.
   test('hands an HttpDataSource the request channel and tracing id of this provider', async () => {
-    const dataProvider = createProvider({ baseUrl }).value(new Container());
+    const dataProvider = createProvider({ baseURL }).value(new Container());
 
     const posts = new HttpRepository<{ id: number }>({
-      dataSource: new HttpDataSource({ baseUrl, ...dataProvider.getDataSourceAuth() }),
+      dataSource: new HttpDataSource({ baseUrl: baseURL, ...dataProvider.getDataSourceAuth() }),
       resource: 'posts',
     });
     await posts.find({ filter: {} });
@@ -894,7 +894,7 @@ describe('getDataSourceAuth', () => {
 
 describe('react-admin provider adapter behavior', () => {
   test('returns adapter with positional react-admin signatures and matching network service', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     const container = new Container();
     const dataProvider = provider.value(container);
 
@@ -938,7 +938,7 @@ describe('react-admin provider adapter behavior', () => {
   });
 
   test('forwards send options object through provider adapter', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     const container = new Container();
     const dataProvider = provider.value(container);
 
@@ -955,7 +955,7 @@ describe('react-admin provider adapter behavior', () => {
 
 describe('network service header configuration behavior', () => {
   test('includes newly set headers on subsequent requests', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     provider.getNetworkService().setHeaders({
       headers: { 'x-tenant-id': 'tenant-ignis-001' },
     });
@@ -985,7 +985,7 @@ describe('network service creation', () => {
     const container = new Container();
     container.bind({ key: CoreBindings.DEFAULT_AUTH_SERVICE }).toValue(authService);
     const provider = new DefaultRestDataProvider(
-      { url: baseUrl, authRecovery: { refreshTokenPath: '/auth/refresh' } },
+      { url: baseURL, authRecovery: { refreshTokenPath: '/auth/refresh' } },
       applicationInfo,
     );
     provider.value(container);
@@ -1000,7 +1000,7 @@ describe('network service creation', () => {
 
   test('without an auth service in the container a refresh path refreshes nothing', async () => {
     const provider = new DefaultRestDataProvider(
-      { url: baseUrl, authRecovery: { refreshTokenPath: '/auth/refresh' } },
+      { url: baseURL, authRecovery: { refreshTokenPath: '/auth/refresh' } },
       applicationInfo,
     );
     provider.value(new Container());
@@ -1021,7 +1021,7 @@ describe('network service creation', () => {
       }
     }
 
-    const provider = new CountingProvider({ url: baseUrl }, applicationInfo);
+    const provider = new CountingProvider({ url: baseURL }, applicationInfo);
     expect(built).toBe(0);
 
     const service = provider.getNetworkService();
@@ -1040,13 +1040,13 @@ describe('network service creation', () => {
       protected override createNetworkService() {
         return new TokenService({
           name: 'token-service',
-          baseUrl: this.restDataProviderOptions.url,
+          baseURL: this.restDataProviderOptions.url,
         });
       }
     }
 
     recordedRequests.length = 0;
-    const tokenProvider = new TokenProvider({ url: baseUrl }, applicationInfo);
+    const tokenProvider = new TokenProvider({ url: baseURL }, applicationInfo);
     await tokenProvider.getOne({
       resource: 'posts',
       params: { id: 1 },
@@ -1071,7 +1071,7 @@ describe('buildListFilter', () => {
     }
 
     const provider = new OneRowProvider(
-      { url: baseUrl, noAuth: { regex: /./ } },
+      { url: baseURL, noAuth: { regex: /./ } },
       { name: 'ardor-admin-test', version: '1.0.0', description: 'x' },
     );
 
@@ -1094,7 +1094,7 @@ describe('buildListFilter', () => {
       sort: { field: 'id', order: 'ASC' as const },
       filter: { status: 'open' },
     };
-    const sent = createProvider({ baseUrl });
+    const sent = createProvider({ baseURL });
 
     recordedRequests.length = 0;
     await sent.getList({ resource: 'posts', params: paging });
@@ -1115,7 +1115,7 @@ describe('buildListFilter', () => {
 
 describe('per-call headers', () => {
   test('a header named in another case than the computed one replaces it', async () => {
-    const provider = createProvider({ baseUrl });
+    const provider = createProvider({ baseURL });
     recordedRequests.length = 0;
 
     await provider.send({
@@ -1158,7 +1158,7 @@ describe('noAuth options', () => {
 
   test('noAuth.paths and noAuth.regex reach the network service', async () => {
     const provider = new DefaultRestDataProvider(
-      { url: baseUrl, noAuth: { paths: ['open'], regex: '^public' } },
+      { url: baseURL, noAuth: { paths: ['open'], regex: '^public' } },
       applicationInfo,
     );
     const service = provider.getNetworkService();
@@ -1166,7 +1166,7 @@ describe('noAuth options', () => {
     const props = (resource: string) => {
       return service.getRequestProps({
         resource,
-        restDataProviderOptions: { url: baseUrl },
+        restDataProviderOptions: { url: baseURL },
         applicationInfo,
       });
     };
@@ -1188,7 +1188,7 @@ describe('the removed body options', () => {
       const params: ISendParams = { method: HTTP.Methods.POST };
       Object.assign(params, legacy);
       const error = await RejectionUtility.rejectionOf({
-        task: createProvider({ baseUrl }).value(new Container()).send({ resource: 'echo', params }),
+        task: createProvider({ baseURL }).value(new Container()).send({ resource: 'echo', params }),
       });
 
       expect(String(error)).toContain('was replaced by payload: { data, type }');
@@ -1212,7 +1212,7 @@ describe('the removed body options', () => {
 
     recordedRequests.length = 0;
     const provider = new LegacyProvider(
-      { url: baseUrl, noAuth: { regex: /./ } },
+      { url: baseURL, noAuth: { regex: /./ } },
       {
         name: 'app',
         version: '1.0.0',

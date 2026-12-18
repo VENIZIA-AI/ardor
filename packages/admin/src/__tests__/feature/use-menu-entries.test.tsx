@@ -4,7 +4,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 
 import { ArdorApplication } from '@/application/component';
-import { Features, type TFeature } from '@/feature';
+import { Feature, type TFeature } from '@/feature';
 import { useMenuEntries } from '@/feature/use-menu-entries';
 import { DefaultI18nProvider } from '@/i18n/provider';
 import { CoreBindings } from '@venizia/ardor-kernel';
@@ -28,7 +28,7 @@ const MenuLayout = (props: { children?: React.ReactNode }) => {
   );
 };
 
-const orders = Features.define({
+const orders = Feature.define({
   name: 'orders',
   routes: [{ path: '/home', element: <h1>Home</h1> }],
   menu: [
@@ -41,7 +41,7 @@ const orders = Features.define({
   ],
 });
 
-const settings = Features.define({
+const settings = Feature.define({
   name: 'settings',
   menu: [
     { label: 'settings.menu.users', to: '/users', access: { resource: 'users', action: 'list' } },

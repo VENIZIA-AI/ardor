@@ -28,11 +28,11 @@ type TRecord = Record<string, unknown>;
 const isRecord = (value: unknown): value is TRecord =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const readJson = (opts: { path: string }): TRecord => {
+const readJSON = (opts: { path: string }): TRecord => {
   const value: unknown = JSON.parse(readFileSync(opts.path, 'utf8'));
 
   if (!isRecord(value)) {
-    throw new Error(`[readJson] ${opts.path} | expected a JSON object`);
+    throw new Error(`[readJSON] ${opts.path} | expected a JSON object`);
   }
 
   return value;
@@ -66,7 +66,7 @@ const readWorkspaceVersions = (opts: { root: string; manifest: TRecord }): Map<s
 
   for (const pattern of patterns) {
     for (const file of new Glob(`${String(pattern)}/package.json`).scanSync({ cwd: opts.root })) {
-      const { name, version } = readJson({ path: join(opts.root, file) });
+      const { name, version } = readJSON({ path: join(opts.root, file) });
 
       if (typeof name === 'string' && typeof version === 'string') {
         versions.set(name, version);
@@ -94,11 +94,11 @@ export const buildPreset = (opts: {
   const { root, outDirectory } = opts;
   const packageRoot = join(root, opts.packageDirectory);
   const presetsRoot = join(root, opts.presetsDirectory);
-  const manifest = readJson({ path: join(root, 'package.json') });
+  const manifest = readJSON({ path: join(root, 'package.json') });
   const catalog = readCatalog({ manifest });
   const versions = readWorkspaceVersions({ root, manifest });
   const peers = toStringRecord({
-    value: readJson({ path: join(packageRoot, 'package.json') }).peerDependencies,
+    value: readJSON({ path: join(packageRoot, 'package.json') }).peerDependencies,
   });
   const resolved = new Set<string>();
 
@@ -143,7 +143,7 @@ export const buildPreset = (opts: {
       continue;
     }
 
-    const template = readJson({ path: join(kindRoot, 'preset.json') });
+    const template = readJSON({ path: join(kindRoot, 'preset.json') });
     const output: TRecord = { ...template, files: './files' };
 
     for (const section of SECTIONS) {

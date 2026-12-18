@@ -127,7 +127,7 @@ describe('KernelUtilitiesTransform: FileUtility', () => {
         "import { BrowserFile } from '@venizia/ardor-kernel';",
         '',
         'BrowserFile.save({ blob });',
-        'export const a = BrowserFile.toDataUrl({ blob });',
+        'export const a = BrowserFile.toDataURL({ blob });',
         '',
       ].join('\n'),
     );
@@ -180,7 +180,7 @@ describe('ardor codemod namespace: the removed bare names go straight to the fin
         "import { BrowserFile } from '@venizia/ardor';",
         '',
         "export const a = 1 != null && typeof 2 === 'string' && typeof window !== 'undefined';",
-        'export const b = BrowserFile.toDataUrl({ blob });',
+        'export const b = BrowserFile.toDataURL({ blob });',
         '',
       ].join('\n'),
     );

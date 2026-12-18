@@ -3,7 +3,7 @@ import 'reflect-metadata';
 import { describe, expect, test } from 'bun:test';
 import {
   BaseArdorApplication,
-  Features,
+  Feature,
   type IApplicationInfo,
   type IFeatureBase,
 } from '@venizia/ardor';
@@ -32,6 +32,6 @@ describe('the {{lib}} feature', () => {
 
     await application.start();
 
-    expect(Features.read({ container: application })).toEqual([feature]);
+    expect(Feature.read({ container: application })).toEqual([feature]);
   });
 });

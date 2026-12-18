@@ -29,7 +29,7 @@ application's. Decided by Phat on 2026-10-07; design reviewed by a project that 
 
 The kernel imports no React and no ra-core, so the type is split. `IFeatureBase` and
 `IPermissionProvider` (and `IRolePermissionProviderOptions`, for the opt-in `RolePermissionProvider`) live in `packages/kernel/src/common/types.ts`; `TFeature<TExtension>`,
-`Features.define`, `IMenuEntry`, `useFeatures` and `useMenuEntries` in admin. `TExtension` is what a shell
+`Feature.define`, `IMenuEntry`, `useFeatures` and `useMenuEntries` in admin. `TExtension` is what a shell
 adds on top (such as the industries a feature serves); ARDOR carries it and never reads it - a generic
 rather than an untyped `extensions` bag. It must not redeclare an ARDOR field: `menu` was a shell
 extension before 0.4.8 and is now `TFeature.menu`, so an extension typed `menu` differently no longer
@@ -47,14 +47,14 @@ the list under `CoreBindings.FEATURES` - always, empty included, so readers neve
 
 ## Mounting
 
-`ArdorApplication` reads the list (`Features.read({ container })`) and `Features.mount({ features,
+`ArdorApplication` reads the list (`Feature.read({ container })`) and `Feature.mount({ features,
 resources, routes })` puts the application's own `resources` / `routes` first, then each feature's.
 `IArdorApplicationProps.routes` carries the same name as `TFeature.routes`. A resource name mounted twice throws,
 naming both owners: react-admin keeps one and drops the other silently. A route path mounted twice, or
 equal to `/<resource name>` (the leading slash is ignored), throws the same way; a route with neither
 `id` nor `path` throws, since `id ?? path` is its React key. Only `FeatureMessagesHelper` and
 `MountedFeaturesContext` are internal to admin (imported by path, not exported); the public surface is
-`TFeature`, `TFeatureMessages`, `TArdorRoute`, `IRouteAccess`, `IMenuEntry`, the `Features` class (`define`,
+`TFeature`, `TFeatureMessages`, `TArdorRoute`, `IRouteAccess`, `IMenuEntry`, the `Feature` class (`define`,
 `read`, `mount`), `useFeatures`, `useMenuEntries`, plus the kernel's types (`IArdorArtifactIndex` among them) and keys.
 
 A route entry is `RouteProps` plus three optional toggles (`TArdorRoute`): `access: { resource, action }`,
@@ -63,7 +63,7 @@ A route entry is `RouteProps` plus three optional toggles (`TArdorRoute`): `acce
 types its path (`requireAuth` of `CoreAdmin` still applies). `renderRoute` in `application.tsx` wraps a
 route with `access` in ra-core's `Authenticated` and `CanAccess`, and one with `auth: { use: true }` in
 `Authenticated` only: `element`, else `Component`, else the router's default `Outlet`, is the page.
-`access` with `auth: { use: false }` is a contradiction `Features.mount` refuses. A user denied a route with
+`access` with `auth: { use: false }` is a contradiction `Feature.mount` refuses. A user denied a route with
 `access` is sent to `/access-denied`. A route with `access` and sign-in off, or with no bound permission
 provider (nothing could answer it), stops `ArdorApplication` at mount with an error naming the route.
 Routes with `layout: { use: false }` go in a second `<CustomRoutes noLayout>` (rendered only when one

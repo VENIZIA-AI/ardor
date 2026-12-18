@@ -69,15 +69,15 @@ interface IProduct {
 }
 
 @datasource()
-export class ApiDataSource extends HttpDataSource {
+export class APIDataSource extends HttpDataSource {
   constructor() {
     super({ baseUrl: '/api' });
   }
 }
 
-@repository({ type: RepositoryTypes.REMOTE, dataSource: ApiDataSource })
+@repository({ type: RepositoryTypes.REMOTE, dataSource: APIDataSource })
 export class ProductRepository extends HttpRepository<IProduct> {
-  constructor(dataSource: ApiDataSource) {
+  constructor(dataSource: APIDataSource) {
     super({ dataSource, resource: 'products' });
   }
 

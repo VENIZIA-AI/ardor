@@ -5,7 +5,7 @@ import { getError } from '@venizia/ignis-inversion';
 import React from 'react';
 import { Provider } from 'react-redux';
 
-import { SelectorHooks } from '@/redux/use-app-selector';
+import { SelectorHook } from '@/redux/use-app-selector';
 
 interface IState {
   tick: number;
@@ -54,7 +54,7 @@ const createStore = () => {
 
 type TStore = ReturnType<typeof createStore>;
 
-const { useDeepEqualSelector, useShallowEqualSelector } = SelectorHooks.create<IState>();
+const { useDeepEqualSelector, useShallowEqualSelector } = SelectorHook.create<IState>();
 
 const mount = <TSelected>(opts: { store: TStore; selector: (state: IState) => TSelected }) => {
   const renders = { count: 0 };
@@ -87,7 +87,7 @@ afterEach(() => {
   mock.restore();
 });
 
-describe('SelectorHooks useDeepEqualSelector', () => {
+describe('SelectorHook useDeepEqualSelector', () => {
   test('does not render again for a new object that is equal by value', () => {
     const store = createStore();
     const { renders } = mount({

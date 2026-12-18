@@ -5,7 +5,7 @@ import {
   BrowserStorage,
   type IStorageCodec,
   StorageAreas,
-  StorageCodecs,
+  StorageCodec,
 } from '@venizia/ardor-kernel';
 import { FakeStorage } from '@venizia/ardor-kernel/testing';
 import { useStoredState } from '@/browser/use-stored-state';
@@ -114,8 +114,8 @@ describe('useStoredState reads', () => {
   });
 });
 
-describe('useStoredState with StorageCodecs.text', () => {
-  const THEME = StorageCodecs.text({ allowed: ['light', 'dark'] });
+describe('useStoredState with StorageCodec.text', () => {
+  const THEME = StorageCodec.text({ allowed: ['light', 'dark'] });
 
   test('reads a bare string that the JSON default cannot read, and stores one without quotes', () => {
     localStorage.setItem(KEY, 'dark');

@@ -1,7 +1,7 @@
 import { BindingScopes } from '@venizia/ignis-inversion';
 
 import { AbstractArdorApplication, CoreBindings, DefaultAuthService } from '@venizia/ardor-kernel';
-import { ApplicationProviders, DefaultBindingTags } from '@/application/providers';
+import { ApplicationProvider, DefaultBindingTags } from '@/application/providers';
 import { DefaultAuthProvider } from '@/auth/provider';
 import { DefaultI18nProvider } from '@/i18n/provider';
 import { DefaultRestDataProvider } from '@/data/rest.provider';
@@ -57,6 +57,6 @@ export abstract class BaseArdorApplication extends AbstractArdorApplication {
    * `postConfigure` calls `super.postConfigure()` first.
    */
   override postConfigure(): void {
-    ApplicationProviders.assertConfigured({ container: this });
+    ApplicationProvider.assertConfigured({ container: this });
   }
 }

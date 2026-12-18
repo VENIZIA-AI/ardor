@@ -14,7 +14,7 @@ classes and messages. It shows, end to end:
 
 - **Feature packages** - `examples/shell/features/orders` and `examples/shell/features/catalog` are
   workspace packages (`@shell-example/orders`, `@shell-example/catalog`) under their own workspace glob,
-  `examples/*/features/*`. Each exports one `Features.define({ name, resources, routes, menu, messages,
+  `examples/*/features/*`. Each exports one `Feature.define({ name, resources, routes, menu, messages,
   artifacts, permissions })` value, and the shell lists both in `Application.features()`. See
   [Feature modules](/architecture/feature-modules.md).
 - **Features that carry their own classes** - the Vite plugin lists only the shell's `src/`, so

@@ -59,15 +59,15 @@ describe('NamespaceTransform: functions', () => {
     expect(result.text).toBe(
       [
         'import {',
-        '  DispatchHooks,',
-        '  SelectorHooks,',
+        '  DispatchHook,',
+        '  SelectorHook,',
         '  RuntimeConfig,',
-        '  Features,',
-        '  ApplicationProviders,',
+        '  Feature,',
+        '  ApplicationProvider,',
         "} from '@venizia/ardor';",
         '',
-        'const a = [DispatchHooks.create, SelectorHooks.create, RuntimeConfig.get];',
-        'const b = [Features.hasPendingMessages, Features.loadMessages, ApplicationProviders.resolve];',
+        'const a = [DispatchHook.create, SelectorHook.create, RuntimeConfig.get];',
+        'const b = [Feature.hasPendingMessages, Feature.loadMessages, ApplicationProvider.resolve];',
         '',
       ].join('\n'),
     );
@@ -76,18 +76,18 @@ describe('NamespaceTransform: functions', () => {
   test('keeps an import of the class that is already there, once', () => {
     const result = run(
       [
-        "import { Features, hasPendingFeatureMessages, loadFeatureMessages } from '@venizia/ardor-admin';",
+        "import { Feature, hasPendingFeatureMessages, loadFeatureMessages } from '@venizia/ardor-admin';",
         '',
-        'export const x = [hasPendingFeatureMessages, loadFeatureMessages, Features];',
+        'export const x = [hasPendingFeatureMessages, loadFeatureMessages, Feature];',
         '',
       ].join('\n'),
     );
 
     expect(result.text).toBe(
       [
-        "import { Features } from '@venizia/ardor-admin';",
+        "import { Feature } from '@venizia/ardor-admin';",
         '',
-        'export const x = [Features.hasPendingMessages, Features.loadMessages, Features];',
+        'export const x = [Feature.hasPendingMessages, Feature.loadMessages, Feature];',
         '',
       ].join('\n'),
     );
@@ -105,9 +105,9 @@ describe('NamespaceTransform: functions', () => {
     );
 
     expect(result.text).toContain('RuntimeConfig.get({ key: "X" })');
-    expect(result.text).toContain('{ loadFeatureMessages: Features.loadMessages }');
+    expect(result.text).toContain('{ loadFeatureMessages: Feature.loadMessages }');
     expect(result.text).toContain(
-      "import { RuntimeConfig, Features } from '@venizia/ardor-kernel';",
+      "import { RuntimeConfig, Feature } from '@venizia/ardor-kernel';",
     );
   });
 

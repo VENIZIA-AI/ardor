@@ -11,7 +11,7 @@ const DECLARATION_PATTERN = /\.d\.(?:ts|mts|cts)$/;
  * `.gitignore`d folder (a worktree, a build output) is never entered; outside git the walk skips
  * `node_modules`, `dist`, `build` and every dot-directory.
  */
-export class CodemodFiles {
+export class CodemodFile {
   static isSource(opts: { name: string }): boolean {
     return SOURCE_PATTERN.test(opts.name) && !DECLARATION_PATTERN.test(opts.name);
   }
@@ -22,21 +22,21 @@ export class CodemodFiles {
 
     // Read without following a link: a symlink is never a file to write, whatever it points to.
     if (lstatSync(target).isFile()) {
-      return CodemodFiles.isSource({ name: target }) ? [target] : [];
+      return CodemodFile.isSource({ name: target }) ? [target] : [];
     }
 
     if (!statSync(target).isDirectory()) {
       return [];
     }
 
-    return CodemodFiles.fromGit({ target }) ?? CodemodFiles.fromWalk({ target });
+    return CodemodFile.fromGit({ target }) ?? CodemodFile.fromWalk({ target });
   }
 
   /** Tracked files plus untracked files git does not ignore; `undefined` outside a repository. */
   private static fromGit(opts: { target: string }): string[] | undefined {
     const { target } = opts;
     // Not a git repository, or no git: the caller walks the folder instead.
-    const output = CodemodFiles.git({
+    const output = CodemodFile.git({
       cwd: target,
       args: ['ls-files', '--cached', '--others', '--exclude-standard', '-z'],
     });
@@ -48,7 +48,7 @@ export class CodemodFiles {
     return output
       .split('\0')
       .filter((path) => {
-        return path !== '' && CodemodFiles.isSource({ name: path });
+        return path !== '' && CodemodFile.isSource({ name: path });
       })
       .filter((path) => {
         return !path.split('/').some((segment) => {
@@ -85,9 +85,9 @@ export class CodemodFiles {
 
       if (entry.isDirectory()) {
         if (!SKIPPED_DIRECTORIES.has(entry.name) && !entry.name.startsWith('.')) {
-          files.push(...CodemodFiles.fromWalk({ target: path }));
+          files.push(...CodemodFile.fromWalk({ target: path }));
         }
-      } else if (entry.isFile() && CodemodFiles.isSource({ name: entry.name })) {
+      } else if (entry.isFile() && CodemodFile.isSource({ name: entry.name })) {
         files.push(path);
       }
     }
@@ -109,7 +109,7 @@ export class CodemodFiles {
     const paths = new Set<string>();
 
     for (const query of queries) {
-      const output = CodemodFiles.git({ cwd, args: query });
+      const output = CodemodFile.git({ cwd, args: query });
 
       if (output === undefined) {
         return undefined;

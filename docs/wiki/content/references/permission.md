@@ -76,11 +76,11 @@ A route or resource then asks for what it needs. This feature route renders only
 
 ```tsx
 import React from 'react';
-import { Features, type TFeature } from '@venizia/ardor';
+import { Feature, type TFeature } from '@venizia/ardor';
 
 const AuditPage: React.FC = () => <h1>Audit log</h1>;
 
-export const AuditFeature: TFeature = Features.define({
+export const AuditFeature: TFeature = Feature.define({
   name: 'audit',
   routes: [{ path: '/audit', element: <AuditPage />, access: { resource: 'audit', action: 'list' } }],
 });

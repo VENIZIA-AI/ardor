@@ -1,6 +1,6 @@
 import * as inversion from '@venizia/ignis-inversion';
 
-import { ApplicationProviders, Features, type II18nProviderOptions } from '@venizia/ardor-admin';
+import { ApplicationProvider, Feature, type II18nProviderOptions } from '@venizia/ardor-admin';
 import { type AbstractArdorApplication, CoreBindings } from '@venizia/ardor-kernel';
 
 // The browser fakes live in the kernel, so the React and admin tests can use them without a cycle.
@@ -122,9 +122,9 @@ export const assertArdorApplicationBoots = async <Application extends AbstractAr
       scope: SCOPE,
     });
 
-    const { i18nProvider } = ApplicationProviders.resolve({ container: target });
-    const features = Features.read({ container: target });
-    Features.mount({ features });
+    const { i18nProvider } = ApplicationProvider.resolve({ container: target });
+    const features = Feature.read({ container: target });
+    Feature.mount({ features });
     const offered =
       i18nProvider.getLocales?.().map((language) => {
         return language.locale;
@@ -137,7 +137,7 @@ export const assertArdorApplicationBoots = async <Application extends AbstractAr
     const checked = offered.length ? offered : [i18nProvider.getLocale()];
     // The fallback locale fills the gaps of every language, so its messages are read as the others are.
     const locales = locale ? [locale] : [...new Set([...checked, fallbackLocale])];
-    await Features.verifyMessages({ features, locales });
+    await Feature.verifyMessages({ features, locales });
 
     // A skip that matched is a binding that exists: the core rejects one that matched nothing.
     const hasBindings = verification.verified.length > 0 || (skipBindings?.length ?? 0) > 0;

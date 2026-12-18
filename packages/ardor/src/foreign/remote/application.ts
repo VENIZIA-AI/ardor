@@ -28,7 +28,7 @@ import { ForeignStylesheets, type IForeignStylesheets } from './stylesheets';
 export abstract class AbstractForeignApplication implements IForeignApplication {
   private readonly stylesheets: IForeignStylesheets;
   private currentStatus: TForeignStatus = ForeignStatuses.IDLE;
-  private currentIpc: IIPCChannel | undefined;
+  private currentIPC: IIPCChannel | undefined;
 
   constructor(opts: IForeignApplicationOptions) {
     this.stylesheets = new ForeignStylesheets(opts);
@@ -41,7 +41,7 @@ export abstract class AbstractForeignApplication implements IForeignApplication 
 
   /** The remote's end of the channel to the host, while mounted; absent when the host opens none. */
   protected get ipc(): IIPCChannel | undefined {
-    return this.currentIpc;
+    return this.currentIPC;
   }
 
   /** Renders the application; rejects with `409` unless the status is `IDLE`. */
@@ -55,7 +55,7 @@ export abstract class AbstractForeignApplication implements IForeignApplication 
     }
 
     this.currentStatus = ForeignStatuses.MOUNTING;
-    this.currentIpc = opts.ipc;
+    this.currentIPC = opts.ipc;
 
     try {
       const attachment = await this.stylesheets.attach({ container: opts.container });
@@ -63,7 +63,7 @@ export abstract class AbstractForeignApplication implements IForeignApplication 
       await this.doMount({ ...opts, ...attachment });
     } catch (error) {
       this.stylesheets.detach();
-      this.currentIpc = undefined;
+      this.currentIPC = undefined;
       this.currentStatus = ForeignStatuses.IDLE;
       throw error;
     }
@@ -87,7 +87,7 @@ export abstract class AbstractForeignApplication implements IForeignApplication 
       await this.doUnmount();
     } finally {
       this.stylesheets.detach();
-      this.currentIpc = undefined;
+      this.currentIPC = undefined;
       this.currentStatus = ForeignStatuses.IDLE;
     }
   }

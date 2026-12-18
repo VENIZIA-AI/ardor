@@ -27,11 +27,11 @@ export class NamespaceModules {
 export class FunctionRenames {
   static readonly TARGETS: Readonly<Record<string, IMemberTarget>> = {
     getRuntimeConfig: { owner: 'RuntimeConfig', member: 'get' },
-    createAppDispatch: { owner: 'DispatchHooks', member: 'create' },
-    createAppSelectors: { owner: 'SelectorHooks', member: 'create' },
-    resolveApplicationProviders: { owner: 'ApplicationProviders', member: 'resolve' },
-    hasPendingFeatureMessages: { owner: 'Features', member: 'hasPendingMessages' },
-    loadFeatureMessages: { owner: 'Features', member: 'loadMessages' },
+    createAppDispatch: { owner: 'DispatchHook', member: 'create' },
+    createAppSelectors: { owner: 'SelectorHook', member: 'create' },
+    resolveApplicationProviders: { owner: 'ApplicationProvider', member: 'resolve' },
+    hasPendingFeatureMessages: { owner: 'Feature', member: 'hasPendingMessages' },
+    loadFeatureMessages: { owner: 'Feature', member: 'loadMessages' },
   };
 
   static find(opts: { name: string }): IMemberTarget | undefined {
@@ -112,6 +112,58 @@ export class TypeExportRenames {
 
   static find(opts: { name: string }): string | undefined {
     return Object.hasOwn(this.TARGETS, opts.name) ? this.TARGETS[opts.name] : undefined;
+  }
+}
+
+/** Classes now exported under another name by the same packages: the import and each use are renamed. */
+export class ClassRenames {
+  static readonly TARGETS: Readonly<Record<string, string>> = {
+    SelectorHooks: 'SelectorHook',
+    DispatchHooks: 'DispatchHook',
+    ApplicationProviders: 'ApplicationProvider',
+    Features: 'Feature',
+    StorageCodecs: 'StorageCodec',
+  };
+
+  static find(opts: { name: string }): string | undefined {
+    return Object.hasOwn(this.TARGETS, opts.name) ? this.TARGETS[opts.name] : undefined;
+  }
+}
+
+/** Static members renamed in place, by class: `BrowserFile.toDataUrl` is now `BrowserFile.toDataURL`. */
+export class MemberRenames {
+  static readonly TARGETS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+    BrowserFile: { toDataUrl: 'toDataURL' },
+  };
+
+  static isOwner(opts: { name: string }): boolean {
+    return Object.hasOwn(this.TARGETS, opts.name);
+  }
+
+  static find(opts: { owner: string; member: string }): string | undefined {
+    const members = Object.hasOwn(this.TARGETS, opts.owner) ? this.TARGETS[opts.owner] : undefined;
+
+    return members && Object.hasOwn(members, opts.member) ? members[opts.member] : undefined;
+  }
+}
+
+/**
+ * Constructor options renamed in place, by class, with the field of the same name: the key in
+ * `new Owner({ ... })`, in `super({ ... })` of a subclass the file declares, and `this.key` there.
+ */
+export class OptionRenames {
+  static readonly TARGETS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+    DefaultNetworkRequestService: { baseUrl: 'baseURL' },
+  };
+
+  static isOwner(opts: { name: string }): boolean {
+    return Object.hasOwn(this.TARGETS, opts.name);
+  }
+
+  static find(opts: { owner: string; option: string }): string | undefined {
+    const options = Object.hasOwn(this.TARGETS, opts.owner) ? this.TARGETS[opts.owner] : undefined;
+
+    return options && Object.hasOwn(options, opts.option) ? options[opts.option] : undefined;
   }
 }
 

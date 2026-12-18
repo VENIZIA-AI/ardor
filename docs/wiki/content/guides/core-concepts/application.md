@@ -35,14 +35,14 @@ The `start()` method in `packages/kernel/src/application/abstract.ts` awaits thr
 
 1. **`resolveArtifactIndexes()`**: Evaluates `this.artifacts()`. Plain artifact indexes or pre-inlined groups (from `IgnisArtifactsPlugin`) are kept as-is. Dynamic groups with a `resolve()` function (such as `AutoArtifacts` from `@venizia/ignis-boot/auto`) have `resolve()` awaited to import modules and trigger decorators. Stored in `this.resolvedIndexes` for verification.
 2. **`preConfigure()`**: Directly binds `CoreBindings.APPLICATION_INSTANCE` and `CoreBindings.APPLICATION_INFO`. It then binds the default providers, runs stereotypes and `@provide` methods, binds the features under `CoreBindings.FEATURES`, and runs `bindingList()` and `bindContext()`. For details, see [The bind order](./configuration#the-bind-order).
-3. **`postConfigure()`**: Runs after `preConfigure()` and `bindContext()` complete. It is declared in `AbstractArdorApplication` and empty there; `BaseArdorApplication` overrides it to call `ApplicationProviders.assertConfigured`, which resolves the providers so a missing options binding rejects `start()` and not the first render. A subclass that overrides `postConfigure()` for post-startup logic, like cache warmups or runtime checks, calls `super.postConfigure()` first.
+3. **`postConfigure()`**: Runs after `preConfigure()` and `bindContext()` complete. It is declared in `AbstractArdorApplication` and empty there; `BaseArdorApplication` overrides it to call `ApplicationProvider.assertConfigured`, which resolves the providers so a missing options binding rejects `start()` and not the first render. A subclass that overrides `postConfigure()` for post-startup logic, like cache warmups or runtime checks, calls `super.postConfigure()` first.
 
 ## ArdorApplication on Render
 
 `ArdorApplication` (in `packages/admin/src/application/component.tsx`) connects the IGNIS container to React. When rendered, it executes the following steps:
 
-1. **Reads features**: When the `features` prop is absent, calls `Features.read({ container })` to retrieve features bound under `CoreBindings.FEATURES`. The prop replaces that read.
-2. **Mounts resources and routes**: Calls `Features.mount({ features, resources, routes })` in `packages/admin/src/feature/registry.ts`. Application resources and routes mount first, then each feature's in order. Duplicate resource names throw `[features] Resource '<name>' is mounted by both ... | A resource name is unique within an application`.
+1. **Reads features**: When the `features` prop is absent, calls `Feature.read({ container })` to retrieve features bound under `CoreBindings.FEATURES`. The prop replaces that read.
+2. **Mounts resources and routes**: Calls `Feature.mount({ features, resources, routes })` in `packages/admin/src/feature/registry.ts`. Application resources and routes mount first, then each feature's in order. Duplicate resource names throw `[features] Resource '<name>' is mounted by both ... | A resource name is unique within an application`.
 3. **Resolves default providers**: Resolves framework providers from the container via `container.get()`:
    - `CoreBindings.DEFAULT_REST_DATA_PROVIDER`: Required `IDataProvider`.
    - `CoreBindings.DEFAULT_AUTH_PROVIDER`: `IAuthProvider`, resolved only when `CoreBindings.AUTH_PROVIDER_OPTIONS` is `{ use: true }`. With `{ use: false }`, or no auth options, `ArdorApplication` omits `authProvider`, running react-admin without sign-in so every page is public.

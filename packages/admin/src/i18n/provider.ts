@@ -9,7 +9,7 @@ import {
   CoreBindings,
   type IApplicationInfo,
   LocalStorageKeys,
-  StorageCodecs,
+  StorageCodec,
 } from '@venizia/ardor-kernel';
 import type { II18nProviderOptions } from '@/common';
 import { englishMessages } from '@/i18n/locales';
@@ -17,7 +17,7 @@ import { mergeMessages } from '@/i18n/merge-messages';
 import type { TFeature } from '@/feature/registry';
 import { FeatureMessagesHelper } from '@/feature/messages.helper';
 import { LocaleSourcesHelper } from '@/i18n/locale-sources.helper';
-import { LazyLocales } from '@/i18n/lazy-locales';
+import { LazyLocale } from '@/i18n/lazy-locale';
 
 /**
  * The options hold data (`i18nSources`, `languages`); the hooks are `resolveInitialLocale` and
@@ -74,7 +74,7 @@ export class DefaultI18nProvider extends BaseProvider<I18nProvider> {
       ? BrowserStorage.get({
           key: this.localeKey,
           fallback: undefined,
-          codec: StorageCodecs.text({ allowed: opts.locales }),
+          codec: StorageCodec.text({ allowed: opts.locales }),
         })
       : undefined;
 
@@ -287,12 +287,12 @@ export class DefaultI18nProvider extends BaseProvider<I18nProvider> {
         await change(locale, options);
 
         if (locale !== previous && locales.includes(locale)) {
-          BrowserStorage.set({ key: localeKey, value: locale, codec: StorageCodecs.text() });
+          BrowserStorage.set({ key: localeKey, value: locale, codec: StorageCodec.text() });
         }
       };
     }
 
-    LazyLocales.register({
+    LazyLocale.register({
       provider: i18nProvider,
       isPending: (opts) => {
         return isPending(opts.locale);

@@ -28,7 +28,7 @@ const codeOf = (error: unknown): string | undefined => {
 
 describe('DefaultNetworkRequestService, abort and timeout', () => {
   let server: ReturnType<typeof Bun.serve>;
-  let baseUrl = '';
+  let baseURL = '';
   let refreshDelay = 0;
   let refreshStatus = 200;
   const requested: Array<{ pathname: string; authorization: string | null }> = [];
@@ -66,7 +66,7 @@ describe('DefaultNetworkRequestService, abort and timeout', () => {
         return Response.json({ data: 'fast' });
       },
     });
-    baseUrl = `http://127.0.0.1:${server.port}`;
+    baseURL = `http://127.0.0.1:${server.port}`;
   });
 
   afterAll(async () => {
@@ -102,7 +102,7 @@ describe('DefaultNetworkRequestService, abort and timeout', () => {
   const createService = (opts: { timeout?: TRequestTimeoutOptions } = {}) => {
     return new DefaultNetworkRequestService({
       name: 'abort-test',
-      baseUrl,
+      baseURL,
       authRecovery: { refreshTokenPath: REFRESH_PATH },
       authService,
       timeout: opts.timeout,

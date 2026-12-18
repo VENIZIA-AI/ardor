@@ -3,7 +3,7 @@ import React from 'react';
 import {
   BrowserStorage,
   type IStorageCodec,
-  StorageCodecs,
+  StorageCodec,
   type TStorageArea,
 } from '@venizia/ardor-kernel';
 
@@ -44,7 +44,7 @@ export interface IUseStoredState {
   <TValue>(opts: IUseStoredStateOptions<TValue>): IUseStoredStateReturn<TValue>;
 }
 
-const RAW_TEXT = StorageCodecs.text();
+const RAW_TEXT = StorageCodec.text();
 
 interface IKept<TValue> {
   /** `null`: kept in memory, with no key to write to. */

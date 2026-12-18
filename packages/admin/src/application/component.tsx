@@ -20,7 +20,7 @@ import { Outlet, Route } from 'react-router-dom';
 import {
   type TArdorRoute,
   type TFeature,
-  Features,
+  Feature,
   MountedFeaturesContext,
 } from '@/feature/registry';
 import { getError } from '@venizia/ignis-inversion';
@@ -28,7 +28,7 @@ import { CoreBindings, type DefaultAuthService } from '@venizia/ardor-kernel';
 import { ApplicationContext } from '@venizia/ardor-react';
 import type { IArdorApplicationProps } from '@/common/types';
 import { AccessDeniedPage } from '@/auth/access-denied';
-import { ApplicationProviders } from './providers';
+import { ApplicationProvider } from './providers';
 
 /** Sends a user who may not open a route to the access-denied page, where a denied resource lands too. */
 const AccessDeniedRedirect = () => {
@@ -155,7 +155,7 @@ const useFeatureMessagesReady = (opts: {
 
   const [state, setState] = React.useState<{ isReady: boolean; error?: unknown }>(() => {
     return {
-      isReady: !Features.hasPendingMessages({ features, i18nProvider }),
+      isReady: !Feature.hasPendingMessages({ features, i18nProvider }),
     };
   });
 
@@ -166,7 +166,7 @@ const useFeatureMessagesReady = (opts: {
 
     let isLive = true;
 
-    Features.loadMessages({ features, i18nProvider }).then(
+    Feature.loadMessages({ features, i18nProvider }).then(
       () => {
         if (isLive) {
           setState({ isReady: true });
@@ -226,7 +226,7 @@ export const ArdorApplication: React.FC<IArdorApplicationProps> = (
 
   // The list the shell passed, else every feature the application bound.
   const features = React.useMemo(() => {
-    return selected ?? Features.read({ container });
+    return selected ?? Feature.read({ container });
   }, [container, selected]);
 
   // What `useFeatures` reads inside the shell: the list mounted here, not every bound feature.
@@ -239,12 +239,12 @@ export const ArdorApplication: React.FC<IArdorApplicationProps> = (
 
   // The application's own resources and routes, then each feature's it bound in `features()`.
   const mounted = React.useMemo(() => {
-    return Features.mount({ features, resources, routes });
+    return Feature.mount({ features, resources, routes });
   }, [features, resources, routes]);
 
   // Resolved once per container: the props below are a new object on every render.
   const providers = React.useMemo(() => {
-    return ApplicationProviders.resolve({ container });
+    return ApplicationProvider.resolve({ container });
   }, [container]);
 
   // The cache is owned here, so it can be emptied when the session ends by any route (a sign-out

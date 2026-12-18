@@ -54,7 +54,7 @@ class FailingRefreshService extends DefaultNetworkRequestService {
 const createFailingService = (opts: { name: string }) => {
   return new FailingRefreshService({
     name: opts.name,
-    baseUrl: 'http://127.0.0.1:1',
+    baseURL: 'http://127.0.0.1:1',
     authRecovery: { refreshTokenPath: '/auth/refresh' },
   });
 };
@@ -118,7 +118,7 @@ describe('errors the network service used to swallow', () => {
     const logged = await captureConsole(() => {
       return new DefaultNetworkRequestService({
         name: 'bad-regex-test',
-        baseUrl: 'http://127.0.0.1:1',
+        baseURL: 'http://127.0.0.1:1',
         noAuth: { regex: ['('] },
       });
     });

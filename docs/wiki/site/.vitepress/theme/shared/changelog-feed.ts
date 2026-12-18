@@ -7,7 +7,7 @@
  */
 import { formatDate, type TChangelogEntry, type TVersionEntry } from './changelog-entries';
 
-export type TFeedSite = { title: string; description: string; siteUrl: string };
+export type TFeedSite = { title: string; description: string; siteURL: string };
 
 const escapeXml = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -21,7 +21,7 @@ export const changelogFeed = (opts: {
   entries: TChangelogEntry[];
   versions?: TVersionEntry[];
 }): string => {
-  const base = opts.site.siteUrl.replace(/\/$/, '');
+  const base = opts.site.siteURL.replace(/\/$/, '');
   const feedItem = (fields: {
     title: string;
     url: string;

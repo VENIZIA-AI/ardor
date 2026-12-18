@@ -8,7 +8,7 @@ import { DefaultNetworkRequestService } from '@/network/request.service';
 const createService = () => {
   return new DefaultNetworkRequestService({
     name: 'method-test',
-    baseUrl: 'https://api.test',
+    baseURL: 'https://api.test',
     noAuth: { regex: /./ },
   });
 };

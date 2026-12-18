@@ -114,7 +114,7 @@ const schemaOf = <TValue>(opts: {
 
 // --- the provider: only `send` changes; the react-admin methods, the filter mapping and `value()`
 // come from the base class. A shell with no HTTP at all overrides those too, in the same shape.
-export class IpcDataProvider extends DefaultRestDataProvider {
+export class IPCDataProvider extends DefaultRestDataProvider {
   override send<TResult>(opts: {
     resource: string;
     params: ISendParams;
@@ -150,7 +150,7 @@ export class IpcDataProvider extends DefaultRestDataProvider {
 
 // Discovered, never referenced by name: start() binds its @provide methods.
 @configuration()
-export class IpcConfiguration {
+export class IPCConfiguration {
   // The base class still needs its options; the URL is never used by the IPC send.
   @provide({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })
   restDataProviderOptions(): IRestDataProviderOptions {
@@ -172,7 +172,7 @@ class Application extends BaseArdorApplication {
   // The one line that replaces the default data provider with the IPC one.
   bindContext(): void {
     this.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })
-      .toProvider(IpcDataProvider)
+      .toProvider(IPCDataProvider)
       .setScope(BindingScopes.SINGLETON);
   }
 }

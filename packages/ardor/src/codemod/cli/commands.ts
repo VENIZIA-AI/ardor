@@ -5,7 +5,7 @@ import { BuildInfoOptionsTransform } from '../build-info-options/transform';
 import { DefaultProvidersTransform } from '../default-providers/transform';
 import { Migration } from '../namespace/migration';
 import { NoAuthTransform } from '../no-auth/transform';
-import { HttpMethodsTransform } from '../http-methods/transform';
+import { HTTPMethodsTransform } from '../http-methods/transform';
 
 export { CodemodFlags, USAGE_ERROR_CODE };
 
@@ -16,11 +16,15 @@ Moves the names removed from @venizia/ardor to what replaces them:
   isDefined, ValueUtility.isDefined                     value != null
   isString, ValueUtility.isString                       typeof value === 'string'
   isBrowser, BrowserUtility.isBrowser                   typeof window !== 'undefined'
-  toDataUrl, FileUtility (save, toDataUrl)              BrowserFile (save, toDataUrl)
+  toDataUrl, FileUtility (save, toDataUrl)              BrowserFile (save, toDataURL)
   getRuntimeConfig                                      RuntimeConfig.get
-  createAppDispatch, createAppSelectors                 DispatchHooks.create, SelectorHooks.create
-  resolveApplicationProviders                           ApplicationProviders.resolve
-  hasPendingFeatureMessages, loadFeatureMessages        Features.hasPendingMessages, Features.loadMessages
+  createAppDispatch, createAppSelectors                 DispatchHook.create, SelectorHook.create
+  resolveApplicationProviders                           ApplicationProvider.resolve
+  hasPendingFeatureMessages, loadFeatureMessages        Feature.hasPendingMessages, Feature.loadMessages
+  SelectorHooks, DispatchHooks, ApplicationProviders    SelectorHook, DispatchHook, ApplicationProvider
+  Features, StorageCodecs                               Feature, StorageCodec
+  BrowserFile.toDataUrl                                 BrowserFile.toDataURL
+  new DefaultNetworkRequestService({ baseUrl })         baseURL (also super() and this. in a subclass of the file)
   NumberIdType, StringIdType, NullableType              number, string, undefined | null | void
   BaseHelper, LogLevels, ILogger, TLogLevel             the same names from @venizia/ignis-helpers/core
   Logger.getInstance({ scope }), new Logger({ scope })  LoggerFactory.getLogger([scope]) (enableDebug is dropped, with a note)
@@ -301,22 +305,22 @@ export class NoAuthCommand {
 }
 
 /** `ardor codemod http-methods`: `RequestMethods` becomes IGNIS's `HTTP.Methods`. */
-export class HttpMethodsCommand {
+export class HTTPMethodsCommand {
   static readonly NAME = 'http-methods';
   static readonly USAGE = HTTP_METHODS_USAGE;
   static readonly SPEC: ICodemodSpec = {
-    name: HttpMethodsCommand.NAME,
+    name: HTTPMethodsCommand.NAME,
     usage: HTTP_METHODS_USAGE,
     unit: 'use',
     extraFlags: [],
     isDetectOnly: false,
     transform: (opts) => {
-      return HttpMethodsTransform.run(opts);
+      return HTTPMethodsTransform.run(opts);
     },
   };
 
   static run(opts: { root: string; args: string[] }): Promise<number> {
-    return CodemodCommand.run({ ...opts, spec: HttpMethodsCommand.SPEC });
+    return CodemodCommand.run({ ...opts, spec: HTTPMethodsCommand.SPEC });
   }
 }
 
