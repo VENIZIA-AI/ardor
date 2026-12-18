@@ -20,7 +20,7 @@ pair; [foreign-host](/examples/foreign-host.md) loads it.
   nothing sets `css.postcss` inline, and its rule lands inside `@scope`.
 - **The remote app** - `ForeignApplication.fromArdor` in `src/expose.tsx` starts an `AbstractArdorApplication`
   and renders under `IPCChannelProvider`; `src/channel.ts` makes the hook with `IPCChannelHook.create`, typed
-  by `ShellContract` (from `foreign-host/contract`) and the remote's empty `InventoryContract`. The theme
+  by `ShellContract` and `InventoryContract` (both from `foreign-host/contract`). `src/controllers/inventory.controller.ts` is a `BaseIPCController` serving `COUNT_ITEMS` (`@controller` with `InventoryContract`); `InventoryApplication` registers it and `IPCComponent`, so the host's calls reach it and bad args answer `422 ipc.invalid`. The theme
   event sets a `dark` class on the remote's own element, not on `<html>`, so nothing leaks into the host.
   The dialog is a `createPortal` into `portalContainer`.
 - **Its own page** - `index.html` carries `data-foreign-scope="inventory"` on `<html>`; `src/main.ts` calls the

@@ -9,7 +9,7 @@ A foreign application is an app that is built and deployed on its own and loaded
 
 This page covers what is built: the remote list and loader of the host, the component that shows a remote, the typed channel between host and remote (commands with an answer, and events), the helpers a remote uses to start, the stylesheet side of the remote, and the Vite plugin that scopes a remote's CSS. The iframe path for untrusted apps is not built yet. The repository holds a runnable pair: `examples/foreign-host`, an ARDOR shell, and `examples/foreign-remote`, an ARDOR remote with Tailwind 4; each README gives the run steps.
 
-To start from zero, follow the two examples in this order: build the remote (`examples/foreign-remote`: a `ForeignApplication.fromArdor` entry, its contract and the `foreignScope` plugin), list it in the host (`examples/foreign-host/src/remotes.ts`), show it with `ForeignOutlet`, then call across the channel (the example remote asks the host for a token; a command of the remote is called as shown in Call a command of the remote). To test the pair, see Test a host and a remote. Each step has its section below; the examples run as they are. 
+To start from zero, follow the two examples in this order: build the remote (`examples/foreign-remote`: a `ForeignApplication.fromArdor` entry, its contract and the `foreignScope` plugin), list it in the host (`examples/foreign-host/src/remotes.ts`), show it with `ForeignOutlet`, then call across the channel in both directions (the example remote asks the host for a token with `GET_AUTH_TOKEN`; the host calls `COUNT_ITEMS`, which the remote's `InventoryController` serves, through the typed channel of Call a command of the remote). To test the pair, see Test a host and a remote. Each step has its section below; the examples run as they are. 
 
 | Entry | For | Needs |
 |---|---|---|
@@ -1119,7 +1119,7 @@ Cover the failure cases too (see the table in Ask before the user leaves a remot
 | The remote mounts | the remote's heading appears in the host page |
 | Its CSS stays inside | the remote's text computes to 40px and the host's text stays 16px |
 | IPC, remote to host | a button asks the host for a token and the answer shows |
-| IPC, host to remote | a `THEME_CHANGED` broadcast turns the remote dark; a `dark` class on `<html>` does too |
+| IPC, host to remote | "Count the items" calls `COUNT_ITEMS` and shows the stock; a `THEME_CHANGED` broadcast turns the remote dark |
 | A portal | the remote's dialog is styled by the remote and covers the viewport |
 | No leak | 100 hide and show cycles leave listeners, nodes and scope roots at the baseline after a GC |
 | No error | no uncaught error and no `console.error` reaches the page |
