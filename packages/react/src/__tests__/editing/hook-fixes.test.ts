@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test';
 import { act, renderHook } from '@testing-library/react';
 import { FakeClipboard } from '@venizia/ardor-kernel/testing';
-import { useAutosave } from '@/hooks/use-autosave';
-import { useConfirm } from '@/hooks/use-confirm';
-import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
-import { useWindowDimensions } from '@/hooks/use-window-dimensions';
+import { useAutosave } from '@/editing/use-autosave';
+import { useConfirm } from '@/editing/use-confirm';
+import { useCopyToClipboard } from '@/browser/use-copy-to-clipboard';
+import { useWindowDimensions } from '@/viewport/use-window-dimensions';
 
 describe('useWindowDimensions', () => {
   test('answers 0 x 0 in a render that has no window, then measures the browser', () => {

@@ -370,12 +370,12 @@ Every message below comes from the code; `<...>` stands for a value filled in at
 
 ### `` Binding key: <key> is not bounded in context! | A key derived from a class name (<namespace>.<ClassName>) changes when a minifier renames the class: resolve it by { target }, or pin it with binding: { namespace, key } on the class ``
 
-- **Where:** `packages/react/src/hooks/resolve-injectable.ts`
+- **Where:** `packages/react/src/injection/resolve-injectable.ts`
 - **Why:** A hook asked for a key that nothing bound: a typo, a class first imported after `start()`, or a class the scan did not reach.
 - **Fix:** Resolve the class by `{ target }`, check the class has a stereotype and a named export, and import it before `start()`.
 
 ### `` [<hook>] No binding key is recorded on <Class> | Register it by stereotype (@service() and the rest) or by hand (service(), repository(), dataSource(), component(), bindingList()), or resolve it by { key } ``
 
-- **Where:** `packages/react/src/hooks/resolve-injectable.ts`
+- **Where:** `packages/react/src/injection/resolve-injectable.ts`
 - **Why:** The class has no stereotype and was not registered by hand.
 - **Fix:** Add the stereotype or register it in `bindContext()`.

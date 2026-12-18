@@ -2,7 +2,7 @@ import React from 'react';
 
 import { type Container, getError, type TBindingKey, type TClass } from '@venizia/ignis-inversion';
 
-import { ApplicationContext } from '../contexts/application';
+import { ApplicationContext } from '../application/context';
 import { resolveInjectable } from './resolve-injectable';
 
 /** By class: the return type is inferred from the target. */

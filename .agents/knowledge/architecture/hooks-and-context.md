@@ -2,13 +2,13 @@
 type: Concept
 title: Hooks and context
 description: How ARDOR exposes the IGNIS container and logger to React through ApplicationContext, and the hooks built on top of it and on ra-core.
-resource: packages/react/src/contexts/application.ts
+resource: packages/react/src/application/context.ts
 tags: [hooks, context, react, ignis, ra-core]
 ---
 
 # Hooks and context
 
-ARDOR bridges the IGNIS dependency injection container into the React tree with a single plain context, `ApplicationContext`, defined at `packages/react/src/contexts/application.ts`. Its value type is the exported `IApplicationContextValue`:
+ARDOR bridges the IGNIS dependency injection container into the React tree with a single plain context, `ApplicationContext`, defined at `packages/react/src/application/context.ts`. Its value type is the exported `IApplicationContextValue`:
 
 ```ts
 { container: Container | null, logger: ILogger | null }
@@ -49,7 +49,7 @@ A key carries the type of its value (`BindingKeys.build<T>`), so ARDOR needs no 
 
 ## Per-stereotype hooks
 
-`useService`, `useProvider`, `useComponent`, `useConfiguration` and `useRepository` (`packages/react/src/hooks/use-artifact.ts`) are built on `useInjectable` and need the same tree: a container on `ApplicationContext`, or an explicit `container` option. Each takes `{ target }` or `{ key }` in an options object, and `{ target }` carries the same stereotype requirement as above. With `{ target }` each hook infers the return type from the class and asserts that the class is bound under its own namespace; see the per-stereotype hooks section of [react](/packages/react.md) for the details.
+`useService`, `useProvider`, `useComponent`, `useConfiguration` and `useRepository` (`packages/react/src/injection/use-artifact.ts`) are built on `useInjectable` and need the same tree: a container on `ApplicationContext`, or an explicit `container` option. Each takes `{ target }` or `{ key }` in an options object, and `{ target }` carries the same stereotype requirement as above. With `{ target }` each hook infers the return type from the class and asserts that the class is bound under its own namespace; see the per-stereotype hooks section of [react](/packages/react.md) for the details.
 
 ## ra-core hooks
 

@@ -79,7 +79,7 @@ not from a string you type; the older `injectable(scope, X, tags?)` was removed.
 A stereotype that declares an explicit `binding.namespace` has it checked at decoration time by
 `BindingNamespaces.assertArtifactNamespace`, for shape (one segment, no `.`, no whitespace). On
 resolve, `useService`, `useRepository`, `useProvider`, `useComponent` and `useConfiguration` in
-`packages/react/src/hooks/use-artifact.ts` assert that a `{ target }` is bound under their
+`packages/react/src/injection/use-artifact.ts` assert that a `{ target }` is bound under their
 namespace; a `{ key }` is the caller's to get right.
 
 `bindingList()` checks nothing. A typo there binds the class under a key nobody
