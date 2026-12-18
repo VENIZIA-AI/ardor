@@ -6,7 +6,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./constants": "./src/constants.ts"
+    "./constants": "./src/common/constants.ts"
   },
   "dependencies": {
     "@venizia/ardor": "workspace:*",
