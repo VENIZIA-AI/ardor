@@ -1,9 +1,4 @@
-import {
-  ConstClass,
-  HTTP,
-  type IDuration,
-  type TValueOrPromise,
-} from '@venizia/ignis-helpers/common';
+import { ConstClass, HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 import {
   createContext,
@@ -19,37 +14,19 @@ import {
   type IIPCChannel,
   IPCErrorCodes,
   IPCErrorFactory,
-  type TIPCContract,
+  type TCommandOf,
+  type TEventOf,
+  type TIPCCommandNames,
+  type TIPCEventNames,
+  type TIPCInvokeOptions,
 } from '../ipc/index.ts';
+
+export type { TIPCCommandNames, TIPCEventNames, TIPCInvokeOptions };
 
 /** The `messageCode` of an error the IPC hooks raise. */
 export class IPCHookErrorCodes extends ConstClass {
   static readonly PROVIDER_MISSING = 'ipc.provider_missing';
 }
-
-type TCommands<T extends IIPCContract> =
-  TIPCContract<T>['commands'][keyof TIPCContract<T>['commands']];
-
-type TEvents<T extends IIPCContract> = TIPCContract<T>['events'][keyof TIPCContract<T>['events']];
-
-/** The names of the commands a contract defines. */
-export type TIPCCommandNames<T extends IIPCContract> = TCommands<T>['command'];
-
-/** The names of the events a contract defines. */
-export type TIPCEventNames<T extends IIPCContract> = TEvents<T>['event'];
-
-type TCommandOf<T extends IIPCContract, N extends string> = Extract<TCommands<T>, { command: N }>;
-
-type TEventOf<T extends IIPCContract, N extends string> = Extract<TEvents<T>, { event: N }>;
-
-type TArgsOption<A> = [A] extends [undefined] ? { args?: undefined } : { args: A };
-
-/** Options of `invoke` on a handle: `args` is required, and typed, only when the command takes some. */
-export type TIPCInvokeOptions<T extends IIPCContract, N extends TIPCCommandNames<T>> = {
-  command: N;
-  signal?: AbortSignal;
-  timeout?: IDuration;
-} & TArgsOption<TCommandOf<T, N>['args']>;
 
 /** Options of `listen` on a handle. */
 export interface IIPCHandleListenOptions<T extends IIPCContract, N extends TIPCEventNames<T>> {

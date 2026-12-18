@@ -523,17 +523,17 @@ When a list entry has a `contractVersion`, the remote must report the same one (
 
 ### Call a command of the remote
 
-Each mount has its own channel. The host reaches its end through the `onMounted` prop of `ForeignOutlet`, or through `channel` on what `ForeignMount.mount` returns. `channel.invoke({ command, args })` calls a command the remote serves.
+Each mount has its own channel. The host reaches its end through the `onMounted` prop of `ForeignOutlet`, or through `channel` on what `ForeignMount.mount` returns. `channel.invoke({ command, args })` calls a command the remote serves. Give the outlet or `mount` the contract of the remote as a type argument, and the compiler checks the command name, the args and the result type. The contract adds nothing at run time: the side that serves a command checks its own args, and the host does not check the result.
 
 ```tsx
 import { useRef } from 'react';
-import { ForeignOutlet, type IIPCChannel } from '@venizia/ardor/host';
+import { ForeignOutlet, type IIPCTypedChannel } from '@venizia/ardor/host';
 
 export const Inventory = () => {
-  const channel = useRef<IIPCChannel | undefined>(undefined);
+  const channel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
 
   const refresh = async (): Promise<void> => {
-    const count = await channel.current?.invoke<number>({
+    const count = await channel.current?.invoke({
       command: InventoryCommands.COUNT,
       args: { sku: 'A1' },
     });
@@ -544,7 +544,7 @@ export const Inventory = () => {
   return (
     <>
       <button onClick={refresh}>Refresh</button>
-      <ForeignOutlet
+      <ForeignOutlet<typeof InventoryContract>
         remote="inventory"
         basePath="/inventory"
         onMounted={({ channel: mounted }) => {
@@ -560,13 +560,13 @@ export const Inventory = () => {
 - `channel` is `undefined` when neither the outlet nor the provider has an `ipc` server.
 - The channel closes when the remote unmounts. A call on it then rejects with `503 ipc.channel_closed`.
 - A command the remote does not serve rejects with `501 ipc.command_unknown`.
-- The side that serves a command checks its args. The host does not check the result: type it with `invoke<R>`.
+- Without a type argument the channel accepts any command name and any args, and the result is `unknown`.
 - A remote that is not an ARDOR app serves the command with `ipc.handle({ command, handler })` on the `ipc` its `render` receives. Nothing checks those args.
 
 Without React, `channel` is on the value `ForeignMount.mount` returns, and `destroy()` closes it:
 
 ```ts
-const mounted = await ForeignMount.mount({
+const mounted = await ForeignMount.mount<typeof InventoryContract>({
   remotes,
   remote: 'inventory',
   container,
@@ -574,7 +574,7 @@ const mounted = await ForeignMount.mount({
   ipc: new IPCServer(),
 });
 
-const count = await mounted.channel?.invoke<number>({
+const count = await mounted.channel?.invoke({
   command: InventoryCommands.COUNT,
   args: { sku: 'A1' },
 });
@@ -582,7 +582,7 @@ const count = await mounted.channel?.invoke<number>({
 await mounted.destroy();
 ```
 
-(`InventoryCommands` is the remote's own constant class of command names, the way the page uses `ShellCommands` for the host's.)
+(`InventoryContract` is the contract of the remote, and `InventoryCommands` its constant class of command names, the way the page uses `ShellCommands` for the host's.)
 
 ## Write the remote application
 
