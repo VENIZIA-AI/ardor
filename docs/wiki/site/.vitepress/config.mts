@@ -45,6 +45,10 @@ const guidesSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'A form with validation', link: '/guides/scenarios/a-form-with-validation' },
       { text: 'Call a custom endpoint', link: '/guides/scenarios/call-a-custom-endpoint' },
       { text: 'Theme the preset app', link: '/guides/scenarios/theme-the-app' },
+      {
+        text: 'Load an app written in any framework',
+        link: '/guides/scenarios/load-an-app-from-any-framework',
+      },
     ],
   },
   {
