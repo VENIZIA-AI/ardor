@@ -2,6 +2,8 @@ export * from './carriers.ts';
 export * from './channel.ts';
 export * from './contracts.ts';
 export * from './error-codes.ts';
+export * from './foreign-contract.ts';
+export * from './foreign-events.ts';
 export * from './messages.ts';
 export * from './rate-limit.ts';
 export * from './schema.ts';

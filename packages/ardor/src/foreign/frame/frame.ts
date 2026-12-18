@@ -4,6 +4,7 @@ import { getError } from '@venizia/ignis-inversion';
 import { IPCTimeouts } from '../ipc/channel.ts';
 import { type IIPCCarrier } from '../ipc/carriers.ts';
 import type { TIPCRateLimit } from '../ipc/rate-limit.ts';
+import { FrameHistory } from './history.ts';
 import { PortIPCCarrier } from '../ipc/port-carrier.ts';
 import {
   ForeignErrorCodes,
@@ -40,18 +41,27 @@ interface IConnectionOptions {
   timeout: IDuration | undefined;
   frame: HTMLIFrameElement;
   carrier: IIPCCarrier;
+  basePath: string;
 }
 
 /** One framed page wired to the host's carrier; a reloaded frame replaces the port. */
 class FrameConnection {
   private port: PortIPCCarrier | undefined;
   private readonly unsubscribe: () => void;
+  private readonly history: FrameHistory;
   private readonly logger = LoggerFactory.getLogger([ForeignScopes.FRAME]);
   private readonly listener: (event: MessageEvent) => void;
   private isClosed = false;
   private settle: { resolve: () => void; reject: (error: unknown) => void } | undefined;
 
   constructor(private readonly opts: IConnectionOptions) {
+    this.history = new FrameHistory({
+      basePath: opts.basePath,
+      frame: opts.frame,
+      send: ({ message }) => {
+        this.port?.send({ message });
+      },
+    });
     this.unsubscribe = opts.carrier.subscribe({
       handler: ({ message }) => {
         this.port?.send({ message });
@@ -104,6 +114,7 @@ class FrameConnection {
     this.isClosed = true;
     globalThis.removeEventListener('message', this.listener);
     this.unsubscribe();
+    this.history.close();
     this.port?.close();
     this.port = undefined;
     this.opts.carrier.close();
@@ -164,6 +175,7 @@ class FrameConnection {
 
     port.subscribe({
       handler: ({ message }) => {
+        this.history.handle({ message });
         this.opts.carrier.send({ message });
       },
     });
@@ -219,7 +231,7 @@ export class ForeignFrame {
         contractVersion,
         isRelay: true,
         render: async (renderOptions: IForeignRenderOptions) => {
-          const { dom, carrier, timeout: resolved } = renderOptions;
+          const { dom, carrier, basename, timeout: resolved } = renderOptions;
 
           if (!carrier) {
             throw getError({
@@ -243,6 +255,7 @@ export class ForeignFrame {
             timeout: timeout ?? resolved,
             frame: element,
             carrier,
+            basePath: basename ?? '/',
           });
           dom.append(element);
           element.setAttribute('src', url);

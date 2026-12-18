@@ -488,8 +488,10 @@ generated:
 - `ValueOptionalExcept` type
 - `vietnameseMessages` const
 
-### `@venizia/ardor/host` (7)
+### `@venizia/ardor/host` (9)
 
+- `ForeignContract` const
+- `ForeignEvents` class
 - `ForeignOutlet` const
 - `IForeignLoadContext` interface
 - `IForeignRemote` interface
@@ -510,9 +512,10 @@ generated:
 - `IForeignFrameRemoteOptions` interface
 - `TForeignFrameSandbox` type
 
-### `@venizia/ardor/remote` (7)
+### `@venizia/ardor/remote` (8)
 
 - `ForeignApplication` class
+- `ForeignEvents` class
 - `ForeignFrame` class
 - `IForeignFrameConnectOptions` interface
 - `IIPCChannelHandle` interface
