@@ -26,9 +26,9 @@ needs no React.
   (`contract.ts`) and has a "Show the Vue remote" button; the Vue remote answers the same `InventoryContract` command.
 
 - **As a frame** - `framed.html` and `src/framed.ts` connect with `ForeignFrame.connect`, keep the route in vue-router's
-  memory history and call `ForeignFrame.syncRoute` through a ten-line adapter in the example (vue-router has
+  memory history and call `ForeignFrame.syncRoute` through a short adapter in the example (vue-router has
   `currentRoute`, `afterEach` and `push`; `IForeignFrameRouter` is unchanged). `syncRoute` runs in the same task as
-  `connect` and before `app.use(router)`, so the host's deep link is handled after the first navigation settles. The host
+  `connect`, which is what the host's deep link needs; the link arrives in a later task, after the first navigation of a router with synchronous routes has settled. The adapter ignores a navigation that ended with a failure (cancelled, aborted, duplicate): it left the page where it was. The host
   lists it as `ledger` (`/ledger`) with a "Show the Vue frame" button.
 
 ## Tests

@@ -27,7 +27,7 @@ the same two calls and are not covered here.
 | `src/application.ts` | `AbstractForeignApplication`: `doMount` serves `COUNT_ITEMS` with `ipc.handle` and mounts the Vue app, `doUnmount` unmounts it |
 | `src/stock.vue` | `ipc.invoke` of `GET_AUTH_TOKEN`, `ipc.listen` to `THEME_CHANGED` (removed on unmount), and the component's CSS, with a `:root` rule the plugin rewrites to `:scope` |
 | `src/env.d.ts` | The `*.vue` module type. `bun check` does not look inside a `.vue` file: its script is not type-checked here |
-| `framed.html`, `src/framed.ts` | The same app as a framed page: `ForeignFrame.connect`, a vue-router memory history and `ForeignFrame.syncRoute` through a ten-line adapter (vue-router has `currentRoute`, `afterEach` and `push`, not `state`, `subscribe` and `navigate`) |
+| `framed.html`, `src/framed.ts` | The same app as a framed page: `ForeignFrame.connect`, a vue-router memory history and `ForeignFrame.syncRoute` through a short adapter (vue-router has `currentRoute`, `afterEach` and `push`, not `state`, `subscribe` and `navigate`) |
 | `src/framed-app.vue`, `src/*-page.vue` | The layout with its links and the three pages |
 | `src/__tests__/build.test.ts` | The real build: the manifest and every CSS rule inside `@scope` |
 

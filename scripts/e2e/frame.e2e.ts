@@ -149,8 +149,9 @@ for (const app of APPS) {
           return history.length;
         });
 
-        // 90 routes in a loop add at most two entries: one for each 500 ms of the loop.
-        expect(lengthAfter - lengthBefore).toBeLessThanOrEqual(2);
+        // 90 routes in a loop add at most two entries (one for each 500 ms of the loop), and the first push drops the
+        // Forward entry the test left behind: the history grows by at most one.
+        expect(lengthAfter - lengthBefore).toBeLessThanOrEqual(1);
 
         const navigated = page.waitForEvent('framenavigated', {
           predicate: (candidate) => {

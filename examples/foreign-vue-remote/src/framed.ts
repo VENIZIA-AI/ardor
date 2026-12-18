@@ -42,8 +42,11 @@ const adapt = (opts: { router: Router }): IForeignFrameRouter => {
       return { location: { pathname: opts.router.currentRoute.value.path } };
     },
     subscribe: (listener) => {
-      return opts.router.afterEach((to) => {
-        listener({ location: { pathname: to.path } });
+      // A cancelled, aborted or duplicate navigation also reaches afterEach, with a failure: it left the page where it was.
+      return opts.router.afterEach((to, _from, failure) => {
+        if (!failure) {
+          listener({ location: { pathname: to.path } });
+        }
       });
     },
     navigate: (to) => {
