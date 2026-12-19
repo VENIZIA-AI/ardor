@@ -2131,7 +2131,7 @@ describe('ArdorApplication requireAuth', () => {
     routes?: Array<TArdorRoute>;
     resources?: React.ComponentProps<typeof ArdorApplication>['resources'];
     isRequireAuth?: boolean;
-    authProvider?: AuthProvider;
+    authProvider?: AuthProvider | undefined;
   }) => {
     return render(
       <MemoryRouter initialEntries={[opts.path]}>
@@ -2139,10 +2139,10 @@ describe('ArdorApplication requireAuth', () => {
           container={opts.container}
           suspense={<span>loading</span>}
           layout={TestLayout}
-          requireAuth={opts.isRequireAuth ?? false}
+          {...(opts.isRequireAuth !== undefined ? { requireAuth: opts.isRequireAuth } : {})}
           {...(opts.routes ? { routes: opts.routes } : {})}
           {...(opts.resources ? { resources: opts.resources } : {})}
-          {...(opts.authProvider ? { authProvider: opts.authProvider } : {})}
+          {...('authProvider' in opts ? { authProvider: opts.authProvider } : {})}
         />
       </MemoryRouter>,
     );
@@ -2230,18 +2230,34 @@ describe('ArdorApplication requireAuth', () => {
     expect(result).toBeDefined();
   });
 
+  test('sign-in on in the container and authProvider undefined as a prop fails under requireAuth', () => {
+    expect(() => {
+      return renderAt({
+        path: '/reports',
+        container: makeContainer({ isSignInOn: true }),
+        routes: [{ path: '/reports', element: <Page text="Reports" /> }],
+        isRequireAuth: true,
+        authProvider: undefined,
+      });
+    }).toThrow(throwsRequireAuth);
+  });
+
   test('sign-in off without requireAuth leaves every page open', async () => {
-    renderAt({
-      path: '/reports',
-      container: makeContainer({ isSignInOn: false }),
-      routes: [
-        { path: '/reports', element: <Page text="Reports" /> },
-        { path: '/print', element: <Page text="Print" />, layout: { use: false } },
-      ],
-    });
+    const routes: Array<TArdorRoute> = [
+      { path: '/reports', element: <Page text="Reports" /> },
+      { path: '/print', element: <Page text="Print" />, layout: { use: false } },
+    ];
+
+    renderAt({ path: '/reports', container: makeContainer({ isSignInOn: false }), routes });
 
     const result2 = await ActScreen.findByText('Reports');
     expect(result2).toBeDefined();
+    cleanup();
+
+    renderAt({ path: '/print', container: makeContainer({ isSignInOn: false }), routes });
+
+    const result7 = await ActScreen.findByText('Print');
+    expect(result7).toBeDefined();
   });
 
   test('sign-in on under requireAuth: a signed-out visitor reaches the public page outside the layout, and not the signed-in page', async () => {

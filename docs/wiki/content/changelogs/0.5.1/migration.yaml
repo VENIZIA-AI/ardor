@@ -400,7 +400,7 @@ require-auth-needs-sign-in:
       - 'Who is hit: an app that sets `requireAuth` and has no `CoreBindings.AUTH_PROVIDER_OPTIONS` of `{ use: true }` and no `authProvider` prop. Its pages were open to everyone.'
       - 'Find them: start the app. `ArdorApplication` now throws `[ArdorApplication] requireAuth is set, but sign-in is off` at mount. Or search the code for `requireAuth`.'
       - 'Fix one of two ways: bind `{ use: true }` for `CoreBindings.AUTH_PROVIDER_OPTIONS`, or remove `requireAuth`. Remove it only if everyone may open the pages: they are then public.'
-      - 'An app that turns sign-in off only in development or tests: pass `requireAuth` from the same switch, so it is set only when sign-in is on.'
+      - 'An app that turns sign-in off only in development or tests: pass the same boolean to `requireAuth`, so it is set only when sign-in is on.'
       - 'An app with sign-in on, or without `requireAuth`, needs nothing.'
     before: |-
       // AUTH_PROVIDER_OPTIONS is { use: false } in tests
