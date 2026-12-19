@@ -9,12 +9,6 @@ interface IResolveInjectableOptions {
   namespace?: string;
 }
 
-const isSameOrSubclass = (opts: { bound: TClass<unknown>; target: TClass<unknown> }): boolean => {
-  const { bound, target } = opts;
-
-  return bound === target || bound.prototype instanceof target;
-};
-
 /**
  * The one resolution path of every injectable hook. It resolves on every render, as the container
  * does for every `get`: a `TRANSIENT` binding gives a new instance each time, so keep an instance that
@@ -60,7 +54,7 @@ export const resolveInjectable = (opts: IResolveInjectableOptions): unknown => {
 
   const boundClass = container.getBinding<unknown>({ key: resolved })?.boundClass();
 
-  if (boundClass && !isSameOrSubclass({ bound: boundClass, target })) {
+  if (boundClass && boundClass !== target && !(boundClass.prototype instanceof target)) {
     throw getError({
       message: `[${hook}] The key "${bound}" is bound to the class ${boundClass.name}, which is not the ${target.name} you passed as target. Two different classes share this name: rename one, or give one a key with binding: { namespace, key } on the class.`,
     });

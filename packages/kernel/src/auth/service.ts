@@ -183,17 +183,13 @@ export class DefaultAuthService extends BaseService {
     }
   }
 
-  /** What is stored under the key, or `null` when nothing is, also outside a browser. */
-  private readStored(opts: { key: string }): string | null {
-    return typeof localStorage === 'undefined' ? null : localStorage.getItem(opts.key);
-  }
-
   /**
    * The stored value parsed, or `undefined` when nothing usable is stored. Only the error NAME is
    * logged: the message of a JSON parse error quotes the text it could not parse, which can be a token.
    */
   private parseStored(opts: { key: string; method: string }): unknown {
-    const stored = this.readStored({ key: opts.key });
+    // Nothing is stored outside a browser.
+    const stored = typeof localStorage === 'undefined' ? null : localStorage.getItem(opts.key);
 
     if (!stored?.length) {
       return undefined;

@@ -373,7 +373,7 @@ export class FakeStorage implements Storage {
   }
 
   get length(): number {
-    this.#assertListable();
+    this.#assertAccess({ isFailing: this.#failListing });
 
     return Object.keys(this).length;
   }
@@ -386,7 +386,7 @@ export class FakeStorage implements Storage {
   }
 
   getItem(key: string): string | null {
-    this.#assertReadable();
+    this.#assertAccess({ isFailing: this.#failReads });
     const value = Object.getOwnPropertyDescriptor(this, key)?.value;
 
     return typeof value === 'string' ? value : null;
@@ -425,19 +425,13 @@ export class FakeStorage implements Storage {
   }
 
   key(index: number): string | null {
-    this.#assertListable();
+    this.#assertAccess({ isFailing: this.#failListing });
 
     return Object.keys(this)[index] ?? null;
   }
 
-  #assertListable(): void {
-    if (this.#failListing) {
-      throw new DOMException('Access is denied', 'SecurityError');
-    }
-  }
-
-  #assertReadable(): void {
-    if (this.#failReads) {
+  #assertAccess(opts: { isFailing: boolean }): void {
+    if (opts.isFailing) {
       throw new DOMException('Access is denied', 'SecurityError');
     }
   }
