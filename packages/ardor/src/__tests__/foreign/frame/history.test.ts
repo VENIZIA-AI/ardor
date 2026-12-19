@@ -201,6 +201,31 @@ describe('FrameHistory', () => {
     history.close();
   });
 
+  test('a click after the interval that follows a NAVIGATE pushes, a redirect inside it replaces', async () => {
+    globalThis.history.replaceState(null, '', '/notes/deep');
+
+    const push = spyOn(globalThis.history, 'pushState');
+    const { history } = open();
+
+    history.handle({ message: { type: IPCMessageTypes.EMIT, event: ForeignEvents.READY } });
+    history.handle({ message: route('/redirected') });
+    await settle();
+
+    expect(push).not.toHaveBeenCalled();
+    expect(globalThis.location.pathname).toBe('/notes/redirected');
+
+    const later = Date.now() + 5000;
+    const now = spyOn(Date, 'now').mockReturnValue(later);
+
+    history.handle({ message: route('/clicked') });
+    await settle();
+    now.mockRestore();
+
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(globalThis.location.pathname).toBe('/notes/clicked');
+    history.close();
+  });
+
   test('a replace keeps the history state of the host router', async () => {
     globalThis.history.replaceState(null, '', '/notes');
 

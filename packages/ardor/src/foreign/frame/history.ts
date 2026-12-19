@@ -34,8 +34,11 @@ export class FrameHistory {
   private pending: string | undefined;
   private current: string | undefined;
   private isScheduled = false;
-  /** After a NAVIGATE, the next route is the frame's answer to it (a redirect, say): it replaces, never adds. */
-  private isReplaceNext = false;
+  /**
+   * When the last NAVIGATE went out. A route within `PUSH_MS` of it is the frame's answer (a redirect, say) and replaces
+   * the entry; a later one pushes. A redirect slower than `PUSH_MS` adds an entry.
+   */
+  private lastNavigate = 0;
   private lastPush = 0;
   private retry: ReturnType<typeof setTimeout> | undefined;
   private isClosed = false;
@@ -134,7 +137,7 @@ export class FrameHistory {
     clearTimeout(this.retry);
     this.retry = undefined;
     this.current = path;
-    this.isReplaceNext = true;
+    this.lastNavigate = Date.now();
     this.opts.send({
       message: { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path } },
     });
@@ -173,7 +176,7 @@ export class FrameHistory {
     }
 
     const now = Date.now();
-    const isReplace = this.isReplaceNext || now - this.lastPush < FrameHistoryLimits.PUSH_MS;
+    const isReplace = now - Math.max(this.lastPush, this.lastNavigate) < FrameHistoryLimits.PUSH_MS;
     const url = `${this.base}${pending}`;
 
     try {
@@ -201,6 +204,5 @@ export class FrameHistory {
 
     this.current = pending;
     this.pending = undefined;
-    this.isReplaceNext = false;
   }
 }
