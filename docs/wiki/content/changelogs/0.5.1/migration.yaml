@@ -226,6 +226,39 @@ artifacts-register-what-is-listed:
   data: Nothing stored changes. A class that was found before and is listed nowhere is not registered now, and its key is not bound.
   codemod: namespace
 
+artifacts-list-shared-packages:
+  symbols:
+    [
+      AbstractArdorApplication.artifacts,
+      AbstractArdorApplication.features,
+      AbstractArdorApplication.bindContext,
+      ArtifactGroup.define,
+    ]
+  upgrade:
+    steps:
+      - 'Do `artifacts-register-what-is-listed` first: it brings `TArtifactIndexInput`, the plugin and the imports this block uses. Skip the rest when every decorated class of the app is in its own `src`.'
+      - 'Find a class that is not bound: the error names the key, `<namespace>.<ClassName>` (`services.<ClassName>` for a service), and the class is decorated but listed nowhere.'
+      - "A class of a workspace package in the same repository, by a group: in that package write `export const KitGroup = ArtifactGroup.define({ folder: 'services' });` and import `ArtifactGroup` under its own name from `@venizia/ignis-kernel/metadata`. `folder` is one directory name, matched at any depth under the `src` of that package (not `kit/services`). List the package in the `package.json` of the app, and return `[AutoArtifacts, KitGroup]` from `artifacts()`."
+      - 'By a feature: `Feature.define({ name, artifacts })`, returned from `features()`. The Auto boot guide shows it, in its section Kits and features.'
+      - 'By hand: a group does not reach a package installed from a registry (it is not scanned): use a feature that package exports, or import the class and call `this.service(KitService)`, `this.repository`, `this.dataSource`, `this.component` or `this.configuration` in `bindContext()`. A component or a configuration with `@provide` methods must come through a group or a feature: the hand calls do not bind its provided keys.'
+      - 'Start the app, or run `assertArdorApplicationBoots`, and check the error is gone.'
+    before: |-
+      override artifacts(): TArtifactIndexInput {
+        return [AutoArtifacts];
+      }
+    after: |-
+      import { KitGroup } from 'kit';
+
+      override artifacts(): TArtifactIndexInput {
+        return [AutoArtifacts, KitGroup];
+      }
+  downgrade:
+    steps:
+      - 'Follow the downgrade of `artifacts-register-what-is-listed`, with the ARDOR and the IGNIS packages both pinned to 0.5.0.'
+      - 'Delete a hand `this.configuration(...)`: 0.5.0 has no such method. 0.5.0 binds every decorated class that was imported, so a group, a feature entry and a hand call for a class it already binds are not needed.'
+      - "A hand `this.service(X)` (and `repository`, `dataSource`, `component`) of a class that discovery binds too replaces the binding with the same class and scope, so it changes nothing. It throws `[service] '<key>' is already bound and allowOverride is false` when the class is declared `allowOverride: false`: delete that call."
+  data: Nothing stored changes.
+
 hook-duration-codemod:
   symbols:
     [

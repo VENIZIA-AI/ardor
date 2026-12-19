@@ -271,4 +271,60 @@ describe('AbstractArdorApplication.artifacts', () => {
       expect(result).toMatchObject({ message: 'scan failed' });
     });
   });
+
+  // The app's own list is what `AutoArtifacts` builds: its own src. A class of a shared package is in none of it. A fake group stands in for `ArtifactGroup`: the plugin that fills a real one is tested in IGNIS.
+  describe('a decorated class of a shared package', () => {
+    @service()
+    class SharedService {}
+
+    const sharedKey = keyOf({ key: 'services.SharedService' });
+
+    class SharedApplication extends TestArdorApplication {
+      getAppInfo(): IApplicationInfo {
+        return { name: 'shared', version: '1.0.0', description: 'a class of a shared package' };
+      }
+
+      override artifacts(): TArtifactIndexInput {
+        return [generated];
+      }
+
+      bindContext(): void {}
+    }
+
+    test("is not bound when only the app's own list is returned, and the error names the key", async () => {
+      const application = new SharedApplication();
+      await application.start();
+
+      const result = await Rejection.of({
+        task: Promise.resolve().then(() => {
+          return application.get({ key: sharedKey });
+        }),
+      });
+      expect(result).toMatchObject({ message: expect.stringContaining('services.SharedService') });
+    });
+
+    test('is bound when the shared package lists it in a group beside the own list', async () => {
+      class GroupApplication extends SharedApplication {
+        override artifacts(): TArtifactIndexInput {
+          return [generated, new FakeArtifactGroup({ services: [SharedService] })];
+        }
+      }
+      const application = new GroupApplication();
+      await application.start();
+
+      expect(application.get({ key: sharedKey })).toBeInstanceOf(SharedService);
+    });
+
+    test('is bound when bindContext() registers it by hand', async () => {
+      class HandApplication extends SharedApplication {
+        override bindContext(): void {
+          this.service(SharedService);
+        }
+      }
+      const application = new HandApplication();
+      await application.start();
+
+      expect(application.get({ key: sharedKey })).toBeInstanceOf(SharedService);
+    });
+  });
 });

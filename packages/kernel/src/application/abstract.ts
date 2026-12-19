@@ -23,7 +23,7 @@ import {
 } from '#src/common/index';
 import { ApplicationInfoGuard } from './info.guard.ts';
 
-/** IGNIS types an index's configuration as `BaseConfiguration`; a plain `@configuration()` class has no such base, so the stereotype decides. */
+/** IGNIS lets any class with a `configure()` on its prototype through as a configuration, and a component or a data source has one, so the stereotype decides. */
 const isConfigurationClass = (target: TClass<unknown>): target is TClass<BaseConfiguration> => {
   return (
     MetadataRegistry.getInstance().artifacts.get({ target })?.type === ArtifactTypes.CONFIGURATION
