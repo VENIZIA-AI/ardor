@@ -10,13 +10,13 @@ import { PortIPCTransport } from '../ipc/transports/port.transport.ts';
 import {
   ForeignErrorCodes,
   ForeignFrameMessageTypes,
-  ForeignConnectTimeout,
   ForeignScopes,
   type IForeignFrameConnectErrorMessage,
   type IForeignProvider,
   type IForeignRemote,
   type IForeignRenderOptions,
 } from '../wire/index.ts';
+import { ForeignConnectTimeout } from '../wire/connect-timeout.ts';
 import { ForeignFrameSandboxes, type TForeignFrameSandbox } from './sandboxes.ts';
 
 /** What `ForeignFrame.remote` takes. */
@@ -53,7 +53,6 @@ interface IConnectionOptions {
   sender: string;
   target: string;
   contractVersion: string | undefined;
-  timeout: IDuration | undefined;
   connectTimeout: number;
   frame: HTMLIFrameElement;
   transport: IIPCTransport;
@@ -177,7 +176,7 @@ class FrameConnection {
     const { event } = opts;
     const { sender, target, frame, contractVersion, name } = this.opts;
 
-    if (event.origin !== sender || event.source !== frame.contentWindow) {
+    if (!frame.contentWindow || event.source !== frame.contentWindow || event.origin !== sender) {
       return;
     }
 
@@ -318,7 +317,7 @@ export class ForeignFrame {
         contractVersion,
         isRelay: true,
         render: async (renderOptions: IForeignRenderOptions) => {
-          const { dom, transport, basename, timeout: resolved, signal } = renderOptions;
+          const { dom, transport, basename, signal } = renderOptions;
           const resolvedLimit = renderOptions.rateLimit ?? rateLimit;
 
           if (!transport) {
@@ -342,7 +341,6 @@ export class ForeignFrame {
             sender: isFullyIsolated ? 'null' : origin,
             target: isFullyIsolated ? '*' : origin,
             contractVersion,
-            timeout: timeout ?? resolved,
             connectTimeout,
             frame: element,
             transport,

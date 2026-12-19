@@ -49,14 +49,16 @@ export class FrameHistory {
     this.navigate();
   };
 
-  private readonly onEntry = (): void => {
+  private readonly onEntry = (event: Event): void => {
     if (this.isWriting) {
       return;
     }
 
     const path = this.read();
+    const type: unknown = Reflect.get(event, 'navigationType');
+    const isMove = type === 'push' || type === 'traverse';
 
-    if (path !== undefined && path !== this.current) {
+    if (path !== undefined && (isMove || path !== this.current)) {
       this.navigate();
     }
   };

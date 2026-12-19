@@ -158,19 +158,21 @@ describe('ForeignFrame.connect', () => {
     host.close({ reason: 'HOST_CLOSED' });
   });
 
-  test('refuses a timeout of zero or less', () => {
+  test('refuses a connect timeout of zero or less', () => {
     framed();
     expect(() => {
-      return ForeignFrame.connect({ timeout: { value: 0, unit: DurationUnits.SECOND } });
+      return ForeignFrame.connect({ connectTimeout: { value: 0, unit: DurationUnits.SECOND } });
     }).toThrow();
   });
 
-  test('waits as long as the timeout option says, and says 504 after it', async () => {
+  test('waits as long as connectTimeout says, and says 504 after it', async () => {
     framed();
 
     const started = performance.now();
     const result = await rejectionOf({
-      task: ForeignFrame.connect({ timeout: { value: 30, unit: DurationUnits.MILLISECOND } }),
+      task: ForeignFrame.connect({
+        connectTimeout: { value: 30, unit: DurationUnits.MILLISECOND },
+      }),
     });
 
     expect(performance.now() - started).toBeLessThan(2000);

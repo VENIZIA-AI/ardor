@@ -10,7 +10,7 @@ import {
   ForeignFrameMessageTypes,
   ForeignScopes,
 } from '../../wire/common/constants/index.ts';
-import { ForeignConnectTimeout } from '../../wire/wire.ts';
+import { ForeignConnectTimeout } from '../../wire/connect-timeout.ts';
 import { HTTP, type IDuration, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 
@@ -21,6 +21,8 @@ export interface IForeignFrameConnectOptions {
   /** Answers the host's leave check (`ForeignCommands.CHECK_LEAVE`); without it the host is told the page may be left. */
   canLeave?: () => TValueOrPromise<boolean>;
   /** How long the host has to answer the handshake. @default 30 seconds */
+  connectTimeout?: IDuration;
+  /** The default `invoke` timeout of the channel. @default 10 seconds */
   timeout?: IDuration;
 }
 
@@ -98,6 +100,10 @@ export class ForeignFrame {
    * foreign.frame_unreachable` when the host does not answer in time, and with `409 foreign.contract_mismatch` when the host refuses the contract version.
    */
   static connect(opts?: IForeignFrameConnectOptions): Promise<IIPCChannel> {
+    const milliseconds = ForeignConnectTimeout.read({
+      name: 'this page',
+      value: opts?.connectTimeout,
+    });
     const host = globalThis.parent;
 
     if (!ForeignFrame.isFramed()) {
@@ -110,8 +116,6 @@ export class ForeignFrame {
         }),
       );
     }
-
-    const milliseconds = ForeignConnectTimeout.read({ name: 'this page', value: opts?.timeout });
 
     return new Promise<IIPCChannel>((resolve, reject) => {
       const controller = new AbortController();
@@ -166,6 +170,7 @@ export class ForeignFrame {
         const channel = new IPCChannel({
           remote: ForeignScopes.HOST,
           transport: new PortIPCTransport({ port }),
+          timeout: opts?.timeout,
         });
         const { canLeave } = opts ?? {};
 

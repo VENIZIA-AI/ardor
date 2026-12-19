@@ -357,6 +357,25 @@ describe('FrameHistory', () => {
       history.close();
     });
 
+    test('a push or Back to the path the frame last told still sends NAVIGATE, a replace does not', () => {
+      globalThis.history.replaceState(null, '', '/notes/one');
+
+      const { history, sent } = open();
+
+      const event = (navigationType: string): Event => {
+        return Object.assign(new Event('currententrychange'), { navigationType });
+      };
+
+      entry.dispatchEvent(event('replace'));
+      expect(sent).toEqual([]);
+
+      entry.dispatchEvent(event('push'));
+      entry.dispatchEvent(event('traverse'));
+
+      expect(sent).toHaveLength(2);
+      history.close();
+    });
+
     test('a popstate says nothing and a close stops the listening', () => {
       const { history, sent } = open();
 
