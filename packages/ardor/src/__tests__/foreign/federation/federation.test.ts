@@ -78,6 +78,14 @@ describe('ForeignFederation.remote', () => {
     expect(typeof remote.load).toBe('function');
   });
 
+  test('returns the rateLimit through', () => {
+    const rateLimit = { use: false } as const;
+
+    expect(ForeignFederation.remote({ name: 'billing', entry: ENTRY, rateLimit })).toMatchObject({
+      rateLimit,
+    });
+  });
+
   test('load registers the remote and loads its application module', async () => {
     const remote = ForeignFederation.remote({ name: 'billing', entry: ENTRY });
 

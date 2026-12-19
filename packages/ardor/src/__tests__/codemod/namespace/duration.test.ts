@@ -199,6 +199,34 @@ describe('DurationTransform: what it leaves for the owner', () => {
     expect(result.findings[0]?.reason).toContain('already taken');
   });
 
+  test('a unit name the file also declares is taken even when the helpers import it', () => {
+    const text = [
+      "import { useDebounce } from '@venizia/ardor';",
+      IMPORT,
+      '',
+      'export const a = (DurationUnits: string) => useDebounce({ value, delay: 400 });',
+      '',
+    ].join('\n');
+    const result = run(text);
+
+    expect(result.text).toBe(text);
+    expect(result.findings[0]?.reason).toContain('already taken');
+  });
+
+  test('a type-only import of DurationUnits is not used as a value', () => {
+    const text = [
+      "import { useDebounce } from '@venizia/ardor';",
+      "import type { DurationUnits } from '@venizia/ignis-helpers/common';",
+      '',
+      'export const a = useDebounce({ value, delay: 400 });',
+      '',
+    ].join('\n');
+    const result = run(text);
+
+    expect(result.text).toBe(text);
+    expect(result.findings[0]?.reason).toContain('type-only');
+  });
+
   test('a hook of the same name from another package', () => {
     const text =
       "import { useDebounce } from './mine';\nexport const a = useDebounce({ value, delay: 400 });\n";

@@ -337,6 +337,46 @@ describe('ForeignOutlet edge cases', () => {
     expect(host.querySelectorAll('span')).toHaveLength(1);
   });
 
+  test('unmount while the remote renders aborts the signal it was given', async () => {
+    const seen: AbortSignal[] = [];
+    const { provider } = makeProvider({
+      onRender: (options) => {
+        const { signal } = options;
+
+        if (!signal) {
+          return undefined;
+        }
+
+        seen.push(signal);
+
+        return new Promise<void>((resolve) => {
+          signal.addEventListener('abort', () => {
+            resolve();
+          });
+        });
+      },
+    });
+    const remotes = makeRemotes({ providers: { shop: provider } });
+    const { root } = await show({
+      element: (
+        <ForeignHostContextProvider remotes={remotes}>
+          <ForeignOutlet remote="shop" basePath="/" />
+        </ForeignHostContextProvider>
+      ),
+    });
+
+    await settle();
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.aborted).toBe(false);
+
+    await act(async () => {
+      root.unmount();
+    });
+    await settle();
+
+    expect(seen[0]?.aborted).toBe(true);
+  });
+
   test('unmount while loading leaves no live remote', async () => {
     const { provider, render, destroy } = makeProvider({});
     const gate = Promise.withResolvers<void>();

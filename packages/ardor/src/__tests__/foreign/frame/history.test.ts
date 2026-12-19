@@ -1,4 +1,14 @@
-import { afterAll, afterEach, beforeAll, describe, expect, mock, spyOn, test } from 'bun:test';
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  beforeAll,
+  describe,
+  expect,
+  mock,
+  spyOn,
+  test,
+} from 'bun:test';
 
 import { FrameHistory } from '../../../foreign/frame/history.ts';
 import { ForeignContract } from '../../../foreign/ipc/contracts/foreign.contract.ts';
@@ -40,6 +50,10 @@ const route = (path: unknown): TIPCMessage => {
 const settle = (): Promise<void> => {
   return Bun.sleep(50);
 };
+
+beforeEach(() => {
+  globalThis.history.replaceState(null, '', '/notes');
+});
 
 afterEach(() => {
   mock.restore();
@@ -156,6 +170,78 @@ describe('FrameHistory', () => {
     history.close();
   });
 
+  test('a route that arrives after the user left the base path writes nothing', async () => {
+    globalThis.history.replaceState(null, '', '/notes');
+
+    const push = spyOn(globalThis.history, 'pushState');
+    const replace = spyOn(globalThis.history, 'replaceState');
+    const { history } = open();
+
+    history.handle({ message: route('/late') });
+    globalThis.history.replaceState(null, '', '/elsewhere');
+    replace.mockClear();
+    await settle();
+
+    expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+    expect(globalThis.location.pathname).toBe('/elsewhere');
+    history.close();
+  });
+
+  test('a route that arrives when the user is already outside the base path writes nothing', async () => {
+    const push = spyOn(globalThis.history, 'pushState');
+    const { history } = open();
+
+    globalThis.history.replaceState(null, '', '/elsewhere');
+    history.handle({ message: route('/late') });
+    await settle();
+
+    expect(push).not.toHaveBeenCalled();
+    expect(globalThis.location.pathname).toBe('/elsewhere');
+    history.close();
+  });
+
+  test('a click after the interval that follows a NAVIGATE pushes, a redirect inside it replaces', async () => {
+    globalThis.history.replaceState(null, '', '/notes/deep');
+
+    const push = spyOn(globalThis.history, 'pushState');
+    const { history } = open();
+
+    history.handle({ message: { type: IPCMessageTypes.EMIT, event: ForeignEvents.READY } });
+    history.handle({ message: route('/redirected') });
+    await settle();
+
+    expect(push).not.toHaveBeenCalled();
+    expect(globalThis.location.pathname).toBe('/notes/redirected');
+
+    const later = Date.now() + 5000;
+    const now = spyOn(Date, 'now').mockReturnValue(later);
+
+    history.handle({ message: route('/clicked') });
+    await settle();
+    now.mockRestore();
+
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(globalThis.location.pathname).toBe('/notes/clicked');
+    history.close();
+  });
+
+  test('a replace keeps the history state of the host router', async () => {
+    globalThis.history.replaceState(null, '', '/notes');
+
+    const { history } = open();
+
+    history.handle({ message: route('/first') });
+    await settle();
+    globalThis.history.replaceState({ key: 'router-1' }, '', '/notes/first');
+    history.handle({ message: route('/second') });
+    await settle();
+
+    expect(globalThis.location.pathname).toBe('/notes/second');
+    expect(globalThis.history.state).toEqual({ key: 'router-1' });
+    history.close();
+  });
+
   test('a route equal to the address already shown writes nothing', async () => {
     globalThis.history.replaceState(null, '', '/notes/same');
 
@@ -212,6 +298,19 @@ describe('FrameHistory', () => {
     const { history, sent } = open();
 
     history.announce();
+
+    expect(sent).toEqual([
+      { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/deep' } },
+    ]);
+    history.close();
+  });
+
+  test('READY from the frame is answered with the page the address bar shows', () => {
+    globalThis.history.replaceState(null, '', '/notes/deep');
+
+    const { history, sent } = open();
+
+    history.handle({ message: { type: IPCMessageTypes.EMIT, event: ForeignEvents.READY } });
 
     expect(sent).toEqual([
       { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/deep' } },

@@ -43,6 +43,12 @@ const errorSchema = schemaOf<{ message: string }>({
   },
 });
 
+const readySchema = schemaOf<Record<string, never>>({
+  check: () => {
+    return {};
+  },
+});
+
 /** The events of ARDOR's own between a host and a framed app; an app's own events go in its own contract. */
 export const ForeignContract = IPCContract.define({
   contract: {
@@ -53,6 +59,7 @@ export const ForeignContract = IPCContract.define({
       NAVIGATE: { event: ForeignEvents.NAVIGATE, schema: pathSchema },
       RESIZE: { event: ForeignEvents.RESIZE, schema: resizeSchema },
       ERROR: { event: ForeignEvents.ERROR, schema: errorSchema },
+      READY: { event: ForeignEvents.READY, schema: readySchema },
     },
   },
 });

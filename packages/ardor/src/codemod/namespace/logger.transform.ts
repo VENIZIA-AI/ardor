@@ -1,6 +1,6 @@
 import type * as TS from 'typescript';
 
-import type { IFinding, TTypeScript } from './transform.ts';
+import { type IFinding, NamespaceTransform, type TTypeScript } from './transform.ts';
 import { LoggerRenames } from './renames.ts';
 import type { ICodemodResult } from '../cli/command.ts';
 import { CodemodSource, type IArdorImport, type ISourceEdit } from '../engine/source.ts';
@@ -37,9 +37,21 @@ export class LoggerTransform {
     const moved = imports.filter((entry) => {
       return LoggerRenames.MOVED.has(entry.imported);
     });
-    const logger = imports.find((entry) => {
+    const loggerImport = imports.find((entry) => {
       return entry.imported === 'Logger';
     });
+    const isLoggerRedeclared =
+      loggerImport !== undefined &&
+      NamespaceTransform.collectBindings({ ts, sourceFile }).declared.has(loggerImport.local);
+    const logger = isLoggerRedeclared ? undefined : loggerImport;
+
+    if (loggerImport && isLoggerRedeclared) {
+      findings.push({
+        line: CodemodSource.lineOf({ sourceFile, node: loggerImport.specifier }),
+        name: 'Logger',
+        reason: `"${loggerImport.local}" is also declared in this file, so its uses are not rewritten: use LoggerFactory.getLogger from @venizia/ignis-helpers/core by hand`,
+      });
+    }
 
     if (moved.length === 0 && !logger) {
       return { text, renamed: 0, findings };

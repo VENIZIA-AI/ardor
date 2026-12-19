@@ -258,7 +258,7 @@ typescript-6-peer:
   upgrade:
     steps:
       - 'Install TypeScript 6 in the project: `bun add -d typescript@^6.0.0`. The IGNIS 0.5.1-2 packages need it too.'
-      - 'On TypeScript 5 the install warns about the peer, and the ARDOR codemod and the Vite plugin, which read the `typescript` package, can fail to load or report wrong results.'
+      - 'On TypeScript 5 the install warns about the peer, and the ARDOR codemod, which reads the `typescript` package, can fail to load or report wrong results.'
       - 'Run `bun check` after the upgrade: TypeScript 6 can report errors TypeScript 5 did not. Fix what it names.'
     before: |-
       "typescript": "^5.4.0"
