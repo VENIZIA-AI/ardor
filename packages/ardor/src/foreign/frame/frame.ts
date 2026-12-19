@@ -1,4 +1,4 @@
-import { ConstClass, HTTP, type IDuration, type TConstValue } from '@venizia/ignis-helpers/common';
+import { HTTP, type IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { type ApplicationError, getError } from '@venizia/ignis-inversion';
 import { IPCErrorCodes, IPCMessageTypes, IPCRateLimits } from '../ipc/common/constants/index.ts';
@@ -51,19 +51,17 @@ export interface IForeignFrameRemoteOptions {
   sandbox?: TForeignFrameSandbox[];
 }
 
-/** When the browser loads the frame. */
-export class ForeignFrameLoadings extends ConstClass {
-  static readonly EAGER = 'eager';
-  static readonly LAZY = 'lazy';
-}
-
 /** What `ForeignFrame.remote` lets the host set on the `<iframe>`. */
 export interface IForeignFrameIframeOptions {
   /** The permissions policy of the frame, such as `camera; clipboard-write`. */
   allow?: string;
   className?: string;
   id?: string;
-  loading?: TConstValue<typeof ForeignFrameLoadings>;
+  /**
+   * `lazy` keeps a frame below the visible part unloaded, so it sends no `CONNECT` and the connect timer (it starts when
+   * the `src` is set) ends in `504 foreign.frame_unreachable`; raise `connectTimeout` or leave `loading` out.
+   */
+  loading?: HTMLIFrameElement['loading'];
   /** @default the name of the remote */
   title?: string;
   /** @default `no-referrer` */
@@ -91,7 +89,7 @@ interface IConnectionOptions {
   transport: IIPCTransport;
   basePath: string;
   rateLimit: TIPCRateLimit | undefined;
-  pushInterval: IDuration | undefined;
+  pushGap: number;
   isRouting: boolean;
 }
 
@@ -111,7 +109,7 @@ class FrameConnection {
     this.history = new FrameHistory({
       basePath: opts.basePath,
       frame: opts.frame,
-      pushInterval: opts.pushInterval,
+      pushGap: opts.pushGap,
       isRouting: opts.isRouting,
       send: ({ message }) => {
         this.port?.send({ message });
@@ -354,7 +352,7 @@ export class ForeignFrame {
     });
     const pushInterval = opts.history?.use === true ? opts.history.pushInterval : undefined;
 
-    ForeignDurations.read({
+    const pushMs = ForeignDurations.read({
       name,
       option: 'the push interval',
       value: pushInterval,
@@ -408,7 +406,7 @@ export class ForeignFrame {
             transport,
             basePath: basename ?? '/',
             rateLimit: resolvedLimit,
-            pushInterval,
+            pushGap: pushMs,
             isRouting,
           });
           dom.append(element);

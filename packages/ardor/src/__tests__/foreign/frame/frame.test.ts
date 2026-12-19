@@ -694,6 +694,29 @@ describe('ForeignFrame.remote', () => {
     expect(iframe.getAttribute('sandbox')).toBe('allow-scripts allow-forms allow-same-origin');
   });
 
+  test('a push interval of zero or half a millisecond is valid, a negative one says "zero or more"', () => {
+    const remote = (value: number) => {
+      return ForeignFrame.remote({
+        name: 'widgets',
+        url: URL_OF_FRAME,
+        history: { use: true, pushInterval: { value, unit: DurationUnits.MILLISECOND } },
+      });
+    };
+
+    expect(remote(0).name).toBe('widgets');
+    expect(remote(0.5).name).toBe('widgets');
+    expect(() => {
+      return remote(-1);
+    }).toThrow('zero or more');
+    expect(() => {
+      return ForeignFrame.remote({
+        name: 'widgets',
+        url: URL_OF_FRAME,
+        connectTimeout: { value: 0, unit: DurationUnits.MILLISECOND },
+      });
+    }).toThrow('above zero');
+  });
+
   test('has the remaining harmless sandbox permissions, and no top navigation', () => {
     expect(ForeignFrameSandboxes.POINTER_LOCK).toBe('allow-pointer-lock');
     expect(ForeignFrameSandboxes.PRESENTATION).toBe('allow-presentation');

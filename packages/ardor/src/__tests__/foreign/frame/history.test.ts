@@ -10,7 +10,6 @@ import {
   test,
 } from 'bun:test';
 
-import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { FrameHistory } from '../../../foreign/frame/history.ts';
 import { ForeignContract } from '../../../foreign/ipc/contracts/foreign.contract.ts';
 import { ForeignEvents } from '../../../foreign/ipc/common/constants/index.ts';
@@ -36,6 +35,8 @@ const open = (): {
   const history = new FrameHistory({
     basePath: '/notes',
     frame,
+    pushGap: 500,
+    isRouting: true,
     send: ({ message }) => {
       sent.push(message);
     },
@@ -43,6 +44,8 @@ const open = (): {
 
   return { history, frame, sent };
 };
+
+const ready: TIPCMessage = { type: IPCMessageTypes.EMIT, event: ForeignEvents.READY };
 
 const route = (path: unknown): TIPCMessage => {
   return { type: IPCMessageTypes.EMIT, event: ForeignEvents.ROUTE, data: { path } };
@@ -298,7 +301,8 @@ describe('FrameHistory', () => {
     const history = new FrameHistory({
       basePath: '/notes',
       frame,
-      pushInterval: { value: 10, unit: DurationUnits.MILLISECOND },
+      pushGap: 10,
+      isRouting: true,
       send: () => {},
     });
 
@@ -318,12 +322,14 @@ describe('FrameHistory', () => {
     const history = new FrameHistory({
       basePath: '/ghi-chú',
       frame: document.createElement('iframe'),
+      pushGap: 500,
+      isRouting: true,
       send: ({ message }) => {
         sent.push(message);
       },
     });
 
-    history.announce();
+    history.handle({ message: ready });
 
     expect(sent).toEqual([
       { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/two' } },
@@ -450,7 +456,7 @@ describe('FrameHistory', () => {
 
       const { history, sent } = open();
 
-      history.announce();
+      history.handle({ message: ready });
 
       expect(sent).toEqual([
         { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/100%25' } },
@@ -475,7 +481,7 @@ describe('FrameHistory', () => {
 
     const { history, sent } = open();
 
-    history.announce();
+    history.handle({ message: ready });
 
     expect(sent).toEqual([
       { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/deep' } },

@@ -1,11 +1,9 @@
-import type { IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { ForeignEventData } from '../ipc/contracts/foreign.event.ts';
 import { ForeignEvents } from '../ipc/common/constants/index.ts';
 import { IPCMessageTypes } from '../ipc/common/constants/index.ts';
 import { type TIPCMessage } from '../ipc/common/types.ts';
 import { ForeignScopes } from '../wire/common/constants/index.ts';
-import { ForeignDurations } from '../wire/durations.ts';
 
 /** The history writes of a frame are limited by time: a page must not fill the Back button. */
 class FrameHistoryLimits {
@@ -19,10 +17,10 @@ export interface IFrameHistoryOptions {
   basePath: string;
   /** The iframe the frame sizes with `RESIZE`. */
   frame: HTMLIFrameElement;
-  /** The time a route waits before it adds an entry. @default 500 milliseconds */
-  pushInterval?: IDuration;
-  /** False leaves the address bar alone: no route is written and no `NAVIGATE` is sent. @default true */
-  isRouting?: boolean;
+  /** The milliseconds a route waits before it adds an entry. */
+  pushGap: number;
+  /** False leaves the address bar alone: no route is written and no `NAVIGATE` is sent. */
+  isRouting: boolean;
   /** Sends a message to the frame. */
   send: (opts: { message: TIPCMessage }) => void;
 }
@@ -73,16 +71,10 @@ export class FrameHistory {
       `/${opts.basePath.replace(/^\/+|\/+$/g, '')}`,
       globalThis.location.origin,
     ).pathname.replace(/^\/$/, '');
-    this.pushMs = ForeignDurations.read({
-      name: 'the frame history',
-      option: 'the push interval',
-      value: opts.pushInterval,
-      fallback: ForeignDurations.PUSH,
-      isZeroAllowed: true,
-    });
+    this.pushMs = opts.pushGap;
     this.current = this.read();
 
-    if (opts.isRouting === false) {
+    if (!opts.isRouting) {
       return;
     }
 
@@ -101,7 +93,7 @@ export class FrameHistory {
       return;
     }
 
-    const isRouting = this.opts.isRouting !== false;
+    const { isRouting } = this.opts;
 
     switch (message.event) {
       case ForeignEvents.ROUTE: {
@@ -159,7 +151,7 @@ export class FrameHistory {
   }
 
   /** Tells a frame that has just connected which page the address bar shows, so a deep link opens it. */
-  announce(): void {
+  private announce(): void {
     const path = this.read();
 
     if (path !== undefined && path !== '/') {

@@ -97,7 +97,7 @@ const parseRateLimit = (opts: { value: unknown }): TParsedRate => {
   }
 
   const limit: unknown = Reflect.get(value, 'limit');
-  const window = parseTimeout({ value: Reflect.get(value, 'window'), key: 'timeout' });
+  const window = parseTimeout({ value: Reflect.get(value, 'window'), key: 'window' });
 
   if (
     use !== true ||

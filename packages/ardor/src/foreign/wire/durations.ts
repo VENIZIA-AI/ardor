@@ -30,12 +30,13 @@ export class ForeignDurations {
     if (
       milliseconds === null ||
       !Number.isFinite(milliseconds) ||
-      milliseconds < (isZeroAllowed ? 0 : 1)
+      milliseconds < 0 ||
+      (milliseconds === 0 && !isZeroAllowed)
     ) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
         messageCode: ForeignErrorCodes.OPTION_INVALID,
-        message: `[ForeignFrame] ${option} of "${name}" must be a finite duration above zero | give a duration such as { value: 30, unit: DurationUnits.SECOND }`,
+        message: `[ForeignFrame] ${option} of "${name}" must be a finite duration ${isZeroAllowed ? 'of zero or more' : 'above zero'} | give a duration such as { value: 30, unit: DurationUnits.SECOND }`,
       });
     }
 
