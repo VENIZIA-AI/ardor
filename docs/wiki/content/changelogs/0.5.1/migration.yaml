@@ -323,6 +323,23 @@ typescript-6-peer:
       - 'Pin the four ARDOR packages to the version before this one, and TypeScript 5 can stay.'
   data: Nothing stored changes.
 
+foreign-frame-connect-timeout:
+  symbols: [IForeignFrameRemoteOptions.timeout, IForeignFrameRemoteOptions.connectTimeout]
+  upgrade:
+    steps:
+      - 'Nothing to do when no call of `ForeignFrame.remote` passes `timeout`, and for an app that is not on 0.5.1-3: a frame is new in 0.5.1-3.'
+      - 'Find the calls: search the app for `ForeignFrame.remote(` and read each one for a `timeout` option.'
+      - 'In each call, move the value of `timeout` to `connectTimeout` when it was for a page that is slow to connect. Keep `timeout` only for the time a call of the frame may take: it is 10 seconds by default now, and it no longer limits the connection.'
+      - 'Run `bun check`. A `connectTimeout` or `timeout` of zero or less throws `foreign.option_invalid` where you give it.'
+    before: |-
+      ForeignFrame.remote({ name, url, timeout: { value: 60, unit: DurationUnits.SECOND } });
+    after: |-
+      ForeignFrame.remote({ name, url, connectTimeout: { value: 60, unit: DurationUnits.SECOND } });
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.1-3 and move the value of `connectTimeout` back to `timeout`.'
+  data: Nothing stored changes.
+
 bun-1-5-floor:
   symbols: ['engines.bun']
   upgrade:
