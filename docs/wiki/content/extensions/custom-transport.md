@@ -5,7 +5,7 @@ description: Subclass DefaultRestDataProvider so the react-admin calls route thr
 
 # A data provider over a non-HTTP transport
 
-`DefaultRestDataProvider` does two jobs. It maps react-admin parameters (pagination, sort, filter, meta) into a filter object, and it hands the mapped request to its `DefaultNetworkRequestService`. A desktop shell (Tauri), a Worker, or a test harness wants the first job and not the second. This page shows a subclass that keeps the mapping and swaps the transport for an injected function, with one override.
+`DefaultRestDataProvider` does two jobs. It maps react-admin parameters (pagination, sort, filter, meta) into a filter object, and it passes the mapped request to its `DefaultNetworkRequestService`. A desktop shell (Tauri), a Worker, or a test harness wants the first job and not the second. This page shows a subclass that keeps the mapping and swaps the transport for an injected function, with one override.
 
 ## Prerequisites
 
@@ -22,7 +22,7 @@ You have an application whose container class extends `BaseArdorApplication` (`A
 | `IRestDataProviderOptions` | interface | Injected under `CoreBindings.REST_DATA_PROVIDER_OPTIONS`. `url` is required. |
 | `IApplicationInfo` | interface | Injected under `CoreBindings.APPLICATION_INFO`. |
 | `CoreBindings` | class | Keys for the two base constructor injections and the provider slot you replace. |
-| `@configuration()`, `@provide()` | decorators | Bind the transport function under a key of your own. |
+| `@configuration()`, `@provide()` | decorators | Mark the configuration class and its provider method; `artifacts()` registers the class, which binds the transport function under your key. |
 | `TRequestType` | type | The type of the request type constants. |
 | `THTTPMethod` | type | An HTTP method, from `@venizia/ignis-helpers/common`. |
 
@@ -51,24 +51,21 @@ The react-admin methods and `send()` hand `request()` the method in uppercase (`
 
 ## What the filter mapping produces
 
-This is the part you keep. Your transport receives a `query` whose `filter` is already in the shape the base builds:
+This is the part you keep. Your transport receives a `query` whose `filter` is already built: `where`, `include`, `fields`, `order`, `limit` and `skip`. [Filter and pagination encoding](../references/data-provider#filter-and-pagination-encoding) lists how each react-admin parameter maps.
 
-- `filter.where`: the react-admin filter with `include`, `params`, `noLimit` and `fields` removed. If the incoming filter already has a `where`, its other filter keys stay beside it. Any other key, of the filter or of the list params, is a `where` entry; a `null` or `undefined` one beside `where` is dropped.
-- `filter.include`, `filter.fields`: copied from the react-admin filter.
-- `filter.order`: `[\`${sort.field} ${sort.order}\`]` when `sort.field` is set.
-- `filter.limit`, `filter.skip`: from `pagination`: `limit` is `perPage` and `skip` is `(page - 1) * perPage`, with the page defaulting to 1. No `perPage` (or 0) sends neither. When `filter.noLimit` is truthy, both are cleared, and `offset` with them.
-- `getMany` adds `where.id = { inq: params.ids }`.
-- `getManyReference` adds `where[target] = id`.
+Two cases are yours to read:
 
-Keys of `filter.params` and of `meta` are lifted to the top level of `query`, next to `filter`, and `filter.params` is then dropped.
+- `getMany` adds `where.id = { inq: params.ids }`, and `getManyReference` adds `where[target] = id`.
+- Keys of `filter.params` and of `meta` are lifted to the top level of `query`, next to `filter`. `meta.extra` is not one of them: it reaches `request()` as `extra`, which `getRequestProps` turns into the `x-request-extra` header.
 
 ## The transport contract
 
-Define a function type for your transport. It receives what the base would have handed to `doRequest` and resolves to an `INetworkResponse`.
+Define a function type for your transport, and a key for it, in `src/transport.ts`. The function receives what the base would have handed to `doRequest` and resolves to an `INetworkResponse`.
 
 ```ts
+// src/transport.ts
 import { type THTTPMethod } from '@venizia/ignis-helpers/common';
-import { type INetworkResponse, type TRequestType } from '@venizia/ardor';
+import { BindingKey, type INetworkResponse, type TRequestType } from '@venizia/ardor';
 
 export interface ITransportRequest {
   type: TRequestType;
@@ -82,6 +79,11 @@ export interface ITransportRequest {
 }
 
 export type TTransport = (req: ITransportRequest) => Promise<INetworkResponse>;
+
+// A key for a value with no class: the transport function.
+export class TransportBindings {
+  static readonly TRANSPORT = BindingKey.build<TTransport>({ key: 'app.transport' });
+}
 
 // A transport returns parsed JSON, as a server does; its `data` is `unknown` until a schema checks it.
 const reply = async (opts: { data: unknown; total?: number }): Promise<INetworkResponse> => {
@@ -112,12 +114,12 @@ The same type fits a Tauri `invoke` wrapper or a `postMessage` bridge to a Worke
 
 ## The subclass
 
-The subclass keeps the two base injections, adds a third for the transport, and overrides `request()`. The transport type from the previous section is repeated here so the snippet stands on its own.
+The subclass keeps the two base injections, adds a third for the transport, and overrides `request()`. 
 
-```ts
-import { type THTTPMethod } from '@venizia/ignis-helpers/common';
+```ts no-check
+// ... src/transport.ts holds ITransportRequest, TTransport and TransportBindings
+// src/transport-data-provider.ts
 import {
-  BindingKey,
   CoreBindings,
   DefaultRestDataProvider,
   type IApplicationInfo,
@@ -128,28 +130,10 @@ import {
   type IRestRequestOptions,
   NetworkResponseReader,
   RequestBodyEncoder,
-  type TRequestType,
 } from '@venizia/ardor';
 import { HTTPHeader } from '@venizia/ignis-helpers/core';
 
-// Same contract as in "The transport contract" above.
-export interface ITransportRequest {
-  type: TRequestType;
-  method: THTTPMethod;
-  paths: string[];
-  query?: { filter?: { limit?: number; skip?: number } } & Record<string, unknown>;
-  headers?: HeadersInit;
-  body?: unknown;
-  /** The abort signal of the call: react-admin aborts a read that a newer filter replaced. */
-  signal?: AbortSignal;
-}
-
-export type TTransport = (req: ITransportRequest) => Promise<INetworkResponse>;
-
-// A key for a value with no class: the transport function.
-export class TransportBindings {
-  static readonly TRANSPORT = BindingKey.build<TTransport>({ key: 'app.transport' });
-}
+import { TransportBindings, type TTransport } from '#src/transport';
 
 export class TransportDataProvider<
   TResource extends string = string,
@@ -230,7 +214,7 @@ export class TransportDataProvider<
 
 `@inject` comes from `@venizia/ardor`. A key made by `BindingKey.build` is right for `TransportBindings.TRANSPORT`: the value is a function with no class, and the key carries its type. Keep the key in a `static readonly` constants class.
 
-`getRequestProps` throws a 401 error, "Invalid auth token to fetch!", when no token is stored and the resource is not a no-auth path. The error reaches `checkError` like any request error. An application with no sign-in sets `noAuth: { regex: /./ }` in its options so that no request needs a token.
+`getRequestProps` throws a 401 error, "Invalid auth token to fetch!", when no token is stored and `resource` is not a no-auth path. It checks `resource` alone, so a `noAuth.regex` written for a multi-segment path does not match there. The error reaches `checkError` like any request error. An application with no sign-in sets `noAuth: { regex: /./ }` in its options so that no request needs a token.
 
 What still comes from the base:
 
@@ -243,38 +227,26 @@ What still comes from the base:
 
 ## Binding the subclass
 
-Two of the three injections are options you bind: `CoreBindings.REST_DATA_PROVIDER_OPTIONS` (with `url`) and, from the framework, `CoreBindings.APPLICATION_INFO`. Bind the third, `TransportBindings.TRANSPORT`, with a `@provide` method of a `@configuration()` class. Replace the default data provider with one line in `bindContext()`: your provider class under `CoreBindings.DEFAULT_REST_DATA_PROVIDER`, as a singleton.
+Two of the three injections are options you bind: `CoreBindings.REST_DATA_PROVIDER_OPTIONS` (with `url`) and, from the framework, `CoreBindings.APPLICATION_INFO`. Mark the third, `TransportBindings.TRANSPORT`, with a `@provide` method of a `@configuration()` class that `artifacts()` lists. Replace the default data provider with one line in `bindContext()`: your provider class under `CoreBindings.DEFAULT_REST_DATA_PROVIDER`, as a singleton.
 
-```ts
-import { type THTTPMethod } from '@venizia/ignis-helpers/common';
+```ts no-check
+// ... src/transport.ts and src/transport-data-provider.ts are the files above
+// src/application.ts
 import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { BindingScopes, type TBindingKey } from '@venizia/ignis-inversion';
+import { BindingScopes } from '@venizia/ignis-inversion';
 
 import {
   BaseArdorApplication,
   configuration,
   CoreBindings,
-  type DefaultRestDataProvider,
   type IApplicationInfo,
-  type INetworkResponse,
   type IRestDataProviderOptions,
   provide,
   type TArtifactIndexInput,
-  type TRequestType,
 } from '@venizia/ardor';
 
-// Not started here: the declarations below stand for the classes of the sections above.
-interface ITransportRequest {
-  type: TRequestType;
-  method: THTTPMethod;
-  paths: string[];
-}
-type TTransport = (req: ITransportRequest) => Promise<INetworkResponse>;
-declare const memoryTransport: TTransport;
-declare class TransportDataProvider extends DefaultRestDataProvider {}
-declare class TransportBindings {
-  static readonly TRANSPORT: TBindingKey<TTransport>;
-}
+import { memoryTransport, TransportBindings, type TTransport } from '#src/transport';
+import { TransportDataProvider } from '#src/transport-data-provider';
 
 @configuration()
 export class TransportConfiguration {
@@ -307,16 +279,18 @@ export class Application extends BaseArdorApplication {
 }
 ```
 
+`AutoArtifacts` needs the optional `@venizia/ignis-boot` package and the Vite plugin; see [Auto boot](../guides/core-concepts/auto-boot). Without it, return `{ configurations: [...] }` from `artifacts()`.
+
 The `IDataProvider` react-admin receives from the container is unchanged: positional `(resource, params)` methods, as documented in [Data provider](../references/data-provider). Your subclass methods use the options object form, as the base does.
 
 ## Common pitfalls
 
 - **`url` is still required.** `createNetworkService()` passes `restDataProviderOptions.url` to `DefaultNetworkRequestService`. `IRestDataProviderOptions.url` is a required string, so bind options with a `url` even when no HTTP request is ever made.
 - **Override `request()`, not the methods.** Each method builds its params and calls `request()`; overriding `getOne` alone leaves the other nine on HTTP.
-- **`getMany` and `getManyReference` mutate `where`.** `getMany` sets `where.id = { inq: params.ids }`; `getManyReference` sets `where[target] = id`. Your transport has to understand a LoopBack-style filter (`where`, `include`, `fields`, `order`, `limit`, `skip`, `offset`), or you translate it inside the transport.
+- **`getMany` and `getManyReference` add to `where`.** `getMany` sets `where.id = { inq: params.ids }`; `getManyReference` sets `where[target] = id`. Your transport has to understand a LoopBack-style filter (`where`, `include`, `fields`, `order`, `limit`, `skip`, `offset`), or you translate it inside the transport.
 - **`noLimit` clears pagination.** When `filter.noLimit` is truthy, `limit`, `skip` and `offset` are set to `undefined`. Do not fall back to a default page size in the transport unless you mean to.
-- **`meta` and `filter.params` are not inside `filter`.** Their keys are spread onto the top level of `query`. Read them from `req.query`, not from `req.query.filter`.
-- **Only `skip` is sent.** IGNIS reads `offset` as an alias of `skip`; a transport that wants `offset` maps it itself.
+- **`meta` and `filter.params` are not inside `filter`.** Their keys (not `meta.extra`, which arrives as `extra`) are spread onto the top level of `query`. Read them from `req.query`, not from `req.query.filter`.
+- **Pagination sends `skip`, not `offset`.** An explicit `offset` in the filter or the list params is forwarded unless `noLimit` clears it. IGNIS reads `offset` as an alias of `skip`; a transport that wants `offset` maps `skip` itself.
 
 ## Related
 

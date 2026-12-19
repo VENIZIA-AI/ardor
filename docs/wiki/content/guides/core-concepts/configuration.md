@@ -68,9 +68,7 @@ A route with `access` needs both sign-in (`CoreBindings.AUTH_PROVIDER_OPTIONS` w
 
 Build one image and run it in every environment: a value such as the API address is read when the app starts, not baked into the build. `RuntimeConfig` (from `@venizia/ardor`) reads it:
 
-- `RuntimeConfig.get({ key, buildTimeEnv, defaultValue, transform })` returns the value in `window.__APP_CONFIG__` (the `config.js` the container writes at start), else the build-time one you pass as `buildTimeEnv` (`import.meta.env`, which is what `vite dev` reads from `.env`), else `defaultValue`. A value that is empty or only spaces counts as unset, and a missing `window.__APP_CONFIG__` is not an error.
-- `RuntimeConfig.getRequired({ key, buildTimeEnv, transform })` is for a value the app cannot run without. It has no default and throws an `ApplicationError` that names the key, never the value, with `normalized.code` equal to `RUNTIME_CONFIG_REQUIRED_CODE`.
-- `transform` turns the string into a number or a boolean. With a `defaultValue`, an unset value returns it and `transform` is not called; without one, `get` passes `undefined` to `transform`. For a set value, `defaultValue` applies when `transform` returns `undefined` or `null`. A `transform` that throws, or that returns nothing to `getRequired`, throws an error with `normalized.code` equal to `RUNTIME_CONFIG_INVALID_CODE`.
+`RuntimeConfig.get` returns the value in `window.__APP_CONFIG__` (the `config.js` the container writes at start), else the build-time one you pass as `buildTimeEnv` (`import.meta.env`), else `defaultValue`. `RuntimeConfig.getRequired` is for a value the app cannot run without, and throws when it is unset. The options, `transform` and the error codes are in [Runtime config](../../references/runtime-config).
 
 ```ts
 import { RuntimeConfig } from '@venizia/ardor';

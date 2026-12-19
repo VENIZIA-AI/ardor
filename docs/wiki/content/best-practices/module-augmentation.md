@@ -36,13 +36,13 @@ A value with no class has only its key. A key carries the type of its value: mak
 | `TBindingKey<T>` | `@venizia/ignis-inversion` | The type of such a key; `TBindingKeyValue<typeof key>` names `T` |
 | `useInjectable` | `@venizia/ardor-react` | Resolves a binding from the container by `target` class, or by a typed `key` for a binding with no class |
 | `useTranslate` | `@venizia/ardor-admin` | Returns a typed `translate` function |
-| `IUseTranslateKeysOverrides` | `@venizia/ardor-admin` | Empty interface - augment it to add translation keys |
-| `TUseTranslateKeysDefault` | `@venizia/ardor-admin` | `TFullPaths<typeof englishMessages>` - the built-in keys |
+| `IUseTranslateKeysOverrides` | `@venizia/ardor-admin` | Empty interface: augment it to add translation keys |
+| `TUseTranslateKeysDefault` | `@venizia/ardor-admin` | `TFullPaths<typeof englishMessages>`: the built-in keys |
 | `TUseTranslateKeys` | `@venizia/ardor-admin` | `TUseTranslateKeysDefault \| keyof IUseTranslateKeysOverrides` |
 | `TUseTranslateFn` | `@venizia/ardor-admin` | `(key: TUseTranslateKeys, options?) => string` |
 | `TFullPaths` | `@venizia/ardor-kernel` | Turns a nested object type into a union of dotted paths |
 
-All of these are re-exported from `@venizia/ardor`, and that is the module to augment for translation keys.
+All of these except `TBindingKey` and `TBindingKeyValue` are re-exported from `@venizia/ardor`, which is the module to augment for translation keys. Import `TBindingKey` and `TBindingKeyValue` from `@venizia/ignis-inversion`.
 
 ## Type a value bound by hand
 
@@ -90,7 +90,7 @@ export function SocketAddress() {
 }
 ```
 
-`Ardor.useInjectable({ key })` throws when nothing is bound under the key, so bind it in a configuration that `artifacts()` or a feature lists, or in `bindContext()`. `@inject({ key })` is not checked against the parameter it decorates: annotate that parameter with `TBindingKeyValue<typeof AppBindings.SOCKET_URL>`, which names the type the key carries.
+`Ardor.useInjectable({ key })` throws when nothing is bound under the key, so bind it in a configuration that `artifacts()` or a feature lists, or in `bindContext()`. `@inject({ key })` is not checked against the parameter it decorates: annotate that parameter with `TBindingKeyValue<typeof AppBindings.SOCKET_URL>` (from `@venizia/ignis-inversion`), which names the type the key carries.
 
 > [!WARNING]
 > Do not derive the keys from the application's `bindingList()`. `bindingList()` binds classes, and a class resolves by `{ target }`.
@@ -131,13 +131,13 @@ The `messages` object must be typed from its literal shape (a plain object liter
 
 ### Do not
 
-Do not list translation keys by hand. The message object is already the source of truth for the [i18n provider](../references/i18n); the type should come from it. Do not cast the key (`key: 'x' as TUseTranslateKeys`): that hides a real typo.
+Do not list translation keys by hand. The message object is already the source of truth for the [i18n provider](../references/i18n); the type should come from it. Do not cast the key (`translate('x' as TUseTranslateKeys)`): that hides a real typo.
 
 ## Augment the umbrella
 
 TypeScript merges interface declarations by module identity. `IUseTranslateKeysOverrides` is declared in `@venizia/ardor-admin`, and `@venizia/ardor` re-exports it with `export *`. TypeScript follows an `export *` chain to the module that declares an interface, so a `declare module '@venizia/ardor'` block merges into the real interface and `TUseTranslateKeys` sees your keys. `@venizia/ardor-admin` uses the same mechanism for the values of `CoreBindings` that live in it: it merges them into `ICoreBindingTypes` of the kernel in its own declaration files.
 
-Measured with TypeScript 6, under both of Bun's linkers (`hoisted` and `isolated`): a declared key is accepted and an undeclared one is rejected.
+With TypeScript 6 and either of Bun's linkers (`hoisted` and `isolated`), a declared key is accepted and an undeclared one is rejected.
 
 ### Do
 
@@ -155,8 +155,8 @@ Augmentations merge from anywhere in the program, which makes them easy to scatt
 
 Use one of these two layouts and stick to it:
 
-- `src/application.ts` - the file that builds the application. Keys, registration, and augmentation live together.
-- `src/types/augmentation.d.ts` - a dedicated declaration file. Make sure it is covered by `include` in `tsconfig.json`.
+- `src/application.ts`: the file that builds the application. Keys, registration, and augmentation live together.
+- `src/types/augmentation.d.ts`: a dedicated declaration file. Make sure it is covered by `include` in `tsconfig.json`.
 
 In either case the file must be a module. A file with no top-level `import` or `export` is a script, and `declare module` in a script declares an ambient module instead of augmenting the real one. An `import type` at the top, or a trailing `export {};`, is enough.
 
@@ -214,7 +214,7 @@ export const VerifyKeys = () => {
 };
 ```
 
-`Ardor.useTranslate()` returns a `TUseTranslateFn` whether or not an i18n provider is mounted (without one it answers the key), so the unknown-key line is an error with or without the annotation. The annotation documents the type.
+`Ardor.useTranslate()` returns a `TUseTranslateFn` whether or not an i18n provider is mounted (without one it returns the key), so the unknown-key line is an error with or without the annotation. The annotation documents the type.
 
 ### Do not
 
@@ -232,9 +232,9 @@ Do not verify by reading the hover tooltip in the editor. Editors can resolve a 
 
 ## Related
 
-- [Binding keys](./binding-keys) - naming and grouping the keys you register
-- [Hooks reference](../references/hooks) - `useService`, `useInjectable`, `useTranslate`, and the other hooks
-- [Binding keys reference](../references/binding-keys) - `CoreBindings` and the default key set
-- [i18n reference](../references/i18n) - `DefaultI18nProvider`, `englishMessages`, `vietnameseMessages`
-- [Types reference](../references/types) - `TFullPaths`, `TValueOf`, and the other kernel type helpers
-- [Application reference](../references/application) - where bindings are registered
+- [Binding keys](./binding-keys): naming and grouping the keys you register
+- [Hooks reference](../references/hooks): `useService`, `useInjectable`, `useTranslate`, and the other hooks
+- [Binding keys reference](../references/binding-keys): `CoreBindings` and the default key set
+- [i18n reference](../references/i18n): `DefaultI18nProvider`, `englishMessages`, `vietnameseMessages`
+- [Types reference](../references/types): `TFullPaths`, `TValueOf`, and the other kernel type helpers
+- [Application reference](../references/application): where bindings are registered

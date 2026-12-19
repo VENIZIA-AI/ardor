@@ -33,7 +33,7 @@ The `resources` prop registers hash routes: `list` at `#/products`, `create` at 
 
 ## Step 1: Configure Providers
 
-`BaseArdorApplication` binds the data, auth and i18n providers, so the configuration class binds only their options. Create `src/configurations/admin.configuration.ts`:
+`BaseArdorApplication` binds the data, auth and i18n providers, so the configuration class binds only their options. An app from the VULCAN preset already has `src/configurations/admin.configuration.ts` with these two options: keep it, because it also reads the API address from `VITE_API_URL` and its test checks that. Without the preset, create the file:
 
 ```ts
 import {

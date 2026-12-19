@@ -5,7 +5,7 @@ description: Connect the IGNIS SocketIOClientHelper after sign-in, as the signed
 
 # Socket.IO client
 
-ARDOR ships no socket client. A browser application uses the IGNIS one, `SocketIOClientHelper` from `@venizia/ignis-helpers/socket-io/client`, and hands it `socket.io-client`. Build the helper so that it connects only after sign-in, sends the token of the user signed in at that moment, and disconnects at sign-out:
+ARDOR ships no socket client. A browser application uses the IGNIS one, `SocketIOClientHelper` from `@venizia/ignis-helpers/socket-io/client`, and passes it `socket.io-client`. Build the helper so that it connects only after sign-in, sends the token of the user signed in at that moment, and disconnects at sign-out:
 
 ```ts no-check
 import { CoreBindings, DefaultAuthService, inject, service } from '@venizia/ardor';
@@ -157,6 +157,8 @@ export class Application extends BaseArdorApplication {
   }
 }
 ```
+
+`AutoArtifacts` needs the optional `@venizia/ignis-boot` package and the Vite plugin; see [Auto boot](../guides/core-concepts/auto-boot). Without it, return `{ configurations: [...] }` from `artifacts()`.
 
 `onSessionStarted` reconnects on every new token too, so the socket never keeps an old one. The hooks also detect the other tabs of the application: a sign-in, a user switch or a sign-out there reconnects or disconnects the socket here. See [Session hooks](../references/auth-provider#session-hooks).
 

@@ -71,4 +71,9 @@ ARDOR structures ra-core applications inside an IGNIS inversion-of-control conta
   <p><a href="./repository">Repository</a> → <a href="./types">Types</a></p>
   <span class="stage-desc">Resource-level HTTP repositories, data sources, and kernel type definitions</span>
 </div>
+<div class="roadmap-stage">
+  <div class="stage-header"><span class="stage-num">6</span><h4>Runtime, browser and tests</h4></div>
+  <p><a href="./runtime-config">Runtime config</a> → <a href="./browser-helpers">Browser storage and clipboard</a> → <a href="./testing">Testing</a></p>
+  <span class="stage-desc">Values a deployment changes, browser helpers outside React, and boot checks with browser fakes</span>
+</div>
 </div>

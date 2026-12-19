@@ -5,7 +5,7 @@ description: For a backend that sends no Content-Range (a data provider that rea
 
 # CountRestDataProvider
 
-`CountRestDataProvider` is a drop-in replacement for `DefaultRestDataProvider`. It changes one thing: how `getList` obtains `total`. Instead of reading the total from the list response, it issues a second request to `resource/count` and takes `total` from that response's `count` field.
+`CountRestDataProvider` is a drop-in replacement for `DefaultRestDataProvider`. It changes one thing: how `getList` and `getManyReference` obtain `total`. Instead of reading the total from the list response, it issues a second request to `resource/count` and takes `total` from that response's `count` field.
 
 **Most applications do not need it.** The default, [`DefaultRestDataProvider`](../references/data-provider), reads the total from the `Content-Range` header of the list response, which the list route of an IGNIS CRUD controller sends: one request per list, and nothing to bind. Use `CountRestDataProvider` only when the backend sends no `Content-Range` and does expose a `count` endpoint that accepts a `where` filter.
 
@@ -59,7 +59,7 @@ The override fires two requests in parallel through the inherited protected `req
 
 Each is a `GET` that builds its own headers. The count request carries no list extras, and it has its own tracing id.
 
-Only `filter.where` reaches the count endpoint. `order`, `limit`, `skip`, `include`, and `fields` are not sent, so the count reflects every record matching the filter, not just the current page.
+Of the filter, only `filter.where` reaches the count endpoint (the query keys from `filter.params` and `meta`, except `meta.extra`, go with both requests). `order`, `limit`, `skip`, `include`, and `fields` are not sent, so the count reflects every record matching the filter, not just the current page.
 
 ```tsx
 import { useEffect, useState } from 'react';
@@ -150,6 +150,8 @@ export class ShopApplication extends BaseArdorApplication {
 }
 ```
 
+`AutoArtifacts` needs the optional `@venizia/ignis-boot` package and the Vite plugin; see [Auto boot](../guides/core-concepts/auto-boot). Without it, return `{ configurations: [...] }` from `artifacts()`.
+
 See [Binding keys and registration](../best-practices/binding-keys) for the rest of the registration. The `IDataProvider` handed to react-admin by the container keeps its positional `(resource, params)` methods; nothing on the react-admin side changes.
 
 ## Extending it
@@ -164,9 +166,9 @@ export class AppDataProvider extends CountRestDataProvider<'products' | 'categor
 
 ## Common pitfalls
 
-- The API must expose `GET <resource>/count` for every resource that has a list view, and it must return `{ count }`, a non-negative integer or a string of digits. A missing endpoint returns 404, which rejects, and so does the whole list (`Promise.all`). A different field name does not reject: `total` becomes `0` with no warning, and react-admin shows an empty pagination.
+- The API must expose `GET <resource>/count` for every resource that has a list or a many-reference view, and it must return `{ count }`, a non-negative integer or a string of digits. A missing endpoint returns 404, which rejects, and so does the whole list (`Promise.all`). A different field name does not reject: `total` becomes `0` with no warning, and react-admin shows an empty pagination.
 - The count request only carries `where`. Filters that rely on `include` or `fields` to restrict rows are not applied to the count.
-- Keys from `meta` and from `filter.params` are copied into `queryKey`, and `queryKey` is spread into both requests. Anything you put there also hits the count endpoint.
+- Keys from `filter.params` and from `meta` are copied into `queryKey`, and `queryKey` is spread into both requests, so anything else you put there also hits the count endpoint. `meta.extra` is the exception: it is the `x-request-extra` header of the list request only.
 - The count call uses `RequestTypes.SEND`, not `RequestTypes.GET_LIST`. Any logic that branches on request type sees `SEND` for the second call.
 - The count request is made without the list extras, so a route that returns extras by default returns them on the list only.
 - The two requests run in parallel and the result waits for both. If the count endpoint is slow, the list is slow.

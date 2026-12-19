@@ -18,8 +18,6 @@ export const useRestDataProvider = () => {
 
 ## CoreBindings
 
-`CoreBindings` is defined in `packages/kernel/src/common/keys.ts`.
-
 | Constant | Value | Bound by | Read by | Status |
 |---|---|---|---|---|
 | `APPLICATION_INSTANCE` | `@app/application/instance` | Framework (`preConfigure()`) | Services, configurations, components | Always bound |
@@ -27,15 +25,15 @@ export const useRestDataProvider = () => {
 | `DEFAULT_AUTH_PROVIDER` | `@app/application/auth/default` | `BaseArdorApplication` (`DefaultAuthProvider`) | `ArdorApplication`, when sign-in is on | Bound by default |
 | `DEFAULT_I18N_PROVIDER` | `@app/application/i18n/default` | `BaseArdorApplication` (`DefaultI18nProvider`) | `ArdorApplication` | Bound by default |
 | `DEFAULT_REST_DATA_PROVIDER` | `@app/application/data/rest/default` | `BaseArdorApplication` (`DefaultRestDataProvider`) | `ArdorApplication`, `DefaultAuthProvider`, `useRequestHeaderLocale` | Bound by default |
-| `AUTH_PROVIDER_OPTIONS` | `@app/application/options/auth` | Application (`@provide`) | `DefaultAuthProvider`, `ArdorApplication` | `{ use: true }` signs in; unbound is `{ use: false }` |
+| `AUTH_PROVIDER_OPTIONS` | `@app/application/options/auth` | Application (`@provide` in a listed configuration) | `DefaultAuthProvider`, `ArdorApplication` | `{ use: true }` signs in; unbound is `{ use: false }` |
 | `DEFAULT_AUTH_SERVICE` | `@app/application/service/auth/default` | `BaseArdorApplication` (`DefaultAuthService`) | `DefaultAuthProvider`, `RolePermissionProvider`, `useRoles`; optional: `ArdorApplication`, `DefaultRestDataProvider` | Bound by default |
-| `REST_DATA_PROVIDER_OPTIONS` | `@app/application/options/rest/data` | Application (`@provide`) | `DefaultRestDataProvider` | Required |
-| `I18N_PROVIDER_OPTIONS` | `@app/application/options/i18n` | Application (`@provide`) | `DefaultI18nProvider` | Optional: unbound is English only |
+| `REST_DATA_PROVIDER_OPTIONS` | `@app/application/options/rest/data` | Application (`@provide` in a listed configuration) | `DefaultRestDataProvider` | Required |
+| `I18N_PROVIDER_OPTIONS` | `@app/application/options/i18n` | Application (`@provide` in a listed configuration) | `DefaultI18nProvider` | Optional: unbound is English only |
 | `FEATURES` | `@app/application/features` | Framework (`preConfigure()`) | `ArdorApplication`, `DefaultI18nProvider` | Always bound |
-| `PERMISSION_PROVIDER` | `@app/application/permission/provider` | Application (`bindContext()`, or `@provide`) | `DefaultAuthProvider`, `canAccess` | Optional |
-| `PERMISSION_PROVIDER_OPTIONS` | `@app/application/options/permission` | Application (`@provide`) | `RolePermissionProvider` | Required by `RolePermissionProvider` |
+| `PERMISSION_PROVIDER` | `@app/application/permission/provider` | Application (`bindContext()`, or `@provide` in a listed configuration) | `DefaultAuthProvider`, `canAccess` | Optional |
+| `PERMISSION_PROVIDER_OPTIONS` | `@app/application/options/permission` | Application (`@provide` in a listed configuration) | `RolePermissionProvider` | Required by `RolePermissionProvider` |
 
-Each key is made by `BindingKey.build<T>` and carries the type of its value, so `container.get({ key })` and `useInjectable({ key })` answer it with no generic:
+Each key is made by `BindingKey.build<T>` and carries the type of its value, so `container.get({ key })` and `useInjectable({ key })` return it with no generic:
 
 | Constant | Value type |
 |---|---|
@@ -60,7 +58,7 @@ For binding order in the application lifecycle, see [The bind order in Configura
 
 ## LocalStorageKeys
 
-`LocalStorageKeys` (defined in `packages/kernel/src/common/keys.ts`) provides keys for browser local storage.
+`LocalStorageKeys` provides keys for browser local storage.
 
 | Constant | Value | Role |
 |---|---|---|
@@ -98,60 +96,13 @@ const info: IApplicationInfo = {
 };
 ```
 
-`LocalStorageKeys.scoped({ id })` answers the keys of one application: with the id `shop` the session is `@app/auth/shop/token`, `@app/auth/shop/identity` and `@app/auth/shop/permission`, the store prefix is `@app/store/shop/` and the preferences prefix is `@app/prefs/shop/` (`keys.prefixes.prefs`; the chosen locale is `keys.locale`). `DefaultAuthService` takes the id from `CoreBindings.APPLICATION_INFO` and exposes the keys as `authService.keys`; its `cleanUp`, the auth provider's sign-out sweep and the request service's token all use them, so a sign-out in one application leaves the other's session and data alone. Name your own store keys with `authService.keys.prefixes.store`. Without an `id` the keys are the ones in the table above, so an application that is alone on its origin changes nothing. An application without an `id` leaves the sessions of the others alone at sign-out, but its store prefix `@app/store/` starts every other application's `@app/store/<id>/`, so its sign-out still removes their store data: give every application of an origin an `id`. The session keys all stay under `@app/auth/`, which `BrowserStorage` refuses to write.
+`LocalStorageKeys.scoped({ id })` returns the keys of one application: with the id `shop` the session is `@app/auth/shop/token`, `@app/auth/shop/identity` and `@app/auth/shop/permission`, the store prefix is `@app/store/shop/` and the preferences prefix is `@app/prefs/shop/` (`keys.prefixes.prefs`; the chosen locale is `keys.locale`). `DefaultAuthService` takes the id from `CoreBindings.APPLICATION_INFO` and exposes the keys as `authService.keys`; its `cleanUp`, the auth provider's sign-out sweep and the request service's token all use them, so a sign-out in one application leaves the other's session and data alone. Name your own store keys with `authService.keys.prefixes.store`. Without an `id` the keys are the ones in the table above, so an application that is alone on its origin changes nothing. An application without an `id` leaves the sessions of the others alone at sign-out, but its store prefix `@app/store/` starts every other application's `@app/store/<id>/`, so its sign-out still removes their store data: give every application of an origin an `id`. The session keys all stay under `@app/auth/`, which `BrowserStorage` refuses to write.
 
-## Resolve a class: by target
+## Resolve a class or a value
 
-A class you registered has a key that its registration recorded on the class. Resolve it by the class and the key never appears: the type is inferred, and the hook checks the namespace.
+A class resolves by `{ target }`, and a value with no class resolves by a typed key. [Binding keys and registration](../best-practices/binding-keys) says which to write, and [Typing your keys](../best-practices/module-augmentation) shows the samples.
 
-```tsx
-import { Ardor, service } from '@venizia/ardor';
-
-@service()
-export class UserService {
-  list(): Array<string> {
-    return [];
-  }
-}
-
-export const useUserNames = () => {
-  const userService = Ardor.useService({ target: UserService });
-
-  return userService.list();
-};
-```
-
-## A binding with no class: by key
-
-A value bound by hand has only its key. Make the key with `BindingKey.build<T>`, keep it in a `static readonly` constants class, and read it with `useInjectable({ key })`. The type travels with the key, so the hook needs no generic and no augmentation:
-
-```tsx
-import { Ardor, BindingKey, configuration, provide } from '@venizia/ardor';
-
-interface IPricingOptions {
-  currency: string;
-}
-
-export class PricingBindings {
-  static readonly OPTIONS = BindingKey.build<IPricingOptions>({ key: '@app/pricing/options' });
-}
-
-@configuration()
-export class PricingConfiguration {
-  @provide({ key: PricingBindings.OPTIONS })
-  options(): IPricingOptions {
-    return { currency: 'EUR' };
-  }
-}
-
-export const useCurrency = () => {
-  const options = Ardor.useInjectable({ key: PricingBindings.OPTIONS });
-
-  return options.currency;
-};
-```
-
-`BindingKey.build<T>({ namespace?, key })` makes the key string `<namespace>.<key>`, or `key` alone. The type argument is required: write `build<unknown>` for a key with no common value type. A plain string, a template literal or a symbol is not a key, and the hook, `bind`, `get`, `isBound` and `@inject` reject it. `TBindingKeyValue<typeof key>` names the value type, for a parameter annotation. A generic written with a key must be a subtype or a supertype of the key's type.
+`BindingKey.build<T>({ namespace?, key })` makes the key string `<namespace>.<key>`, or `key` alone. The type argument is required: write `build<unknown>` for a key with no common value type. A plain string or a template literal is rejected at compile time, because it lacks the brand of `BindingKey.build<T>`; a symbol or a `{ namespace, key }` object is rejected at compile time and at run time. `TBindingKeyValue<typeof key>` (from `@venizia/ignis-inversion`) names the value type, for a parameter annotation. A generic written with a key must be a subtype or a supertype of the key's type.
 
 ## Related
 

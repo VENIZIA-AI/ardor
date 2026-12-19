@@ -25,28 +25,3 @@ ARDOR provides extension packages and integration patterns to adapt applications
   <p>Load an app built on its own into a host through Module Federation, with its CSS scoped at build time</p>
 </a>
 </div>
-
-## Extension Roadmap
-
-<div class="roadmap">
-<div class="roadmap-stage">
-  <div class="stage-header"><span class="stage-num">1</span><h4>Real-Time Networking</h4></div>
-  <p><a href="./socket-client">Socket.IO client</a></p>
-  <span class="stage-desc">Connect real-time socket events with the dependency injection container</span>
-</div>
-<div class="roadmap-stage">
-  <div class="stage-header"><span class="stage-num">2</span><h4>Alternative Pagination</h4></div>
-  <p><a href="./count-provider">CountRestDataProvider</a></p>
-  <span class="stage-desc">Only for APIs with a count endpoint and no Content-Range header; the default provider reads the header</span>
-</div>
-<div class="roadmap-stage">
-  <div class="stage-header"><span class="stage-num">3</span><h4>Non-HTTP Transports</h4></div>
-  <p><a href="./custom-transport">Custom Transport</a></p>
-  <span class="stage-desc">Route data provider requests through in-memory APIs, Web Workers, or desktop IPC</span>
-</div>
-<div class="roadmap-stage">
-  <div class="stage-header"><span class="stage-num">4</span><h4>Apps built apart</h4></div>
-  <p><a href="./foreign-applications/">Foreign applications</a></p>
-  <span class="stage-desc">Load an app of another team or framework into a host, with its CSS scoped at build time</span>
-</div>
-</div>
