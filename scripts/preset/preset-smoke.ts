@@ -848,6 +848,21 @@ const install = async (opts: {
         rmSync(unformatted, { force: true });
       }
 
+      // A warning fails `lint` (--max-warnings=0): a cast is one.
+      const casted = join(opts.project, app.folder, 'src/casted.ts');
+
+      writeFileSync(casted, "export const casted = 'text' as string;\n");
+
+      try {
+        run({
+          cwd: join(opts.project, app.folder),
+          command: ['bun', 'run', 'lint'],
+          expectFailure: true,
+        });
+      } finally {
+        rmSync(casted, { force: true });
+      }
+
       // The typecheck must catch a type error: a planted one fails it, and it is removed again.
       const planted = join(opts.project, app.folder, 'src/planted.ts');
 
