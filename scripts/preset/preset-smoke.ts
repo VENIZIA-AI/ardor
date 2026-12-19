@@ -517,7 +517,16 @@ const assertSubpathImports = (opts: { directory: string }) => {
 };
 
 /** The script names every app has, and the ones no app has (Phat's standard, backend and frontend alike). */
-const APP_SCRIPTS = ['server:dev', 'compile', 'typecheck', 'lint', 'lint:fix', 'fmt', 'test', 'clean'];
+const APP_SCRIPTS = [
+  'server:dev',
+  'compile',
+  'typecheck',
+  'lint',
+  'lint:fix',
+  'fmt',
+  'test',
+  'clean',
+];
 const FORBIDDEN_SCRIPTS = ['dev', 'start', 'build', 'rebuild', 'preview', 'api', 'server:prod'];
 
 /** What may be at the root of an app: its own files, and what a tool writes there. */
@@ -998,10 +1007,11 @@ const main = async () => {
       message: `every key of .env.example is read by the app (${envKeys.join(', ')})`,
     });
     assert({
-      condition: ['linters/lint.toml', 'linters/oxlint.config.ts', 'formatters/fmt.toml'].every((file) =>
-        existsSync(join(appFolder, '.configs', file)),
+      condition: ['linters/lint.toml', 'linters/oxlint.config.ts', 'formatters/fmt.toml'].every(
+        (file) => existsSync(join(appFolder, '.configs', file)),
       ),
-      message: 'the app has .configs/linters/lint.toml, .configs/linters/oxlint.config.ts and .configs/formatters/fmt.toml',
+      message:
+        'the app has .configs/linters/lint.toml, .configs/linters/oxlint.config.ts and .configs/formatters/fmt.toml',
     });
 
     // The same checks and the dev server with a .env copied from .env.example (removed again afterwards,
@@ -1214,7 +1224,8 @@ const main = async () => {
         'the six @venizia/ignis-* packages are devDependencies, so the library resolves one copy of each',
     });
     assert({
-      condition: scripts.join(',') === ['clean', 'fmt', 'lint', 'lint:fix', 'test', 'typecheck'].join(','),
+      condition:
+        scripts.join(',') === ['clean', 'fmt', 'lint', 'lint:fix', 'test', 'typecheck'].join(','),
       message: `the scripts are exactly typecheck, lint, lint:fix, fmt, test and clean (found ${scripts.join(', ')})`,
     });
     assert({

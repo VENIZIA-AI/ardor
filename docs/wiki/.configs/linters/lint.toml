@@ -4,7 +4,11 @@ ignorePatterns = ["**/*.d.ts", "site/**"]
 
 # The build scripts of the wiki print on purpose.
 [[lint.overrides]]
-files = ["scripts/**", "site/.vitepress/theme/shared/build-check.ts", "site/.vitepress/theme/shared/search-index.ts"]
+files = [
+  "scripts/**",
+  "site/.vitepress/theme/shared/build-check.ts",
+  "site/.vitepress/theme/shared/search-index.ts",
+]
 
 [lint.overrides.rules]
 "no-console" = "off"

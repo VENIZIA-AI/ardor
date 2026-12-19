@@ -169,7 +169,7 @@ make build
 
 ### Code Style
 
-We use oxlint, ESLint (naming only) and `bun fmt` (the style is the `[fmt]` section of the root `bunfig.toml`):
+We use `bun lint` (each project has `.configs/linters/lint.toml`) and `bun fmt` (the style is `.configs/formatters/fmt.toml` at the root):
 
 ```bash
 # Check code style: packages, wiki, scripts/, the manifests and the other tracked files
