@@ -165,7 +165,7 @@ const run = (opts: {
 
   console.log(`  ok  ${label}${opts.expectFailure ? ' (refused, as expected)' : ''}`);
 
-  return { code: proc.exitCode, output };
+  return { code: proc.exitCode ?? 1, output };
 };
 
 /**

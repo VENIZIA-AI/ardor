@@ -98,7 +98,7 @@ export class GithubRelease {
       });
 
       return {
-        status: child.exitCode,
+        status: child.exitCode ?? 1,
         stdout: child.stdout.toString(),
         stderr: child.stderr.toString(),
       };

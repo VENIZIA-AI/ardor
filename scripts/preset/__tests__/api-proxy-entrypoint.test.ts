@@ -38,7 +38,7 @@ const run = (opts: { env: Record<string, string>; staleTarget?: boolean }): TRun
   });
 
   return {
-    code: result.exitCode,
+    code: result.exitCode ?? 1,
     stdout: result.stdout.toString(),
     stderr: result.stderr.toString(),
     target,
