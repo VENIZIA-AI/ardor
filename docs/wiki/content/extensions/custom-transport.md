@@ -321,7 +321,7 @@ The `IDataProvider` react-admin receives from the container is unchanged: positi
 ## Related
 
 - [Data provider](../references/data-provider): the `IDataProvider` shape and how `DefaultRestDataProvider` maps each react-admin method.
-- [Binding keys](../references/binding-keys) and [Binding keys best practices](../best-practices/binding-keys): where `CoreBindings.REST_DATA_PROVIDER_OPTIONS` and `CoreBindings.APPLICATION_INFO` come from, and how to add your own key.
+- [Binding keys](../references/binding-keys) and [Binding keys and registration](../best-practices/binding-keys): where `CoreBindings.REST_DATA_PROVIDER_OPTIONS` and `CoreBindings.APPLICATION_INFO` come from, and how to add your own key.
 - [Network](../references/network): `DefaultNetworkRequestService`, the transport you are replacing.
 - [Count provider](./count-provider): another `DefaultRestDataProvider` subclass, for comparison.
 - [Application](../references/application): where providers are registered.

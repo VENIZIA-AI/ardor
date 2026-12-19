@@ -150,7 +150,7 @@ export class ShopApplication extends BaseArdorApplication {
 }
 ```
 
-See [Binding keys best practices](../best-practices/binding-keys) for the rest of the registration. The `IDataProvider` handed to react-admin by the container keeps its positional `(resource, params)` methods; nothing on the react-admin side changes.
+See [Binding keys and registration](../best-practices/binding-keys) for the rest of the registration. The `IDataProvider` handed to react-admin by the container keeps its positional `(resource, params)` methods; nothing on the react-admin side changes.
 
 ## Extending it
 
@@ -176,7 +176,7 @@ export class AppDataProvider extends CountRestDataProvider<'products' | 'categor
 
 - [Data provider](../references/data-provider): `DefaultRestDataProvider`, `getList` filter building, `IDataProvider`
 - [Binding keys](../references/binding-keys): `CoreBindings.DEFAULT_REST_DATA_PROVIDER`
-- [Binding keys: best practices](../best-practices/binding-keys)
+- [Binding keys and registration](../best-practices/binding-keys)
 - [Network](../references/network): `DefaultNetworkRequestService`, `RequestTypes`, `RequestCountData`
 - [Custom transport](./custom-transport): replacing the network layer instead of the provider
 - [Application](../references/application)

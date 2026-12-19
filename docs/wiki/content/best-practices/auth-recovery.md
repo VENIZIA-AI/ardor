@@ -305,9 +305,8 @@ export class MemoryTokenNetworkService extends DefaultNetworkRequestService {
 An HTTP repository should share both the token and the refresh. The data provider's `getDataSourceAuth()` hands an `HTTPDataSource` four settings, read on every send: the session headers and the timezone, the request channel and tracing id, the token on every path but a no-auth one, and an `onUnauthorized` that joins the service's refresh, except on a no-auth path. So a screen reading through `@venizia/ardor/repository` sends what the data provider sends, and a `401` on either side triggers one `refreshToken` call between them:
 
 ```ts
-import { CoreBindings, datasource, type IDataProvider } from '@venizia/ardor';
+import { CoreBindings, datasource, type IDataProvider, inject } from '@venizia/ardor';
 import { HTTPDataSource } from '@venizia/ardor/repository';
-import { inject } from '@venizia/ignis-inversion';
 
 @datasource()
 export class APIDataSource extends HTTPDataSource {
@@ -323,7 +322,7 @@ export class APIDataSource extends HTTPDataSource {
 
 The data provider follows the same rule. react-admin aborts a read it no longer needs (the provider sets `supportAbortSignal: true`). When that read's `401` started the refresh, the refresh runs on, the other calls waiting on it retry with the new token, and the aborted call rejects with its `AbortError` and sends no retry. An abort is not a `401`: it never starts a refresh, and `checkError` resolves for it, so the session stays. With a `timeout` in the data provider options, the refresh request gets its own timeout too, so a hung refresh endpoint fails the refresh instead of holding every waiting call.
 
-The data provider must be a singleton. Declare it with `@provide` in a `@configuration()` class - `registerArtifacts()` binds it as a singleton. A bare `bind().toProvider()` in `bindContext()` is transient, so the datasource would receive its own data provider, with its own network service, token and refresh. Without a `refreshToken` override, a `401` from the repository stands, as it does for the data provider.
+The data provider must be a singleton. Declare it with `@provide` in a `@configuration()` class that `artifacts()` lists: registering it binds it as a singleton. A bare `bind().toProvider()` in `bindContext()` is transient, so the datasource would receive its own data provider, with its own network service, token and refresh. Without a `refreshToken` override, a `401` from the repository stands, as it does for the data provider.
 
 `DefaultAuthProvider` writes the token in exactly one place - `login`, via `authService.saveAuth` - and clears it in exactly one way - `authService.cleanUp`, called from `logout` and from `checkError` on a `401`. The only other writer is your `refreshToken` hook, which stores the refreshed token under the same key. Keep it that way: do not write the key from components, and do not clear it from anywhere but `cleanUp`.
 
@@ -346,5 +345,5 @@ The data provider must be a singleton. Declare it with `@provide` in a `@configu
 - [Data provider](../references/data-provider) - `createNetworkService()` and `IRestDataProviderOptions`
 - [Auth provider](../references/auth-provider) - `DefaultAuthProvider` and `IAuthProviderOptions`
 - [Binding keys](../references/binding-keys) - the `CoreBindings` used to resolve the service and the provider
-- [Binding keys best practices](./binding-keys)
-- [Services](./services)
+- [Binding keys and registration](./binding-keys)
+- [Services and repositories](./services)

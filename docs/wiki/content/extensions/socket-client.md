@@ -75,7 +75,7 @@ Notice three things:
 - **`auth` is a function.** The helper keeps `options` for its whole life, so a token written into them is the token of the first user, on every reconnect. The function reads `authService.getAuth()` each time the socket connects.
 - **`onConnected` authenticates.** The IGNIS server disconnects a client that does not emit `authenticate` within its `authenticateTimeout`, and the helper does not do it for you.
 
-`socket.io-client` must be installed in your application, next to `@venizia/ignis-helpers`. Pass the whole module (`import * as SocketIOClient`): `module` is typed `typeof import('socket.io-client')`, so `module: { io }` does not compile.
+`@service()` marks the class; `artifacts()` registers it (the application below lists `AutoArtifacts`). `socket.io-client` must be installed in your application, next to `@venizia/ignis-helpers`. Pass the whole module (`import * as SocketIOClient`): `module` is typed `typeof import('socket.io-client')`, so `module: { io }` does not compile.
 
 ## Connect at sign-in, disconnect at sign-out
 

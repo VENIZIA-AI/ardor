@@ -15,7 +15,7 @@ Keeps a value in `localStorage` or `sessionStorage`, synchronized across hooks a
 | `codec` | JSON | An `IStorageCodec`; pass a stable one. |
 | `writeDelay` | none (writes at once) | An `IDuration`: storage is written once, that long after the last `setValue`. `0` or less writes at once. |
 
-Name a key `@app/prefs/<name>` to keep it after a sign-out, and `@app/store/<name>` for the user's data, which sign-out removes. For a key whose data is a bare string, use [`StorageCodec.text()`](../index#a-bare-string-as-the-stored-text) as the `codec`.
+Name a key `@app/prefs/<name>` to keep it after a sign-out, and `@app/store/<name>` for the user's data, which sign-out removes. For a key whose data is a bare string, use [`StorageCodec.text()`](../browser-helpers#a-bare-string-as-the-stored-text) as the `codec`.
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
