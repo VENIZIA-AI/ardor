@@ -28,7 +28,10 @@ An `IDuration` is `{ value, unit }`, such as `{ value: 30, unit: DurationUnits.S
 
 A call over the `rateLimit` is answered `429 ipc.rate_limited`, and an event over it is dropped. The limit is per channel, so one frame never slows another. Set it for every channel on `IPCComponent`, for one remote on its entry, and for one command on its contract entry. The narrowest wins.
 
-`connectTimeout` and `pushInterval` throw `foreign.option_invalid` from `ForeignFrame.remote` itself. A bad `timeout` or `leaveTimeout` of an entry gives `502 foreign.list_unreadable` when the host reads the list. Inside `remotes()`, every bad option reaches the host as `502 foreign.list_unreadable` with the reason in `cause`, see [Errors](./host#errors).
+A bad option fails in one of two places:
+
+- `ForeignFrame.remote` throws `foreign.option_invalid` for a bad `connectTimeout`, `pushInterval` or `heartbeat`. Inside `remotes()` the host wraps it as `502 foreign.list_unreadable`, with the first error in `cause`, see [Errors](./host#errors).
+- The host checks a bad `timeout`, `leaveTimeout` or `rateLimit` when it reads the list, and gives `502 foreign.list_unreadable` with the reason in its `message`.
 
 ### iframe
 
