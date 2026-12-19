@@ -25,7 +25,7 @@ Install Bun on macOS, Linux, or Windows Subsystem for Linux (WSL2):
 curl -fsSL https://bun.sh/install | bash
 ```
 
-Verify that the installed version meets the minimum requirement of Bun 1.4:
+Verify that the installed version meets the minimum requirement of Bun 1.5:
 
 ```bash
 bun --version

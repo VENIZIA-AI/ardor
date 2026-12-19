@@ -4,6 +4,8 @@
   "compilerOptions": {
     "types": ["bun"],
     "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
 
     // Restated, not inherited: Bun ignores an `extends` that names a package.
     "experimentalDecorators": true,

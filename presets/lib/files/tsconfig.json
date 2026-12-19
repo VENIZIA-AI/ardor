@@ -4,6 +4,8 @@
   "compilerOptions": {
     "types": ["bun"],
     "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tsbuildinfo",
     "isolatedModules": true,
 

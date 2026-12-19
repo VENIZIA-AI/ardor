@@ -5,6 +5,8 @@
     "types": ["vite/client", "bun"],
     "jsxImportSource": "preact",
     "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
     "isolatedModules": true
   },
   "include": ["src", ".configs/builders/vite.config.ts"]
