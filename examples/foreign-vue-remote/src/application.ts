@@ -1,5 +1,4 @@
 import { AbstractForeignApplication, type IForeignDoMountOptions } from '@venizia/ardor/remote';
-import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 import { InventoryCommands, InventoryContract, isCountArgs } from 'foreign-host/contract';
 import { type App, createApp } from 'vue';
@@ -17,11 +16,9 @@ export class StockApplication extends AbstractForeignApplication {
       command: InventoryCommands.COUNT_ITEMS,
       schema: InventoryContract.commands.COUNT_ITEMS,
       handler: ({ args }) => {
+        // `bind` has checked the args against the contract; this only narrows `unknown`.
         if (!isCountArgs(args)) {
-          throw getError({
-            statusCode: HTTP.ResultCodes.RS_4.UnprocessableEntity,
-            message: '[StockApplication] COUNT_ITEMS needs a sku',
-          });
+          throw getError({ message: '[StockApplication] COUNT_ITEMS got args that are not a sku' });
         }
 
         return { sku: args.sku, count: STOCK[args.sku] ?? 0 };

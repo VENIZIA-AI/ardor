@@ -16,13 +16,6 @@ if (!root) {
   throw getError({ message: '[framed] The page has no #root element' });
 }
 
-if (!ForeignFrame.isFramed()) {
-  throw getError({
-    message:
-      '[framed] This page runs inside the host iframe | open it from the host, not on its own',
-  });
-}
-
 const channel = await ForeignFrame.connect({ contractVersion: '1' });
 
 channel.bind({

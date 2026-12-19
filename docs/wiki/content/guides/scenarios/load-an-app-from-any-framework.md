@@ -41,7 +41,7 @@ Take Module Federation first. Take a frame when the app cannot be built as a fed
 
 ### 1. Write the application
 
-`AbstractForeignApplication` attaches the stylesheets and makes the mount element. You write two methods: `doMount` renders your app into `opts.mountElement`, and `doUnmount` removes it. Serve the host's commands with `opts.ipc.handle`.
+`AbstractForeignApplication` attaches the stylesheets and makes the mount element. You write two methods: `doMount` renders your app into `opts.mountElement`, and `doUnmount` removes it. Serve the host's commands with `opts.ipc.bind({ command, schema, handler })`, where `schema` is the contract entry, so the args are checked before your handler runs (`handle` has no schema and checks nothing).
 
 Vue 3:
 

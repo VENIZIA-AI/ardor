@@ -1,7 +1,7 @@
 'use client';
 
 import { ForeignFrame } from '@venizia/ardor/remote';
-import { InventoryCommands } from 'foreign-host/contract';
+import { InventoryCommands, InventoryContract } from 'foreign-host/contract';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
@@ -48,8 +48,9 @@ export const FrameShell = (props: { children: ReactNode }) => {
           return;
         }
 
-        channel.handle({
+        channel.bind({
           command: InventoryCommands.COUNT_ITEMS,
+          schema: InventoryContract.commands.COUNT_ITEMS,
           handler: () => {
             return { sku: 'CONSOLE-1', count: 6 };
           },

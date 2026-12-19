@@ -73,12 +73,7 @@ const answer = (opts: ITransportRequest): INetworkResponse => {
 
 export const memoryTransport: TTransport = (opts) => {
   if (opts.signal?.aborted) {
-    return Promise.reject(
-      getError({
-        statusCode: HTTP.ResultCodes.RS_4.BadRequest,
-        message: '[ipc] the call was aborted',
-      }),
-    );
+    return Promise.reject(opts.signal.reason);
   }
 
   return new Promise((resolve) => {

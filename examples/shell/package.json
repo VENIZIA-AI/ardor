@@ -27,6 +27,7 @@
     "ra-core": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-router-dom": "catalog:",
     "reflect-metadata": "catalog:"
   },
   "devDependencies": {
@@ -41,7 +42,6 @@
     "eslint": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
-    "react-router-dom": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"
   },

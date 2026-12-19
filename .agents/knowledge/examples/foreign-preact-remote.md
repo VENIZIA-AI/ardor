@@ -12,7 +12,7 @@ tags: [example, foreign, federation, preact, remote]
 with no bridge package and no Preact Vite plugin. It has the shape of [foreign-vue-remote](/examples/foreign-vue-remote.md).
 
 - **The application** - `CounterApplication` extends `AbstractForeignApplication`: `doMount` serves `COUNT_ITEMS` with
-  `ipc.handle` and calls `render(h(Counter, { ipc }), mountElement)`; `doUnmount` calls `render(null, mountElement)`.
+  `ipc.bind` with the contract entry and calls `render(h(Counter, { ipc }), mountElement)`; `doUnmount` calls `render(null, mountElement)`.
 - **The channel** - `src/counter.tsx` takes `ipc` as a prop: `invoke` for `GET_AUTH_TOKEN`, `listen` for `THEME_CHANGED`
   (the stop function is the effect's cleanup).
 - **The build** - `foreignScope({ name: 'counter' })`, Vite's JSX transform with `oxc.jsx.importSource: 'preact'` and
