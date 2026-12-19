@@ -112,8 +112,18 @@ for (const mode of [
 
         await page.getByRole('button', { name: 'Log out' }).click();
         await page.getByRole('heading', { name: 'Sign in' }).waitFor();
-        // A log out prints one console error today (the list fetches once without a token): it is not counted here.
+        // ra-core clears its cache while the list is still mounted, so the list asks once without a token, and
+        // ra-core prints that rejection in development only: the message is not counted here.
         pageErrors.length = 0;
+
+        await page.getByRole('button', { name: 'Sign in' }).click();
+        await page.getByTestId('total').waitFor();
+
+        const totalAgain = await rows.count();
+        const textAgain = await page.getByTestId('total').textContent();
+
+        expect(totalAgain).toBe(PAGE_SIZE);
+        expect(textAgain).toBe(`(${TOTAL} total)`);
       },
       TEST_TIMEOUT,
     );
