@@ -1,0 +1,13 @@
+[lint]
+config = "../../node_modules/@venizia/dev-configs/linters/browser/oxlint.config.ts"
+ignorePatterns = ["**/*.d.ts", "dist/**"]
+
+[lint.rules]
+"typescript/no-deprecated" = "error"
+
+# A command line prints to the terminal: that output is what the user runs it for.
+[[lint.overrides]]
+files = ["src/codemod/cli/ardor.cli.ts", "src/codemod/cli/command.ts"]
+
+[lint.overrides.rules]
+"no-console" = "off"

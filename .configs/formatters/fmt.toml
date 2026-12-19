@@ -1,0 +1,6 @@
+# One style for every file, the node style of IGNIS. `flavor` pins the output: without it Bun may change it.
+[fmt]
+printWidth = 100
+singleQuote = true
+arrowParens = "always"
+flavor = "oxfmt"
