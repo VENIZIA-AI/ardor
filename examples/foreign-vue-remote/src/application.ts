@@ -1,5 +1,5 @@
 import { AbstractForeignApplication, type IForeignDoMountOptions } from '@venizia/ardor/remote';
-import { InventoryCommands, InventoryContract } from 'foreign-host/contract';
+import { InventoryCommands, InventoryContract, isCountArgs } from 'foreign-host/contract';
 import { type App, createApp } from 'vue';
 
 import Stock from '#src/stock.vue';
@@ -15,9 +15,11 @@ export class StockApplication extends AbstractForeignApplication {
       command: InventoryCommands.COUNT_ITEMS,
       schema: InventoryContract.commands.COUNT_ITEMS,
       handler: ({ args }) => {
-        const sku = String(Reflect.get(Object(args), 'sku'));
+        if (!isCountArgs(args)) {
+          return { sku: '', count: 0 };
+        }
 
-        return { sku, count: STOCK[sku] ?? 0 };
+        return { sku: args.sku, count: STOCK[args.sku] ?? 0 };
       },
     });
 

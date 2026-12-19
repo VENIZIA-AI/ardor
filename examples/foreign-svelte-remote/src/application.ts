@@ -1,5 +1,5 @@
 import { AbstractForeignApplication, type IForeignDoMountOptions } from '@venizia/ardor/remote';
-import { InventoryCommands, InventoryContract } from 'foreign-host/contract';
+import { InventoryCommands, InventoryContract, isCountArgs } from 'foreign-host/contract';
 import { mount, unmount } from 'svelte';
 
 import Tally from '#src/tally.svelte';
