@@ -10,7 +10,7 @@ generated:
 
 > Generated from source - do not edit; run `make okf-gen`. Playbook: [build system](/process/build-system.md).
 
-**90 targets.**
+**91 targets.**
 
 | Target | Depends on | Description |
 |---|---|---|
@@ -38,6 +38,7 @@ generated:
 | `make e2e-foreign` | - | The foreign-host and foreign-remote examples in Chrome, servers included. Needs a build. |
 | `make e2e-frame` | - | The framed React, Vue and Next apps in one engine (E2E_ENGINE=chrome|chromium|msedge|firefox|webkit). Needs a build. |
 | `make e2e-preact` | - | The Preact remote beside the React remote in the foreign host, in one engine (E2E_ENGINE as for e2e-frame). Needs a build. |
+| `make e2e-quickstart` | - | The Quickstart example in one engine (E2E_ENGINE as for e2e-frame): sign in and the product list, from vite dev and from the production build. Needs a build. |
 | `make e2e-svelte` | - | The Svelte remote beside the React remote in the foreign host, in one engine (E2E_ENGINE as for e2e-frame). Needs a build. |
 | `make e2e-vue` | - | The Vue remote beside the React remote in the foreign host, in one engine (E2E_ENGINE as for e2e-frame). Needs a build. |
 | `make fmt-files` | - | Format those files with bun fmt (part of lint-fix). |
