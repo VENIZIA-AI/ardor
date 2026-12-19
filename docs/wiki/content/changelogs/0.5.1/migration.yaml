@@ -226,6 +226,30 @@ artifacts-register-what-is-listed:
   data: Nothing stored changes. A class that was found before and is listed nowhere is not registered now, and its key is not bound.
   codemod: namespace
 
+artifacts-list-shared-packages:
+  symbols:
+    [AbstractArdorApplication.artifacts, AbstractArdorApplication.bindContext, ArtifactGroup.define]
+  upgrade:
+    steps:
+      - 'Skip this when every decorated class of the app is in its own `src`: `[AutoArtifacts]` binds them all.'
+      - 'Find a class that is not bound: the error names the key, `services.<ClassName>`, and the class is decorated but listed nowhere.'
+      - "A class of a workspace package in the same repository: in that package write `export const KitGroup = ArtifactGroup.define({ folder: 'services' });` (`ArtifactGroup` from `@venizia/ignis-kernel/metadata`; the folder is a string literal; the group picks every decorated class under a directory of that name). In the app return `[AutoArtifacts, KitGroup]` from `artifacts()`. `IgnisArtifactsVitePlugin` must be in the Vite config."
+      - 'One class, or a package installed from a registry: import it and call `this.service(KitService);` in `bindContext()`. `this.repository`, `this.dataSource` and `this.component` work the same way.'
+      - 'Start the app, or run `assertArdorApplicationBoots`, and check the error is gone.'
+    before: |-
+      override artifacts(): TArtifactIndexInput {
+        return [AutoArtifacts];
+      }
+    after: |-
+      override artifacts(): TArtifactIndexInput {
+        return [AutoArtifacts, KitGroup];
+      }
+  downgrade:
+    steps:
+      - 'Follow the downgrade of `artifacts-register-what-is-listed` first: pin the ARDOR packages to 0.5.0.'
+      - 'Keep the group and the hand registration. 0.5.0 accepts an `ArtifactGroup` in `artifacts()` and has `this.service()`, and it binds every decorated class that was imported, so both are redundant there but harmless.'
+  data: Nothing stored changes.
+
 hook-duration-codemod:
   symbols:
     [

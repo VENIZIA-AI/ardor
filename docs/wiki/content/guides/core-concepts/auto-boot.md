@@ -15,7 +15,7 @@ The plugin does three jobs, all at build time:
 
 | Job | Why it matters |
 |---|---|
-| It scans `src/` and builds the index of decorated classes | `AutoArtifacts` lists every class of this package, with no list to maintain |
+| It scans `src/` and builds the index of decorated classes | `AutoArtifacts` lists every class in the `src` of this package, with no list to maintain; a class of [another package](#kits-and-features) needs a group |
 | It serves that index as the module `@venizia/ignis-boot/auto` and imports every class in it | A bundler drops a module that nothing imports; the index imports them all, so the decorators run |
 | It pins the name of each scanned class | A binding key is built from the class name (`services.ClockService`), and a minifier renames classes |
 
