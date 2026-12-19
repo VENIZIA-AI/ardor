@@ -46,6 +46,8 @@ Show it with a `ForeignOutlet` as for any [remote](./host#show-a-remote). The pa
 
 The options of the host's entry and of the page are in [Frame options](./frame-options).
 
+Host and page are deployed on their own. When you change the contract they share, deploy the framed pages first, then the host.
+
 ## What the host trusts
 
 - The host accepts the first message from the frame's own origin and window only, then hands it one `MessagePort`. Every call after that runs on the port.
