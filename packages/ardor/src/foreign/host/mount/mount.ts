@@ -88,7 +88,11 @@ export class ForeignMount {
         basename: basePath,
         ipc: ends?.child,
         ...(provider.isRelay === true && ends
-          ? { transport: ends.transport, timeout: entry.timeout ?? ipc?.timeout }
+          ? {
+              transport: ends.transport,
+              timeout: entry.timeout ?? ipc?.timeout,
+              rateLimit: entry.rateLimit ?? ipc?.rateLimit,
+            }
           : {}),
       });
     } catch (error) {

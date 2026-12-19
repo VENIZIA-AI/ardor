@@ -240,6 +240,7 @@ export class ForeignFrame {
         isRelay: true,
         render: async (renderOptions: IForeignRenderOptions) => {
           const { dom, transport, basename, timeout: resolved } = renderOptions;
+          const resolvedLimit = renderOptions.rateLimit ?? rateLimit;
 
           if (!transport) {
             throw getError({
@@ -264,7 +265,7 @@ export class ForeignFrame {
             frame: element,
             transport,
             basePath: basename ?? '/',
-            rateLimit,
+            rateLimit: resolvedLimit,
           });
           dom.append(element);
           element.setAttribute('src', url);

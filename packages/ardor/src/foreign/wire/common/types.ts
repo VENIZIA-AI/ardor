@@ -38,6 +38,8 @@ export interface IForeignRenderOptions {
   transport?: IIPCTransport;
   /** The connect and call timeout the host resolved for this remote, given with `transport`. */
   timeout?: IDuration;
+  /** The limit the host resolved for this remote's channel, given with `transport`. */
+  rateLimit?: TIPCRateLimit;
   [key: string]: unknown;
 }
 
