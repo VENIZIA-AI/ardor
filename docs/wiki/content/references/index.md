@@ -48,10 +48,10 @@ ARDOR structures ra-core applications inside an IGNIS inversion-of-control conta
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `key` | `string` | - | The variable name, for example `VITE_API_URL`. |
-| `buildTimeEnv` | `Record<string, unknown>` | none | The build-time source, normally `import.meta.env`. |
-| `defaultValue` | `string` | none | Used when neither source has a value; `transform` is then not called. `get` only. |
-| `transform` | `(raw) => value` | none | Turns the value into a number, a boolean or another type. |
+| `key` | `string` | required | The variable name, for example `VITE_API_URL`. |
+| `buildTimeEnv` | `Record<string, unknown>` | `undefined` | The build-time source, normally `import.meta.env`. |
+| `defaultValue` | `string` | `undefined` | Used when neither source has a value; `transform` is then not called. `get` only. |
+| `transform` | `(raw) => value` | `undefined` | Turns the value into a number, a boolean or another type. |
 
 `get` returns `string | undefined`, or a `string` when you give a `defaultValue`. `getRequired` is for a value the app cannot run without: it returns a `string`, takes no `defaultValue`, and throws an `ApplicationError` from `@venizia/ignis-inversion` when the value is unset. Its message names the key and never a value. Detect it by code, not by message; the key is in `extra.key`:
 
@@ -74,7 +74,7 @@ export const readMissingKey = (): unknown => {
 };
 ```
 
-With `transform`, the result has the type the function returns. With a `defaultValue`, `get` answers it for an unset value and does not call `transform`; without one, it hands `transform` `undefined`. For a set value, `get` uses `defaultValue` when `transform` answers `undefined` or `null`. `getRequired` hands it the string and throws when it answers `undefined` or `null`. A `transform` that throws, in either method, raises an error with the code `RUNTIME_CONFIG_INVALID_CODE`; the key is in `extra.key`, and the value is never in the error.
+With `transform`, the result has the type the function returns. With a `defaultValue`, `get` returns it for an unset value and does not call `transform`; without one, it hands `transform` `undefined`. For a set value, `get` uses `defaultValue` when `transform` returns `undefined` or `null`. `getRequired` hands it the string and throws when it returns `undefined` or `null`. A `transform` that throws, in either method, raises an error with the code `RUNTIME_CONFIG_INVALID_CODE`; the key is in `extra.key`, and the value is never in the error.
 
 ```typescript
 import { RuntimeConfig } from '@venizia/ardor';
@@ -92,7 +92,7 @@ export const isDebug: boolean = RuntimeConfig.get({
 });
 ```
 
-`RUNTIME_CONFIG_REQUIRED_CODE` is `'ardor.runtime_config.required'`, `RUNTIME_CONFIG_INVALID_CODE` is `'ardor.runtime_config.invalid'`, and `RUNTIME_CONFIG_GLOBAL` is `'__APP_CONFIG__'`. The source is `packages/kernel/src/application/runtime-config.ts`.
+`RUNTIME_CONFIG_REQUIRED_CODE` is `'ardor.runtime_config.required'`, `RUNTIME_CONFIG_INVALID_CODE` is `'ardor.runtime_config.invalid'`, and `RUNTIME_CONFIG_GLOBAL` is `'__APP_CONFIG__'`.
 
 ## Browser storage
 
@@ -115,14 +115,14 @@ BrowserStorage.remove({ key: '@app/prefs/theme', storage: StorageAreas.LOCAL });
 | `removeWhere({ storage?, prefix })` | `number` |
 | `subscribe({ key, storage?, listener })` | a function that stops it |
 
-- **`get`:** Answers `fallback` when the key is missing, the accessor throws, or `decode` throws.
+- **`get`:** Returns `fallback` when the key is missing, the accessor throws, or `decode` throws.
 - **`set`:** `false` when nothing was stored: no area, a quota error, a value the codec cannot encode, or a key under `@app/auth/`.
 - **`remove`:** `false` when the key was not removed, and for a key under `@app/auth/`.
 - **`keys`:** The keys of the area, only those that start with `prefix` when it is given. `[]` where the area is missing or throws. A `prefix` that is given and is not a non-empty string throws; leave the option out to list every key. It lists the keys under `@app/auth/` too, because listing writes nothing.
-- **`removeWhere`:** Removes every key that starts with `prefix` and answers how many it removed. `prefix` is required, and one that is not a non-empty string throws, so a call cannot clear an area, nor sweep nothing because a name was read wrongly. A key under `@app/auth/` is never removed, as in `remove`, and is not counted. A key another tab removed after the listing still counts.
+- **`removeWhere`:** Removes every key that starts with `prefix` and returns how many it removed. `prefix` is required, and one that is not a non-empty string throws, so a call cannot clear an area, nor sweep nothing because a name was read wrongly. A key under `@app/auth/` is never removed, as in `remove`, and is not counted. A key another tab removed after the listing still counts.
 - **`subscribe`:** `listener({ isExternal })` runs after a `set`, `remove` or `removeWhere` through `BrowserStorage` (`isExternal` is `false`) and after another tab changes the key (`true`), so a listener can skip its own writes. A listener that takes no argument still works.
 
-`storage` is `StorageAreas.LOCAL` (default, `local`) or `StorageAreas.SESSION` (`session`). `codec` is `{ encode(value): string; decode(text): TValue }`, JSON by default. With a `codec`, `fallback` may be of another type, such as `null` for "nothing is stored", and `get` answers the union.
+`storage` is `StorageAreas.LOCAL` (default, `local`) or `StorageAreas.SESSION` (`session`). `codec` is `{ encode(value): string; decode(text): TValue }`, JSON by default. With a `codec`, `fallback` may be of another type, such as `null` for "nothing is stored", and `get` returns the union.
 
 ### A bare string as the stored text
 
@@ -139,11 +139,16 @@ const theme = BrowserStorage.get({ key: '@app/prefs/theme', fallback: 'light', c
 
 Create the codec once, outside a component: `useStoredState` asks for a stable `codec`. The error of a refused value names no value, because a stored text can be a token.
 
-Keys are used as you give them. Two prefixes are yours (`@app/prefs/locale` and `@app/prefs/<id>/locale` hold the chosen language of the i18n provider, so do not use those keys): `@app/prefs/<name>` for what outlives a sign-out (a theme, a sidebar width) and `@app/store/<name>` (`LocalStorageKeys.PREFIX_STORE`) for the data of the signed-in user, which sign-out removes in `localStorage` and `sessionStorage` so the next user does not see it (override `DefaultAuthProvider.clearStoredData` to change that). Never write under `@app/auth/`: that prefix is the session, sign-out clears it, and `BrowserStorage` refuses it. The React side is [`useStoredState`](./hooks#usestoredstate). The source is `packages/kernel/src/browser/storage.ts`.
+Keys are used as you give them. Two prefixes are yours:
+
+- **`@app/prefs/<name>`** is for what outlives a sign-out (a theme, a sidebar width). `@app/prefs/locale` and `@app/prefs/<id>/locale` hold the chosen language of the i18n provider, so do not use those keys.
+- **`@app/store/<name>`** (`LocalStorageKeys.PREFIX_STORE`) is for the data of the signed-in user. Sign-out removes it in `localStorage` and `sessionStorage`, so the next user does not see it. With an application `id`, only the keys under `@app/store/<id>/` are removed. Override `DefaultAuthProvider.clearStoredData` to change that.
+
+Never write under `@app/auth/`: that prefix is the session, sign-out clears it, and `BrowserStorage` refuses it. The React side is [`useStoredState`](./hooks#usestoredstate).
 
 ## Browser clipboard
 
-`BrowserClipboard` reads and writes the text on the clipboard of the browser from code outside React, a service or a toast action for instance. Nothing throws or rejects: a refusal answers `false` or `undefined`. A refusal is any of these: no `navigator` (a server render), no `navigator.clipboard` (an insecure context, an old WebView), a denied permission, no user gesture, a document that is not focused. Nothing touches `navigator` at import.
+`BrowserClipboard` reads and writes the text on the clipboard of the browser from code outside React, a service or a toast action for instance. Nothing throws or rejects: a refusal returns `false` or `undefined`. A refusal is any of these: no `navigator` (a server render), no `navigator.clipboard` (an insecure context, an old WebView), a denied permission, no user gesture, a document that is not focused. Nothing touches `navigator` at import.
 
 ```typescript
 import { BrowserClipboard } from '@venizia/ardor';
@@ -157,9 +162,9 @@ const pasted = await BrowserClipboard.readText();
 | `writeText({ text })` | `Promise<boolean>` | `true` when the text is on the clipboard, `false` on any refusal. |
 | `readText()` | `Promise<string \| undefined>` | The text, or `undefined` on any refusal. |
 
-Reading needs a permission and a user gesture, and some browsers do not offer it, so `undefined` is a normal answer.
+Reading needs a permission and a user gesture, and some browsers do not offer it, so `undefined` is a normal result.
 
-There is no fallback to `document.execCommand('copy')`: it is deprecated and needs a DOM node, so a refusal returns `false` and the caller decides what to show. The helper logs nothing; [`useCopyToClipboard`](./hooks#usecopytoclipboard) calls it and keeps its warning. The source is `packages/kernel/src/browser/clipboard.ts`.
+There is no fallback to `document.execCommand('copy')`: it is deprecated and needs a DOM node, so a refusal returns `false` and the caller decides what to show. The helper logs nothing; [`useCopyToClipboard`](./hooks#usecopytoclipboard) calls it and keeps its warning.
 
 ## Find the Exact API
 

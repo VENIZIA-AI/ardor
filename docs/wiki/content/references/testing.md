@@ -1,9 +1,9 @@
 ---
-title: Testing - prove the application boots
+title: Test that the application boots
 description: assertArdorApplicationBoots resolves an application's bindings with no browser; fakes for ResizeObserver, IntersectionObserver, matchMedia, storage and the clipboard.
 ---
 
-# Testing - prove the application boots
+# Test that the application boots
 
 A service whose injection nobody registered fails when something first resolves it, which in the browser is the first render. `assertArdorApplicationBoots` finds it in a unit test instead. It needs `@venizia/ignis-inversion` at the version `@venizia/ardor` names as a peer.
 
@@ -30,11 +30,11 @@ In order, and it stops at the first failure with the error the app would raise:
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `skipBindings` | `Array<TClass \| string>` | none | Bindings left unresolved: a class, a class name or a binding key. |
-| `locale` | `string` | every offered locale | Check this one locale only. |
+| `skipBindings` | `Array<TClass \| string>` | `undefined` | Bindings left unresolved: a class, a class name or a binding key. |
+| `locale` | `string` | every offered locale and the fallback locale | Check this one locale only. |
 | `allowEmpty` | `boolean` | `false` | An application with nothing to check and no feature rejects: the artifact index is usually empty. |
 
-`skipBindings` takes an exact class, a class name or a binding key, among the five namespaces of step 2. A skip that matches no binding rejects, so a typo does not skip silently. It does not reach step 3.
+`skipBindings` takes an exact class, a class name or a binding key, among the five namespaces of step 2. A skip that matches no binding rejects, so a typo does not skip silently.
 
 `skipBindings` applies to step 2 only. Step 3 builds the data and i18n providers, and the auth provider when sign-in is on, so a provider that cannot be built fails the check even when you name its key, and the key, outside the five namespaces, rejects as a skip that matched nothing. An application that never signs in, such as a guest app, binds `AUTH_PROVIDER_OPTIONS` as `{ use: false }` or leaves it unbound, and step 3 builds no auth provider (see [Authentication (No Sign-In)](../guides/core-concepts/providers#authentication-no-sign-in)).
 
@@ -94,6 +94,6 @@ The same classes are in `@venizia/ardor-kernel/testing`, for a project that uses
 - **`flush`** calls every observer of `element` at once: `FakeResizeObserver.flush({ element, width, height })` with one entry whose content box and border box have that size, `FakeIntersectionObserver.flush({ element, isIntersecting, ratio })` with one entry (`ratio` is 1 or 0 by `isIntersecting` unless you give it). An element nobody observes, an element that was unobserved and a disconnected observer get nothing. For an entry of your own, call `FakeResizeObserver.all[0].callback`.
 - **`FakeIntersectionObserver.settle({ isIntersecting?, ratio? })`** is the first report of a browser, which an observer sends for every newly observed element: each live observer is called once per element it has not reported on (not intersecting unless you say so). `flush` counts as a report, and an element observed again is reported again. `FakeIntersectionObserver.live()` lists the observers that are not disconnected and `FakeIntersectionObserver.created` counts the ones made since the last `install`.
 - **Animation frames are yours.** `useElementSize` and `useResizeEffect` apply a size on the next animation frame (`useResizeEffect` with `beforePaint: true` calls inside the observer callback, with no frame), so the test also runs its frames, with a fake `requestAnimationFrame` or its runner's timers, inside `act`.
-- **`FakeMatchMedia.install()`** replaces `matchMedia` with a function that answers one list per query, `false` until `FakeMatchMedia.set({ query, matches })` sets it and tells the listeners with a `change` event. `FakeMatchMedia.queries` holds the queries the code asked about, so `size === 0` shows that it never asked, and `FakeMatchMedia.of(query).listenerCount` counts the `change` listeners of a query, so a test can assert a subscribe and an unsubscribe.
+- **`FakeMatchMedia.install()`** replaces `matchMedia` with a function that returns one list per query, `false` until `FakeMatchMedia.set({ query, matches })` sets it and tells the listeners with a `change` event. `FakeMatchMedia.queries` holds the queries the code asked about, so `size === 0` shows that it never asked, and `FakeMatchMedia.of(query).listenerCount` counts the `change` listeners of a query, so a test can assert a subscribe and an unsubscribe.
 - **`new FakeStorage()`** is a `Storage` that keeps its keys as own properties, as the real one does. `storage.install()` makes it `localStorage`; `storage.install('session')` makes it `sessionStorage`. Each way to fail has its own switch: `failReads = true` makes `getItem` throw `SecurityError`, `failListing = true` makes `key` and `length` throw it, and `failWrites = true` makes `setItem` throw `QuotaExceededError` and `removeItem` throw `SecurityError`. `writes` lists the values it accepted. Flip them at any time to see the code recover. A key named like a member of the fake (`getItem`, `length`, `writes`, `failWrites` and the rest) would shadow it, so `setItem` throws a `TypeError` for it, where the real `Storage` accepts it.
-- **`new FakeClipboard()`** replaces `navigator.clipboard` with one that keeps the text: `written` lists every `writeText`, `text` is what `readText` answers, and `isDenied = true` makes both reject with `NotAllowedError`. To test a missing clipboard, or one that throws before it returns a promise, replace `navigator.clipboard` yourself.
+- **`new FakeClipboard()`** replaces `navigator.clipboard` with one that keeps the text: `written` lists every `writeText`, `text` is what `readText` returns, and `isDenied = true` makes both reject with `NotAllowedError`. To test a missing clipboard, or one that throws before it returns a promise, replace `navigator.clipboard` yourself.
