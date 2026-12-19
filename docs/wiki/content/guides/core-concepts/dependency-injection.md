@@ -130,6 +130,7 @@ export class PricingService {
   }
 }
 
+// Not shown: the options of the data provider (CoreBindings.REST_DATA_PROVIDER_OPTIONS), which start() needs.
 export class ShopApplication extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'shop', version: '1.0.0', description: 'Shop admin' };
@@ -172,6 +173,7 @@ export class ClockKeys {
   static readonly NOW = BindingKey.build<() => number>({ key: '@app/clock/now' });
 }
 
+// Not shown: the options of the data provider (CoreBindings.REST_DATA_PROVIDER_OPTIONS), which start() needs.
 export class ClockApplication extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'clock', version: '1.0.0', description: 'A clock' };
