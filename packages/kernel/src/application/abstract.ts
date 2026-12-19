@@ -1,5 +1,9 @@
-import { ArtifactBindingKey, MetadataRegistry } from '@venizia/ignis-kernel/metadata';
-import type { IArtifactIndex, TArtifactIndexInput } from '@venizia/ignis-kernel';
+import {
+  ArtifactBindingKey,
+  ArtifactTypes,
+  MetadataRegistry,
+} from '@venizia/ignis-kernel/metadata';
+import type { BaseConfiguration, IArtifactIndex, TArtifactIndexInput } from '@venizia/ignis-kernel';
 import { ArtifactApplication } from '@venizia/ignis-kernel/application';
 import {
   type Binding,
@@ -18,6 +22,13 @@ import {
   type TValueOrPromise,
 } from '#src/common/index';
 import { ApplicationInfoGuard } from './info.guard.ts';
+
+/** IGNIS lets any class with a `configure()` on its prototype through as a configuration, and a component or a data source has one, so the stereotype decides. */
+const isConfigurationClass = (target: TClass<unknown>): target is TClass<BaseConfiguration> => {
+  return (
+    MetadataRegistry.getInstance().artifacts.get({ target })?.type === ArtifactTypes.CONFIGURATION
+  );
+};
 
 /**
  * IGNIS's `ArtifactApplication` for a browser host: what `artifacts()` and `features()` list, or
@@ -137,12 +148,21 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
   /** The index of each feature: the classes it lists in `artifacts`, and its `configurations` as the index's configurations, so IGNIS applies `when` and `after` to them as to the application's own. */
   private featureIndexes(opts: { features: Array<IFeatureBase> }): Array<IArtifactIndex> {
     return opts.features.map((feature) => {
+      const configurations: Array<TClass<BaseConfiguration>> = [];
+
+      for (const target of feature.configurations ?? []) {
+        if (!isConfigurationClass(target)) {
+          throw getError({
+            message: `[features] '${feature.name}' lists ${target.name} in configurations, which is not a @configuration() class | Decorate it with @configuration()`,
+          });
+        }
+
+        configurations.push(target);
+      }
+
       return {
         ...feature.artifacts,
-        configurations: [
-          ...(feature.artifacts?.configurations ?? []),
-          ...(feature.configurations ?? []),
-        ],
+        configurations: [...(feature.artifacts?.configurations ?? []), ...configurations],
       };
     });
   }

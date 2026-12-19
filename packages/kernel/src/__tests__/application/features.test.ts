@@ -1,10 +1,11 @@
 import { BindingKey } from '@venizia/ignis-inversion';
 import 'reflect-metadata';
+import { BaseComponent } from '@venizia/ignis-kernel/component';
 
 import { describe, expect, test } from 'bun:test';
 
 import { TestArdorApplication } from './test-application.ts';
-import { configuration, provide, service } from '#src/artifact/metadata';
+import { component, configuration, provide, service } from '#src/artifact/metadata';
 import { CoreBindings, type IApplicationInfo, type IFeatureBase } from '#src/common/index';
 import { Rejection } from '@venizia/dev-configs/testing';
 
@@ -136,7 +137,7 @@ describe('AbstractArdorApplication.features', () => {
     ).toBe('from bindContext');
   });
 
-  test('refuses a class in configurations that is no configuration, with the IGNIS message', async () => {
+  test('refuses a class in configurations that is no configuration, and names the feature', async () => {
     class PlainClass {}
 
     const application = createApplication({
@@ -145,7 +146,29 @@ describe('AbstractArdorApplication.features', () => {
 
     const result = await Rejection.of({ task: application.start() });
     expect(result).toMatchObject({
-      message: expect.stringContaining("'PlainClass' is not a configuration"),
+      message: expect.stringContaining("[features] 'plain' lists PlainClass in configurations"),
+    });
+  });
+
+  test('refuses a @component() class in configurations, which IGNIS would bind as a configuration', async () => {
+    @component()
+    class MistakenComponent extends BaseComponent {
+      constructor() {
+        super({ scope: MistakenComponent.name });
+      }
+
+      binding(): void {}
+    }
+
+    const application = createApplication({
+      features: [{ name: 'mistaken', configurations: [MistakenComponent] }],
+    });
+
+    const result = await Rejection.of({ task: application.start() });
+    expect(result).toMatchObject({
+      message: expect.stringContaining(
+        "[features] 'mistaken' lists MistakenComponent in configurations",
+      ),
     });
   });
 });
