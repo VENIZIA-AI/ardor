@@ -11,7 +11,7 @@ class HTTPMethodNames {
   static readonly CLASS = 'RequestMethods';
   static readonly TYPE = 'TRequestMethod';
   static readonly NEW_CLASS = 'HTTP';
-  static readonly NEW_TYPE = 'THttpMethod';
+  static readonly NEW_TYPE = 'THTTPMethod';
 
   static readonly MEMBERS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']);
 }
@@ -28,7 +28,7 @@ class HTTPMethodReasons {
 
   static readonly TAKEN = 'this file already uses the name of the replacement: rewrite by hand';
   static readonly EXPORT =
-    're-export by name: export HTTP or THttpMethod from @venizia/ignis-helpers/common yourself';
+    're-export by name: export HTTP or THTTPMethod from @venizia/ignis-helpers/common yourself';
 }
 
 interface IOldImport {
@@ -41,7 +41,7 @@ interface IOldImport {
 
 /**
  * Moves `RequestMethods` and `TRequestMethod` of the ARDOR packages to `HTTP.Methods` and
- * `THttpMethod` of `@venizia/ignis-helpers/common`. The old values are uppercase and the new ones
+ * `THTTPMethod` of `@venizia/ignis-helpers/common`. The old values are uppercase and the new ones
  * lowercase, so a value is rewritten only as the `method` of a literal ARDOR itself sends
  * (`send({ params })`, `doRequest({ ... })`, an `ISendParams`); every other use is listed,
  * because it could change without an error.

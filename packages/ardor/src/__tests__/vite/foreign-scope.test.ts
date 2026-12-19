@@ -26,6 +26,20 @@ describe('foreignScopeCss', () => {
     expect(css.indexOf(SCOPE)).toBeLessThan(css.indexOf('.a'));
   });
 
+  test('a file that has its own scope block and loose rules is wrapped for the loose rules', async () => {
+    const css = await run(`${SCOPE} { .a { color: red; } } .leak { color: red; } @keyframes spin { to { opacity: 0; } }`);
+
+    expect(css).toContain('inventory__spin');
+    expect(css.indexOf(SCOPE)).toBeLessThan(css.indexOf('.leak'));
+    expect(css.split(SCOPE).length).toBeGreaterThan(2);
+  });
+
+  test('a file that is only its own scope block is left as it is', async () => {
+    const source = `${SCOPE} { .a { color: red; } }`;
+
+    expect(await run(source)).toBe(source);
+  });
+
   test('rewrites :root, html and body to :scope', async () => {
     const css = await run(':root { --x: 1; } html, body { margin: 0; } html body .a { top: 0; }');
 

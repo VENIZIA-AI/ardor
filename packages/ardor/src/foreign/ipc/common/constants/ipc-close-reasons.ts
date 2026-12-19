@@ -5,5 +5,5 @@ export class IPCCloseReasons extends ConstClass {
   /** This side closed the channel itself. */
   static readonly HOST_CLOSED = 'HOST_CLOSED';
   /** The other end, or its transport, closed. */
-  static readonly PEER_CLOSED = 'PEER_CLOSED';
+  static readonly TARGET_CLOSED = 'TARGET_CLOSED';
 }

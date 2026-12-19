@@ -3,6 +3,7 @@ import type { IIPCContract } from '../../ipc/contracts/contract.ts';
 import { ForeignScopes } from '../../wire/common/constants/index.ts';
 import { ForeignChannelLinks } from '../channel/channel.hook.ts';
 import type { IForeignOutletProps } from '../common/types.ts';
+import { preferDefined } from '../common/prefer-defined.ts';
 import { useForeignHost } from '../contexts/host.context.tsx';
 import { ForeignMount } from '../mount/mount.ts';
 import type { IForeignMounted } from '../mount/mount.ts';
@@ -36,14 +37,6 @@ const callHost = (opts: { name: string; call: () => void }): void => {
       error,
     );
   }
-};
-
-const preferDefined = <T,>(opts: { over: T | undefined; base: T | undefined }): T | undefined => {
-  if (opts.over === undefined) {
-    return opts.base;
-  }
-
-  return opts.over;
 };
 
 const Instance = (props: IForeignOutletProps): ReactElement => {

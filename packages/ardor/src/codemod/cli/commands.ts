@@ -178,7 +178,7 @@ afterwards.`;
 
 const HTTP_METHODS_USAGE = `Usage: ardor codemod http-methods [paths...] [--write [--allow-dirty] | --check]
 
-Moves RequestMethods and TRequestMethod of the ARDOR packages to HTTP.Methods and THttpMethod of
+Moves RequestMethods and TRequestMethod of the ARDOR packages to HTTP.Methods and THTTPMethod of
 @venizia/ignis-helpers/common. Add @venizia/ignis-helpers to the dependencies of a package that
 does not list it.
 
@@ -196,7 +196,7 @@ declares its own doRequest, no doRequest call is rewritten.
 Listed with their line and left for you, with the old import: every other use of a value (a
 comparison, a case clause, a list, a computed key, another literal, a call of fetch, of
 this.request or on any other receiver); isValid and values (HTTP.Methods is a plain object); a re-export; and a file that
-already uses the name HTTP or THttpMethod for something else. ARDOR hands an override of request or
+already uses the name HTTP or THTTPMethod for something else. ARDOR hands an override of request or
 doRequest the uppercase method: compare method.toLowerCase() === HTTP.Methods.GET. An override of
 send, and of doRequest when your own code calls it, receives what the caller wrote.
 

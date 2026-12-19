@@ -106,7 +106,7 @@ export class IPCChannel implements IIPCChannel {
     });
     const stopClose = this.transport.onClose({
       handler: () => {
-        this.close({ reason: IPCCloseReasons.PEER_CLOSED });
+        this.close({ reason: IPCCloseReasons.TARGET_CLOSED });
       },
     });
 
@@ -116,7 +116,7 @@ export class IPCChannel implements IIPCChannel {
     };
 
     if (this.transport.isClosed) {
-      this.close({ reason: IPCCloseReasons.PEER_CLOSED });
+      this.close({ reason: IPCCloseReasons.TARGET_CLOSED });
     }
   }
 
@@ -229,7 +229,7 @@ export class IPCChannel implements IIPCChannel {
   /**
    * Closes the channel and its transport; every call still waiting rejects with `503 ipc.channel_closed` and no
    * queued event is dispatched any more. When the transport closes from the other end, the channel closes with
-   * `PEER_CLOSED`.
+   * `TARGET_CLOSED`.
    */
   close(opts: { reason: TIPCCloseReason }): void {
     if (this.currentStatus === IPCChannelStatuses.CLOSED) {
