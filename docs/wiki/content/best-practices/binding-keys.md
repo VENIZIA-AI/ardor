@@ -1,6 +1,6 @@
 ---
 title: Binding keys and registration
-description: The two ways to register a class, as in IGNIS - listing it in artifacts() and registration by hand - how keys are built, the singleton default, and injecting the data provider.
+description: The two ways to register a class (listing it in artifacts() and registration by hand), how keys are built, the singleton default, and injecting the data provider.
 ---
 
 # Binding keys and registration
@@ -15,15 +15,15 @@ An application class that extends `BaseArdorApplication` (see [Application](../r
 
 ## Quick Reference
 
-| Export | Kind | Role on this page |
+| Export | Type | Role on this page |
 | --- | --- | --- |
 | `service`, `repository`, `dataSource`, `component` | application methods | Register one class by hand under `<namespace>.<ClassName>` |
 | `@service()`, `@component()`, `@datasource()`, `@repository()` | decorators | Stereotypes that mark a class; the application binds it when `artifacts()` or a feature lists it |
-| `@configuration()`, `@provide()`, `@provide()` | decorators | A class that binds the keys of values with no class |
+| `@configuration()`, `@provide()` | decorators | A class that binds the keys of values with no class |
 | `RepositoryTypes` | class | `REMOTE` declares a repository with no model, such as an `HTTPRepository` |
 | `bindingList()` | application method | Classes under literal keys, before `bindContext()` |
 | `Container.bind({ key })` | method (inherited from IGNIS) | Manual registration, any key, any scope |
-| `CoreBindings` | class | The framework's own keys - use these, never the raw strings |
+| `CoreBindings` | class | The framework's own keys: use these, never the raw strings |
 | `LocalStorageKeys` | class | Keys for auth state in local storage |
 | `HTTPRepository` | class | One repository per REST resource, from `@venizia/ardor/repository` |
 | `api()` | function | Method decorator that logs and rethrows failures with the method name |
@@ -34,7 +34,7 @@ The same two IGNIS offers: list the decorated classes in `artifacts()` (usually 
 
 | Aspect | Listed | By hand |
 | --- | --- | --- |
-| How | Decorate the class (`@service()`, `@component()`, `@datasource()`, `@repository(...)`) and list it: `AutoArtifacts` lists the decorated classes of this package | In `bindContext()`: `this.service(X)`, `this.repository(X)`, `this.dataSource(X)`, `this.component(X)` |
+| How | Decorate the class (`@service()` and the others) and list it; `AutoArtifacts` lists this package's | In `bindContext()`: `this.service(X)`, `this.repository(X)`, `this.dataSource(X)`, `this.component(X)` |
 | When | `start()` binds every class that `artifacts()` and `features()` list | When you call it |
 | Key | Recorded by the stereotype: `<namespace>.<ClassName>` | `opts.binding`, else the class's stereotype, else `<namespace>.<ClassName>` |
 | Scope | The stereotype's `scope`, else singleton | The stereotype's `scope`, else singleton |
@@ -63,7 +63,7 @@ export class App extends BaseArdorApplication {
 }
 ```
 
-The order of registration, and so who wins a shared key, is in [Auto boot](../guides/core-concepts/auto-boot#what-happens-at-start). A lower step never replaces a class declared `allowOverride: false` (by a stereotype or by a by-hand call); `bindingList()` throws for it, and only `bindContext()` replaces it. Two classes that pin one key with `binding` throw at `start()` instead of letting the later import win.
+The order of registration, and so who wins a shared key, is in [The bind order](../guides/core-concepts/configuration#the-bind-order). A lower step never replaces a class declared `allowOverride: false` (by a stereotype or by a by-hand call); `bindingList()` throws for it, and only `bindContext()` replaces it. Two classes that pin one key with `binding` throw at `start()` instead of letting the later import win.
 
 An `HTTPRepository` has no model, so it is declared `@repository({ type: RepositoryTypes.REMOTE, dataSource })`, and `@repository` injects the datasource into the first constructor parameter. The two ways mix: `@inject({ target })` on a datasource registered by hand works there too. See [Repositories](../references/repository).
 
@@ -138,19 +138,30 @@ A bare `bind({ key })` is transient unless you add `.setScope(BindingScopes.SING
 
 Ordinary classes need none of this: a stereotype, or the by-hand method `service()`, derives and records the key; the application registers the class when it lists it.
 
-```ts no-check
-// In bindContext() - ordinary classes, not framework slots.
-...
-this.service(PricingService); // services.PricingService
+```ts
+import { BaseArdorApplication, type IApplicationInfo } from '@venizia/ardor';
+
+class PricingService {}
+
+export class App extends BaseArdorApplication {
+  getAppInfo(): IApplicationInfo {
+    return { name: 'shop', version: '1.0.0', description: 'Shop admin' };
+  }
+
+  bindContext(): void {
+    // Bound under services.PricingService
+    this.service(PricingService);
+  }
+}
 ```
 
 ## Singleton by default, and when to opt out
 
-Every way of registering defaults to `BindingScopes.SINGLETON`, one instance per application. IGNIS's server defaults services and repositories to transient; a browser does not, because every component would then get its own repository or service. A hook resolves on every render, so a transient binding gives a new instance each time: keep an instance that holds state in a singleton binding.
+Every artifact registration (a stereotype, the by-hand methods, `bindingList()` and `@provide`) defaults to `BindingScopes.SINGLETON`, one instance per application. A bare `bind({ key })` is the exception: it is transient. IGNIS's server defaults services and repositories to transient; a browser does not, because every component would then get its own repository or service. A hook resolves on every render, so a transient binding gives a new instance each time: keep an instance that holds state in a singleton binding.
 
 A singleton is the right choice for a service that wraps a REST resource. It holds no per-request state and it is cheap to share.
 
-Opt out only when an instance must not be shared - for example a class that keeps mutable state for one caller:
+Opt out only when an instance must not be shared, for example a class that keeps mutable state for one caller:
 
 ```ts
 import { BindingScopes } from '@venizia/ignis-inversion';
@@ -232,34 +243,29 @@ export class PricingService extends BaseService {
 
 ## Never hard-code a key `CoreBindings` already has
 
-`CoreBindings` is a class of static readonly strings:
+`CoreBindings` is a class of static readonly keys, each made by `BindingKey.build<T>` with the type of its value. A few of them:
 
 ```ts no-check
-// packages/kernel/src/common/keys.ts
 export class CoreBindings {
-  static readonly APPLICATION_INSTANCE = '@app/application/instance';
-  static readonly APPLICATION_INFO = '@app/application/info';
+  static readonly APPLICATION_INSTANCE = BindingKey.build<AbstractArdorApplication>({
+    key: '@app/application/instance',
+  });
 
-  static readonly DEFAULT_AUTH_PROVIDER = '@app/application/auth/default';
-  static readonly DEFAULT_I18N_PROVIDER = '@app/application/i18n/default';
-  static readonly DEFAULT_REST_DATA_PROVIDER = '@app/application/data/rest/default';
+  static readonly FEATURES = BindingKey.build<Array<IFeatureBase>>({
+    key: '@app/application/features',
+  });
 
-  static readonly AUTH_PROVIDER_OPTIONS = '@app/application/options/auth';
-  static readonly DEFAULT_AUTH_SERVICE = '@app/application/service/auth/default';
-
-  static readonly REST_DATA_PROVIDER_OPTIONS = '@app/application/options/rest/data';
-
-  static readonly I18N_PROVIDER_OPTIONS = '@app/application/options/i18n';
-
-  static readonly FEATURES = '@app/application/features';
-  static readonly PERMISSION_PROVIDER = '@app/application/permission/provider';
-  static readonly PERMISSION_PROVIDER_OPTIONS = '@app/application/options/permission';
+  static readonly AUTH_PROVIDER_OPTIONS = BindingKey.build<TAuthProviderOptions>({
+    key: '@app/application/options/auth',
+  });
 }
 ```
 
+The other keys are listed in [Binding keys reference](../references/binding-keys).
+
 Write `CoreBindings.DEFAULT_REST_DATA_PROVIDER`, never `'@app/application/data/rest/default'`. The string is an implementation detail. The constant is the contract. If the string ever changes, code that uses the constant keeps working and code that copied the string silently binds to a key nothing reads.
 
-The same rule applies to `LocalStorageKeys` when you read or clear auth state in local storage. An application with an `IApplicationInfo.id` keeps its session under scoped keys, so ask the auth service for them: `authService.keys` answers the keys of this application, and `LocalStorageKeys.scoped({ id })` answers them from an `id`. The bare constants (`KEY_AUTH_TOKEN` and the other two) are the keys of an application with no `id`.
+The same rule applies to `LocalStorageKeys` when you read or clear auth state in local storage. An application with an `IApplicationInfo.id` keeps its session under scoped keys, so ask the auth service for them: `authService.keys` returns the keys of this application, and `LocalStorageKeys.scoped({ id })` returns them from an `id`. The bare constants (`KEY_AUTH_TOKEN` and the other two) are the keys of an application with no `id`.
 
 ```ts
 import { CoreBindings, LocalStorageKeys } from '@venizia/ardor';
@@ -285,9 +291,9 @@ Your own classes have no entry in `CoreBindings`: a stereotype records the key a
 
 ## Related
 
-- [Binding keys reference](../references/binding-keys) - the full list of `CoreBindings` and `LocalStorageKeys`
-- [Application](../references/application) - `preConfigure`, `bindContext`, `start`
-- [Services and repositories](./services) - patterns for `BaseService` and `HTTPRepository`
-- [Data provider](../references/data-provider) - what is bound at `DEFAULT_REST_DATA_PROVIDER`
-- [Hooks](../references/hooks) - `useService`, `useRepository` and `useInjectable` in React
-- [Module augmentation](./module-augmentation) - typing translation keys and the keys of values bound by hand
+- [Binding keys reference](../references/binding-keys): the full list of `CoreBindings` and `LocalStorageKeys`
+- [Application](../references/application): `preConfigure`, `bindContext`, `start`
+- [Services and repositories](./services): patterns for `BaseService` and `HTTPRepository`
+- [Data provider](../references/data-provider): what is bound at `DEFAULT_REST_DATA_PROVIDER`
+- [Hooks](../references/hooks): `useService`, `useRepository` and `useInjectable` in React
+- [Module augmentation](./module-augmentation): typing translation keys and the keys of values bound by hand

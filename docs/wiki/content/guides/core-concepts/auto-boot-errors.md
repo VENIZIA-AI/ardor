@@ -225,6 +225,44 @@ Skipped <Class> in <file> | @injectable type is not a literal or ArtifactTypes.<
 - **Cause:** The `after` lists of the named configurations lead back to each other.
 - **Fix:** Break the cycle: remove one `after` entry.
 
+### A registration by hand found the key taken
+
+**Start error**
+
+```text
+[<caller>] Binding key already registered: '<key>' | 'allowOverride: false' was set and this key collides with an existing binding | Use a distinct 'opts.binding' key, or drop 'allowOverride: false' if overriding is intentional
+```
+
+- **Cause:** `this.service()`, `this.repository()`, `this.dataSource()` or `this.component()` was called with `allowOverride: false` (or the stereotype set it), and the key is already bound. With `bootChecks.binding.allowOverride` set to `false`, the message gives that reason instead.
+- **Fix:** Use a distinct key with `binding`, or drop `allowOverride: false` when replacing the binding is on purpose.
+
+### The application info is wrong
+
+**Start error**
+
+```text
+[appInfo] getAppInfo() must return an object | Return { name, version, description }
+[appInfo] IApplicationInfo.name must be a non-empty string | Set the name in getAppInfo()
+[appInfo] IApplicationInfo.version must be a string | Set the version in getAppInfo()
+[appInfo] IApplicationInfo.id must be a string | Set the id in getAppInfo(), or leave it out
+[LocalStorageKeys.scoped] IApplicationInfo.id is letters, digits, '.', '_' and '-', and not dots only
+```
+
+- **Cause:** `getAppInfo()` returned something `start()` rejects before it binds anything else.
+- **Fix:** Return `{ name, version, description }` with a non-blank `name`, a string `version` and, when there is an `id`, letters, digits, `.`, `_` and `-`.
+
+### A provider could not be built
+
+**Start error**
+
+```text
+[ApplicationProvider.assertConfigured] '<key>' is not bound | Bind it in a @configuration() class (a @provide method for an options key) or in bindContext()
+[ApplicationProvider.assertConfigured] The providers could not be built: <reason> | Fix the binding the message names
+```
+
+- **Cause:** `postConfigure()` of `BaseArdorApplication` resolves the data, auth and i18n providers, and an options binding is missing or wrong.
+- **Fix:** Bind the key the message names, as it says.
+
 ## Hooks
 
 A hook such as `useService` reports these when it renders.
