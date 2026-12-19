@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { ForeignFrame } from '../../../foreign/frame/index.ts';
-import { DirectIPCTransport, IPCMessageTypes } from '../../../foreign/ipc/index.ts';
+import { DirectIPCTransport, ForeignEvents, IPCMessageTypes } from '../../../foreign/ipc/index.ts';
+import type { TIPCRateLimit } from '../../../foreign/ipc/index.ts';
 import { PortIPCTransport } from '../../../foreign/ipc/transports/port.transport.ts';
 import {
   ForeignFrameMessageTypes,
@@ -74,6 +75,7 @@ const startRender = (opts: {
   url?: string;
   contractVersion?: string;
   timeout?: number;
+  rateLimit?: TIPCRateLimit;
 }): {
   provider: IForeignProvider;
   dom: HTMLElement;
@@ -94,7 +96,9 @@ const startRender = (opts: {
   const provider = providerOf(remote);
   const dom = document.createElement('div');
   const host = DirectIPCTransport.pair();
-  const rendered = Promise.resolve(provider.render({ dom, transport: host.child }));
+  const rendered = Promise.resolve(
+    provider.render({ dom, transport: host.child, rateLimit: opts.rateLimit }),
+  );
   const iframe = dom.querySelector('iframe');
 
   if (!iframe) {
@@ -169,6 +173,116 @@ describe('ForeignFrame.remote', () => {
 
     expect(fromHost).toEqual([{ type: IPCMessageTypes.INVOKE, id: '1', command: 'ping' }]);
     expect(fromFrame).toEqual([{ type: IPCMessageTypes.RESULT, id: '9', result: 'pong' }]);
+  });
+
+  test('events of the frame count against the rate limit before the history acts on them', async () => {
+    const { frame, rendered, iframe } = startRender({ contractVersion: '1' });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    const framePort = new PortIPCTransport({ port: portOf({ frame, index: 0 }) });
+
+    const resize = (height: number) => {
+      framePort.send({
+        message: {
+          type: IPCMessageTypes.EMIT,
+          event: ForeignEvents.RESIZE,
+          data: { height },
+        },
+      });
+    };
+
+    for (let sent = 0; sent < 100; sent += 1) {
+      resize(10);
+    }
+
+    await Bun.sleep(30);
+    expect(iframe.style.height).toBe('10px');
+
+    for (let sent = 0; sent < 50; sent += 1) {
+      resize(999);
+    }
+
+    await Bun.sleep(30);
+    expect(iframe.style.height).toBe('10px');
+  });
+
+  test('only events count against the limit: answers of the frame leave the slots of the history alone', async () => {
+    const { frame, rendered, iframe } = startRender({ contractVersion: '1' });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    const framePort = new PortIPCTransport({ port: portOf({ frame, index: 0 }) });
+
+    for (let sent = 0; sent < 150; sent += 1) {
+      framePort.send({ message: { type: IPCMessageTypes.RESULT, id: String(sent), result: 1 } });
+    }
+
+    framePort.send({
+      message: {
+        type: IPCMessageTypes.EMIT,
+        event: ForeignEvents.RESIZE,
+        data: { height: 321 },
+      },
+    });
+    await Bun.sleep(30);
+
+    expect(iframe.style.height).toBe('321px');
+  });
+
+  test('the limit the host resolved for the remote bounds the events of the frame', async () => {
+    const { frame, rendered, iframe } = startRender({
+      contractVersion: '1',
+      rateLimit: { use: true, limit: 20, window: { value: 1, unit: DurationUnits.SECOND } },
+    });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    const framePort = new PortIPCTransport({ port: portOf({ frame, index: 0 }) });
+
+    const resize = (height: number) => {
+      framePort.send({
+        message: { type: IPCMessageTypes.EMIT, event: ForeignEvents.RESIZE, data: { height } },
+      });
+    };
+
+    for (let sent = 0; sent < 20; sent += 1) {
+      resize(10);
+    }
+
+    resize(999);
+    await Bun.sleep(30);
+
+    expect(iframe.style.height).toBe('10px');
+  });
+
+  test('a limit that is off lets every event of the frame through', async () => {
+    const { frame, rendered, iframe } = startRender({
+      contractVersion: '1',
+      rateLimit: { use: false },
+    });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    const framePort = new PortIPCTransport({ port: portOf({ frame, index: 0 }) });
+
+    for (let sent = 0; sent < 150; sent += 1) {
+      framePort.send({
+        message: {
+          type: IPCMessageTypes.EMIT,
+          event: ForeignEvents.RESIZE,
+          data: { height: sent + 1 },
+        },
+      });
+    }
+
+    await Bun.sleep(30);
+
+    expect(iframe.style.height).toBe('150px');
   });
 
   test('drops what does not have the shape of a message', async () => {

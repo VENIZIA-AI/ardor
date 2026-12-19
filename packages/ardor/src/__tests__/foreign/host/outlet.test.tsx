@@ -238,6 +238,50 @@ describe('ForeignOutlet edge cases', () => {
     expect(render).toHaveBeenCalledTimes(2);
   });
 
+  test('an onError that throws does not lock the outlet: retry still mounts', async () => {
+    let attempts = 0;
+    const { provider, render } = makeProvider({
+      onRender: () => {
+        attempts += 1;
+
+        if (attempts === 1) {
+          throw new Error('first try fails');
+        }
+      },
+    });
+    const remotes = makeRemotes({ providers: { shop: provider } });
+    const onError = mock((_opts: { remote: string; error: unknown }): void => {
+      throw new Error('the host callback failed');
+    });
+
+    const { host } = await show({
+      element: (
+        <ForeignHostContextProvider
+          remotes={remotes}
+          onError={onError}
+          fallback={{
+            error: ({ retry }) => {
+              return <button onClick={retry}>retry</button>;
+            },
+          }}
+        >
+          <ForeignOutlet remote="shop" basePath="/" />
+        </ForeignHostContextProvider>
+      ),
+    });
+
+    await settle();
+    await act(async () => {
+      host.querySelector('button')?.click();
+    });
+    await settle();
+    await settle();
+
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(render).toHaveBeenCalledTimes(2);
+    expect(host.querySelectorAll('span')).toHaveLength(1);
+  });
+
   test('retry loads the remote again with isFresh', async () => {
     let attempts = 0;
     const { provider, render } = makeProvider({

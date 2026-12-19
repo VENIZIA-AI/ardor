@@ -500,6 +500,13 @@ export class LoggerTransform {
       }
     }
 
+    if (!inserted) {
+      const first = sourceFile.statements.find(ts.isImportDeclaration);
+      const at = first ? first.getStart(sourceFile) : 0;
+
+      edits.push({ start: at, end: at, text: insertion });
+    }
+
     return edits;
   }
 }

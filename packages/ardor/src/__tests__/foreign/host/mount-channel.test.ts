@@ -1,7 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
-import { HTTP } from '@venizia/ignis-helpers/common';
-import { IPCChannelStatuses, IPCErrorCodes, IPCServer } from '../../../foreign/ipc/index.ts';
+import { DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
+import {
+  IPCChannelStatuses,
+  IPCErrorCodes,
+  IPCServer,
+  type TIPCRateLimit,
+} from '../../../foreign/ipc/index.ts';
 import { ForeignMount, type IForeignMounted } from '../../../foreign/host/mount/mount.ts';
 import { TestCommands, type TestContract } from '../ipc/ipc.fixture.ts';
 import { expectIPCError, flush } from '../ipc/ipc.helper.ts';
@@ -37,6 +42,62 @@ const mountServing = (): Promise<IForeignMounted> => {
     ipc: new IPCServer(),
   });
 };
+
+describe('ForeignMount hands a relay the limit it resolved', () => {
+  const LIMIT_20: TIPCRateLimit = {
+    use: true,
+    limit: 20,
+    window: { value: 1, unit: DurationUnits.SECOND },
+  };
+  const LIMIT_5: TIPCRateLimit = {
+    use: true,
+    limit: 5,
+    window: { value: 1, unit: DurationUnits.SECOND },
+  };
+
+  const mountRelay = async (opts: {
+    server: IPCServer;
+    entryLimit?: TIPCRateLimit;
+  }): Promise<TIPCRateLimit | undefined> => {
+    let given: TIPCRateLimit | undefined;
+    const { provider } = makeProvider({
+      onRender: (options) => {
+        given = options.rateLimit;
+      },
+    });
+    const base = makeRemotes({ providers: { shop: { ...provider, isRelay: true } } });
+
+    await ForeignMount.mount({
+      remotes: {
+        load: base.load,
+        get: async (getOptions) => {
+          const entry = await base.get(getOptions);
+
+          return { ...entry, rateLimit: opts.entryLimit };
+        },
+      },
+      remote: 'shop',
+      container: document.createElement('div'),
+      basePath: '/',
+      ipc: opts.server,
+    });
+
+    return given;
+  };
+
+  test('the limit of the server when the entry has none', async () => {
+    const result = await mountRelay({ server: new IPCServer({ rateLimit: LIMIT_20 }) });
+    expect(result).toEqual(LIMIT_20);
+  });
+
+  test('the limit of the entry beats the one of the server', async () => {
+    const result2 = await mountRelay({
+      server: new IPCServer({ rateLimit: LIMIT_20 }),
+      entryLimit: LIMIT_5,
+    });
+    expect(result2).toEqual(LIMIT_5);
+  });
+});
 
 describe('ForeignMount channel typed by a contract', () => {
   test('invoke is checked against the contract at compile time and runs unchecked', async () => {

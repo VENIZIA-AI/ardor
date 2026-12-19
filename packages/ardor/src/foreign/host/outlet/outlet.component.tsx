@@ -157,7 +157,12 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
         setState({ phase: ForeignOutletPhases.FAILED, error });
 
         if (latest.onError) {
-          latest.onError({ remote, error });
+          callHost({
+            name: 'onError',
+            call: () => {
+              latest.onError?.({ remote, error });
+            },
+          });
         } else if (!latest.hasErrorView) {
           LoggerFactory.getLogger([ForeignScopes.OUTLET]).error(
             'Mount failed | Remote: %s | Error: %o',

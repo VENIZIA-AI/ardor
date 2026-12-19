@@ -95,6 +95,8 @@ export interface IIPCServerDisconnectOptions {
 export interface IIPCServer {
   /** The default `invoke` timeout of the channels; the remote end of a mount takes it when its entry gives none. */
   readonly timeout?: IDuration;
+  /** The limit of the channels; a relay mount takes it when its entry gives none. */
+  readonly rateLimit?: TIPCRateLimit;
   /** Every open channel the server holds. */
   readonly channels: readonly IIPCChannel[];
   /**
@@ -129,7 +131,7 @@ export class IPCServer implements IIPCServer {
   private readonly sources: IIPCHandlerSource[] = [];
   private readonly contract: IIPCContract | undefined;
   readonly timeout?: IDuration;
-  private readonly rateLimit: TIPCRateLimit | undefined;
+  readonly rateLimit?: TIPCRateLimit;
   private readonly onError: TIPCErrorHandler | undefined;
   private readonly registry = new Map<string, IIPCChannel[]>();
 

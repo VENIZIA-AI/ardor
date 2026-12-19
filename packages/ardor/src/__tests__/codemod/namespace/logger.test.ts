@@ -168,6 +168,22 @@ describe('the move off the kernel logger: Logger', () => {
     ).toBe(true);
   });
 
+  test('imports LoggerFactory even when a Logger use is left and the import of Logger stays', () => {
+    const result = run(
+      lines(
+        "import { Logger } from '@venizia/ardor';",
+        '',
+        "export const ok = Logger.getInstance({ scope: 'A' });",
+        'export const is = (x: unknown) => x instanceof Logger;',
+      ),
+    );
+
+    expect(result.text).toContain("import { LoggerFactory } from '@venizia/ignis-helpers/core';");
+    expect(result.text).toContain("import { Logger } from '@venizia/ardor';");
+    expect(result.text.match(/import \{ LoggerFactory \}/g)?.length).toBe(1);
+    expect(run(result.text).text).toBe(result.text);
+  });
+
   test('leaves a Logger from another package alone', () => {
     const text = lines(
       "import { Logger } from 'winston';",
