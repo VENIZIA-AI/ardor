@@ -96,16 +96,24 @@ const products = [
   { id: 2, name: 'Rope' },
 ];
 
-export const memoryTransport: TTransport = async req => {
+export const memoryTransport: TTransport = async (req) => {
   const [resource, id] = req.paths;
+
   if (resource !== 'products') {
     return reply({ data: [] });
   }
+
   if (id !== undefined) {
-    return reply({ data: products.find(p => `${p.id}` === id) });
+    return reply({
+      data: products.find((p) => {
+        return `${p.id}` === id;
+      }),
+    });
   }
+
   const limit = req.query?.filter?.limit ?? products.length;
   const skip = req.query?.filter?.skip ?? 0;
+
   return reply({ data: products.slice(skip, skip + limit), total: products.length });
 };
 ```
@@ -207,7 +215,9 @@ export class TransportDataProvider<
       return responded;
     }
 
-    return responded.then((response) => NetworkResponseReader.checkData({ response, schema }));
+    return responded.then((response) => {
+      return NetworkResponseReader.checkData({ response, schema });
+    });
   }
 }
 ```

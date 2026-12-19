@@ -158,7 +158,7 @@ export class Application extends BaseArdorApplication {
 }
 ```
 
-`AutoArtifacts` needs the optional `@venizia/ignis-boot` package and the Vite plugin; see [Auto boot](../guides/core-concepts/auto-boot). Without it, return `{ configurations: [...] }` from `artifacts()`.
+`AutoArtifacts` needs the optional `@venizia/ignis-boot` package and the Vite plugin; see [Auto boot](../guides/core-concepts/auto-boot). Without it, return `{ configurations: [...], services: [...] }` from `artifacts()`, listing the configuration and `NotificationSocketService`.
 
 `onSessionStarted` reconnects on every new token too, so the socket never keeps an old one. The hooks also detect the other tabs of the application: a sign-in, a user switch or a sign-out there reconnects or disconnects the socket here. See [Session hooks](../references/auth-provider#session-hooks).
 

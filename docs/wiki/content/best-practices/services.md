@@ -81,8 +81,8 @@ export class ProductRepository extends HTTPRepository<IProduct> {
     super({ dataSource, resource: 'products' });
   }
 
-  countAbove(opts: { price: number }) {
-    return this.count({ where: { price: { gte: opts.price } } });
+  countOver(opts: { price: number }) {
+    return this.count({ where: { price: { gt: opts.price } } });
   }
 
   reprice(opts: { id: number; price: number }) {
@@ -299,8 +299,8 @@ export class ProductRepository extends HTTPRepository<IProduct> {
     super({ dataSource, resource: 'products' });
   }
 
-  async countAbove(opts: { price: number }): Promise<number> {
-    const { count } = await this.count({ where: { price: { gte: opts.price } } });
+  async countOver(opts: { price: number }): Promise<number> {
+    const { count } = await this.count({ where: { price: { gt: opts.price } } });
 
     return count;
   }
@@ -314,7 +314,7 @@ export function ProductPrice(props: { id: number }) {
 
   useEffect(() => {
     pricing.getPrice({ id: props.id }).then(setPrice);
-    products.countAbove({ price: 100 }).then(setExpensive);
+    products.countOver({ price: 100 }).then(setExpensive);
   }, [pricing, products, props.id]);
 
   return (
