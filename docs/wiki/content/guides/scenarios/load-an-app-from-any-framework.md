@@ -7,7 +7,7 @@ description: Show an app written in Vue, Svelte, Preact, Next.js or plain JavaSc
 
 **Goal:** show an app that is not written in React inside an ARDOR host, with the channel between them working.
 
-You need an ARDOR host that lists remotes ([Foreign applications](../../extensions/foreign-applications)). The host does not care what the other app is written in: it only talks to a small contract: a remote name, a contract version and the channel of commands and events.
+You need an ARDOR host that lists remotes ([Foreign applications](../../extensions/foreign-applications/)). The host does not care what the other app is written in: it only talks to a small contract: a remote name, a contract version and the channel of commands and events.
 
 ## What is tested
 

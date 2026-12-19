@@ -113,7 +113,19 @@ const extensionsSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Socket.IO client', link: '/extensions/socket-client' },
       { text: 'CountRestDataProvider', link: '/extensions/count-provider' },
       { text: 'Non-HTTP transport', link: '/extensions/custom-transport' },
-      { text: 'Foreign applications', link: '/extensions/foreign-applications' },
+    ],
+  },
+  {
+    text: 'Foreign applications',
+    collapsed: false,
+    items: [
+      { text: 'Overview', link: '/extensions/foreign-applications/' },
+      { text: 'Host', link: '/extensions/foreign-applications/host' },
+      { text: 'Remote', link: '/extensions/foreign-applications/remote' },
+      { text: 'Channel', link: '/extensions/foreign-applications/ipc' },
+      { text: 'Frames', link: '/extensions/foreign-applications/frames' },
+      { text: 'Testing', link: '/extensions/foreign-applications/testing' },
+      { text: 'Reference', link: '/extensions/foreign-applications/reference' },
     ],
   },
 ];
