@@ -4,3 +4,6 @@ printWidth = 100
 singleQuote = true
 arrowParens = "always"
 flavor = "oxfmt"
+
+# Markdown is not formatted: a page keeps its own table layout.
+ignorePatterns = ["**/*.md"]

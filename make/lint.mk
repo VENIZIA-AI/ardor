@@ -1,20 +1,18 @@
 # Lint and format the packages, the wiki, the examples and scripts/.
 
-# Each project lints itself, from its own .configs/ and with its own tools (its node_modules/.bin).
-# oxlint owns the rules, ESLint runs only naming-convention (oxlint has no port yet), bun fmt formats.
-# The style is the [fmt] section of the root bunfig.toml, which bun fmt finds from the project folder up.
-# A bare `bun fmt` also formats markdown, so the glob is always given: every type bun fmt supports except markdown
-# (code, json, yaml, css, html, vue). Json includes package.json: bun fmt sorts its keys, and a release keeps them sorted
-# (`npm version` changes values in place). bun.lock, dist and node_modules are never reached.
-# Paths are ignored through .gitignore: `ignorePatterns` resolve against .configs/, not the project.
-FMT_GLOB := "**/*.{ts,mts,tsx,js,mjs,json,jsonc,yml,yaml,css,html,vue}"
+# Each project lints with `bun lint` from its own .configs/linters/lint.toml, and formats with `bun fmt` from the one
+# .configs/formatters/fmt.toml at the root (a project reaches it by a relative path: two levels up, `scripts/` one).
+# `bun fmt` skips markdown (ignorePatterns in fmt.toml). Json includes package.json: bun fmt sorts its keys, and a
+# release keeps them sorted (`npm version` changes values in place). bun.lock, dist and node_modules are never reached.
+# Paths are ignored through .gitignore and the `ignorePatterns` of each lint.toml and of fmt.toml.
 # The tracked files that belong to no project make lints: the root package.json (bun fmt sorts its keys), CI and release
 # workflows, the agent and VULCAN files, the presets (templates and preset.json), and the examples (their package.json
 # included).
 FILES_GLOBS := "package.json" ".github/**/*.{ts,mts,json,yml,yaml}" ".agents/**/*.{ts,mts,json}" ".configs/*.{ts,mts,json}" "presets/**/*.{ts,tsx,mts,js,mjs,json,css,html}" "examples/**/*.{ts,mts,tsx,js,mjs,json,yml,yaml,css,html,vue}"
 # $(1) project dir.
-LINT_PROJECT = cd $(1) && node_modules/.bin/devz lint
-FIX_PROJECT = cd $(1) && node_modules/.bin/devz lint --fix
+LINT_PROJECT = cd $(1) && bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0 && bun --config=../../.configs/formatters/fmt.toml fmt --no-script --check
+FIX_PROJECT = cd $(1) && bun --config=.configs/linters/lint.toml lint --no-script --fix && bun --config=../../.configs/formatters/fmt.toml fmt --no-script
+FMT_ROOT := --config=.configs/formatters/fmt.toml
 
 LINT_PKG_TARGETS := $(addprefix lint-,$(PACKAGES))
 FIX_PKG_TARGETS := $(addprefix lint-fix-,$(PACKAGES))
@@ -58,7 +56,7 @@ $(LINT_PKG_TARGETS): lint-%:
 $(FIX_PKG_TARGETS): lint-fix-%:
 	@$(MAKE) --no-print-directory -C packages/$* lint-fix
 
-# The wiki ESLint config skips site/ (the VitePress theme API spells `Layout` and `enhanceApp`).
+# The wiki lint config skips site/ (the VitePress theme API spells `Layout` and `enhanceApp`).
 lint-wiki:
 	@echo "🔍 Linting docs/wiki..."
 	@$(call LINT_PROJECT,docs/wiki)
@@ -77,20 +75,20 @@ lint-fix-examples:
 
 lint-files:
 	@echo "🔍 Linting the files outside the projects..."
-	@bun fmt --no-script --check $(FILES_GLOBS)
+	@bun $(FMT_ROOT) fmt --no-script --check $(FILES_GLOBS)
 
 fmt-files:
-	@bun fmt --no-script $(FILES_GLOBS)
+	@bun $(FMT_ROOT) fmt --no-script $(FILES_GLOBS)
 
-# `scripts/` is not a workspace member: bun fmt takes the root bunfig.toml like the other projects, and
+# `scripts/` is not a workspace member: it has its own lint.toml and reaches the root fmt.toml one level up, and
 # bun check reads scripts/tsconfig.json. `lint-scripts` checks its format, so `lint-fix` formats it too.
 fmt-scripts:
-	@cd scripts && bun fmt --no-script $(FMT_GLOB)
+	@cd scripts && bun --config=../.configs/formatters/fmt.toml fmt --no-script
 
-# ESLint here runs the five async-style rules only: the scripts run on Bun and throw plain errors.
+# The scripts lint config keeps the async-style rules only: the scripts run on Bun and throw plain errors.
 lint-scripts:
 	@echo "🔍 Linting scripts/..."
-	@node_modules/.bin/eslint -c scripts/.configs/lints/eslint.config.mjs scripts
-	@cd scripts && bun fmt --no-script --check $(FMT_GLOB)
+	@cd scripts && bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0
+	@cd scripts && bun --config=../.configs/formatters/fmt.toml fmt --no-script --check
 	@bun check --no-pretty -p scripts/tsconfig.json
 	@bun check --no-pretty -p scripts/e2e/tsconfig.json
