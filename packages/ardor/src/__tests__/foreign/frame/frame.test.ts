@@ -426,6 +426,32 @@ describe('ForeignFrame.remote', () => {
     ]);
   });
 
+  test('a reload into another contract version fails the calls in flight at once', async () => {
+    const { frame, rendered, host } = startRender({ contractVersion: '1' });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    const seen: unknown[] = [];
+
+    host.parent.subscribe({
+      handler: ({ message }) => {
+        return seen.push(message);
+      },
+    });
+    host.parent.send({ message: { type: IPCMessageTypes.INVOKE, id: 'call-3', command: 'slow' } });
+    await Bun.sleep(10);
+    sendFromFrame({
+      frame,
+      data: { type: ForeignFrameMessageTypes.CONNECT, contractVersion: '2' },
+    });
+    await Bun.sleep(10);
+
+    expect(seen).toMatchObject([
+      { type: IPCMessageTypes.ERROR, id: 'call-3', error: { code: 'ipc.channel_closed' } },
+    ]);
+  });
+
   test('a call the frame answered is not failed by a reload', async () => {
     const { frame, rendered, host } = startRender({ contractVersion: '1' });
 
