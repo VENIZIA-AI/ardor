@@ -28,7 +28,7 @@ Four things, in this order.
 **1. Install the build tool as a dev dependency.**
 
 ```bash
-bun add -d @venizia/ignis-boot
+bun add -d @venizia/ignis-boot@next
 ```
 
 **2. Add the plugin to `vite.config.ts`.**

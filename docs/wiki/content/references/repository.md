@@ -14,7 +14,7 @@ description: Using HTTPRepository and HTTPDataSource in ARDOR, bridging credenti
 `@datasource()` and `@repository()` mark the classes. `start()` registers them because `artifacts()` returns `AutoArtifacts`, which lists every decorated class under `src/` (see [Auto boot](../guides/core-concepts/auto-boot)). `@repository` injects the datasource into constructor parameter 0. A component reads the repository with `Ardor.useRepository({ target: ProductRepository })` (`Ardor.useX` is the same function as the bare `useX` export). To register by hand instead, call `this.dataSource(APIDataSource)` and `this.repository(ProductRepository)` in `bindContext()` (see [Application](./application)).
 
 > [!NOTE]
-> `HTTPRepository` and `HTTPDataSource` come from `@venizia/ardor/repository`, which re-exports `@venizia/ignis-connectors/http`. That package is an optional peer: run `bun add @venizia/ignis-connectors` before you import the sub-path.
+> `HTTPRepository` and `HTTPDataSource` come from `@venizia/ardor/repository`, which re-exports `@venizia/ignis-connectors/http`. That package is an optional peer: run `bun add @venizia/ignis-connectors@next` before you import the sub-path.
 
 ## Settings of an HTTPRepository
 
