@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import type { Browser, Page } from 'playwright-core';
+import type { Browser, Page, Request } from 'playwright-core';
 
 import { E2EEngine } from './engine.ts';
 import { E2EServers } from './servers.ts';
@@ -328,7 +328,7 @@ describe(`an ARDOR admin app in a frame in ${ENGINE}`, () => {
 
       await page.goto(HOST_URL);
 
-      for (const round of [1, 2]) {
+      for (const _round of [1, 2]) {
         await page.getByRole('button', { name: 'Show the admin frame' }).click();
         await inFrame.getByRole('heading', { name: orders }).waitFor();
         await page.waitForURL('**/admin/orders');
@@ -344,7 +344,6 @@ describe(`an ARDOR admin app in a frame in ${ENGINE}`, () => {
 
         await page.getByRole('button', { name: 'Hide the admin frame' }).click();
         await page.locator('iframe[title="admin"]').waitFor({ state: 'detached' });
-        expect(round).toBeGreaterThan(0);
       }
     },
     TEST_TIMEOUT,
@@ -366,17 +365,20 @@ describe(`an ARDOR admin app in a frame in ${ENGINE}`, () => {
       expect(className).toBe('admin-frame');
       expect(allow).toBe('clipboard-write');
 
+      const referrerPolicy = await frame.getAttribute('referrerpolicy');
+      const sandbox = await frame.getAttribute('sandbox');
       const style = await frame.evaluate((element: HTMLElement) => {
         return {
-          border: element.style.border,
+          border: element.style.borderTopWidth,
           width: element.style.width,
+          height: element.style.height,
           minHeight: element.style.minHeight,
         };
       });
 
-      expect(style.minHeight).toBe('240px');
-      expect(style.width).toBe('100%');
-      expect(style.border).not.toBe('');
+      expect(referrerPolicy).toBe('no-referrer');
+      expect(sandbox).toBe('allow-scripts allow-forms allow-same-origin');
+      expect(style).toEqual({ border: '0px', width: '100%', height: '100%', minHeight: '240px' });
     },
     TEST_TIMEOUT,
   );
@@ -434,10 +436,27 @@ describe(`an ARDOR admin app in a frame in ${ENGINE}`, () => {
     async () => {
       const inFrame = page.frameLocator('iframe[title="admin-lazy"]');
 
+      const requested: string[] = [];
+
+      const onRequest = (request: Request): void => {
+        requested.push(request.url());
+      };
+
       await page.goto(HOST_URL);
+      page.on('request', onRequest);
       await page.getByRole('button', { name: 'Show the lazy admin frame' }).click();
       await page.locator('iframe[title="admin-lazy"]').waitFor({ state: 'attached' });
+
+      const loading = await page.locator('iframe[title="admin-lazy"]').getAttribute('loading');
+
+      expect(loading).toBe('lazy');
       await Bun.sleep(1500);
+
+      const before = requested.filter((url) => {
+        return url.includes('admin-framed.html');
+      });
+
+      expect(before).toEqual([]);
 
       const headings = await inFrame.getByRole('heading', { name: orders }).count();
       const alerts = await page.getByRole('alert').count();
@@ -447,6 +466,13 @@ describe(`an ARDOR admin app in a frame in ${ENGINE}`, () => {
 
       await page.locator('iframe[title="admin-lazy"]').scrollIntoViewIfNeeded();
       await inFrame.getByRole('heading', { name: orders }).waitFor({ timeout: 15_000 });
+      page.off('request', onRequest);
+
+      const after = requested.filter((url) => {
+        return url.includes('admin-framed.html');
+      });
+
+      expect(after).toHaveLength(1);
     },
     TEST_TIMEOUT,
   );

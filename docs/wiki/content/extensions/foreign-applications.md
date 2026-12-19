@@ -933,7 +933,7 @@ export const App = () => {
 | `connectTimeout` | How long the frame has to connect, as an `IDuration`. Zero or less throws. Without it, 30 seconds. |
 | `timeout` | The default timeout of the host's calls to the frame. Without it, 10 seconds. The page's own calls use `timeout` of `ForeignFrame.connect`. It does not set the connect time. |
 | `leaveTimeout` | How long the frame has to answer the leave check. Without it, the app's, else 3 seconds. |
-| `iframe` | The attributes of the `<iframe>`: `allow`, `className`, `id`, `loading`, `title`, `referrerPolicy` and `style`. `loading: 'lazy'` keeps a frame below the visible part unloaded; it then sends no `CONNECT`, and the connect timer, which starts when `src` is set, ends in `504 foreign.frame_unreachable` after `connectTimeout`. Raise `connectTimeout` or leave `loading` out. (From the code; not run in a browser.) A value given here wins over ARDOR's own (`title` is the remote's name, `referrerPolicy` is `no-referrer`); `style` is merged over `border:0;width:100%;height:100%`, so `{ height: '600px' }` keeps the border and the width. `src` and `sandbox` have their own options. |
+| `iframe` | The attributes of the `<iframe>`: `allow`, `className`, `id`, `loading`, `title`, `referrerPolicy` and `style`. `loading: 'lazy'` keeps a frame below the visible part unloaded; it then sends no `CONNECT`, and the connect timer, which starts when `src` is set, ends in `504 foreign.frame_unreachable` after `connectTimeout`. Raise `connectTimeout` or leave `loading` out. (Run in Chrome by `make e2e-frame`.) A value given here wins over ARDOR's own (`title` is the remote's name, `referrerPolicy` is `no-referrer`); `style` is merged over `border:0;width:100%;height:100%`, so `{ height: '600px' }` keeps the border and the width. `src` and `sandbox` have their own options. |
 | `heartbeat` | `{ use: true, interval?, timeout? }` notices a frame that stops answering; off by default; the entry beats the app's option. See [A frame that stops answering](#a-frame-that-stops-answering). |
 | `history` | `{ use: false }` leaves the host's address bar alone: no route is written and no `NAVIGATE` is sent, while `RESIZE` and `ERROR` still work. `{ use: true, pushInterval }` sets how long a route waits before it adds an entry instead of replacing the last: 500 milliseconds without it, and 0 makes every route add one. A negative or not finite value throws. |
 | `isFullyIsolated` | `true` leaves `allow-same-origin` out: the page has no origin, so no cookies and no storage, not even its own. Without it, `false`. See [A page with no origin](#a-page-with-no-origin). |
@@ -1142,17 +1142,22 @@ if (ForeignFrame.isFramed()) {
 
 A page that listens for `NAVIGATE` by hand, without `syncRoute`, must send `READY` itself once it listens: the host sends the deep link only after `READY`.
 
+`router` is the router of `react-router-dom` (any object with `state.location.pathname`, `subscribe` and `navigate`). When the page sends `READY` (connect or reload), the host answers with `NAVIGATE` for the page the address bar shows, so a deep link or a reload opens the right page. The `examples/foreign-remote` page `framed.html` is a three-page app that does this; `make e2e-frame` drives it in Chrome, Edge, Firefox and WebKit.
+
 ### The ARDOR shell in a frame
 
-`ArdorApplication` is the react-admin shell. react-admin 5 has no `history` prop: it makes its own router only when it finds none above it. So the page makes the memory router itself, puts the shell inside it, and hands the same router to `syncRoute`:
+`ArdorApplication` is the react-admin shell. react-admin 5 has no `history` prop: it makes its own router only when it finds none above it. So the page makes the memory router itself, puts the shell inside it, and hands the same router to `syncRoute`. The application is started (`await application.start()`) before the shell renders, and it has the REST and i18n options bound, as in [`admin-application.ts`](https://github.com/VENIZIA-AI/ardor/blob/develop/examples/foreign-remote/src/admin-application.ts) and [`admin-configuration.ts`](https://github.com/VENIZIA-AI/ardor/blob/develop/examples/foreign-remote/src/admin-configuration.ts):
 
 ```tsx
-import type { BaseArdorApplication } from '@venizia/ardor';
+import 'reflect-metadata';
+
 import { ArdorApplication } from '@venizia/ardor';
 import { ForeignFrame } from '@venizia/ardor/remote';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 
-declare const application: BaseArdorApplication;
+const application = new Application();
+
+await application.start();
 
 const channel = await ForeignFrame.connect({ contractVersion: '1' });
 
@@ -1171,13 +1176,11 @@ const router = createMemoryRouter([
 
 ForeignFrame.syncRoute({ channel, router });
 
-// Render it with `createRoot(root).render(page)`.
+// Render it with `createRoot(root).render(page)`: the checker of these snippets has no types for `react-dom`.
 export const page = <RouterProvider router={router} />;
 ```
 
-`examples/foreign-remote/admin-framed.html` is this page with a list and a detail page, and `make e2e-frame` drives it in Chrome: the address bar of the host follows the shell, Back works, and showing and hiding the frame twice writes no error and no warning to the console. The same page is framed four times with different options: `iframe` (`className`, `allow`, `style` merged with the base style), `history: { use: false }` (the frame moves, the address bar stays), `history` with a `pushInterval` of zero (every route adds an entry) and `loading: 'lazy'` below the fold (no connect, and no error, until it is scrolled to). The example has no sign-in: the page trusts the host that framed it, and the framework does not hand the host's user to the shell's auth provider.
-
-`router` is the router of `react-router-dom` (any object with `state.location.pathname`, `subscribe` and `navigate`). When the page sends `READY` (connect or reload), the host answers with `NAVIGATE` for the page the address bar shows, so a deep link or a reload opens the right page. The `examples/foreign-remote` page `framed.html` is a three-page app that does this; `make e2e-frame` drives it in Chrome, Edge, Firefox and WebKit.
+[`examples/foreign-remote/admin-framed.html`](https://github.com/VENIZIA-AI/ardor/blob/develop/examples/foreign-remote/admin-framed.html) is this page with a list and a detail page, and `make e2e-frame` drives it in Chrome: the address bar of the host follows the shell, Back works, and showing and hiding the frame twice writes no error and no warning to the console, except Chrome's notice about the base sandbox. The same page is framed four times with different options: `iframe` (`className`, `allow`, `style` merged with the base style), `history: { use: false }` (the frame moves, the address bar stays), `history` with a `pushInterval` of zero (every route adds an entry) and `loading: 'lazy'` below the fold (no request for the page, no connect and no error until it is scrolled to). The example has no sign-in: the page trusts the host that framed it, and the framework does not hand the host's user to the shell's auth provider. A framed page has [no cookies or storage shared with the host](#show-an-app-you-do-not-trust), so it asks the host for a token with a command of its own.
 
 ## Defaults of Foreign applications
 

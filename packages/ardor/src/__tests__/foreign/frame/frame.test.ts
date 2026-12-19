@@ -832,7 +832,11 @@ const silentPort = (opts: { frame: IFakeFrame }) => {
 
 /** Waits for a condition, by polling: a test never counts on how long a timer takes. */
 const until = async (check: () => boolean): Promise<void> => {
-  for (let waited = 0; !check() && waited < 5000; waited += 5) {
+  for (let waited = 0; !check(); waited += 5) {
+    if (waited >= 5000) {
+      throw new Error('[test] the condition did not come true within 5 seconds');
+    }
+
     await Bun.sleep(5);
   }
 };
@@ -1054,6 +1058,7 @@ describe('the heartbeat of a frame', () => {
     });
 
     expect(lost).toHaveLength(1);
+    expect(pings).toHaveLength(2);
   });
 
   test('a PONG that comes late, after a stalled timer or a sleep, sets the count to zero', async () => {
