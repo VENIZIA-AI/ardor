@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 import {
@@ -993,25 +993,60 @@ describe('the heartbeat of a frame', () => {
     }
   });
 
-  test('a laptop that slept (the clock jumped) does not close a frame that has not answered yet', async () => {
+  test('when the host closes the channel itself, no PING goes out any more and nothing is reported', async () => {
     const lost: unknown[] = [];
     const started = await connected({
-      heartbeat: fast({ interval: 20, timeout: 60 }),
+      heartbeat: fast({ interval: 20, timeout: 40 }),
       onDisconnect: (event) => {
         lost.push(event);
       },
     });
+    const { pings } = silentPort({ frame: started.frame });
 
-    silentPort({ frame: started.frame });
-    await Bun.sleep(45);
+    started.host.parent.close();
+    await Bun.sleep(20);
 
-    const real = Date.now();
-    const clock = spyOn(Date, 'now').mockImplementation(() => {
-      return real + 600_000;
+    const seen = pings.length;
+
+    await Bun.sleep(120);
+
+    expect(pings).toHaveLength(seen);
+    expect(lost).toEqual([]);
+  });
+
+  test('a frame is closed only after two unanswered pings, even when timeout equals interval', async () => {
+    const lost: unknown[] = [];
+    const started = await connected({
+      heartbeat: fast({ interval: 20, timeout: 20 }),
+      onDisconnect: (event) => {
+        lost.push(event);
+      },
     });
+    const { pings } = silentPort({ frame: started.frame });
 
     await Bun.sleep(30);
-    clock.mockRestore();
+
+    expect(lost).toEqual([]);
+    expect(pings).toHaveLength(2);
+
+    await Bun.sleep(60);
+
+    expect(lost).toHaveLength(1);
+  });
+
+  test('a PONG that comes late, after a stalled timer or a sleep, sets the count to zero', async () => {
+    const lost: unknown[] = [];
+    const started = await connected({
+      heartbeat: fast({ interval: 20, timeout: 40 }),
+      onDisconnect: (event) => {
+        lost.push(event);
+      },
+    });
+    const { answer } = silentPort({ frame: started.frame });
+
+    await Bun.sleep(30);
+    answer();
+    await Bun.sleep(30);
 
     expect(lost).toEqual([]);
     await started.provider.destroy({ dom: started.dom });

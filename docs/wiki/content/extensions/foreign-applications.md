@@ -1110,7 +1110,8 @@ The host sends a `PING` over the frame's port as soon as the frame connects (not
 | Rule | What it means |
 |---|---|
 | `interval`, `timeout` | `IDuration`s; a bad value, or a `timeout` shorter than the `interval`, throws `foreign.option_invalid` when the app starts or the remote is listed. Without `timeout` it is three intervals |
-| A hidden tab, a sleeping laptop | counts nothing: no ping is sent while the tab is hidden. When a tick comes more than one and a half intervals after the last visible one (the tab was hidden, or the machine slept), the count of unanswered pings is set to zero first. Any `PONG` also sets it to zero, so a page that answers late is kept |
+| A hidden tab, a sleeping laptop, a late timer | no ping is sent while the tab is hidden. Any `PONG` sets the count to zero, so a healthy page has one open ping at most, and a frame is closed only after at least two unanswered pings: with `timeout` equal to `interval`, a frame that is dead from the start is closed one interval later than that |
+| The host closes the channel | the heartbeat stops with it: no more pings, and no error view for a channel the host closed on purpose |
 | Rate limit | `PING` and `PONG` never count against it |
 | Off | no `PING` and no timer |
 

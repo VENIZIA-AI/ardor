@@ -48,7 +48,7 @@ export interface IForeignFrameRemoteOptions {
   isFullyIsolated?: boolean;
   /**
    * Notices a frame that stopped answering: the host pings every `interval` (30 seconds) and a frame silent for
-   * `timeout` (three intervals, 90 seconds) is closed with `PING_TIMEOUT`, its iframe removed, its calls answered with
+   * `timeout` (three intervals, 90 seconds; at least two unanswered pings, so with `timeout` equal to `interval` a dead frame is closed one interval later) is closed with `PING_TIMEOUT`, its iframe removed, its calls answered with
    * `503 ipc.channel_closed`, and the outlet shows its error view. The entry beats the app's option. Leave it off for a
    * frame that blocks for long (dialogs, a debugger). A hidden tab counts nothing. @default `{ use: false }`
    */
@@ -119,6 +119,7 @@ class FrameConnection {
   private readonly logger = LoggerFactory.getLogger([ForeignScopes.FRAME]);
   private readonly listener: (event: MessageEvent) => void;
   private isClosed = false;
+  private readonly stopWatching: () => void;
   private unanswered = 0;
   private beat: ReturnType<typeof setInterval> | undefined;
   private readonly pending = new Set<string>();
@@ -132,6 +133,11 @@ class FrameConnection {
       isRouting: opts.isRouting,
       send: ({ message }) => {
         this.port?.send({ message });
+      },
+    });
+    this.stopWatching = opts.transport.onClose({
+      handler: () => {
+        this.close();
       },
     });
     this.rate = new IPCRateCounter({ rateLimit: opts.rateLimit ?? IPCRateLimits.DEFAULT });
@@ -216,6 +222,7 @@ class FrameConnection {
     }
 
     this.isClosed = true;
+    this.stopWatching();
     clearInterval(this.beat);
     this.settle?.reject(this.closedError());
     this.settle = undefined;
@@ -376,21 +383,12 @@ class FrameConnection {
       return;
     }
 
-    let lastTick = Date.now();
-    const limit = Math.ceil(heartbeat.silenceGap / heartbeat.pingGap);
+    const limit = Math.max(2, Math.ceil(heartbeat.silenceGap / heartbeat.pingGap));
 
     const tick = (): void => {
       if (frame.ownerDocument.visibilityState === 'hidden') {
         return;
       }
-
-      const now = Date.now();
-
-      if (now - lastTick > heartbeat.pingGap * 1.5) {
-        this.unanswered = 0;
-      }
-
-      lastTick = now;
 
       if (this.unanswered >= limit) {
         this.lose({
