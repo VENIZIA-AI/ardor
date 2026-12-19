@@ -19,9 +19,16 @@ bun x @venizia/vulcan project init --preset ardor --project demo --frontend-dir 
 
 To name the app's package with a scope, add `--scope @acme`: the package is `@acme/admin` and the folder stays `apps/admin`. Without the flag the package is named `admin`.
 
-In a terminal, leave a flag out and `init` asks for it, with nothing pre-filled (the scope is an optional question, empty for none). Then `vulcan project sync` asks which coding agents you use (Enter accepts). Without a terminal it writes the Claude files and prints `vulcan project sync --agents claude,omp (or none)` for choosing later.
+In a terminal, leave a flag out and `init` asks for it, with nothing pre-filled. The scope is optional: leave it empty for none. Then `vulcan project sync` asks which coding agents you use (Enter accepts). Without a terminal it writes the Claude files and prints `vulcan project sync --agents claude,omp (or none)` for choosing later.
 
-The command prints a `created` line for each file of the app, runs `git init`, `bun install`, `vulcan project sync`, the app's four checks (`bun run typecheck`, `bun run lint`, `bun run test`, `bun run compile`), `vulcan project doctor` and `vulcan okf check --strict`, and ends with:
+The command prints a `created` line for each file of the app, then runs:
+
+- `git init` and `bun install`
+- `vulcan project sync`
+- the four checks of the app: `bun run typecheck`, `bun run lint`, `bun run test` and `bun run compile`
+- `vulcan project doctor` and `vulcan okf check --strict`
+
+It ends with:
 
 ```text
 Done. Next:
@@ -71,7 +78,7 @@ demo/
 
 ### An image of the app
 
-The Dockerfile builds the app and serves it with nginx. Build it from the monorepo root, so the workspace packages and the lockfile are in the context. `init` leaves the repository without a commit, and until you make one `git rev-parse HEAD` prints the word `HEAD`, which the build refuses, so commit first:
+The Dockerfile builds the app and serves it with nginx. Build it from the monorepo root, so the workspace packages and the lockfile are in the context. `init` makes no commit. Until you commit, `git rev-parse HEAD` prints the word `HEAD`, and the build refuses it. Commit first:
 
 ```bash
 git add . && git commit -m "First commit"
@@ -81,7 +88,12 @@ docker build -f apps/admin/.configs/builders/Dockerfile -t admin \
 docker run --rm --network host -e API_UPSTREAM=http://127.0.0.1:3000 admin
 ```
 
-Open `http://localhost:8080`. On Linux, `--network host` lets the container reach a backend listening on port 3000 of your machine (an IGNIS app added to the monorepo serves there; `make dev` of this project starts only the admin), so there is no `-p`. In compose or a cluster, `API_UPSTREAM` is the service name (`http://api:3000`) and the container needs no special flag. nginx resolves the name with DNS, not with `/etc/hosts`, so a name added with `--add-host` does not work; an IP address does. A host that does not resolve does not stop the container: the page answers, and `/api` answers 502 until the name resolves.
+Open `http://localhost:8080`.
+
+- On Linux, `--network host` lets the container reach a backend on port 3000 of your machine, so there is no `-p`. An IGNIS app added to the monorepo serves there. `make dev` starts only the admin.
+- In compose or a cluster, `API_UPSTREAM` is the service name (`http://api:3000`) and the container needs no special flag.
+- nginx resolves the name with DNS, not with `/etc/hosts`, so a name added with `--add-host` does not work. An IP address does.
+- A host that does not resolve does not stop the container. The page still loads, and `/api` returns 502 until the name resolves.
 
 What the image does:
 
@@ -107,7 +119,11 @@ docker run --rm -p 8080:8080 \
   admin
 ```
 
-At start the image writes `/config.js` from the container's `VITE_` variables, as `window.__APP_CONFIG__`, and `index.html` loads it before the app. The app reads a value with `RuntimeConfig.get`: the value in `config.js`, else the build-time `import.meta.env` (this is what dev uses, from `.env`), else the default you give. A value that is empty or only spaces counts as unset. Call `RuntimeConfig.getRequired` for a value the app cannot run without: the result is a `string`, and a missing value throws an error that names the key (never a value) and whose `normalized.code` is `RUNTIME_CONFIG_REQUIRED_CODE`, so code can tell it without reading the message. Both methods take a `transform` to read a number or a boolean. The preset calls `get` for `VITE_API_URL`, with the default `/api`, in `src/configurations/admin.configuration.ts`; `getRequired` is for values you add.
+At start the image writes `/config.js` from the container's `VITE_` variables, as `window.__APP_CONFIG__`, and `index.html` loads it before the app. The app reads a value with `RuntimeConfig.get`. It takes the value in `config.js`, else the build-time `import.meta.env` (dev uses this, from `.env`), else the default you give. A value that is empty or only spaces counts as unset.
+
+Call `RuntimeConfig.getRequired` for a value the app cannot run without. It returns a `string`. A missing value throws an error that names the key (never a value), and its `normalized.code` is `RUNTIME_CONFIG_REQUIRED_CODE`, so code can tell it without reading the message.
+
+Both methods take a `transform` to read a number or a boolean. The preset calls `get` for `VITE_API_URL`, with the default `/api`, in `src/configurations/admin.configuration.ts`.
 
 - **Only `VITE_` variables are published.** The name must be `VITE_` followed by capitals, digits and underscores. `DATABASE_URL`, `API_UPSTREAM` and every other variable stay in the container.
 - **A published value is public.** Every visitor can read `/config.js`. Never put a secret in a `VITE_` variable.
@@ -151,7 +167,12 @@ To add an admin to a monorepo that already exists (for example one created with 
 bun x @venizia/vulcan package add --preset ardor --app web --frontend-dir apps --api api
 ```
 
-`--api` names the backend app to proxy `/api` to (here `api`, one of the monorepo's backend apps). For an admin that talks to some other backend, pass `--no-api` instead. Without `--api <app>` or `--no-api`, and without a terminal, the command stops with `vulcan package add: missing --api <app> or --no-api`. In a terminal, `add` asks for what you leave out: the frontend folder (once chosen it is offered as the answer next time), the app name and the backend app. `--scope @acme` names the package `@acme/web` and leaves the folder `apps/web`. The dev server port is 5173, or the next free one when another app already uses it. The proxy target is `http://localhost:<port of that backend app>`, read from the backend's `.env.example`.
+`--api` names the backend app to proxy `/api` to (here `api`, one of the monorepo's backend apps). For an admin that talks to another backend, pass `--no-api` instead. Without either flag and without a terminal, the command stops with `vulcan package add: missing --api <app> or --no-api`.
+
+- In a terminal, `add` asks for what you leave out: the frontend folder, the app name and the backend app.
+- `--scope @acme` names the package `@acme/web` and leaves the folder `apps/web`.
+- The dev server port is 5173, or the next free one when another app uses it.
+- The proxy target is `http://localhost:<port of that backend app>`, read from the backend's `.env.example`.
 
 The monorepo's catalog keeps its versions of the IGNIS packages and of `@venizia/dev-configs` (the admin's lint config needs 0.5.1-7 or newer): a version already in the catalog wins, so every app shares one copy. If the catalog pins an IGNIS version outside the range ARDOR supports, `add` stops before writing anything and names both versions, for example `the monorepo pins @venizia/ignis-kernel 0.1.0, but the preset needs <the range ARDOR supports> - move the catalog first`.
 
