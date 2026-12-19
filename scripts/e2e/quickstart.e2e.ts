@@ -12,7 +12,6 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { Subprocess } from 'bun';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { Browser, Page } from 'playwright-core';
 
@@ -21,7 +20,8 @@ import { E2EServers } from './servers.ts';
 
 const { ROOT, HOST_URL, SERVER_TIMEOUT } = E2EServers;
 const APP_DIR = join(ROOT, 'examples', '5-mins-qs');
-const API_URL = 'http://127.0.0.1:3100/api/ready';
+// The stub API answers 401 to every request without its token: that is its "up".
+const API_URL = 'http://127.0.0.1:3100/api/products';
 const PREVIEW_URL = 'http://localhost:4173/';
 const TEST_TIMEOUT = 60_000;
 const PAGE_SIZE = 10;
@@ -32,7 +32,6 @@ const pageErrors: string[] = [];
 let browser: Browser | undefined;
 let profileDir: string | undefined;
 let page: Page;
-let api: Subprocess | undefined;
 
 beforeAll(async () => {
   profileDir = mkdtempSync(join(process.env.XDG_RUNTIME_DIR ?? tmpdir(), 'ardor-e2e-'));
@@ -44,26 +43,33 @@ beforeAll(async () => {
     pageErrors.push(error.message);
   });
   page.on('console', (message) => {
+    // A failed request names its URL, which the message text alone does not.
     if (message.type() === 'error') {
-      pageErrors.push(message.text());
+      pageErrors.push(`${message.text()} | ${message.location().url}`);
     }
   });
   E2EServers.build({ cwd: APP_DIR, label: 'Quickstart app' });
-  api = Bun.spawn(['bun', 'run', 'api/server.ts'], { cwd: APP_DIR, stdout: 'ignore', stderr: 'inherit' });
-  await E2EServers.waitUntil({
-    label: API_URL,
-    server: api,
-    check: async () => {
-      // Any answer, the 401 included, means the stub API listens.
-      const response = await fetch(API_URL).catch(() => {
-        return undefined;
-      });
-
-      return response !== undefined;
-    },
+  await E2EServers.start({
+    cwd: APP_DIR,
+    args: [],
+    url: API_URL,
+    accepts: [401],
+    command: ['bun', 'run', 'api/server.ts'],
   });
-  await E2EServers.start({ cwd: APP_DIR, args: ['preview', '--port', '4173', '--strictPort'], url: PREVIEW_URL });
-  await E2EServers.start({ cwd: APP_DIR, args: [], url: HOST_URL });
+  await E2EServers.start({
+    cwd: APP_DIR,
+    args: ['preview', '--port', '4173', '--strictPort'],
+    url: PREVIEW_URL,
+  });
+  await E2EServers.start({
+    cwd: APP_DIR,
+    args: ['--port', '5173', '--strictPort'],
+    url: HOST_URL,
+  });
+  // The first load of `vite dev` optimizes dependencies and may reload the page: it is not counted.
+  await page.goto(HOST_URL);
+  await page.getByRole('heading', { name: 'Sign in' }).waitFor();
+  pageErrors.length = 0;
 }, SERVER_TIMEOUT);
 
 afterAll(async () => {
@@ -73,7 +79,6 @@ afterAll(async () => {
     rmSync(profileDir, { recursive: true, force: true });
   }
 
-  api?.kill();
   await E2EServers.stopAll();
 }, SERVER_TIMEOUT);
 
@@ -90,14 +95,20 @@ for (const mode of [
         await page.getByRole('button', { name: 'Sign in' }).click();
 
         await page.getByTestId('total').waitFor();
-        expect(await page.getByTestId('total').textContent()).toBe(`(${TOTAL} total)`);
-        expect(await page.getByTestId('products').locator('li').count()).toBe(PAGE_SIZE);
-        await page.getByText(String(EXPENSIVE), { exact: true }).waitFor();
-        expect(await page.getByTestId('expensive').textContent()).toBe(String(EXPENSIVE));
-        expect(pageErrors).toEqual([]);
+        await page.getByTestId('expensive').filter({ hasText: new RegExp(`^${EXPENSIVE}$`) }).waitFor();
+
+        const total = await page.getByTestId('total').textContent();
+        const rows = page.getByTestId('products').locator('li');
+        const rowCount = await rows.count();
+        const firstRow = await rows.first().textContent();
+
+        expect(total).toBe(`(${TOTAL} total)`);
+        expect(rowCount).toBe(PAGE_SIZE);
+        expect(firstRow).toBe('Product 01 - 1000');
 
         await page.getByRole('button', { name: 'Log out' }).click();
         await page.getByRole('heading', { name: 'Sign in' }).waitFor();
+        expect(pageErrors).toEqual([]);
       },
       TEST_TIMEOUT,
     );

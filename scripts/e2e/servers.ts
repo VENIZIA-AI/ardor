@@ -36,12 +36,12 @@ export class E2EServers {
   /** Connection errors of a server that is starting: nothing listens yet, or it closes the socket before it answers. */
   private static readonly notUpCodes = ['ECONNREFUSED', 'ECONNRESET'];
 
-  /** Whether `url` answers 200; a refused or reset connection is "not up yet", any other failure is thrown. */
-  static async answers(opts: { url: string }): Promise<boolean> {
+  /** Whether `url` answers 200, or one of `accepts` when given; a refused or reset connection is "not up yet", any other failure is thrown. */
+  static async answers(opts: { url: string; accepts?: number[] }): Promise<boolean> {
     try {
       const response = await fetch(opts.url);
 
-      return response.ok;
+      return opts.accepts ? opts.accepts.includes(response.status) : response.ok;
     } catch (error) {
       if (E2EServers.notUpCodes.includes(String(Reflect.get(Object(error), 'code')))) {
         return false;
@@ -105,14 +105,15 @@ export class E2EServers {
     }
   }
 
-  /** Starts a Vite server (or the `command` given) on a port that must be free, and waits until `url` answers 200. */
+  /** Starts a Vite server (or the `command` given) on a port that must be free, and waits until `url` answers 200 (or a status of `accepts`). */
   static async start(opts: {
     cwd: string;
     args: string[];
     url: string;
     command?: string[];
+    accepts?: number[];
   }): Promise<Subprocess> {
-    const isTaken = await E2EServers.answers({ url: opts.url });
+    const isTaken = await E2EServers.answers({ url: opts.url, accepts: opts.accepts });
 
     if (isTaken) {
       throw new Error(`[e2e] ${opts.url} already answers: stop what runs on that port first`);
@@ -130,7 +131,7 @@ export class E2EServers {
       label: opts.url,
       server,
       check: () => {
-        return E2EServers.answers({ url: opts.url });
+        return E2EServers.answers({ url: opts.url, accepts: opts.accepts });
       },
     });
 
