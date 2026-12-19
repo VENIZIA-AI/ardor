@@ -140,6 +140,7 @@ export class CatalogKeys {
   static readonly SERVICE = 'services.CatalogService';
 }
 
+// Not shown: the options of the data provider (CoreBindings.REST_DATA_PROVIDER_OPTIONS), which start() needs.
 export class CustomBindingListApplication extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'shop', version: '1.0.0', description: 'Shop admin' };

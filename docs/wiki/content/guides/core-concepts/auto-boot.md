@@ -131,6 +131,7 @@ export const OrdersFeature = Feature.define({
   artifacts: { services: [OrdersService] },
 });
 
+// Not shown: the options of the data provider (CoreBindings.REST_DATA_PROVIDER_OPTIONS), which start() needs.
 export class Application extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'shop', version: '1.0.0', description: 'The shop' };
@@ -155,6 +156,7 @@ import { BaseArdorApplication, type IApplicationInfo, type TArtifactIndexInput }
 
 export const OrdersGroup = ArtifactGroup.define({ folder: 'orders' });
 
+// Not started here: the group needs an 'orders' folder with a decorated class and IgnisArtifactsVitePlugin in the Vite build, and start() also needs CoreBindings.REST_DATA_PROVIDER_OPTIONS.
 export class Application extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'shop', version: '1.0.0', description: 'The shop' };
@@ -195,6 +197,7 @@ export class ClockService {
   }
 }
 
+// Not shown: the options of the data provider (CoreBindings.REST_DATA_PROVIDER_OPTIONS), which start() needs.
 export class Application extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'clock', version: '1.0.0', description: 'A clock' };

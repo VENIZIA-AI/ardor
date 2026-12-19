@@ -105,7 +105,7 @@ To replace a default provider, extend its class, override the method, and bind t
 
 In `DefaultRestDataProvider`, the helper and transport methods are public or protected methods of the class: `request` and `requestList` (protected), `buildListFilter` (protected, a delegate of `ListFilterBuilder.build`), `toAffectedIds` (protected), `createNetworkService` (protected), `getDataSourceAuth` (public), and `getNetworkService` (public).
 
-The following complete file subclasses `DefaultRestDataProvider` to override `getOne` and append a derived field to the returned record, then binds the replacement under `CoreBindings.DEFAULT_REST_DATA_PROVIDER` as a singleton. The subclass keeps the constructor of its parent, so the container supplies the options and the application info:
+The following sample subclasses `DefaultRestDataProvider` to override `getOne` and append a derived field to the returned record, then binds the replacement under `CoreBindings.DEFAULT_REST_DATA_PROVIDER` as a singleton. The subclass keeps the constructor of its parent, so the container supplies the options and the application info:
 
 ```ts
 import {
@@ -128,6 +128,7 @@ export class CustomRestDataProvider extends DefaultRestDataProvider {
   }
 }
 
+// Not shown: the options of the data provider (CoreBindings.REST_DATA_PROVIDER_OPTIONS), which start() needs.
 export class ShopApplication extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'shop', version: '1.0.0', description: 'Shop admin' };
