@@ -1,0 +1,9 @@
+# One style for every file, the node style of IGNIS. `flavor` pins the output: without it Bun may change it.
+[fmt]
+printWidth = 100
+singleQuote = true
+arrowParens = "always"
+flavor = "oxfmt"
+
+# Markdown is not formatted: a page keeps its own table layout.
+ignorePatterns = ["**/*.md"]

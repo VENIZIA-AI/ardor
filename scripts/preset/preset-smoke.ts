@@ -517,7 +517,7 @@ const assertSubpathImports = (opts: { directory: string }) => {
 };
 
 /** The script names every app has, and the ones no app has (Phat's standard, backend and frontend alike). */
-const APP_SCRIPTS = ['server:dev', 'compile', 'typecheck', 'lint', 'lint:fix', 'test', 'clean'];
+const APP_SCRIPTS = ['server:dev', 'compile', 'typecheck', 'lint', 'lint:fix', 'fmt', 'test', 'clean'];
 const FORBIDDEN_SCRIPTS = ['dev', 'start', 'build', 'rebuild', 'preview', 'api', 'server:prod'];
 
 /** What may be at the root of an app: its own files, and what a tool writes there. */
@@ -822,8 +822,8 @@ const install = async (opts: {
     }
 
     if (app.firstRun === true) {
-      // The sh lint script checks and fixes: a badly formatted file fails `lint`, `lint:fix` repairs it,
-      // and `lint` passes again.
+      // `fmt --check` checks the format and `fmt` repairs it: a badly formatted file fails the check, `fmt`
+      // repairs it, and the check and `lint` pass.
       const unformatted = join(opts.project, app.folder, 'src/unformatted.ts');
 
       writeFileSync(unformatted, 'export const unformatted = {a:1,\n b:2};\n');
@@ -831,8 +831,9 @@ const install = async (opts: {
       try {
         const appDirectory = join(opts.project, app.folder);
 
-        run({ cwd: appDirectory, command: ['bun', 'run', 'lint'], expectFailure: true });
-        run({ cwd: appDirectory, command: ['bun', 'run', 'lint:fix'] });
+        run({ cwd: appDirectory, command: ['bun', 'run', 'fmt', '--check'], expectFailure: true });
+        run({ cwd: appDirectory, command: ['bun', 'run', 'fmt'] });
+        run({ cwd: appDirectory, command: ['bun', 'run', 'fmt', '--check'] });
         run({ cwd: appDirectory, command: ['bun', 'run', 'lint'] });
       } finally {
         rmSync(unformatted, { force: true });
@@ -997,14 +998,10 @@ const main = async () => {
       message: `every key of .env.example is read by the app (${envKeys.join(', ')})`,
     });
     assert({
-      condition: ['lints', 'formatters'].every((folder) => {
-        const lines = readFileSync(join(appFolder, '.configs', folder, '.ignore'), 'utf8')
-          .split('\n')
-          .filter((line) => line.trim() !== '');
-
-        return lines.length > 0 && lines.every((line) => line.startsWith('#'));
-      }),
-      message: '.configs/lints/.ignore and .configs/formatters/.ignore hold only comment lines',
+      condition: ['linters/lint.toml', 'linters/oxlint.config.ts', 'formatters/fmt.toml'].every((file) =>
+        existsSync(join(appFolder, '.configs', file)),
+      ),
+      message: 'the app has .configs/linters/lint.toml, .configs/linters/oxlint.config.ts and .configs/formatters/fmt.toml',
     });
 
     // The same checks and the dev server with a .env copied from .env.example (removed again afterwards,
@@ -1217,8 +1214,8 @@ const main = async () => {
         'the six @venizia/ignis-* packages are devDependencies, so the library resolves one copy of each',
     });
     assert({
-      condition: scripts.join(',') === ['clean', 'lint', 'lint:fix', 'test', 'typecheck'].join(','),
-      message: `the scripts are exactly typecheck, lint, lint:fix, test and clean (found ${scripts.join(', ')})`,
+      condition: scripts.join(',') === ['clean', 'fmt', 'lint', 'lint:fix', 'test', 'typecheck'].join(','),
+      message: `the scripts are exactly typecheck, lint, lint:fix, fmt, test and clean (found ${scripts.join(', ')})`,
     });
     assert({
       condition: ['.configs/builders', 'index.html', '.env.example'].every(
@@ -1227,10 +1224,10 @@ const main = async () => {
       message: 'the library has no builders folder (no vite config), no html and no dev port',
     });
     assert({
-      condition: ['lints', 'formatters'].every((folder) =>
-        existsSync(join(lib, '.configs', folder, '.ignore')),
+      condition: ['linters/lint.toml', 'formatters/fmt.toml'].every((file) =>
+        existsSync(join(lib, '.configs', file)),
       ),
-      message: "the library shares the app's lint and formatter ignore files",
+      message: "the library shares the app's lint and formatter configs",
     });
     assert({
       condition: unsubstituted({ folder: lib }).length === 0,
