@@ -2074,3 +2074,236 @@ describe('ArdorApplication show and edit pages of a resource', () => {
     expect(getOne).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('ArdorApplication requireAuth', () => {
+  const Page = (props: { text: string }) => {
+    return <h1>{props.text}</h1>;
+  };
+
+  const TestLayout = (props: { children?: React.ReactNode }) => {
+    return <div>{props.children}</div>;
+  };
+
+  const makeContainer = (opts: { isSignInOn: boolean; checkAuth?: () => Promise<void> }) => {
+    const container = new Container();
+    container.bind({ key: BindingKey.build<unknown>({ key: CoreBindings.FEATURES }) }).toValue([]);
+    container
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }) })
+      .toValue({});
+
+    if (opts.isSignInOn) {
+      container
+        .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+        .toValue({ use: true });
+      container
+        .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }) })
+        .toValue({
+          checkAuth:
+            opts.checkAuth ??
+            (() => {
+              return Promise.resolve();
+            }),
+          checkError: () => {
+            return Promise.resolve();
+          },
+          login: () => {
+            return Promise.resolve();
+          },
+          logout: () => {
+            return Promise.resolve();
+          },
+          getPermissions: () => {
+            return Promise.resolve();
+          },
+        });
+    }
+
+    container
+      .bind({ key: CoreBindings.DEFAULT_I18N_PROVIDER })
+      .toValue(new DefaultI18nProvider({}, []).value(container));
+
+    return container;
+  };
+
+  const renderAt = (opts: {
+    path: string;
+    container: Container;
+    routes?: Array<TArdorRoute>;
+    resources?: React.ComponentProps<typeof ArdorApplication>['resources'];
+    isRequireAuth?: boolean;
+    authProvider?: AuthProvider;
+  }) => {
+    return render(
+      <MemoryRouter initialEntries={[opts.path]}>
+        <ArdorApplication
+          container={opts.container}
+          suspense={<span>loading</span>}
+          layout={TestLayout}
+          requireAuth={opts.isRequireAuth ?? false}
+          {...(opts.routes ? { routes: opts.routes } : {})}
+          {...(opts.resources ? { resources: opts.resources } : {})}
+          {...(opts.authProvider ? { authProvider: opts.authProvider } : {})}
+        />
+      </MemoryRouter>,
+    );
+  };
+
+  const loginRoute: TArdorRoute = {
+    path: '/login',
+    element: <Page text="Login page" />,
+    layout: { use: false },
+    auth: { use: false },
+  };
+
+  const signedOut = () => {
+    return Promise.reject(new Error('signed out'));
+  };
+
+  const throwsRequireAuth = /requireAuth.*sign-in/;
+
+  test('requireAuth with sign-in off fails at mount, with a route inside the layout', () => {
+    expect(() => {
+      return renderAt({
+        path: '/reports',
+        container: makeContainer({ isSignInOn: false }),
+        routes: [{ path: '/reports', element: <Page text="Reports" /> }],
+        isRequireAuth: true,
+      });
+    }).toThrow(throwsRequireAuth);
+  });
+
+  test('requireAuth with sign-in off fails at mount, with a route outside the layout', () => {
+    expect(() => {
+      return renderAt({
+        path: '/secret',
+        container: makeContainer({ isSignInOn: false }),
+        routes: [{ path: '/secret', element: <Page text="Secret" />, layout: { use: false } }],
+        isRequireAuth: true,
+      });
+    }).toThrow(throwsRequireAuth);
+  });
+
+  test('requireAuth with sign-in off fails at mount, with resources and no route', () => {
+    expect(() => {
+      return renderAt({
+        path: '/orders',
+        container: makeContainer({ isSignInOn: false }),
+        resources: [
+          {
+            name: 'orders',
+            list: () => {
+              return <Page text="Orders" />;
+            },
+          },
+        ],
+        isRequireAuth: true,
+      });
+    }).toThrow(throwsRequireAuth);
+  });
+
+  test('an authProvider prop counts as sign-in for requireAuth', async () => {
+    renderAt({
+      path: '/reports',
+      container: makeContainer({ isSignInOn: false }),
+      routes: [{ path: '/reports', element: <Page text="Reports" /> }],
+      isRequireAuth: true,
+      authProvider: {
+        checkAuth: () => {
+          return Promise.resolve();
+        },
+        checkError: () => {
+          return Promise.resolve();
+        },
+        login: () => {
+          return Promise.resolve();
+        },
+        logout: () => {
+          return Promise.resolve();
+        },
+        getPermissions: () => {
+          return Promise.resolve();
+        },
+      },
+    });
+
+    const result = await ActScreen.findByText('Reports');
+    expect(result).toBeDefined();
+  });
+
+  test('sign-in off without requireAuth leaves every page open', async () => {
+    renderAt({
+      path: '/reports',
+      container: makeContainer({ isSignInOn: false }),
+      routes: [
+        { path: '/reports', element: <Page text="Reports" /> },
+        { path: '/print', element: <Page text="Print" />, layout: { use: false } },
+      ],
+    });
+
+    const result2 = await ActScreen.findByText('Reports');
+    expect(result2).toBeDefined();
+  });
+
+  test('sign-in on under requireAuth: a signed-out visitor reaches the public page outside the layout, and not the signed-in page', async () => {
+    const routes: Array<TArdorRoute> = [
+      { path: '/reports', element: <Page text="Reports" /> },
+      {
+        path: '/status',
+        element: <Page text="Status" />,
+        layout: { use: false },
+        auth: { use: false },
+      },
+      loginRoute,
+    ];
+
+    renderAt({
+      path: '/status',
+      container: makeContainer({ isSignInOn: true, checkAuth: signedOut }),
+      routes,
+      isRequireAuth: true,
+    });
+
+    const result3 = await ActScreen.findByText('Status');
+    expect(result3).toBeDefined();
+    cleanup();
+
+    renderAt({
+      path: '/reports',
+      container: makeContainer({ isSignInOn: true, checkAuth: signedOut }),
+      routes,
+      isRequireAuth: true,
+    });
+
+    const result4 = await ActScreen.findByText('Login page');
+    expect(result4).toBeDefined();
+    expect(screen.queryByText('Reports')).toBeNull();
+  });
+
+  test('sign-in on without requireAuth: each page chooses with auth', async () => {
+    const routes: Array<TArdorRoute> = [
+      { path: '/reports', element: <Page text="Reports" />, auth: { use: true } },
+      { path: '/help', element: <Page text="Help" /> },
+      loginRoute,
+    ];
+
+    renderAt({
+      path: '/help',
+      container: makeContainer({ isSignInOn: true, checkAuth: signedOut }),
+      routes,
+    });
+
+    const result5 = await ActScreen.findByText('Help');
+    expect(result5).toBeDefined();
+    cleanup();
+
+    renderAt({
+      path: '/reports',
+      container: makeContainer({ isSignInOn: true, checkAuth: signedOut }),
+      routes,
+    });
+
+    const result6 = await ActScreen.findByText('Login page');
+    expect(result6).toBeDefined();
+    expect(screen.queryByText('Reports')).toBeNull();
+  });
+});

@@ -290,7 +290,7 @@ export const ProductList = () => {
 - **`layout`**: Main layout component wrapping page content.
 - **`title`**: Application title string or component.
 - **`basename`**: Base URL path prefix when running under a sub-path.
-- **`requireAuth`**: Flag requiring authentication for all routes.
+- **`requireAuth`**: Requires sign-in for every page, resources included. It needs sign-in on: without it, mounting throws. To mix public and signed-in pages, see [Mixing public and signed-in pages](../../references/features#mixing-public-and-signed-in-pages).
 - **`disableTelemetry`**: Flag disabling anonymous telemetry requests.
 
 ## Next steps

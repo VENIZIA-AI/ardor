@@ -180,7 +180,13 @@ export const AccountFeature: TFeature = Feature.define({
 
 - **A public page under `requireAuth`** needs both `layout: { use: false }` and `auth: { use: false }`. react-admin renders a route outside the layout before it checks sign-in, so ARDOR wraps such a route in `Authenticated` itself under `requireAuth`; `auth: { use: false }` lifts that. A route inside the layout waits for the sign-in check, so `auth: { use: false }` alone does not open it.
 - **Outside the layout is still guarded** when the route has `access` or `auth: { use: true }`, and under `requireAuth` when it does not say `auth: { use: false }`: a signed-out user goes to the sign-in page, as react-admin's `Authenticated` does.
+- **`requireAuth` needs sign-in.** With sign-in off, mounting throws, as for `auth: { use: true }`.
 - **The fields work the same** in the `routes` prop of `ArdorApplication` and in the `routes` of a feature.
+
+## Mixing public and signed-in pages
+
+With `requireAuth`, a public page stands outside the layout with `layout: { use: false }` and `auth: { use: false }`; every other page needs sign-in.
+Without `requireAuth`, pages choose for themselves: `auth: { use: true }` or `access` on a signed-in page, nothing on a public one, so a public page can stay inside the layout.
 
 ## Mount order and conflict checks
 

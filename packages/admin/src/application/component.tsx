@@ -115,12 +115,21 @@ const renderRoute = (opts: {
  * A route with `access`, or with `auth: { use: true }`, is open when nothing can answer it: react-admin treats a
  * missing auth provider as everyone signed in, and a provider with no `canAccess` allows every page. Failing at
  * mount keeps the route closed. `auth: { use: true }` asks for sign-in only, so it needs no permission provider.
+ * `requireAuth` promises sign-in for every page, so it fails the same way when there is no auth provider.
  */
 const assertAccessRoutesCanBeChecked = (opts: {
   routes: Array<TArdorRoute>;
   authProvider?: object;
+  isRequireAuth: boolean;
 }): void => {
-  const { routes, authProvider } = opts;
+  const { routes, authProvider, isRequireAuth } = opts;
+
+  if (isRequireAuth && !authProvider) {
+    throw getError({
+      message:
+        '[ArdorApplication] requireAuth is set, but sign-in is off, so nobody is asked to sign in | Turn sign-in on, or remove requireAuth to make the pages public',
+    });
+  }
 
   for (const route of routes) {
     const name = route.path ?? route.id;
@@ -320,7 +329,11 @@ export const ArdorApplication: React.FC<IArdorApplicationProps> = (
   };
 
   // The provider react-admin gets: a prop of the shell wins over the one the container resolved.
-  assertAccessRoutesCanBeChecked({ routes: mounted.routes, authProvider: adminProps.authProvider });
+  assertAccessRoutesCanBeChecked({
+    routes: mounted.routes,
+    authProvider: adminProps.authProvider,
+    isRequireAuth: adminProps.requireAuth === true,
+  });
 
   // The one the application passed, else a console logger named after the shell: built once, not per render.
   const applicationLogger = React.useMemo(() => {
