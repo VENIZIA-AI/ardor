@@ -23,7 +23,9 @@ Every ARDOR release is listed in the [changelogs](../../changelogs/) with who is
 | 0.4.4 | 0.4.5 | [Everything since 0.4.4](../../changelogs/2026-10-28-batch-overview) |
 | 0.4.5 | 0.4.6 | No changelog entry: no change to the code of the packages (release tooling, devDependencies and the lib preset only) |
 | 0.4.6 | 0.4.7 | [Everything since 0.4.6](../../changelogs/2026-11-02-batch-overview); run `ardor codemod namespace` below |
-| 0.4.7 | 0.4.8 | [Everything since 0.4.7](../../changelogs/0.4.8) (in progress); run the 0.4.8 codemods below |
+| 0.4.7 | 0.4.8 | [ARDOR 0.4.8](../../changelogs/0.4.8); run the 0.4.8 codemods below |
+| 0.4.8 | 0.5.0 | [ARDOR 0.5.0](../../changelogs/0.5.0); run the 0.5.0 codemods below |
+| 0.5.0 | 0.5.1 | [ARDOR 0.5.1](../../changelogs/0.5.1) (in progress); run `ardor codemod namespace` below |
 
 ## The codemods
 
@@ -36,9 +38,10 @@ Every ARDOR release is listed in the [changelogs](../../changelogs/) with who is
 | `ardor codemod base-application-import` | Imports `BaseArdorApplication` from `@venizia/ardor-admin` | 0.4.8 |
 | `ardor codemod build-info-options` | Deletes `onUnresolved` and `frameworkScope` from `buildInfoFile({ ... })` | 0.5.0 |
 | `ardor codemod default-providers` | Lists the default providers an app builds by hand; it only lists, you edit them | 0.4.8 |
+| `ardor codemod http-methods` | Moves `RequestMethods` and `TRequestMethod` to `HTTP.Methods` and `THTTPMethod` | 0.5.0 |
 | `ardor codemod no-auth` | Moves `noAuthPaths` and `noAuthPathRegex` into `noAuth: { paths, regex }` | 0.5.0 |
 
-All six take the same flags and safety rules, listed under [Flags and exit codes](#flags-and-exit-codes), except `--hooks` (only `namespace`) and `--write` (not `default-providers`). Commit your work first, preview each one, write, and run your formatter:
+All seven take the same flags and safety rules, listed under [Flags and exit codes](#flags-and-exit-codes), except `--hooks` (only `namespace`) and `--write` (not `default-providers`). Commit your work first, preview each one, write, and run your formatter:
 
 ```bash
 bun run ardor codemod auth-options src
@@ -82,7 +85,7 @@ An app with sign-in must say so: the auth options need `use: true`. The codemod 
 
 ### default-providers
 
-0.4.8 binds `DefaultRestDataProvider`, `DefaultAuthProvider`, `DefaultI18nProvider` and `DefaultAuthService` itself, so a method that builds one by hand can go. This codemod never writes: it prints one line, `path:line  the pattern  what to do`, for each `@provide` or `@provide` method that returns `<expr>.instantiate(X).value(<expr>)` for a default provider class, or under one of the three default provider keys.
+0.4.8 binds `DefaultRestDataProvider`, `DefaultAuthProvider`, `DefaultI18nProvider` and `DefaultAuthService` itself, so a method that builds one by hand can go. This codemod never writes: it prints one line, `path:line  the pattern  what to do`, for each `@provide` method that returns `<expr>.instantiate(X).value(<expr>)` for a default provider class, or under one of the three default provider keys.
 
 ```text
 src/configurations/shop.ts:12  authProvider(): instantiate(DefaultAuthProvider).value()  delete this method and the APPLICATION_INSTANCE it injects if nothing else uses it: ARDOR binds DefaultAuthProvider itself

@@ -72,7 +72,7 @@ export class StockApplication extends AbstractForeignApplication {
 // ... the rest of the file
 ```
 
-Svelte 5 (`mount` and `unmount` come from `svelte`; `unmount` answers a promise):
+Svelte 5 (`mount` and `unmount` come from `svelte`; `unmount` returns a promise):
 
 ```ts no-check
 import { mount, unmount } from 'svelte';
@@ -192,8 +192,8 @@ Add the name to `authorize.remotes` of every command the remote may call, and sh
 
 The page is an ordinary page of your app. It needs two calls from `@venizia/ardor/remote`:
 
-1. `ForeignFrame.connect({ contractVersion: '1' })` answers the host's handshake and gives the page its end of the channel.
-2. `ForeignFrame.syncRoute({ channel, router })` keeps the page's route and the host's history in step. `syncRoute` sends `READY`, and the host answers `READY` with the deep link, so you may call it after an `await`.
+1. `ForeignFrame.connect({ contractVersion: '1' })` replies to the host's handshake and gives the page its end of the channel.
+2. `ForeignFrame.syncRoute({ channel, router })` keeps the page's route and the host's history in step. `syncRoute` sends `READY`, and the host replies to `READY` with the deep link, so you may call it after an `await`.
 
 `router` is an object with `state.location.pathname`, `subscribe` and `navigate`. A react-router router fits as it is. Other routers need a small adapter:
 
@@ -205,14 +205,14 @@ List the page in the host with `ForeignFrame.remote({ name, url, contractVersion
 ## What you should see
 
 - The remote appears in the host, with its own CSS and none of the host's.
-- A button in the remote that calls the host (`ipc.invoke`) shows the host's answer; a host button that calls the remote shows the remote's answer.
+- A button in the remote that calls the host (`ipc.invoke`) shows the host's reply; a host button that calls the remote shows the remote's reply.
 - A frame: Back and Forward in the browser move the page through its routes, and a reload opens the path in the address bar.
 
 ## Common errors
 
 | What you see | Why | What to do |
 | --- | --- | --- |
-| `503` or `504 foreign.frame_unreachable` | 503: the page runs outside a frame. 504: the host did not answer in time | Open the page from a host that lists it with `ForeignFrame.remote` |
+| `503` or `504 foreign.frame_unreachable` | 503: the page runs outside a frame. 504: the host did not reply in time | Open the page from a host that lists it with `ForeignFrame.remote` |
 | `409 foreign.contract_mismatch` | The page and the host name different contract versions | Use the same `contractVersion` |
 | A deep link opens the first page | The page listens for `NAVIGATE` by hand and never sends `READY` | Send `READY` once the page listens, or use `syncRoute` |
 | Back steps through the page's own entries | The framework writes the address bar of the frame | Keep the route in memory, or replace `pushState` as above |
