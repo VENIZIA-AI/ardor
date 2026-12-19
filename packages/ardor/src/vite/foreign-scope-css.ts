@@ -128,13 +128,13 @@ const renameReferences = (opts: { root: Root; renamed: Map<string, string> }): v
   });
 };
 
-const wrap = (opts: { root: Root; scope: AtRule }): void => {
-  const { root, scope } = opts;
+const wrap = (opts: { root: Root; scope: AtRule; isKept: (node: ChildNode) => boolean }): void => {
+  const { root, scope, isKept } = opts;
   const outside: ChildNode[] = [];
   const nodes = [...root.nodes];
 
   for (const node of nodes) {
-    if (isOutside({ node })) {
+    if (isOutside({ node }) || isKept(node)) {
       outside.push(node);
     } else {
       scope.append(node);
@@ -206,7 +206,7 @@ export const foreignScopeCss: PluginCreator<IForeignScopeCssOptions> = (opts) =>
         renameReferences({ root, renamed });
       }
 
-      wrap({ root, scope: new helpers.AtRule({ name: 'scope', params }) });
+      wrap({ root, scope: new helpers.AtRule({ name: 'scope', params }), isKept: isOwnScope });
     },
   };
 };

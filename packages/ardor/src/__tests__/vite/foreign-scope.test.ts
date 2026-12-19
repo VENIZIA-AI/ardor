@@ -33,7 +33,9 @@ describe('foreignScopeCss', () => {
 
     expect(css).toContain('inventory__spin');
     expect(css.indexOf(SCOPE)).toBeLessThan(css.indexOf('.leak'));
-    expect(css.split(SCOPE).length).toBeGreaterThan(2);
+    expect(css.startsWith(`${SCOPE} { .a { color: red; } }`)).toBe(true);
+    expect(css.split(SCOPE)).toHaveLength(3);
+    expect(css.slice(css.indexOf(SCOPE, 5))).not.toContain('.a {');
   });
 
   test('a file that is only its own scope block is left as it is', async () => {

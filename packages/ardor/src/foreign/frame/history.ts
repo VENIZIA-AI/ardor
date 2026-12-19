@@ -34,8 +34,6 @@ export class FrameHistory {
   private pending: string | undefined;
   private current: string | undefined;
   private isScheduled = false;
-  /** Whether the address bar was under the base path when the route arrived: leaving it before the write cancels the write. */
-  private wasInBase = false;
   /** After a NAVIGATE, the next route is the frame's answer to it (a redirect, say): it replaces, never adds. */
   private isReplaceNext = false;
   private lastPush = 0;
@@ -65,7 +63,6 @@ export class FrameHistory {
 
         if (path !== undefined) {
           this.pending = path;
-          this.wasInBase = this.read() !== undefined;
           this.schedule();
         }
 
@@ -169,7 +166,7 @@ export class FrameHistory {
       return;
     }
 
-    if (pending === this.current || (this.wasInBase && this.read() === undefined)) {
+    if (pending === this.current || this.read() === undefined) {
       this.pending = undefined;
 
       return;

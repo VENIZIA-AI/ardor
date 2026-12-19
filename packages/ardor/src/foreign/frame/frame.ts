@@ -74,7 +74,7 @@ class FrameConnection {
     this.rate = new IPCRateCounter({ rateLimit: opts.rateLimit ?? IPCRateLimits.DEFAULT });
     this.unsubscribe = opts.transport.subscribe({
       handler: ({ message }) => {
-        if (message.type === IPCMessageTypes.INVOKE) {
+        if (message.type === IPCMessageTypes.INVOKE && this.port) {
           this.pending.add(message.id);
         }
 
@@ -198,6 +198,7 @@ class FrameConnection {
       };
 
       frame.contentWindow?.postMessage(refusal, origin);
+      this.failPending();
       this.port?.close();
       this.port = undefined;
       this.logger.warn('%s', error.message);

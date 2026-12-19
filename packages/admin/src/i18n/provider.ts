@@ -25,7 +25,7 @@ import { LazyLocale } from '#src/i18n/lazy-locale';
  *
  * @example
  * ```ts
- * import { configuration, CoreBindings, englishMessages, provide, vietnameseMessages } from '@venizia/ardor';
+ * import { configuration, CoreBindings, provide, vietnameseMessages } from '@venizia/ardor';
  *
  * @configuration()
  * export class I18nConfiguration {
@@ -34,7 +34,6 @@ import { LazyLocale } from '#src/i18n/lazy-locale';
  *     return {
  *       languages: [{ locale: 'en', name: 'English' }, { locale: 'vi', name: 'Tieng Viet' }],
  *       i18nSources: {
- *         en: englishMessages,
  *         // A loader runs the first time the locale is used, such as () => import('./vi').
  *         vi: async () => vietnameseMessages,
  *       },

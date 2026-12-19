@@ -1,4 +1,14 @@
-import { afterAll, afterEach, beforeAll, describe, expect, mock, spyOn, test } from 'bun:test';
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  beforeAll,
+  describe,
+  expect,
+  mock,
+  spyOn,
+  test,
+} from 'bun:test';
 
 import { FrameHistory } from '../../../foreign/frame/history.ts';
 import { ForeignContract } from '../../../foreign/ipc/contracts/foreign.contract.ts';
@@ -40,6 +50,10 @@ const route = (path: unknown): TIPCMessage => {
 const settle = (): Promise<void> => {
   return Bun.sleep(50);
 };
+
+beforeEach(() => {
+  globalThis.history.replaceState(null, '', '/notes');
+});
 
 afterEach(() => {
   mock.restore();
@@ -170,6 +184,19 @@ describe('FrameHistory', () => {
 
     expect(push).not.toHaveBeenCalled();
     expect(replace).not.toHaveBeenCalled();
+    expect(globalThis.location.pathname).toBe('/elsewhere');
+    history.close();
+  });
+
+  test('a route that arrives when the user is already outside the base path writes nothing', async () => {
+    const push = spyOn(globalThis.history, 'pushState');
+    const { history } = open();
+
+    globalThis.history.replaceState(null, '', '/elsewhere');
+    history.handle({ message: route('/late') });
+    await settle();
+
+    expect(push).not.toHaveBeenCalled();
     expect(globalThis.location.pathname).toBe('/elsewhere');
     history.close();
   });

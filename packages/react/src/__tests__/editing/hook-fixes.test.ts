@@ -162,6 +162,30 @@ describe('hooks log through the application logger', () => {
       expect(onSave).not.toHaveBeenCalled();
     });
 
+    test('data whose debounced save failed is saved again on unmount', async () => {
+      const onSave = jest
+        .fn()
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValue(undefined);
+
+      const { rerender, unmount } = renderHook(
+        ({ data }) => {
+          return useAutosave({ data, onSave, interval: millis(5), enableSaveOnUnmount: true });
+        },
+        { initialProps: { data: 'a' } },
+      );
+      rerender({ data: 'b' });
+      await act(async () => {
+        jest.advanceTimersByTime(20);
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      unmount();
+
+      expect(onSave).toHaveBeenCalledTimes(2);
+      expect(onSave).toHaveBeenLastCalledWith('b');
+    });
+
     test('changed data is saved once on unmount when asked', () => {
       const onSave = jest.fn();
 

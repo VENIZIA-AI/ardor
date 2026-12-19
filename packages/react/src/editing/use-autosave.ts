@@ -49,9 +49,15 @@ export const useAutosave = <TData, TReturn>(opts: IUseAutosaveOptions<TData, TRe
       return () => {};
     }
 
+    const previous = lastSaved.current;
+
     lastSaved.current = debouncedValueToSave;
 
     Promise.resolve(handleSave.current(debouncedValueToSave)).catch((error: unknown) => {
+      if (Object.is(lastSaved.current, debouncedValueToSave)) {
+        lastSaved.current = previous;
+      }
+
       logger.error('[useAutosave] Failed to save debounced value | error: %s', error);
     });
 

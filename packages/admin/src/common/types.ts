@@ -158,7 +158,7 @@ export interface II18nProviderOptions {
    * Messages by locale, layered from the bottom: ARDOR's `englishMessages`, the features' and the
    * application's messages of the fallback locale, then the features' and the application's own
    * messages of the chosen locale. A key a locale lacks reads in the layer below it.
-   * @default { en: englishMessages }
+   * @default {}
    */
   i18nSources?: Record<string, TI18nSource>;
   /** What `changeLocale` does with the choice. */
