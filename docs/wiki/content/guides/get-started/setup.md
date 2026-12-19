@@ -11,7 +11,7 @@ Install the tools to build an ARDOR admin by hand: Bun, a Vite project with Reac
 
 | Tool | Version | Required | Why |
 |---|---|---|---|
-| **Bun** | >= 1.4 | Yes | Installs dependencies and runs builds; ARDOR uses Bun across all packages |
+| **Bun** | >= 1.5 | Yes | Installs dependencies and runs builds; ARDOR uses Bun across all packages |
 | **REST API** | Any | Yes | Backing API for data and authentication; an IGNIS backend or `examples/5-mins-qs/api/server.ts` |
 | **Browser** | Current | Yes | The packages are compiled with `lib: ES2025, DOM, DOM.Iterable` |
 

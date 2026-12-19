@@ -14,7 +14,7 @@
 # -------------------------------------------------------------------------------
 # Dependencies stage
 # -------------------------------------------------------------------------------
-FROM docker.io/oven/bun:1.4.3-alpine AS deps
+FROM docker.io/oven/bun:1.5.0-alpine AS deps
 
 # A private registry, when the build runs where the public one is not reachable. Empty by default.
 # The URL stays in the metadata of this stage and the next two (not in the final image): never put a user or a
