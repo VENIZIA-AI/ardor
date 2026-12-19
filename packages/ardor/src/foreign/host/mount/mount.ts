@@ -49,6 +49,8 @@ export interface IForeignMounted<T extends IIPCContract = ILooseIPCContract> {
    * command the remote serves. Closed by `destroy`; absent without `ipc`.
    */
   readonly channel?: IIPCTypedChannel<T>;
+  /** The same channel with its whole surface (`emit`, `listen`), for a channel hook; absent without `ipc`. */
+  readonly raw?: IIPCChannel;
   /** Destroys the remote and closes its channel; safe to call twice. */
   destroy(): Promise<void>;
 }
@@ -106,6 +108,7 @@ export class ForeignMount {
 
     return {
       channel: ends?.parent,
+      raw: ends?.parent,
       destroy: () => {
         task ??= ForeignMount.teardown({ provider, container, remote, ends, server: ipc });
 

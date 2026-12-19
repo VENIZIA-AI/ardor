@@ -1,13 +1,9 @@
 import type { IIPCTypedChannel, ILooseIPCContract } from '../../ipc/common/types.ts';
 import type { IIPCContract } from '../../ipc/contracts/contract.ts';
 import type { IIPCServer } from '../../ipc/server/server.ts';
-import type {
-  IForeignLeaveAnswer,
-  IForeignRemote,
-  TForeignProvider,
-} from '../../wire/common/types.ts';
+import type { IForeignRemote, TForeignProvider } from '../../wire/common/types.ts';
+import type { IForeignChannelHandle } from '../channel/channel.hook.ts';
 import type { IForeignGetOptions, IForeignLoadOptions } from '../remotes/remotes.ts';
-import type { IDuration } from '@venizia/ignis-helpers/common';
 import type { ReactNode } from 'react';
 
 /** What the host needs of `ForeignRemotes`; the class satisfies it, a test can stand in. */
@@ -15,6 +11,12 @@ export interface IForeignRemotesLike {
   get(opts: IForeignGetOptions): Promise<IForeignRemote>;
   load(opts: IForeignLoadOptions): Promise<TForeignProvider>;
 }
+
+/** What `ForeignOutlet` takes as `channel`: the handle of any `ForeignChannelHook`. */
+export type TForeignChannelHandleLike = Pick<
+  IForeignChannelHandle<IIPCContract, IIPCContract>,
+  'checkLeave'
+>;
 
 /** Who the host runs for; a change of either remounts the remote. */
 export interface IForeignIdentity {
@@ -47,14 +49,13 @@ export interface IForeignHostContextProviderProps extends Omit<
   children?: ReactNode;
 }
 
-/** What `onBeforeLeave` of `ForeignOutlet` receives: `check` asks the remote whether the user may leave. */
-export interface IForeignBeforeLeaveOptions {
-  check(opts?: { timeout?: IDuration; signal?: AbortSignal }): Promise<IForeignLeaveAnswer>;
-}
-
 /** What `onMounted` of `ForeignOutlet` receives. */
 export interface IForeignOutletMountedOptions<T extends IIPCContract = ILooseIPCContract> {
-  /** The host's end of the remote's channel, closed when the outlet unmounts; absent without a channel server. */
+  /**
+   * The host's end of the remote's channel, closed when the outlet unmounts; absent without a channel server.
+   * Call it through this argument, not through a channel hook's handle: the handle is filled after this
+   * callback returns.
+   */
   channel?: IIPCTypedChannel<T>;
 }
 
@@ -70,8 +71,8 @@ export interface IForeignOutletProps<T extends IIPCContract = ILooseIPCContract>
   /** Called once each time the remote mounts; read from the latest render, so a new function does not remount. */
   onMounted?(opts: IForeignOutletMountedOptions<T>): void;
   /**
-   * Called each time the remote mounts with `check`, which asks the remote whether the user may leave (3 s by
-   * default; any failure, a timeout included, means yes). The host's router guard calls it.
+   * The handle a `ForeignChannelHook` made: the outlet puts the channel of each mount into it and takes it out
+   * when the remote unmounts. One handle serves one outlet.
    */
-  onBeforeLeave?(opts: IForeignBeforeLeaveOptions): void;
+  channel?: TForeignChannelHandleLike;
 }

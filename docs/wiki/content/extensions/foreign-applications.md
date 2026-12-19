@@ -447,20 +447,19 @@ The provider takes `identity`, `fallback` and `onError`, and a prop that is not 
 | `props` | none | Extra fields for the remote's `render` |
 | `fallback` | the provider's | `loading` and `error({ error, retry })`, merged key by key |
 | `identity` | the provider's | `tenantId` and `userId`, merged key by key |
+| `channel` | none | The handle of a `ForeignChannelHook`, filled while the remote is mounted |
 | `onMounted` | none | `({ channel })`, called each time the remote mounts; `channel` is the host's end (`undefined` without `IPCComponent`) |
-| `onBeforeLeave` | none | `({ check })`, called each time the remote mounts; `check` asks the remote if the user may leave |
 
-A prop that is `undefined` leaves the provider's value in place; it does not wipe it. The outlet remounts the remote when `remote`, the tenant or the user changes, because its key is `remote:tenantId:userId`. The identity only forms that key: it is not passed to the remote. A change of `basePath` loads it again. A change of `props`, `onMounted` or `onBeforeLeave` does not remount. The `retry` of the error fallback loads the remote again with `isFresh`. `onError({ remote, error })` hears every failure. An outlet outside a provider throws `foreign.host_missing`.
+A prop that is `undefined` leaves the provider's value in place; it does not wipe it. The outlet remounts the remote when `remote`, the tenant or the user changes, because its key is `remote:tenantId:userId`. The identity only forms that key: it is not passed to the remote. A change of `basePath` loads it again. A change of `props` or `onMounted` does not remount. The `retry` of the error fallback loads the remote again with `isFresh`. `onError({ remote, error })` hears every failure. An outlet outside a provider throws `foreign.host_missing`.
 
 When a list entry has a `contractVersion`, the remote must report the same one (the `contractVersion` option of `ForeignApplication`). If it differs, nothing renders and the outlet fails with 409 `foreign.contract_mismatch`. An entry without `contractVersion` is not checked.
 
 ### Call a command of the remote
 
-Each mount has its own channel. The host reaches its end through the `onMounted` prop of `ForeignOutlet`. `channel.invoke({ command, args })` calls a command the remote serves. Give the outlet the contract of the remote as a type argument, and the compiler checks the command name, the args and the result type. The contract adds nothing at run time: the side that serves a command checks its own args, and the host does not check the result.
+Each mount has its own channel. The host reaches it through a handle that `ForeignChannelHook` makes: declare the hook once with the contract of the host (`source`) and the contract of the remote (`target`), call it in the component that shows the outlet, and pass the handle to the outlet as `channel`. `handle.invoke({ command, args })` calls a command the remote serves, `handle.emit` sends an event of the host's contract and `handle.listen` hears an event of the remote's. The compiler checks the command name, the args and the result type. The contract adds nothing at run time: the side that serves a command checks its own args, and the host does not check the result.
 
 ```tsx
-import { useRef } from 'react';
-import { ForeignOutlet, IPCContract, type IIPCTypedChannel } from '@venizia/ardor/host';
+import { ForeignChannelHook, ForeignOutlet, IPCContract } from '@venizia/ardor/host';
 import { ConstClass } from '@venizia/ignis-helpers/common';
 
 function schema<T>(check: (value: unknown) => value is T) {
@@ -505,11 +504,18 @@ const InventoryContract = IPCContract.define({ contract: {
 } });
 
 
+const ShellContract = IPCContract.define({ contract: { version: '1', commands: {}, events: {} } });
+
+const useShellToInventoryChannel = ForeignChannelHook.create<{
+  source: typeof ShellContract;
+  target: typeof InventoryContract;
+}>();
+
 export const Inventory = () => {
-  const channel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
+  const inventory = useShellToInventoryChannel();
 
   const refresh = async (): Promise<void> => {
-    const count = await channel.current?.invoke({
+    const count = await inventory.invoke({
       command: InventoryCommands.COUNT,
       args: { sku: 'A1' },
     });
@@ -520,21 +526,17 @@ export const Inventory = () => {
   return (
     <>
       <button onClick={refresh}>Refresh</button>
-      <ForeignOutlet<typeof InventoryContract>
-        remote="inventory"
-        basePath="/inventory"
-        onMounted={({ channel: mounted }) => {
-          channel.current = mounted;
-        }}
-      />
+      <ForeignOutlet remote="inventory" basePath="/inventory" channel={inventory} />
     </>
   );
 };
 ```
 
-- `onMounted` runs once each time the remote mounts. A new tenant, user or remote mounts it again, so `onMounted` runs again with a new channel. The outlet reads the prop from its latest render, so a new function on each render does not remount.
-- `channel` is `undefined` when `IPCComponent` is not registered.
-- The channel closes when the remote unmounts. A call on it then rejects with `503 ipc.channel_closed`.
+- The outlet fills the handle each time the remote mounts and empties it when the remote unmounts. Before the mount and after the unmount `invoke` rejects with `503 ipc.channel_closed`, `emit` drops the event and `listen` does nothing; an effect that calls `listen` runs again when the channel arrives, because the hook then answers a new handle.
+- One handle serves one outlet. Two outlets of the same remote each call the hook. Giving one handle to two outlets logs a warning.
+- Without `IPCComponent` there is no channel, and the handle stays empty.
+- The handle changes each time a channel arrives or leaves, so a guard that outlives one render (a callback with empty dependencies, a router loader defined outside React) must read the latest handle, for example by listing it in the dependencies as the example below does. An event the remote sends while it renders, before the host's effect has run `listen` again, is not heard: have the remote answer a command instead, or send the event after its first render.
+- `onMounted({ channel })` still runs once each time the remote mounts, with the host's end of that channel. Use that argument inside `onMounted`: the handle is filled just after it returns. The outlet reads the prop from its latest render, so a new function on each render does not remount.
 - A command the remote does not serve rejects with `501 ipc.command_unknown`.
 - Without a type argument the channel accepts any command name and any args, and the result is `unknown`.
 - A remote that is not an ARDOR app serves the command with `ipc.handle({ command, handler })` on the `ipc` its `render` receives. Nothing checks those args.
@@ -630,13 +632,13 @@ export const InventoryContract = IPCContract.define({ contract: {
   },
 } });
 
-const useShellChannel = IPCChannelHook.create<{
+const useInventoryToShellChannel = IPCChannelHook.create<{
   source: typeof InventoryContract;
   target: typeof ShellContract;
 }>();
 
 const Picker = () => {
-  const channel = useShellChannel();
+  const channel = useInventoryToShellChannel();
   const [token, setToken] = useState('');
 
   useEffect(() => {
@@ -794,7 +796,7 @@ export default ForeignApplication.fromArdor({
 });
 ```
 
-The host asks through the check `ForeignOutlet` hands to `onBeforeLeave`. The check answers `{ isAllowed }`:
+The host asks with `checkLeave()` on the channel handle of the outlet. It answers `{ isAllowed }`:
 
 | What happens | `isAllowed` |
 |---|---|
@@ -808,24 +810,33 @@ The host asks through the check `ForeignOutlet` hands to `onBeforeLeave`. The ch
 
 Only an explicit `false` keeps the user. Every failure lets the user leave, whatever its cause: a timeout, an unserved command, a closed channel, a handler that throws (`500`), a `422` from the remote's own check of the args, or an answer that is not `{ isAllowed }`. The answer itself is never validated. A slow or broken remote never traps the user.
 
-`ForeignOutlet` calls `onBeforeLeave` with `{ check }` each time the remote mounts; keep the latest one and call it from your router guard. A check kept from a remote that has since unmounted finds its channel closed and answers `isAllowed: true`. The outlet cannot stop the host's router itself, so the guard is yours. With React Router 7 and a data router, `useBlocker` holds the navigation while the check runs:
+Call `handle.checkLeave()` from your router guard. A handle whose remote has unmounted, or has not mounted yet, has no channel and answers `isAllowed: true`. The outlet cannot stop the host's router itself, so the guard is yours. With React Router 7 and a data router, `useBlocker` holds the navigation while the check runs:
 
 ```tsx
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useBlocker } from 'react-router-dom';
-import { ForeignOutlet } from '@venizia/ardor/host';
+import { ForeignChannelHook, ForeignOutlet, IPCContract } from '@venizia/ardor/host';
 
-type TCheck = (opts?: { signal?: AbortSignal }) => Promise<{ isAllowed: boolean }>;
+const ShellContract = IPCContract.define({ contract: { version: '1', commands: {}, events: {} } });
+const OrdersContract = IPCContract.define({ contract: { version: '1', commands: {}, events: {} } });
+
+const useShellToOrdersChannel = ForeignChannelHook.create<{
+  source: typeof ShellContract;
+  target: typeof OrdersContract;
+}>();
+
+const isOrders = (pathname: string): boolean => {
+  return pathname === '/orders' || pathname.startsWith('/orders/');
+};
 
 export const OrdersPage = () => {
-  const checkRef = useRef<TCheck | undefined>(undefined);
+  const orders = useShellToOrdersChannel();
 
   // Hold every navigation that leaves /orders while the remote is asked.
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {
-    const isLeaving =
-      currentLocation.pathname.startsWith('/orders') && !nextLocation.pathname.startsWith('/orders');
-
-    return isLeaving && checkRef.current !== undefined;
+    return (
+      isOrders(currentLocation.pathname) && !isOrders(nextLocation.pathname)
+    );
   });
 
   useEffect(() => {
@@ -836,9 +847,7 @@ export const OrdersPage = () => {
     const controller = new AbortController();
 
     const ask = async (): Promise<void> => {
-      const { isAllowed } = (await checkRef.current?.({ signal: controller.signal })) ?? {
-        isAllowed: true,
-      };
+      const { isAllowed } = await orders.checkLeave({ signal: controller.signal });
 
       if (controller.signal.aborted) {
         return;
@@ -856,23 +865,15 @@ export const OrdersPage = () => {
     return () => {
       controller.abort();
     };
-  }, [blocker]);
+  }, [blocker, orders]);
 
-  return (
-    <ForeignOutlet
-      remote="orders"
-      basePath="/orders"
-      onBeforeLeave={({ check }) => {
-        checkRef.current = check;
-      }}
-    />
-  );
+  return <ForeignOutlet remote="orders" basePath="/orders" channel={orders} />;
 };
 ```
 
-When the check answers `isAllowed: false`, `blocker.reset()` keeps the user on the page, and the remote shows its own message, such as "You have unsaved changes". A closing browser tab is not a navigation of the router: it needs the browser's `beforeunload` event, which a remote cannot answer asynchronously.
+When the remote answers `isAllowed: false`, `blocker.reset()` keeps the user on the page, and the remote shows its own message, such as "You have unsaved changes". A closing browser tab is not a navigation of the router: it needs the browser's `beforeunload` event, which a remote cannot answer asynchronously.
 
-`check({ timeout })` takes another `IDuration` for one call, for example `{ unit: 'millisecond', value: 500 }`.
+`checkLeave({ timeout })` takes another `IDuration` for one call, for example `{ unit: 'millisecond', value: 500 }`.
 
 ## Show an app you do not trust
 

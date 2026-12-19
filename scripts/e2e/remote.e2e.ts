@@ -66,6 +66,8 @@ const { label, scope, title, count } = SELECTED;
 const lower = title.toLowerCase();
 const TEST_TIMEOUT = 60_000;
 const CYCLES = 100;
+const MEASURE_TRIES = 10;
+const MEASURE_WAIT_MS = 200;
 const WARM_UP_CYCLES = 3;
 const CARD_PROPS = [
   'font-size',
@@ -125,7 +127,7 @@ const toggleRemote = async (opts: { isShown: boolean }): Promise<void> => {
 };
 
 /** The page after a garbage collection (Chromium: Chrome's counters too): what a mount cycle must not grow. */
-const measure = async () => {
+const measureOnce = async () => {
   const counters: { listeners?: number; chromeNodes?: number } = {};
 
   if (cdp) {
@@ -152,6 +154,25 @@ const measure = async () => {
   });
 
   return { ...counters, ...dom };
+};
+
+/** The reading once it stops changing: Chrome frees a last listener a little after the garbage collection. */
+const measure = async () => {
+  let previous = await measureOnce();
+
+  for (let attempt = 0; attempt < MEASURE_TRIES; attempt += 1) {
+    await page.waitForTimeout(MEASURE_WAIT_MS);
+
+    const current = await measureOnce();
+
+    if (JSON.stringify(current) === JSON.stringify(previous)) {
+      return current;
+    }
+
+    previous = current;
+  }
+
+  return previous;
 };
 
 beforeAll(async () => {
