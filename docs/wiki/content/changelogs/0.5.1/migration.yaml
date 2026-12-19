@@ -134,7 +134,9 @@ ignis-names-codemod:
   upgrade:
     steps:
       - 'Nothing to do when `bun check` reports no old IGNIS name: the app already follows `ignis-uppercase-names`.'
-      - 'Run `bun run ardor codemod namespace --write` inside the package. It renames the IGNIS names that ARDOR re-exports, where you import them from `@venizia/ardor`, `@venizia/ardor-kernel` or their `/repository` entry, and the `baseUrl` of a class that extends `HttpDataSource` in the same file. It lists what it leaves.'
+      - 'Update the ARDOR packages and the IGNIS packages to the new version first, and TypeScript to 6 or later.'
+      - 'Run `bun run ardor codemod namespace --write` inside the package. It renames the IGNIS names that ARDOR re-exports, where you import them from `@venizia/ardor`, `@venizia/ardor-kernel` or their `/repository` entry, and the `baseUrl` of a class that extends `HttpDataSource` in the same file. It lists what it leaves. The same run also rewrites the hook durations of `hook-duration-codemod`.'
+      - 'Commit what the codemod changed: `devz codemod class-renames --write` refuses a file with local changes.'
       - 'Run `bun node_modules/.bin/devz codemod class-renames --write --all` for the names you import from an IGNIS package.'
       - 'Run `bun check`, and rename by hand what the codemods listed, as `ignis-uppercase-names` says.'
   downgrade:
@@ -235,7 +237,8 @@ hook-duration-codemod:
   upgrade:
     steps:
       - 'Nothing to do when `bun check` reports no old hook option: the app already follows `hook-duration-options`.'
-      - 'Run `bun run ardor codemod namespace --write` inside the package. It rewrites `resetMs`, `writeDelayMs` and a numeric `delay` or `interval` into `{ value, unit: DurationUnits.MILLISECOND }` when the call passes an object literal, and adds the `DurationUnits` import. It lists options held in a variable, a spread, a value that may be `undefined` and a hook imported as a namespace.'
+      - 'Nothing to run again when you already ran `bun run ardor codemod namespace --write` for `ignis-names-codemod`: the same run rewrites the durations.'
+      - 'Otherwise run `bun run ardor codemod namespace --write` inside the package. It rewrites `resetMs`, `writeDelayMs` and a numeric `delay` or `interval` into `{ value, unit: DurationUnits.MILLISECOND }` when the call passes an object literal, and adds the `DurationUnits` import. It lists options held in a variable, a spread and a value that may be `undefined`. It does not read a hook imported as a namespace (`import * as R`): `bun check` finds those calls.'
       - 'Run `bun check`, and set by hand what the codemod listed, as `hook-duration-options` says.'
   downgrade:
     steps:
