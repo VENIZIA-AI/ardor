@@ -165,7 +165,7 @@ const run = (opts: {
 
   console.log(`  ok  ${label}${opts.expectFailure ? ' (refused, as expected)' : ''}`);
 
-  return { code: proc.exitCode, output };
+  return { code: proc.exitCode ?? 1, output };
 };
 
 /**
@@ -1421,7 +1421,7 @@ const main = async () => {
         network,
         '--network-alias',
         'api',
-        'docker.io/oven/bun:1.4.3-alpine',
+        'docker.io/oven/bun:1.5.0-alpine',
         'bun',
         '-e',
         `Bun.serve({ port: 3000, fetch: (request) => new URL(request.url).pathname === '/api/hello' ? Response.json({ message: 'Hello from IGNIS!' }) : new Response('not found', { status: 404 }) })`,

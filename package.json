@@ -45,17 +45,17 @@
       "@tailwindcss/vite": "^4.3.5",
       "@tanstack/react-query": "^5.108.7",
       "@testing-library/react": "^16.3.3",
-      "@types/bun": "^1.4.5",
+      "@types/bun": "^1.5.0",
       "@types/node": "^26.6.12",
       "@types/react": "^19.3.3",
       "@types/react-dom": "^19.3.0",
-      "@venizia/dev-configs": "^0.5.1-5",
-      "@venizia/ignis-boot": "^0.5.1-6",
-      "@venizia/ignis-connectors": "^0.5.1-5",
-      "@venizia/ignis-filter": "^0.5.1-3",
-      "@venizia/ignis-helpers": "^0.5.1-5",
-      "@venizia/ignis-inversion": "^0.5.1-3",
-      "@venizia/ignis-kernel": "^0.5.1-5",
+      "@venizia/dev-configs": "^0.5.1-6",
+      "@venizia/ignis-boot": "^0.5.1-7",
+      "@venizia/ignis-connectors": "^0.5.1-6",
+      "@venizia/ignis-filter": "^0.5.1-4",
+      "@venizia/ignis-helpers": "^0.5.1-6",
+      "@venizia/ignis-inversion": "^0.5.1-4",
+      "@venizia/ignis-kernel": "^0.5.1-6",
       "@vitejs/plugin-react": "^6.3.1",
       "@vitejs/plugin-vue": "^6.1.2",
       "class-variance-authority": "^0.7.1",
@@ -101,6 +101,6 @@
     }
   },
   "engines": {
-    "bun": ">=1.4"
+    "bun": ">=1.5"
   }
 }

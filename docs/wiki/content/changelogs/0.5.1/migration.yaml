@@ -269,6 +269,27 @@ typescript-6-peer:
       - 'Pin the four ARDOR packages to the version before this one, and TypeScript 5 can stay.'
   data: Nothing stored changes.
 
+bun-1-5-floor:
+  symbols: ['engines.bun']
+  upgrade:
+    steps:
+      - 'Install Bun 1.5.0 or newer: `bun upgrade`, or the image `oven/bun:1.5.0-alpine` in a Dockerfile.'
+      - 'Set `"bun": ">=1.5"` under `engines` in your `package.json`.'
+      - 'Pin `bun-version: 1.5.0` in the `setup-bun` step of your CI.'
+      - 'Update `@types/bun` to `^1.5.0`. A script that reads `exitCode` of a spawned process now gets `number | null`: treat `null` as a failure.'
+      - 'An app or a source-only feature package that sets `noEmit` adds `"declaration": false` and `"declarationMap": false` next to it in its `tsconfig.json`: Bun 1.5 `bun check` otherwise reports TS2883 on a method with no return type. A package you publish keeps its declarations.'
+      - 'Bun 1.5 writes `tsconfig.bun-check.tsbuildinfo` where you run `bun check`. Add `*.tsbuildinfo` to `.gitignore`, or set `tsBuildInfoFile` under `node_modules/.tmp`.'
+      - 'Tests and builds changed too: read the IGNIS 0.5.1 item `bun-1-5-required` (awaiting `.resolves`, `mock.module` with `--isolate=modules --parallel`, dev mode, `NODE_ENV` in builds).'
+      - 'Run `bun check` and `bun test`, and fix what they name.'
+    before: |-
+      "engines": { "bun": ">=1.4" }
+    after: |-
+      "engines": { "bun": ">=1.5" }
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to the version before this one and keep Bun 1.4.'
+  data: Nothing stored changes.
+
 src-imports:
   symbols: [moduleResolution]
   upgrade:

@@ -49,7 +49,7 @@
   "checks": ["typecheck", "lint", "test"],
   "imports": { "#src/*.json": "./src/*.json", "#src/*": "./src/*.js" },
   "exports": { ".": "./src/index.ts" },
-  "packageFields": { "type": "module", "sideEffects": false, "engines": { "bun": ">=1.4" } },
+  "packageFields": { "type": "module", "sideEffects": false, "engines": { "bun": ">=1.5" } },
   "files": "./files",
   "atlas": []
 }

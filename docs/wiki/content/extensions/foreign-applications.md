@@ -67,6 +67,8 @@ import {
 } from '@venizia/ardor';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { RetryBackoffStrategies, RetryJitterModes } from '@venizia/ignis-helpers/core';
+import { getError } from '@venizia/ignis-inversion';
+import { ForeignFederation } from '@venizia/ardor/federation';
 
 export class Application extends AbstractArdorApplication {
   getAppInfo(): IApplicationInfo {
@@ -79,8 +81,22 @@ export class Application extends AbstractArdorApplication {
       options: {
         remotes: async () => {
           const response = await fetch('/api/remotes');
+          const rows: unknown = await response.json();
 
-          return response.json();
+          if (!Array.isArray(rows)) {
+            throw getError({ message: '[remotes] the list must be an array' });
+          }
+
+          return rows.map((row) => {
+            const name = Reflect.get(Object(row), 'name');
+            const entry = Reflect.get(Object(row), 'entry');
+
+            if (typeof name !== 'string' || typeof entry !== 'string') {
+              throw getError({ message: '[remotes] a row needs a name and an entry' });
+            }
+
+            return ForeignFederation.remote({ name, entry });
+          });
         },
         retry: {
           maxAttempts: 3,
@@ -105,7 +121,7 @@ export class Application extends AbstractArdorApplication {
 | `fallback` | `loading` and `error({ error, retry })`, shown by every outlet |
 | `onError` | `({ remote, error })`, called for every failure of an outlet |
 
-`remotes` is called once, and a failed call is tried again on the next use; `retry` covers the loading of a remote, not this call, so retry inside your function if you need it. Fetch the list from your own origin: the host loads whatever it returns. A literal list works as well: `remotes: () => [{ name: 'inventory', load: () => import('./inventory') }]`. The host calls `load({ isFresh })` inside `retry`: `isFresh` is true on a forced reload and on every try after the first, so a loader that caches can skip its cache. `ForeignFederation.remote` registers the remote in a Module Federation instance made for that remote, forcing the registration when `isFresh` is true, and loads its `application` module. The host then calls the provider factory that is the module's default export. A provider has two functions, `render({ dom, basename })` and `destroy({ dom })`: this is the wire of the Module Federation bridge, so a remote built with the bridge loads too.
+`remotes` is called once, and a failed call is tried again on the next use; `retry` covers the loading of a remote, not this call, so retry inside your function if you need it. Fetch the list from your own origin: the host loads whatever it returns. `response.json()` answers `any`, so check each row before you use it. JSON cannot carry `load`, so map each checked row through `ForeignFederation.remote` (or `ForeignFrame.remote`) as above; a row without `load` is refused with `foreign.list_unreadable`. A literal list works as well: `remotes: () => [{ name: 'inventory', load: () => import('./inventory') }]`. The host calls `load({ isFresh })` inside `retry`: `isFresh` is true on a forced reload and on every try after the first, so a loader that caches can skip its cache. `ForeignFederation.remote` registers the remote in a Module Federation instance made for that remote, forcing the registration when `isFresh` is true, and loads its `application` module. The host then calls the provider factory that is the module's default export. A provider has two functions, `render({ dom, basename })` and `destroy({ dom })`: this is the wire of the Module Federation bridge, so a remote built with the bridge loads too.
 
 Loading and listing fail with a `normalized.code`:
 

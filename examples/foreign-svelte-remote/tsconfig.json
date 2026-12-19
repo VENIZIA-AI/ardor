@@ -4,6 +4,8 @@
   "compilerOptions": {
     "types": ["vite/client", "bun"],
     "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
     "isolatedModules": true
   },
   "include": ["src", ".configs/builders/vite.config.ts"]
