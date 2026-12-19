@@ -5,7 +5,7 @@ description: Hooks that reach the application container, resolve a service, repo
 
 # Container and Redux hooks
 
-These hooks read the application container, so a component calls a service without importing an instance. They all live on `Ardor` (see [Hooks](../hooks#one-name-for-every-hook-ardor)).
+These hooks read the application container, so a component calls a service without importing an instance. The container hooks live on `Ardor` (see [Hooks](../hooks#one-name-for-every-hook-ardor)); the Redux factories are top-level exports.
 
 ```tsx
 import { Ardor, service } from '@venizia/ardor';
@@ -26,11 +26,15 @@ export function Total() {
 
 ## Reach the container
 
+All three need `ApplicationContext` in the tree. `Container` comes from `@venizia/ignis-inversion` and `ILogger` from `@venizia/ignis-helpers/core`.
+
 | Hook | Returns | Throws when |
 | --- | --- | --- |
 | `useApplicationContext()` | the `Container` of `ApplicationContext` | no container is mounted: `[useApplicationContext] must be used within a ApplicationContextProvider` |
-| `useApplicationContainer(opts?)` | `opts.container`, else the `ApplicationContext` one | neither exists: `[useApplicationContainer] Failed to determine the application container!` |
+| `useApplicationContainer(opts?)` | `opts.container`, otherwise the container from `ApplicationContext` | neither exists: `[useApplicationContainer] Failed to determine the application container!` |
 | `useApplicationLogger()` | the `ILogger` of `ApplicationContext` | no logger is mounted: `[useApplicationLogger] must be used within a ApplicationContextProvider` |
+
+`useApplicationContainer` takes `{ container?: Container }`, so it works without `ApplicationContext` when you pass one.
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
@@ -43,26 +47,24 @@ export function ContainerStatus() {
 }
 ```
 
-`Container` comes from `@venizia/ignis-inversion` and `ILogger` from `@venizia/ignis-helpers/core`. `useApplicationContainer` takes `{ container?: Container }`.
-
 ## Resolve a binding: `useInjectable`
 
-Pass `{ target }` for a class: the key recorded on the class is used and the hook returns an instance of it.
+Pass `{ target }` to resolve a class by its registered binding key. The hook returns an instance of that class.
 
 ```tsx
 import { Ardor, service } from '@venizia/ardor';
 
 @service()
-class PricingService {
-  total(opts: { quantity: number }) {
-    return opts.quantity * 3;
+class TaxService {
+  rate() {
+    return 0.1;
   }
 }
 
-export function Total() {
-  const pricingService = Ardor.useInjectable({ target: PricingService });
+export function TaxRate() {
+  const taxService = Ardor.useInjectable({ target: TaxService });
 
-  return <span>{pricingService.total({ quantity: 2 })}</span>;
+  return <span>{taxService.rate()}</span>;
 }
 ```
 
@@ -88,19 +90,21 @@ export function TenantHeaderButton() {
 | --- | --- | --- |
 | `target` | required with no `key` | The class to resolve (`TClass<TInstance>`). |
 | `key` | required with no `target` | The binding key (`TBindingKey<TValue>`). A plain string does not compile. |
-| `container` | the `ApplicationContext` container | The container to resolve from. |
+| `container` | the container of `ApplicationContext` | The container to resolve from. Needs `ApplicationContext` when left out. |
 
 It returns the instance type of `target`, or the type the key carries: `BindingKey.build<T>` gives `T`, and the `CoreBindings` keys give `IDataProvider`, `IAuthProvider` and react-admin's `I18nProvider`.
 
 - `target` needs a class that a stereotype decorator (`@service()`, `@repository()`) or a registration helper gave a key: an undecorated class throws.
-- If the key is bound to another class (two classes of one name share `<namespace>.<ClassName>`), the hook throws and names the key and the class. A subclass bound under its parent's key is accepted.
+- If the key is bound to another class (two classes with the same name share `<namespace>.<ClassName>`), the hook throws and names the key and the class. A subclass bound under its parent's key is accepted.
 - A key bound with `toValue` or `toProvider` holds the value, not a class: `DEFAULT_REST_DATA_PROVIDER` holds the `IDataProvider` the provider returns, not a `DefaultRestDataProvider`.
 - The hook resolves on every render. A `BindingScopes.TRANSIENT` binding gives a new instance each time, so keep an instance that holds state in a `SINGLETON` binding (the default).
 - A minifier that renames classes changes keys derived from `<namespace>.<ClassName>`: pin the key with `binding: { namespace, key }` on the class, or resolve by `{ target }`. See [Binding keys](../binding-keys).
 
 ## Resolve by namespace
 
-`useService`, `useRepository`, `useProvider`, `useComponent` and `useConfiguration` are `useInjectable` with one check: with `{ target }`, the class must be bound under the hook's namespace, or the hook throws. They take the same options (`target` or `key`, and `container`) and return the same types.
+`useService`, `useRepository`, `useProvider`, `useComponent` and `useConfiguration` wrap `useInjectable` with a namespace check: with `{ target }`, the class must be bound in that hook's namespace, or the hook throws. They need `ApplicationContext` or the `container` option, and take the same options as `useInjectable`.
+
+With `{ target }`, all five return the instance type of the class. With `{ key }`, only `useProvider` infers the type of the key, as `useInjectable` does; the other four return `unknown` unless you pass the type argument (`Ardor.useService<IOrderService>({ key })`).
 
 | Hook | Namespace | Decorator |
 | --- | --- | --- |
@@ -109,6 +113,8 @@ It returns the instance type of `target`, or the type the key carries: `BindingK
 | `useProvider` | `providers` | `@service({ binding: { namespace: BindingNamespaces.PROVIDER } })` |
 | `useComponent` | `components` | `@component()` |
 | `useConfiguration` | `configurations` | `@configuration()` |
+
+### `useService`
 
 ```tsx
 import { Ardor, service } from '@venizia/ardor';
@@ -127,6 +133,8 @@ export function OrderTotal() {
 }
 ```
 
+### `useRepository`
+
 ```tsx
 import { Ardor, repository } from '@venizia/ardor';
 
@@ -143,6 +151,8 @@ export function StockDisplay() {
   return <span>Stock: {productRepository.findStock({ productId: 'p1' })}</span>;
 }
 ```
+
+### `useProvider`
 
 ```tsx
 import { Ardor, BindingNamespaces, service } from '@venizia/ardor';
@@ -161,7 +171,7 @@ export function ThemeSwatch() {
 }
 ```
 
-`useProvider` also takes the `CoreBindings` keys:
+It also takes the `CoreBindings` keys:
 
 ```tsx
 import { Ardor, CoreBindings } from '@venizia/ardor';
@@ -173,6 +183,8 @@ export function DataProviderWidget() {
   return <span>{typeof dataProvider.getList} {typeof authProvider.getRoles}</span>;
 }
 ```
+
+### `useComponent`
 
 ```tsx
 import { Ardor, component } from '@venizia/ardor';
@@ -191,6 +203,8 @@ export function BannerView() {
 }
 ```
 
+### `useConfiguration`
+
 ```tsx
 import { Ardor, configuration } from '@venizia/ardor';
 
@@ -208,7 +222,7 @@ export function EnvironmentLabel() {
 
 ## Redux
 
-Both factories need a react-redux `Provider` in the tree. They take a type parameter and take no arguments.
+Both factories need a react-redux `Provider` in the tree. They accept one type parameter and no arguments.
 
 ### `DispatchHook.create`
 
@@ -235,7 +249,7 @@ export function useResetAction() {
 
 ### `SelectorHook.create`
 
-Returns `{ useAppSelector, useShallowEqualSelector, useDeepEqualSelector }`, typed on the `TState` you pass. They compare with the default comparator, react-redux `shallowEqual`, and a deep comparator. The deep one compares primitives, plain objects, arrays and dates by value (none of them cyclic); any other object, such as a `Map` or a class instance, equals only itself.
+Returns `{ useAppSelector, useShallowEqualSelector, useDeepEqualSelector }`, typed with the `TState` you pass. They compare results with the default reference check, react-redux `shallowEqual`, or a deep value check. The deep check compares primitives, plain objects, arrays and dates by value (none of them cyclic); any other object, such as a `Map` or a class instance, compares by reference.
 
 ```ts
 import { SelectorHook } from '@venizia/ardor';

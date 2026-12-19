@@ -106,7 +106,8 @@ const referencesSidebar: DefaultTheme.SidebarItem[] = [
         items: [
           { text: 'Container and Redux', link: '/references/hooks/container' },
           { text: 'Admin', link: '/references/hooks/admin' },
-          { text: 'Browser and UI', link: '/references/hooks/browser' },
+          { text: 'Editing and UI', link: '/references/hooks/editing' },
+          { text: 'Element size, viewport and network', link: '/references/hooks/browser' },
           { text: 'useStoredState', link: '/references/hooks/stored-state' },
         ],
       },

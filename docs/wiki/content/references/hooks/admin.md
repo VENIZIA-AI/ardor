@@ -5,7 +5,7 @@ description: Hooks for translation, error notifications, the session, mounted fe
 
 # Admin hooks
 
-These hooks work with ra-core and the ARDOR application: the i18n provider, the session, the features and the page head. Call them as `Ardor.useX`.
+These hooks work with ra-core and the ARDOR application: the i18n provider, the session, the features and the page head. Call the hooks as `Ardor.useX`; `ErrorText.resolve` is imported from `@venizia/ardor`.
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
@@ -19,9 +19,11 @@ export function SaveButton() {
 
 ## Translate
 
+Needs: the ra-core i18n context. Without one, ra-core's default provider is used.
+
 `useTranslate()` returns `TUseTranslateFn`, `(key: TUseTranslateKeys, options?: TUseTranslateOptions) => string`. The key is checked at compile time, and you extend the key type by augmenting `IUseTranslateKeysOverrides` (see [Module augmentation](../../best-practices/module-augmentation)).
 
-`useUntypedTranslate()` returns ra-core's `TranslateFunction`, which takes any `string` key. Use it for a key that exists only at run time, such as a server error code or a data label; a key written in code belongs to `useTranslate`. Both read the same i18n provider.
+`useUntypedTranslate()` returns ra-core's `TranslateFunction`, which takes any `string` key. Use it for keys known only at runtime, such as a server error code or a data label. Use `useTranslate` for a key written in code. Both read the same i18n provider.
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
@@ -33,11 +35,13 @@ export function ErrorLine(props: { code: string }) {
 }
 ```
 
-With no i18n provider mounted, ra-core's default provider answers instead of throwing: it returns the `_` text of the options when given, else the key, and fills `%{token}` placeholders from the options. A key the catalogs do not hold comes back the same way.
+With no i18n provider mounted, ra-core's default provider does not throw. It returns `options._` when present, otherwise the key, and fills `%{token}` placeholders from `options`. A key missing from the catalogs behaves the same way.
 
 ## Notify an error: `useNotifyError`
 
-`useNotifyError()` returns a callback `(error: ApplicationError, options?: NotificationOptions & { type?: NotificationType }) => void`. It needs the ra-core notification context.
+Needs: the ra-core notification context.
+
+`useNotifyError()` returns a callback `(error: ApplicationError, options?: NotificationOptions & { type?: NotificationType }) => void`. `options` apply to every notification it shows, `type` defaults to `'error'`, and `options.messageArgs` replaces the arguments of the error.
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
@@ -62,22 +66,28 @@ export function DeleteAction(props: { onDelete: () => Promise<void> }) {
 }
 ```
 
-The text shown comes from `error.normalized?.code` (the translation key) and `error.normalized?.args` (`messageArgs`). `options.messageArgs` replace the error's arguments.
+The notification uses `error.normalized?.code` as the translation key and `error.normalized?.args` as the arguments. A hidden 5xx is a status of 500 or higher other than `core.fetch.schema_mismatch`.
 
 | The error | What shows |
 | --- | --- |
-| Status below 500, or `core.fetch.schema_mismatch` | the sentence for its code |
-| 5xx whose code has a complete sentence in the catalog | that sentence |
-| Any other 5xx, and an `Error` that an untyped `catch` handed over (an `abort(new Error())` reason too) | `ra.notification.http_error`, with no arguments |
-| An `AbortError` below 500, or a text or object with only a message | nothing |
+| Status below 500, or `core.fetch.schema_mismatch`, with a code | the sentence for its code, whatever the arguments |
+| Hidden 5xx with a complete sentence for its code | that sentence |
+| Any other hidden 5xx | `ra.notification.http_error`, with no arguments |
+| No code, and a status of 500 or higher, or an `Error` that is not an `AbortError` | `ra.notification.http_error` |
+| No code, anything else (an `AbortError` below 500, a string, an object with only a message) | nothing |
 
-A sentence is complete when every `%{token}` is filled, a plural form is picked, no argument is an object or `null`, and the server sent no argument named `_`. The server's own text is never shown. To show a text of your own for a failure that shows nothing, call react-admin's `notify`.
+A sentence is complete when every `%{token}` is filled, a plural form matches, no argument is an object, `null` or an array, and the server sent no argument named `_`. The server's own text is never shown. To show your own text for a failure that shows nothing, call react-admin's `notify`.
 
-Write the sentences for a 5xx without parameters: an IGNIS server outside development sends no arguments for a 5xx. `core.system_error` is the code of every server error without one of its own, so a sentence for it shows for every unexpected failure. Codes are lower case (`server.pluralWords` becomes `server.pluralwords`): write the keys in lower case, and give your codes a namespace of their own, because a code that is also a key of another message (such as `ra.action.delete`) shows that message. A custom i18n provider that ignores `_` and decorates a missing key shows that decorated text.
+For the sentences of a 5xx:
 
-The callback changes with the i18n provider object: build the provider once, outside the render, or an effect that depends on the callback runs on every render.
+- Write them without parameters: an IGNIS server outside development sends no arguments for a 5xx.
+- `core.system_error` is the code of every server error without one of its own, so a sentence for it shows for every unexpected failure.
+- Give your codes a namespace of their own: a code that is also a key of another message, such as `ra.action.delete`, shows that message.
+- A custom i18n provider that ignores `_` and decorates a missing key shows the decorated text.
 
-react-admin's own notifications keep the generic message for a 5xx, because `DefaultRestDataProvider` rejects it with that key as its `message`. To show your sentence there, call the hook in the mutation's `onError`:
+The callback changes whenever the i18n provider object changes. Create the provider once, outside render, or an effect that depends on the callback runs on every render.
+
+react-admin's own notifications keep the generic message for a 5xx, because `DefaultRestDataProvider` rejects with `ra.notification.http_error` as the `message`. To show your own sentence there, call the hook in the mutation's `onError`:
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
@@ -131,17 +141,19 @@ export function useErrorLabel() {
 | --- | --- | --- |
 | `error` | required | The `ApplicationError`. |
 | `translate` | required | A `(key: string, options?: Record<string, unknown>) => string` function. |
-| `messageArgs` | the error's own arguments | Replaces them for the text. |
+| `messageArgs` | the error's own arguments | Replaces them for the check and for the returned `args`, whenever the property is present. |
 
-Pass `useUntypedTranslate`, ra-core's `useTranslate` or `i18nProvider.translate` as `translate`. ARDOR's typed `useTranslate` does not fit: its key type is narrower.
+Pass `useUntypedTranslate`, ra-core's `useTranslate` or `i18nProvider.translate` as `translate`. ARDOR's typed `useTranslate` does not fit, because its key type is narrower.
 
-It returns `{ type: 'text', key, args }` (the key is the lower case code), `{ type: 'generic', key: 'ra.notification.http_error' }` or `{ type: 'none' }`. For a hidden 5xx the result is `text` only when `translate(code, { ...args, _: '' })` is not empty, is not the code itself, and holds no `%{` and no `||||`. A hidden 5xx with an object, `null` or array argument, or an argument named `_` in the error's own arguments, is `generic` without translating.
+It returns `{ type: 'text', key, args }` (the key is the error code), `{ type: 'generic', key: 'ra.notification.http_error' }` or `{ type: 'none' }`. For a hidden 5xx, it returns `text` only when `translate(code, { ...args, _: '' })` is not empty, differs from the code, and holds no `%{` and no `||||`. With an object, `null` or array argument, or an argument named `_` in the error's own arguments, a hidden 5xx is `generic` without translating.
 
 ## Session
 
 ### `useRefreshToken`
 
-Returns `() => Promise<boolean>`: `true` when the token was refreshed, `false` when there is no auth provider or nothing to refresh. It rejects when the auth provider's `refreshToken` rejects. It needs the ra-core auth provider context and a TanStack `QueryClientProvider`. After a refresh it invalidates the cached `canAccess` answers (queries under `['auth', 'canAccess']`), not `getPermissions`.
+Needs: the ra-core auth provider context and a TanStack `QueryClientProvider`.
+
+Returns `() => Promise<boolean>`: `true` when the token was refreshed, `false` when there is no auth provider or nothing to refresh. It rejects when the auth provider's `refreshToken` rejects. After a refresh it invalidates the cached `canAccess` results (queries under `['auth', 'canAccess']`), not `getPermissions`, which the default auth provider always resolves with `undefined`.
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
@@ -155,7 +167,13 @@ export function RefreshTokenButton() {
 
 ### `useRoles`
 
-Returns `ReadonlySet<string>`, the role names `DefaultAuthService.getRoles()` holds. It is the same set while the roles stay the same, so it is safe in a dependency array. It re-renders when the session changes, in this tab or another, and is empty when nobody is signed in or no `CoreBindings.DEFAULT_AUTH_SERVICE` is bound. Roles are read at sign-in: a token refresh keeps them. It throws outside `ApplicationContext`.
+Needs: `ApplicationContext` with a container. It throws outside it.
+
+Returns `ReadonlySet<string>`, the role names `DefaultAuthService.getRoles()` holds. It keeps the same set while the roles stay the same, so it is safe in a dependency array.
+
+- It re-renders when the session changes, in this tab or another.
+- It is empty, without an error, when nobody is signed in or no `CoreBindings.DEFAULT_AUTH_SERVICE` is bound.
+- Roles are read at sign-in: a token refresh keeps them.
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
@@ -167,13 +185,15 @@ export function AdminBadge() {
 }
 ```
 
-Roles only show or hide interface. The backend must check every request: see [Permission provider](../permission).
+Roles only show or hide the interface. The backend must check every request: see [Permission provider](../permission).
 
 ## Features and menus
 
 ### `useFeatures`
 
-Returns `Array<TItem>` (`TItem extends TFeature`, `TFeature` by default). Inside `ArdorApplication` it is the mounted features: the `features` prop when the shell passed one, else every bound feature. Outside it, the hook reads `CoreBindings.FEATURES` from the container of `ApplicationContext` (`[]` when unbound) and throws without a container.
+Needs: `ApplicationContext` with a container.
+
+Returns `Array<TItem>` (`TItem extends TFeature`, `TFeature` by default). Inside `ArdorApplication` it returns the mounted features: the `features` prop when the shell passed one, otherwise every bound feature. Outside it, the hook reads `CoreBindings.FEATURES` from the container of `ApplicationContext` (`[]` when unbound) and throws without a container.
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
@@ -187,7 +207,14 @@ export function FeatureNavigation() {
 
 ### `useMenuEntries`
 
-Returns `Array<TFeatureMenuEntry>`: each `IMenuEntry` of a mounted feature plus `feature`, its name, in feature order. Call it inside `ArdorApplication`. An entry with `access` is listed once `canAccess` allows it; while the check runs, or when it fails, it is left out. With no `canAccess` (no sign-in or no permission provider) every entry is listed. See [Menu entries](../features#menu-entries).
+Needs: `ArdorApplication`, which provides the ra-core auth provider context and a TanStack `QueryClientProvider`. The checks share the `['auth', 'canAccess']` cache.
+
+Returns `Array<TFeatureMenuEntry>`: each `IMenuEntry` of a mounted feature plus `feature`, its name, in feature order.
+
+- An entry with `access` is listed once `canAccess` allows it. While the check runs, or when it fails, the entry is left out.
+- With no `canAccess` (no sign-in or no permission provider), every entry is listed.
+
+See [Menu entries](../features#menu-entries).
 
 ```tsx
 import { Link } from 'react-router-dom';
@@ -213,6 +240,8 @@ export function ShellNavigation() {
 
 ### `useDocumentTitle`
 
+Needs: a browser DOM.
+
 Sets `document.title` and restores the previous one when the component unmounts.
 
 ```tsx
@@ -233,10 +262,10 @@ export function OrderPage(props: { orderNumber?: string }) {
 | `title` | required | A segment or a list of segments in order; `false`, `null`, `undefined` and empty segments are dropped. |
 | `appTitle` | required | The last segment of the tab title. |
 | `separator` | `' · '` | Joins the segments. |
-| `enabled` | `true` | When `false` the call writes no title. |
+| `enabled` | `true` | When `false`, the call writes no title. |
 | `fallback` | `false` | A base title for a layout: it shows only while no other call is mounted. |
 
-Child effects run before parent effects, so when a layout and a screen both call the hook, the layout's title wins on the first mount. Give the layout `fallback: true`: the screen's title wins, the fallback shows again when the screen unmounts, and of two fallbacks the one mounted last shows.
+Child effects run before parent effects, so when a layout and a screen both call the hook, the layout's title overrides the screen's on the first mount. Give the layout `fallback: true`: the screen's title takes precedence, and the fallback shows again when the screen unmounts. If two fallbacks are mounted, the last one mounted shows.
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
@@ -248,11 +277,11 @@ export function AppLayout(props: { appName: string; children: React.ReactNode })
 }
 ```
 
-On cleanup the title is restored only if `document.title` still equals what this hook set: an update from a later writer stays. A base title that never changes can be the `<title>` of `index.html`.
+On unmount, the hook restores the previous title only if `document.title` still equals what it set, so a later update from another writer stays. A base title that never changes can be the `<title>` of `index.html`.
 
 ### `useHtmlLang`
 
-Keeps `<html lang>` equal to the active locale. It takes no options, returns `void`, needs ra-core's `useLocaleState` in the tree and a browser DOM.
+Keeps `<html lang>` equal to the active locale. It takes no options and returns `void`. Needs: ra-core's `useLocaleState` and a browser DOM.
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
@@ -266,7 +295,7 @@ export function HtmlLangSync() {
 
 ### `useRequestHeaderLocale`
 
-Sends the active locale with every request of the REST data provider. It returns `void` and needs `CoreBindings.DEFAULT_REST_DATA_PROVIDER` bound in the container.
+Sends the active locale with every request of the REST data provider. It returns `void`. Needs: ra-core's `useLocaleState`, and `ApplicationContext` with `CoreBindings.DEFAULT_REST_DATA_PROVIDER` bound.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
