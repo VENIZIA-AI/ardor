@@ -100,7 +100,7 @@ Every entry also takes these fields, checked when the list is read:
 | `contractVersion` | none | A string. The remote must state the same one, see [Show a remote](#show-a-remote). |
 | `timeout` | 10 seconds | An `IDuration` (`{ value, unit }`) above zero: how long a call on this remote's channel waits. |
 | `rateLimit` | 100 a second | `{ use: false }` or `{ use: true, limit, window }`: the limit of this remote's channel. |
-| `leaveTimeout` | 3 seconds | An `IDuration`: how long the remote has to answer the [leave check](./ipc#ask-before-the-user-leaves). |
+| `leaveTimeout` | 3 seconds | An `IDuration`: how long the remote has to answer the [leave check](./leave-check). |
 
 The call timeout comes from the first of these that is set: the `invoke` call, the list entry, `IPCComponent`, then 10 seconds. For a frame, the entry's `timeout` sets only the host's calls. The page's own calls use `ForeignFrame.connect({ timeout })`.
 

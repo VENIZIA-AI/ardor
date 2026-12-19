@@ -58,7 +58,7 @@ The options of the host's entry and of the page are in [Frame options](./frame-o
 
 ## The framed page
 
-`ForeignFrame.connect` returns the channel. Give it the contract version the page was built for, and answer the host's [leave check](./ipc#ask-before-the-user-leaves) with `canLeave`:
+`ForeignFrame.connect` returns the channel. Give it the contract version the page was built for, and answer the host's [leave check](./leave-check) with `canLeave`:
 
 ```ts
 import { ForeignFrame, IPCContract } from '@venizia/ardor/remote';
@@ -151,7 +151,7 @@ const router = createMemoryRouter([
 
 ForeignFrame.syncRoute({ channel, router });
 
-// Render it with `createRoot(root).render(page)`: the checker of these snippets has no types for `react-dom`.
+// Render it with `createRoot(root).render(page)`.
 export const page = <RouterProvider router={router} />;
 ```
 

@@ -255,7 +255,7 @@ export const Inventory = () => {
 | `invoke({ command, args })` | Calls a command of the remote and returns its result. |
 | `emit({ configs, data })` | Sends an event of the host's contract. |
 | `listen({ event, handler })` | Receives an event of the remote's contract. Returns the function that removes the handler. |
-| `checkLeave()` | Asks the remote whether the user may leave, see [Ask before the user leaves](#ask-before-the-user-leaves). |
+| `checkLeave()` | Asks the remote whether the user may leave, see [Ask before the user leaves](./leave-check). |
 
 - The outlet fills the handle each time the remote mounts and empties it when the remote unmounts. Before the mount and after the unmount, `invoke` rejects with `503 ipc.channel_closed`, `emit` drops the event and `listen` does nothing. Without `IPCComponent` there is no channel and the handle stays empty.
 - One handle serves one outlet. Two outlets of one remote each call the hook. Giving one handle to both logs a warning and the first outlet keeps it.
@@ -325,113 +325,6 @@ export const Root = (props: { ipc: IForeignDoMountOptions['ipc'] }) => {
 ```
 
 With no channel (a plain Module Federation host, or the remote's own page opened alone), `invoke` rejects with `503 ipc.channel_closed`, `emit` drops the event and `listen` does nothing. The hook throws `ipc.provider_missing` only outside `IPCChannelProvider`. Only `ForeignOutlet` opens a channel, so a remote loaded by a plain host always runs without one.
-
-## Ask before the user leaves
-
-Before the host navigates away from a remote, it can ask whether the user may leave, for example because a form has unsaved changes. The command is `ForeignCommands.CHECK_LEAVE` (`foreign.check_leave`). It takes no args and returns `{ isAllowed: boolean }`.
-
-A remote serves it with `canLeave` on `ForeignApplication.from` or `fromArdor`: a function that returns a boolean or a promise of one. A remote without `canLeave` serves no such command, and the host reads that as yes. A controller that also serves `ForeignCommands.CHECK_LEAVE` replaces `canLeave` (the last handler registered wins), so use only one.
-
-```tsx
-import { ForeignApplication } from '@venizia/ardor/remote';
-import type { AbstractArdorApplication } from '@venizia/ardor';
-
-declare const form: { isDirty: boolean };
-declare function createApplication(): AbstractArdorApplication;
-
-export default ForeignApplication.fromArdor({
-  name: 'orders',
-  expose: './application',
-  canLeave: () => {
-    return !form.isDirty;
-  },
-  createApplication,
-  render: () => {
-    return () => undefined;
-  },
-});
-```
-
-The host asks with `checkLeave()` on the channel handle. Only an explicit `false` keeps the user:
-
-| What happens | `isAllowed` |
-|---|---|
-| The remote returns `{ isAllowed: false }` | `false`: stay |
-| It returns `true`, or anything that is not `{ isAllowed }` | `true` |
-| No answer in time (`504 ipc.timeout`) | `true` |
-| The command is not served (`501`) | `true` |
-| The channel is closed (`503`) or there is none | `true` |
-| Any other failure, such as a handler that throws (`500`) or a `422` | `true` |
-
-A slow or broken remote never traps the user. A handle whose remote has unmounted, or has not mounted yet, returns `isAllowed: true`. The wait is an `IDuration` and comes from the first of these that is set:
-
-1. The `timeout` of `checkLeave({ timeout })`.
-2. The `leaveTimeout` of the list entry.
-3. The `leaveTimeout` of `ForeignComponent`.
-4. 3 seconds.
-
-The outlet cannot stop the host's router, so the guard is yours. With React Router 7 and a data router, `useBlocker` holds the navigation while the check runs:
-
-```tsx
-import { useEffect } from 'react';
-import { useBlocker } from 'react-router-dom';
-import { ForeignChannelHook, ForeignOutlet, IPCContract } from '@venizia/ardor/host';
-
-const ShellContract = IPCContract.define({ contract: { version: '1', commands: {}, events: {} } });
-const OrdersContract = IPCContract.define({ contract: { version: '1', commands: {}, events: {} } });
-
-const useShellToOrdersChannel = ForeignChannelHook.create<{
-  source: typeof ShellContract;
-  target: typeof OrdersContract;
-}>();
-
-const isOrders = (pathname: string): boolean => {
-  return pathname === '/orders' || pathname.startsWith('/orders/');
-};
-
-export const OrdersPage = () => {
-  const orders = useShellToOrdersChannel();
-
-  // Hold every navigation that leaves /orders while the remote is asked.
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
-    return (
-      isOrders(currentLocation.pathname) && !isOrders(nextLocation.pathname)
-    );
-  });
-
-  useEffect(() => {
-    if (blocker.state !== 'blocked') {
-      return;
-    }
-
-    const controller = new AbortController();
-
-    const ask = async (): Promise<void> => {
-      const { isAllowed } = await orders.checkLeave({ signal: controller.signal });
-
-      if (controller.signal.aborted) {
-        return;
-      }
-
-      if (isAllowed) {
-        blocker.proceed();
-      } else {
-        blocker.reset();
-      }
-    };
-
-    void ask();
-
-    return () => {
-      controller.abort();
-    };
-  }, [blocker, orders]);
-
-  return <ForeignOutlet remote="orders" basePath="/orders" channel={orders} />;
-};
-```
-
-When the remote returns `false`, `blocker.reset()` keeps the user on the page and the remote shows its own message. A closing browser tab is not a navigation of the router. It needs `beforeunload`, which a remote cannot answer asynchronously.
 
 ## Closing, errors and timeouts
 

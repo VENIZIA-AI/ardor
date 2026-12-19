@@ -29,7 +29,7 @@ The [`application.test.ts`](https://github.com/VENIZIA-AI/ardor/blob/develop/exa
 
 ## Test the leave answer
 
-`canLeave` is a plain function that takes no arguments. Put your form in each state, call it, and check the boolean it returns. The host reads every failure as `isAllowed: true`, see [Ask before the user leaves](./ipc#ask-before-the-user-leaves).
+`canLeave` is a plain function that takes no arguments. Put your form in each state, call it, and check the boolean it returns. The host reads every failure as `isAllowed: true`, see [Ask before the user leaves](./leave-check).
 
 ## Check the real pair in Chrome
 

@@ -15,7 +15,7 @@ A foreign application is an app built and deployed on its own and loaded into a 
 | Not trusted, on another site, or built without Module Federation | A frame: an `<iframe>` with a sandbox | [Frames](./frames) |
 | Part of the host's own build | A local dynamic import | [Host](./host#list-the-remotes) |
 
-Both kinds talk to the host over one typed [channel](./ipc) of commands and events.
+Every kind talks to the host over one typed [channel](./ipc) of commands and events.
 
 > [!WARNING]
 > A federated remote runs inside the host's page and shares its DOM, cookies and tokens. Anyone who can change your remote list or a remote's files can run code in the host. Put untrusted apps in a [frame](./frames).
@@ -48,6 +48,7 @@ The repository has two runnable examples: `foreign-remote`, an ARDOR remote with
 | [Host](./host) | How do I list, load and show remotes? |
 | [Remote](./remote) | How do I build an app that a host can load? |
 | [Channel](./ipc) | How do host and remote call each other? |
+| [Leave check](./leave-check) | How does a host ask a remote before the user leaves? |
 | [Frames](./frames) | How do I show an app I do not trust, and keep its routes in step? |
 | [Frame options](./frame-options) | Which options do a frame and its page take? |
 | [Testing](./testing) | How do I test a host and a remote? |

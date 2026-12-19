@@ -60,7 +60,7 @@ A login or payment page that the frame opens in a new tab inherits the sandbox, 
 | Option | Default | Meaning |
 |---|---|---|
 | `contractVersion` | required | The version this page was built for. Pass `InventoryContract.version`. |
-| `canLeave` | none | Returns whether the user may leave, see [the leave check](./ipc#ask-before-the-user-leaves). |
+| `canLeave` | none | Returns whether the user may leave, see [the leave check](./leave-check). |
 | `connectTimeout` | 30 seconds | An `IDuration`: how long the host has to answer the handshake. Zero or less throws. |
 | `timeout` | 10 seconds | The wait for the page's own calls. |
 | `rateLimit` | 100 a second | The most calls and events the host may send. |
@@ -68,16 +68,12 @@ A login or payment page that the frame opens in a new tab inherits the sandbox, 
 
 ## Heartbeat
 
-A framed page that crashed, hangs, or moved to a page that never calls `connect` stays on screen, and each call to it waits for its timeout. The heartbeat finds such a frame. It is off by default. Turn it on for the app or for one frame:
+A framed page that crashed, hangs, or moved to a page that never calls `connect` stays on screen, and each call to it waits for its timeout. The heartbeat finds such a frame. It is off by default. Turn it on for every frame of the app with `heartbeat: { use: true }` in the options of `ForeignComponent`, or for one frame on its entry. The entry overrides the app, so `{ use: false }` switches one frame off:
 
 ```ts
 import { ForeignFrame } from '@venizia/ardor/frame';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 
-// For every frame of the app, in `bindContext` of the host application:
-// this.component(ForeignComponent, { options: { remotes, heartbeat: { use: true } } });
-
-// For one frame. Its entry beats the app, so `{ use: false }` switches one frame off.
 export const ledger = ForeignFrame.remote({
   name: 'ledger',
   url: 'https://ledger.example/app',

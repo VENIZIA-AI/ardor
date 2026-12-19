@@ -11,8 +11,6 @@ A remote exposes one module whose default export is a factory returning `{ rende
 
 Save this entry as `src/expose.ts`. `fromArdor` starts your application, calls `render`, and stops the application when the host destroys the remote. `expose` must equal the key under `exposes` in the Vite config below.
 
-
-
 ```ts
 import type { AbstractArdorApplication } from '@venizia/ardor';
 import { ForeignApplication } from '@venizia/ardor/remote';
@@ -42,7 +40,7 @@ export default ForeignApplication.fromArdor({
 | `name` | required | The federation name of this remote, as in its Vite config. It also names the CSS scope. |
 | `expose` | required | The key of this module under `exposes` in the Vite config. |
 | `contractVersion` | none | The contract version this remote was built for. |
-| `canLeave` | none | Returns whether the user may leave, see [the leave check](./ipc#ask-before-the-user-leaves). |
+| `canLeave` | none | Returns whether the user may leave, see [the leave check](./leave-check). |
 | `createApplication` | required | `fromArdor` only: makes the ARDOR application. |
 | `render` | required | `fromArdor` only: renders into `container` and returns the function that removes it. |
 | `create` | required | `from` only: makes the application object, see [A remote in another framework](#a-remote-in-another-framework). |
@@ -103,7 +101,7 @@ What to plan for:
 - The host's CSS still reaches the remote for any property the remote does not set. `@scope` fences only the remote's own rules.
 - Every build of a remote with one name uses the same scope attribute. A new build restyles older instances that are still alive.
 - The remote's own page, opened without a host, needs `data-foreign-scope="inventory"` on `<html>` or its root element to be styled.
-- A browser without CSS `@scope` support gets no scoping, and there is no fallback yet, see [Limits](#limits).
+- A browser without CSS `@scope` support drops the whole `@scope` block, so the remote shows without its styles. There is no fallback stylesheet yet, see [Limits](#limits).
 
 ## Stylesheets and portals
 

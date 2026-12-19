@@ -123,6 +123,7 @@ const extensionsSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Host', link: '/extensions/foreign-applications/host' },
       { text: 'Remote', link: '/extensions/foreign-applications/remote' },
       { text: 'Channel', link: '/extensions/foreign-applications/ipc' },
+      { text: 'Leave check', link: '/extensions/foreign-applications/leave-check' },
       { text: 'Frames', link: '/extensions/foreign-applications/frames' },
       { text: 'Frame options', link: '/extensions/foreign-applications/frame-options' },
       { text: 'Testing', link: '/extensions/foreign-applications/testing' },
