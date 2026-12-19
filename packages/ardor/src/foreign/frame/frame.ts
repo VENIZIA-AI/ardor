@@ -1,12 +1,7 @@
-import { DurationMultipliers, HTTP, type IDuration } from '@venizia/ignis-helpers/common';
+import { HTTP, type IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { type ApplicationError, getError } from '@venizia/ignis-inversion';
-import {
-  IPCErrorCodes,
-  IPCMessageTypes,
-  IPCRateLimits,
-  IPCTimeouts,
-} from '../ipc/common/constants/index.ts';
+import { IPCErrorCodes, IPCMessageTypes, IPCRateLimits } from '../ipc/common/constants/index.ts';
 import { IPCRateCounter } from '../ipc/channel/rate-limit.ts';
 import { type IIPCTransport } from '../ipc/transports/transport.ts';
 import type { TIPCRateLimit } from '../ipc/common/types.ts';
@@ -21,6 +16,7 @@ import {
   type IForeignRemote,
   type IForeignRenderOptions,
 } from '../wire/index.ts';
+import { ForeignConnectTimeout } from '../wire/connect-timeout.ts';
 import { ForeignFrameSandboxes, type TForeignFrameSandbox } from './sandboxes.ts';
 
 /** What `ForeignFrame.remote` takes. */
@@ -30,21 +26,34 @@ export interface IForeignFrameRemoteOptions {
   url: string;
   /** The version the framed page must state; a different one is refused with `409 foreign.contract_mismatch`. */
   contractVersion?: string;
-  /** How long the frame has to connect, and the default `invoke` timeout of its channel. */
+  /** How long the frame has to connect. @default 30 seconds */
+  connectTimeout?: IDuration;
+  /** The default `invoke` timeout of its channel. @default 10 seconds */
   timeout?: IDuration;
   /** The limit of calls and events the frame may send: 100 in each second when absent. */
   rateLimit?: TIPCRateLimit;
+  /**
+   * Leaves `allow-same-origin` out: the page has no origin at all, so no cookies and no storage, not even its own. Its
+   * messages say origin `null`, which the host accepts only from this frame's window. Content you do not trust at all.
+   * @default false
+   */
+  isFullyIsolated?: boolean;
   /** Permissions beyond the base: the frame can run scripts and keeps its own origin. */
   sandbox?: TForeignFrameSandbox[];
 }
 
-const BASE_SANDBOX = ['allow-scripts', 'allow-forms', 'allow-same-origin'];
+const ISOLATED_SANDBOX = ['allow-scripts', 'allow-forms'];
+
+const BASE_SANDBOX = [...ISOLATED_SANDBOX, 'allow-same-origin'];
 
 interface IConnectionOptions {
   name: string;
   origin: string;
+  /** The origin the frame's messages state, and the one they are posted to: `'null'` and `'*'` for an isolated page. */
+  sender: string;
+  target: string;
   contractVersion: string | undefined;
-  timeout: IDuration | undefined;
+  connectTimeout: number;
   frame: HTMLIFrameElement;
   transport: IIPCTransport;
   basePath: string;
@@ -91,9 +100,7 @@ class FrameConnection {
 
   /** Resolves when the frame has connected once; rejects on a refused frame or on the timeout. */
   async ready(opts?: { signal?: AbortSignal }): Promise<void> {
-    const { name, timeout } = this.opts;
-    const milliseconds =
-      DurationMultipliers.toMilliseconds(timeout ?? null) ?? IPCTimeouts.DEFAULT_MS;
+    const { name, connectTimeout: milliseconds } = this.opts;
 
     await new Promise<void>((resolve, reject) => {
       const signal = opts?.signal;
@@ -167,9 +174,9 @@ class FrameConnection {
 
   private onMessage(opts: { event: MessageEvent }): void {
     const { event } = opts;
-    const { origin, frame, contractVersion, name } = this.opts;
+    const { sender, target, frame, contractVersion, name } = this.opts;
 
-    if (event.origin !== origin || event.source !== frame.contentWindow) {
+    if (!frame.contentWindow || event.source !== frame.contentWindow || event.origin !== sender) {
       return;
     }
 
@@ -197,7 +204,7 @@ class FrameConnection {
         message: error.message,
       };
 
-      frame.contentWindow?.postMessage(refusal, origin);
+      frame.contentWindow?.postMessage(refusal, target);
       this.failPending();
       this.port?.close();
       this.port = undefined;
@@ -233,7 +240,7 @@ class FrameConnection {
   }
 
   private attach(): void {
-    const { frame, origin } = this.opts;
+    const { frame, origin, target } = this.opts;
     const channel = new MessageChannel();
 
     if (this.port) {
@@ -264,7 +271,7 @@ class FrameConnection {
         throw getError({ message: 'the frame has no window' });
       }
 
-      frame.contentWindow.postMessage({ type: ForeignFrameMessageTypes.CONNECTED }, origin, [
+      frame.contentWindow.postMessage({ type: ForeignFrameMessageTypes.CONNECTED }, target, [
         channel.port2,
       ]);
     } catch (error) {
@@ -292,10 +299,11 @@ class FrameConnection {
 export class ForeignFrame {
   /** A remote for the host's list; throws when `url` is not an http(s) URL or has the host's own origin. */
   static remote(opts: IForeignFrameRemoteOptions): IForeignRemote {
-    const { name, url, contractVersion, timeout, rateLimit, sandbox } = opts;
+    const { name, url, contractVersion, timeout, rateLimit, sandbox, isFullyIsolated } = opts;
+    const connectTimeout = ForeignConnectTimeout.read({ name, value: opts.connectTimeout });
     const origin = ForeignFrame.readOrigin({ name, url });
     const sandboxValue = [
-      ...BASE_SANDBOX,
+      ...(isFullyIsolated ? ISOLATED_SANDBOX : BASE_SANDBOX),
       ...(sandbox ?? []).filter((item) => {
         return ForeignFrameSandboxes.isValid(item);
       }),
@@ -309,7 +317,7 @@ export class ForeignFrame {
         contractVersion,
         isRelay: true,
         render: async (renderOptions: IForeignRenderOptions) => {
-          const { dom, transport, basename, timeout: resolved, signal } = renderOptions;
+          const { dom, transport, basename, signal } = renderOptions;
           const resolvedLimit = renderOptions.rateLimit ?? rateLimit;
 
           if (!transport) {
@@ -330,8 +338,10 @@ export class ForeignFrame {
           connection = new FrameConnection({
             name,
             origin,
+            sender: isFullyIsolated ? 'null' : origin,
+            target: isFullyIsolated ? '*' : origin,
             contractVersion,
-            timeout: timeout ?? resolved,
+            connectTimeout,
             frame: element,
             transport,
             basePath: basename ?? '/',

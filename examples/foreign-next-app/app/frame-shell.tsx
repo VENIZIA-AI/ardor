@@ -18,7 +18,7 @@ keepFrameHistoryInPlace();
 let connection: ReturnType<typeof ForeignFrame.connect> | undefined;
 
 const connectOnce = (): ReturnType<typeof ForeignFrame.connect> => {
-  connection ??= ForeignFrame.connect({ contractVersion: '1' });
+  connection ??= ForeignFrame.connect({ contractVersion: InventoryContract.version });
 
   return connection;
 };

@@ -26,7 +26,8 @@ export interface IFrameHistoryOptions {
 /**
  * The host's side of the framework events of a frame: the host owns the browser history. It writes at most one
  * entry for each animation frame, the last path winning, and keeps a path the browser refused for the next try,
- * so a frame that sends routes in a loop never makes the host throw.
+ * so a frame that sends routes in a loop never makes the host throw. It follows the address bar with the Navigation
+ * API where the browser has it (a link of the host inside the base path counts), and with `popstate` elsewhere.
  */
 export class FrameHistory {
   private readonly base: string;
@@ -42,14 +43,35 @@ export class FrameHistory {
   private lastPush = 0;
   private retry: ReturnType<typeof setTimeout> | undefined;
   private isClosed = false;
+  private isWriting = false;
+  private readonly navigation = globalThis.navigation;
   private readonly onPop = (): void => {
     this.navigate();
+  };
+
+  private readonly onEntry = (event: Event): void => {
+    if (this.isWriting) {
+      return;
+    }
+
+    const path = this.read();
+    const type: unknown = Reflect.get(event, 'navigationType');
+    const isMove = type === 'push' || type === 'traverse';
+
+    if (path !== undefined && (isMove || path !== this.current)) {
+      this.navigate();
+    }
   };
 
   constructor(private readonly opts: IFrameHistoryOptions) {
     this.base = `/${opts.basePath.replace(/^\/+|\/+$/g, '')}`.replace(/^\/$/, '');
     this.current = this.read();
-    globalThis.addEventListener('popstate', this.onPop);
+
+    if (this.navigation) {
+      this.navigation.addEventListener('currententrychange', this.onEntry);
+    } else {
+      globalThis.addEventListener('popstate', this.onPop);
+    }
   }
 
   /** Acts on a message the frame sent; every other message is none of its business. */
@@ -65,7 +87,7 @@ export class FrameHistory {
         const path = ForeignEventData.path({ data: message.data });
 
         if (path !== undefined) {
-          this.pending = path;
+          this.pending = this.encode({ path });
           this.schedule();
         }
 
@@ -102,6 +124,7 @@ export class FrameHistory {
 
   close(): void {
     this.isClosed = true;
+    this.navigation?.removeEventListener('currententrychange', this.onEntry);
     globalThis.removeEventListener('popstate', this.onPop);
     clearTimeout(this.retry);
   }
@@ -113,6 +136,13 @@ export class FrameHistory {
     if (path !== undefined && path !== '/') {
       this.navigate();
     }
+  }
+
+  /** The path as the address bar writes it, so a raw and an encoded form of one page compare equal. */
+  private encode(opts: { path: string }): string {
+    const { pathname } = new URL(`${this.base}${opts.path}`, globalThis.location.origin);
+
+    return pathname.slice(this.base.length) || '/';
   }
 
   private read(): string | undefined {
@@ -178,6 +208,7 @@ export class FrameHistory {
     const now = Date.now();
     const isReplace = now - Math.max(this.lastPush, this.lastNavigate) < FrameHistoryLimits.PUSH_MS;
     const url = `${this.base}${pending}`;
+    this.isWriting = true;
 
     try {
       if (isReplace) {
@@ -200,6 +231,8 @@ export class FrameHistory {
       this.logger.warn('The history write failed | Error: %o', error);
 
       return;
+    } finally {
+      this.isWriting = false;
     }
 
     this.current = pending;

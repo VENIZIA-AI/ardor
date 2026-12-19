@@ -17,7 +17,7 @@ export default defineConfig({
   preview: { port: PORT, strictPort: true, cors: true, headers: HEADERS },
   build: {
     target: 'esnext',
-    rollupOptions: { input: { main: 'index.html', framed: 'framed.html' } },
+    rollupOptions: { input: { main: 'index.html', framed: 'framed.html', sealed: 'sealed.html' } },
   },
   plugins: [
     foreignScope({ name: 'stock' }),

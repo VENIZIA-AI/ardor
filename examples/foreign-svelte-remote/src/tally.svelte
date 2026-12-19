@@ -1,33 +1,38 @@
 <script lang="ts">
-  import type { IForeignDoMountOptions } from '@venizia/ardor/remote';
-  import { ShellCommands, ShellEvents, ShellThemes } from 'foreign-host/contract';
+  import { type IForeignDoMountOptions, IPCChannelHandle } from '@venizia/ardor/remote';
+  import {
+    type InventoryContract,
+    ShellCommands,
+    ShellEvents,
+    type ShellContract,
+    ShellThemes,
+  } from 'foreign-host/contract';
   import { onDestroy } from 'svelte';
 
   const { ipc }: { ipc?: IForeignDoMountOptions['ipc'] } = $props();
 
+  const channel = new IPCChannelHandle<typeof InventoryContract, typeof ShellContract>({
+    channel: ipc,
+  });
   let theme = $state<string>(ShellThemes.LIGHT);
   let token = $state('');
 
-  const stop = ipc?.listen({
+  const stop = channel.listen({
     event: ShellEvents.THEME_CHANGED,
     handler: ({ data }) => {
-      const mode = Reflect.get(Object(data), 'mode');
-
-      if (ShellThemes.isValid(mode)) {
-        theme = mode;
-      }
+      theme = data.mode;
     },
   });
 
   onDestroy(() => {
-    stop?.();
+    stop();
   });
 
   const askToken = async (): Promise<void> => {
     try {
-      const result = await ipc?.invoke({ command: ShellCommands.GET_AUTH_TOKEN });
+      const result = await channel.invoke({ command: ShellCommands.GET_AUTH_TOKEN });
 
-      token = String(Reflect.get(Object(result), 'token') ?? 'No channel is open');
+      token = result.token;
     } catch (error) {
       token = error instanceof Error ? error.message : String(error);
     }

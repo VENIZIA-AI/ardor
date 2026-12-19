@@ -1,33 +1,38 @@
 <script setup lang="ts">
-import type { IForeignDoMountOptions } from '@venizia/ardor/remote';
-import { ShellCommands, ShellEvents, ShellThemes } from 'foreign-host/contract';
+import { type IForeignDoMountOptions, IPCChannelHandle } from '@venizia/ardor/remote';
+import {
+  type InventoryContract,
+  ShellCommands,
+  ShellEvents,
+  type ShellContract,
+  ShellThemes,
+} from 'foreign-host/contract';
 import { onBeforeUnmount, ref } from 'vue';
 
 const props = defineProps<{ ipc?: IForeignDoMountOptions['ipc'] }>();
 
+const channel = new IPCChannelHandle<typeof InventoryContract, typeof ShellContract>({
+  channel: props.ipc,
+});
 const theme = ref<string>(ShellThemes.LIGHT);
 const token = ref('');
 
-const stop = props.ipc?.listen({
+const stop = channel.listen({
   event: ShellEvents.THEME_CHANGED,
   handler: ({ data }) => {
-    const mode = Reflect.get(Object(data), 'mode');
-
-    if (ShellThemes.isValid(mode)) {
-      theme.value = mode;
-    }
+    theme.value = data.mode;
   },
 });
 
 onBeforeUnmount(() => {
-  stop?.();
+  stop();
 });
 
 const askToken = async (): Promise<void> => {
   try {
-    const result = await props.ipc?.invoke({ command: ShellCommands.GET_AUTH_TOKEN });
+    const result = await channel.invoke({ command: ShellCommands.GET_AUTH_TOKEN });
 
-    token.value = String(Reflect.get(Object(result), 'token') ?? 'No channel is open');
+    token.value = result.token;
   } catch (error) {
     token.value = error instanceof Error ? error.message : String(error);
   }

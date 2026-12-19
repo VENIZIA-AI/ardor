@@ -283,7 +283,7 @@ export type TShellContract = TIPCContract<typeof ShellContract>;
 | `response.schema` | Schema of the result |
 | `authorize.remotes` | The remotes that may call it; any other remote gets `403 ipc.command_forbidden`. Every remote may call it when absent |
 
-An event entry has `event` (the name) and `schema`. Put an event in the contract of the side that sends it. Here the host sends `THEME_CHANGED` and the remote sends `ITEM_SELECTED`. Change a contract only by adding to it, and raise `version` when you do (see the version check below).
+An event entry has `event` (the name) and `schema`. Put an event in the contract of the side that sends it. Here the host sends `THEME_CHANGED` and the remote sends `ITEM_SELECTED`. Change a contract only by adding to it, and raise `version` when you do. Nothing reads `version` by itself: the host compares the `contractVersion` of the list entry with the one the remote states, so pass `MyContract.version` to both and the number lives in one place.
 
 ## Serve commands in the host
 
@@ -927,13 +927,74 @@ export const App = () => {
 | `name` | The name in the list, as for any remote. |
 | `url` | The framed page: `http:` or `https:`, on another origin than the host (the host's own is refused). |
 | `contractVersion` | The version the page must state in `connect`; a different one rejects with `409 foreign.contract_mismatch`. |
-| `timeout` | How long the frame has to connect, and the default timeout of its calls. Without it, 10 seconds. |
+| `connectTimeout` | How long the frame has to connect, as an `IDuration`. Zero or less throws. Without it, 30 seconds. |
+| `timeout` | The default timeout of the frame's calls. Without it, 10 seconds. It does not set the connect time. |
+| `isFullyIsolated` | `true` leaves `allow-same-origin` out: the page has no origin, so no cookies and no storage, not even its own. Without it, `false`. See [A page with no origin](#a-page-with-no-origin). |
 | `rateLimit` | `{ use: true, limit, window }` or `{ use: false }`: the most calls and events a frame sends. Default: 100 a second. |
-| `sandbox` | Permissions beyond the base, from `ForeignFrameSandboxes`: `POPUPS`, `DOWNLOADS`, `MODALS`. |
+| `sandbox` | Permissions beyond the base, from `ForeignFrameSandboxes`: `POPUPS`, `POPUPS_TO_ESCAPE_SANDBOX`, `DOWNLOADS`, `MODALS`. |
 
-The frame always gets `allow-scripts allow-forms allow-same-origin` (its own origin, never the host's) and `referrerpolicy="no-referrer"`. The host accepts the first message from the frame's own origin and window only, then hands it one `MessagePort`; every call after that runs on the port. The host's `IPCServer` checks calls from the frame (schemas, `authorize`, timeout) as it does for a federated remote, and the framed page checks the commands it serves. A frame that reloads connects again and replaces the old port; call `connect` once in a page. The host does not check what a frame answers to a host call: check a result before you use it. The page does not know the host's origin, so its `frame-ancestors` header is what keeps other sites from framing it. A frame that does not connect in time, or a page that is not in a frame, rejects with `503 foreign.frame_unreachable`; the outlet shows its fallback.
+The frame gets `allow-scripts allow-forms allow-same-origin` (its own origin, never the host's; `isFullyIsolated` leaves the last one out) and `referrerpolicy="no-referrer"`. The host accepts the first message from the frame's own origin and window only, then hands it one `MessagePort`; every call after that runs on the port. The host's `IPCServer` checks calls from the frame (schemas, `authorize`, timeout) as it does for a federated remote, and the framed page checks the commands it serves. A frame that reloads connects again and replaces the old port; call `connect` once in a page. The host does not check what a frame answers to a host call: check a result before you use it. The page does not know the host's origin, so its `frame-ancestors` header is what keeps other sites from framing it. A frame that does not connect in time rejects with `504 foreign.frame_unreachable`, and a page that is not in a frame with `503 foreign.frame_unreachable`; the outlet shows its fallback.
+
+A login or a payment page that the frame opens in a new tab inherits the sandbox, so it cannot sign in. Add `ForeignFrameSandboxes.POPUPS` and `ForeignFrameSandboxes.POPUPS_TO_ESCAPE_SANDBOX` to `sandbox` for a framed page you trust with that: the new tab then runs without the sandbox.
 
 The frame shares no cookies or storage with the host: ask the host for a token with a command. A call over the limit is answered `429 ipc.rate_limited` and an event over it is dropped; the limit is per channel, so one frame never slows another. Set it for every channel with the `rateLimit` option of `IPCComponent`, for one remote with `rateLimit` on its list entry, and for one command with `rateLimit` on its contract entry; the narrower one wins. Servers decide who may frame whom: the host's `Content-Security-Policy` `frame-src` lists the frame's origin, and the frame's `frame-ancestors` lists the host. Put an untrusted app on another site than the host: a frame on the same site shares the host's process, so a busy loop in it can freeze the host.
+
+### What the framed page passes to `connect`
+
+```ts
+import { ForeignFrame, IPCContract } from '@venizia/ardor/remote';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+
+const InventoryContract = IPCContract.define({
+  contract: { version: '1', commands: {}, events: {} },
+});
+
+declare const form: { isDirty: boolean };
+
+const channel = await ForeignFrame.connect({
+  contractVersion: InventoryContract.version,
+  canLeave: () => !form.isDirty,
+  connectTimeout: { value: 60, unit: DurationUnits.SECOND },
+});
+```
+
+| Option of `ForeignFrame.connect` | Meaning |
+|---|---|
+| `contractVersion` | The version this page was built for. Pass `MyContract.version`, so the contract is the one place the number lives; the list entry and the page read the same value. |
+| `canLeave` | Answers the host's leave check, as `canLeave` of `ForeignApplication.from` does; without it the host is told the page may be left. |
+| `connectTimeout` | How long the host has to answer the handshake, as on `ForeignFrame.remote`. Without it, 30 seconds; zero or less throws. |
+| `timeout` | The default timeout of the channel's calls. Without it, 10 seconds. |
+
+A framed page that does not use React needs nothing from `@venizia/ardor/host`: `@venizia/ardor/remote` also exports `ForeignContract`, `ForeignCommands`, `IPCContract` and `IPCChannelHandle`, which hold no React. The package still lists React as a peer, so a package manager installs it for a Vue, Svelte or Preact remote too.
+
+### Serve a federated remote from its own origin
+
+A remote loaded with Module Federation is fetched from the host's page, so its chunks must load from the remote's origin and the host must be allowed to read them. Three settings of the remote's Vite config do it; `examples/foreign-remote/.configs/builders/vite.config.ts` has all three:
+
+| Setting | Why |
+|---|---|
+| `base` | An absolute URL (`http://localhost:5174/`), so a chunk loads from the remote and not from the host's page. |
+| `server.origin` | The same origin, so the dev server writes absolute URLs for its assets. |
+| `server.cors` and `preview.cors` | `true`, so the host's page may fetch the manifest and the chunks. |
+
+### An ARDOR app, a Vue app or a Next.js app in a frame
+
+The framed page of `examples/foreign-remote` (`framed.html`) is a React app with a memory router and `ForeignFrame.syncRoute`, as above. Two frameworks need a part more:
+
+- **Vue.** `vue-router` names its parts differently from a react-router data router. `examples/foreign-vue-remote/src/framed.ts` wraps it in a small object with `state`, `subscribe` (from `afterEach`, skipping a failed navigation) and `navigate`, and passes that as `router`.
+- **Next.js.** The App Router always writes the address bar with `pushState`, which would add entries to the history the host owns. `examples/foreign-next-app/app/frame-history.ts` makes `pushState` replace the entry inside a frame (`keepFrameHistoryInPlace`), and `frame-router.ts` gives `syncRoute` the router object the App Router lacks. React runs an effect twice in development: connect once for the page, because a second `connect` makes the host close the first channel.
+
+### A page with no origin
+
+Set `isFullyIsolated: true` for content you do not trust at all. The sandbox is then `allow-scripts allow-forms`, and the page has an opaque origin. What changes:
+
+- What was seen (Chrome 159 and Firefox 162, in a real frame; WebKit is not tested): the page connects and answers a command, reading `localStorage` throws `SecurityError`, and `history.pushState` with another path on the same URL still works, so the page may keep a normal router. `examples/foreign-vue-remote/sealed.html` is that page, and `make e2e-frame` checks it.
+- The page sends messages with the origin `null`. The host accepts `null` only from this frame's own window, and posts to `'*'`, because a page without an origin cannot be addressed. The host cannot check the address of the page.
+- A login inside the page does not work: it has no cookies and no storage, and reading its own `localStorage` throws.
+- Its module scripts, fonts and other fetches need CORS (`Access-Control-Allow-Origin`), because the origin is `null`.
+- Do not give such a page a privileged command. The host knows only that the message came from the frame's window; `authorize.remotes` still names the remote, so list it only for commands that are safe for a page you do not trust.
+- The host's `Content-Security-Policy` `frame-src` must still list the frame's URL. The page's own server answers its fetches with `Access-Control-Allow-Origin: *`, because the origin `null` cannot be named.
+- A `url` on the host's own origin is still refused: with `POPUPS_TO_ESCAPE_SANDBOX` a popup would get the host's whole origin.
 
 ## Test a host and a remote
 
@@ -1011,7 +1072,7 @@ A framed app and its host share five events, named in `ForeignEvents` (from `@ve
 | `RESIZE` `{ height }` | frame to host | Sets the height of the `<iframe>` in pixels. |
 | `ERROR` `{ message }` | frame to host | Logs the message. |
 
-The host owns the browser history, because a frame cannot write the host's address bar. A path from a frame is never trusted: it is a plain path: it starts with one `/`, has no query, fragment, control character, backslash or `.` and `..` segment (also percent-encoded) and is at most 2048 characters long; any other path is dropped. The host writes at most one write in each animation frame and the last path wins. It adds a new entry at most every 500 ms: a route sooner than that replaces the last entry, so a page cannot fill the Back button. `RESIZE` accepts at most 100000 pixels. When the browser refuses a write with a `SecurityError`, the host keeps the path and writes it a second later; nothing is thrown to the frame.
+The host owns the browser history, because a frame cannot write the host's address bar. A link of the host inside the base path (`<Link to="/notes/7">`, `pushState`) reaches an open frame in a browser with the Navigation API (Chrome and Firefox do; WebKit is not tested); a browser without it follows the Back and Forward buttons only. A path from a frame is never trusted: it is a plain path: it starts with one `/`, has no query, fragment, control character, backslash or `.` and `..` segment (also percent-encoded) and is at most 2048 characters long; any other path is dropped. The host writes at most one write in each animation frame and the last path wins. It adds a new entry at most every 500 ms: a route sooner than that replaces the last entry, so a page cannot fill the Back button. `RESIZE` accepts at most 100000 pixels. When the browser refuses a write with a `SecurityError`, the host keeps the path and writes it a second later; nothing is thrown to the frame.
 
 ### An ARDOR app in a frame
 

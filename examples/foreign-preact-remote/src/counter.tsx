@@ -1,32 +1,37 @@
-import type { IForeignDoMountOptions } from '@venizia/ardor/remote';
-import { ShellCommands, ShellEvents, ShellThemes } from 'foreign-host/contract';
-import { useEffect, useState } from 'preact/hooks';
+import { type IForeignDoMountOptions, IPCChannelHandle } from '@venizia/ardor/remote';
+import {
+  type InventoryContract,
+  ShellCommands,
+  ShellEvents,
+  type ShellContract,
+  ShellThemes,
+} from 'foreign-host/contract';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 
 import './counter.css';
 
 export const Counter = (props: { ipc?: IForeignDoMountOptions['ipc'] }) => {
   const { ipc } = props;
+  const channel = useMemo(() => {
+    return new IPCChannelHandle<typeof InventoryContract, typeof ShellContract>({ channel: ipc });
+  }, [ipc]);
   const [theme, setTheme] = useState<string>(ShellThemes.LIGHT);
   const [token, setToken] = useState('');
 
   useEffect(() => {
-    return ipc?.listen({
+    return channel.listen({
       event: ShellEvents.THEME_CHANGED,
       handler: ({ data }) => {
-        const mode = Reflect.get(Object(data), 'mode');
-
-        if (ShellThemes.isValid(mode)) {
-          setTheme(mode);
-        }
+        setTheme(data.mode);
       },
     });
-  }, [ipc]);
+  }, [channel]);
 
   const askToken = async (): Promise<void> => {
     try {
-      const result = await ipc?.invoke({ command: ShellCommands.GET_AUTH_TOKEN });
+      const result = await channel.invoke({ command: ShellCommands.GET_AUTH_TOKEN });
 
-      setToken(String(Reflect.get(Object(result), 'token') ?? 'No channel is open'));
+      setToken(result.token);
     } catch (error) {
       setToken(error instanceof Error ? error.message : String(error));
     }

@@ -2,6 +2,8 @@ import { ForeignFederation } from '@venizia/ardor/federation';
 import { ForeignFrame } from '@venizia/ardor/frame';
 import type { IForeignRemote } from '@venizia/ardor/host';
 
+import { InventoryContract } from '#src/contract';
+
 /** The remote's dev server or preview; see the remote's README. */
 const INVENTORY_ENTRY = 'http://localhost:5174/mf-manifest.json';
 
@@ -16,6 +18,9 @@ const COUNTER_ENTRY = 'http://localhost:5177/mf-manifest.json';
 /** A page of the Vue remote's server, in an iframe: its origin differs from the host's. */
 const LEDGER_URL = 'http://localhost:5175/framed.html';
 
+/** A page of the Vue remote's server with no origin of its own (`isFullyIsolated`). */
+const SEALED_URL = 'http://localhost:5175/sealed.html';
+
 /** A standalone Next.js app, in an iframe: its origin differs from the host's. */
 const CONSOLE_URL = 'http://localhost:5178/';
 
@@ -24,12 +29,46 @@ const NOTES_URL = 'http://localhost:5174/framed.html';
 
 export const remotes = (): IForeignRemote[] => {
   return [
-    ForeignFederation.remote({ name: 'inventory', entry: INVENTORY_ENTRY, contractVersion: '1' }),
-    ForeignFederation.remote({ name: 'stock', entry: STOCK_ENTRY, contractVersion: '1' }),
-    ForeignFederation.remote({ name: 'tally', entry: TALLY_ENTRY, contractVersion: '1' }),
-    ForeignFederation.remote({ name: 'counter', entry: COUNTER_ENTRY, contractVersion: '1' }),
-    ForeignFrame.remote({ name: 'console', url: CONSOLE_URL, contractVersion: '1' }),
-    ForeignFrame.remote({ name: 'ledger', url: LEDGER_URL, contractVersion: '1' }),
-    ForeignFrame.remote({ name: 'notes', url: NOTES_URL, contractVersion: '1' }),
+    ForeignFederation.remote({
+      name: 'inventory',
+      entry: INVENTORY_ENTRY,
+      contractVersion: InventoryContract.version,
+    }),
+    ForeignFederation.remote({
+      name: 'stock',
+      entry: STOCK_ENTRY,
+      contractVersion: InventoryContract.version,
+    }),
+    ForeignFederation.remote({
+      name: 'tally',
+      entry: TALLY_ENTRY,
+      contractVersion: InventoryContract.version,
+    }),
+    ForeignFederation.remote({
+      name: 'counter',
+      entry: COUNTER_ENTRY,
+      contractVersion: InventoryContract.version,
+    }),
+    ForeignFrame.remote({
+      name: 'console',
+      url: CONSOLE_URL,
+      contractVersion: InventoryContract.version,
+    }),
+    ForeignFrame.remote({
+      name: 'ledger',
+      url: LEDGER_URL,
+      contractVersion: InventoryContract.version,
+    }),
+    ForeignFrame.remote({
+      name: 'sealed',
+      url: SEALED_URL,
+      contractVersion: InventoryContract.version,
+      isFullyIsolated: true,
+    }),
+    ForeignFrame.remote({
+      name: 'notes',
+      url: NOTES_URL,
+      contractVersion: InventoryContract.version,
+    }),
   ];
 };

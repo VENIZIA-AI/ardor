@@ -292,6 +292,133 @@ describe('FrameHistory', () => {
     history.close();
   });
 
+  describe('where the browser has the Navigation API', () => {
+    let entry = new EventTarget();
+
+    beforeEach(() => {
+      entry = new window.EventTarget();
+      Object.defineProperty(globalThis, 'navigation', { value: entry, configurable: true });
+    });
+
+    afterEach(() => {
+      Reflect.deleteProperty(globalThis, 'navigation');
+    });
+
+    test('a link of the host inside the base path sends NAVIGATE', () => {
+      const { history, sent } = open();
+
+      globalThis.history.pushState(null, '', '/notes/7');
+      entry.dispatchEvent(new Event('currententrychange'));
+
+      expect(sent).toEqual([
+        { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/7' } },
+      ]);
+      history.close();
+    });
+
+    test('the write of the host for a ROUTE of the frame sends nothing back', async () => {
+      const real = globalThis.history.pushState.bind(globalThis.history);
+
+      spyOn(globalThis.history, 'pushState').mockImplementation((...args) => {
+        real(...args);
+        entry.dispatchEvent(new Event('currententrychange'));
+      });
+
+      const { history, sent } = open();
+
+      history.handle({ message: route('/two') });
+      await settle();
+
+      expect(globalThis.location.pathname).toBe('/notes/two');
+      expect(sent).toEqual([]);
+      history.close();
+    });
+
+    test('a path with letters outside ASCII is written without an echo and a host link to it is understood', async () => {
+      const real = globalThis.history.pushState.bind(globalThis.history);
+
+      spyOn(globalThis.history, 'pushState').mockImplementation((...args) => {
+        real(...args);
+        entry.dispatchEvent(new Event('currententrychange'));
+      });
+
+      const { history, sent } = open();
+
+      history.handle({ message: route('/ghi-chú') });
+      await settle();
+
+      expect(sent).toEqual([]);
+
+      globalThis.history.pushState(null, '', '/notes/tạo-mới');
+
+      expect(sent).toEqual([
+        {
+          type: IPCMessageTypes.EMIT,
+          event: ForeignEvents.NAVIGATE,
+          data: { path: '/t%E1%BA%A1o-m%E1%BB%9Bi' },
+        },
+      ]);
+      history.close();
+    });
+
+    test('a push or Back to the path the frame last told still sends NAVIGATE, a replace does not', () => {
+      globalThis.history.replaceState(null, '', '/notes/one');
+
+      const { history, sent } = open();
+
+      const event = (navigationType: string): Event => {
+        return Object.assign(new Event('currententrychange'), { navigationType });
+      };
+
+      entry.dispatchEvent(event('replace'));
+      expect(sent).toEqual([]);
+
+      entry.dispatchEvent(event('push'));
+      entry.dispatchEvent(event('traverse'));
+
+      expect(sent).toHaveLength(2);
+      history.close();
+    });
+
+    test('a path in raw and in encoded form is the same page: a late answer pushes nothing', async () => {
+      const push = spyOn(globalThis.history, 'pushState');
+      const { history } = open();
+
+      history.handle({ message: route('/ghi-chú') });
+      await settle();
+      await Bun.sleep(600);
+      history.handle({ message: route('/ghi-ch%C3%BA') });
+      await settle();
+
+      expect(push).toHaveBeenCalledTimes(1);
+      history.close();
+    });
+
+    test('a page with an encoded percent reaches the frame unchanged', () => {
+      globalThis.history.replaceState(null, '', '/notes/100%25');
+
+      const { history, sent } = open();
+
+      history.announce();
+
+      expect(sent).toEqual([
+        { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/100%25' } },
+      ]);
+      history.close();
+    });
+
+    test('a popstate says nothing and a close stops the listening', () => {
+      const { history, sent } = open();
+
+      globalThis.history.pushState(null, '', '/notes/two');
+      globalThis.dispatchEvent(new PopStateEvent('popstate'));
+      history.close();
+      entry.dispatchEvent(new Event('currententrychange'));
+
+      expect(sent).toEqual([]);
+    });
+  });
+
   test('announce tells a frame that connects which page the address bar shows', () => {
     globalThis.history.replaceState(null, '', '/notes/deep');
 

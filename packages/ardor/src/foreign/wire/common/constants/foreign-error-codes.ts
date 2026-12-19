@@ -19,6 +19,8 @@ export class ForeignErrorCodes extends ConstClass {
   static readonly CONTAINER_TAKEN = 'foreign.container_taken';
   /** A frame did not connect in time, or the page is not inside a frame, or the host opened no channel for it. */
   static readonly FRAME_UNREACHABLE = 'foreign.frame_unreachable';
+  /** An option of a frame has a value that cannot be used, such as a connect timeout of zero. */
+  static readonly OPTION_INVALID = 'foreign.option_invalid';
   /** `ForeignComponent` was read while not registered, or registered with no options. */
   static readonly COMPONENT_UNCONFIGURED = 'foreign.component_unconfigured';
 }

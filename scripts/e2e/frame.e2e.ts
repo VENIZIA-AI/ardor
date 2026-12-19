@@ -238,11 +238,57 @@ for (const app of APPS) {
         await navigated;
         await inFrame.getByRole('heading', { name: app.about }).waitFor();
         expect(path()).toBe(`${app.base}/about`);
+
+        // A link of the host inside the base path (a router's `<Link>` calls `pushState`) moves the open frame, Back returns to the page
+        // before the link, and the host's own write for the frame's answering route sends nothing back.
+        await page.evaluate((target) => {
+          history.pushState(null, '', target);
+        }, `${app.base}/orders`);
+        await inFrame.getByRole('heading', { name: app.orders }).waitFor();
+        await Bun.sleep(600);
+
+        expect(path()).toBe(`${app.base}/orders`);
+
+        await page.goBack();
+        await inFrame.getByRole('heading', { name: app.about }).waitFor();
+        expect(path()).toBe(`${app.base}/about`);
       },
       TEST_TIMEOUT,
     );
   });
 }
+
+describe(`an isolated page in ${ENGINE}`, () => {
+  test(
+    'connects, answers a command and has no storage',
+    async () => {
+      const inFrame = page.frameLocator('iframe[title="sealed"]');
+
+      await page.goto(HOST_URL);
+      await page.getByRole('button', { name: 'Show the sealed frame' }).click();
+      await inFrame.getByRole('heading', { name: 'Sealed page' }).waitFor();
+
+      const app = {
+        ...APPS[1],
+        count: { button: 'Count the items of the sealed frame', text: 'Stock of SEALED-1: 2' },
+      };
+
+      if (!app) {
+        throw new Error('[e2e] no app');
+      }
+
+      await countOverChannel({ app });
+
+      const storage = await inFrame.locator('#storage').textContent();
+      const history = await inFrame.locator('#history').textContent();
+
+      // What each engine does is the finding: it goes to the log and the docs.
+      console.info(`[e2e] sealed page in ${ENGINE}: ${storage} | ${history}`);
+      expect(storage).not.toBe('localStorage: allowed');
+    },
+    TEST_TIMEOUT,
+  );
+});
 
 test('no error reached the page', () => {
   expect(pageErrors).toEqual([]);
