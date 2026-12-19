@@ -7,63 +7,13 @@ import { BindingScopes, getError } from '@venizia/ignis-inversion';
 import {
   BaseArdorApplication,
   CoreBindings,
-  DefaultRestDataProvider,
   type IApplicationInfo,
   type IDataProvider,
-  type INetworkResponse,
   type IResponseSchema,
-  NetworkResponseReader,
-  type ISendParams,
-  RequestBodyEncoder,
   type TArtifactIndexInput,
 } from '@venizia/ardor';
 
-// --- the transport: what a desktop shell exposes instead of fetch (Tauri's `invoke`, a Worker
-// port, an Electron bridge). One in-memory implementation is enough to show the seam.
-type TCommand = (params: ISendParams) => unknown;
-
-// `ISendParams.payload.data` is `unknown`: read the one field this command needs.
-const usernameOf = (data: unknown): string => {
-  return typeof data === 'object' && data !== null && 'username' in data
-    ? String(data.username)
-    : '';
-};
-
-const COMMANDS: Record<string, TCommand> = {
-  products: (params) => {
-    const rows = [
-      { id: 1, name: 'Espresso', price: 30000 },
-      { id: 2, name: 'Latte', price: 45000 },
-      { id: 3, name: 'Cold brew', price: 50000 },
-    ];
-    const id = params.query?.id;
-
-    return id === undefined
-      ? rows
-      : rows.find((row) => {
-          return row.id === Number(id);
-        });
-  },
-  'auth/login': (params) => {
-    return {
-      userId: 7,
-      token: { value: `ipc-${usernameOf(params.payload?.data)}`, type: 'Bearer' },
-    };
-  },
-};
-
-const invoke = (opts: { command: string; params: ISendParams }): Promise<INetworkResponse> => {
-  const handler = COMMANDS[opts.command];
-
-  if (!handler) {
-    return Promise.reject({
-      message: `[ipc] unknown command ${opts.command}`,
-      statusCode: HTTP.ResultCodes.RS_4.NotFound,
-    });
-  }
-
-  return Promise.resolve({ data: handler(opts.params) });
-};
+import { IPCDataProvider } from '#src/provider';
 
 // --- the schemas: `send` types the data a schema checked, and a zod schema would do the same.
 interface IDrink {
@@ -110,42 +60,6 @@ const schemaOf = <TValue>(opts: {
   };
 };
 
-// --- the provider: only `send` changes; the react-admin methods, the filter mapping and `value()`
-// come from the base class. A shell with no HTTP at all overrides those too, in the same shape.
-export class IPCDataProvider extends DefaultRestDataProvider {
-  override send<TResult>(opts: {
-    resource: string;
-    params: ISendParams;
-    schema: IResponseSchema<TResult>;
-  }): Promise<INetworkResponse<TResult>>;
-  /** As above with no schema: the data is unknown. */
-  override send(opts: {
-    resource: string;
-    params: ISendParams;
-    schema?: IResponseSchema;
-  }): Promise<INetworkResponse>;
-  override send(opts: {
-    resource: string;
-    params: ISendParams;
-    schema?: IResponseSchema;
-  }): Promise<INetworkResponse> {
-    const { resource, params, schema } = opts;
-
-    // This override does not call the base method, so it runs the base's check of the removed names.
-    RequestBodyEncoder.assertPayload({ options: params, owner: this.constructor.name });
-
-    const answered = invoke({ command: resource, params });
-
-    if (!schema) {
-      return answered;
-    }
-
-    return answered.then((response) => {
-      return NetworkResponseReader.checkData({ response, schema });
-    });
-  }
-}
-
 class Application extends BaseArdorApplication {
   override artifacts(): TArtifactIndexInput {
     return [AutoArtifacts];
@@ -163,45 +77,58 @@ class Application extends BaseArdorApplication {
   }
 }
 
-const application = new Application();
+const run = async (): Promise<void> => {
+  const application = new Application();
 
-await application.start();
+  await application.start();
 
-const dataProvider = application.get<IDataProvider>({
-  key: CoreBindings.DEFAULT_REST_DATA_PROVIDER,
-});
+  const dataProvider = application.get<IDataProvider>({
+    key: CoreBindings.DEFAULT_REST_DATA_PROVIDER,
+  });
 
-const [list, one, login] = await Promise.all([
-  dataProvider.send({
-    resource: 'products',
-    params: { method: HTTP.Methods.GET },
-    schema: schemaOf({ name: 'drink list', isValid: isDrinkList }),
-  }),
-  dataProvider.send({
-    resource: 'products',
-    params: { method: HTTP.Methods.GET, query: { id: 2 } },
-    schema: schemaOf({ name: 'drink', isValid: isDrink }),
-  }),
-  dataProvider.send({
-    resource: 'auth/login',
-    params: { method: HTTP.Methods.POST, payload: { data: { username: 'barista' } } },
-    schema: schemaOf({ name: 'session', isValid: isSession }),
-  }),
-]);
+  const [page, list, one, login] = await Promise.all([
+    // The reason to override `request()`: a react-admin method reaches the transport too.
+    dataProvider.getList('products', {
+      pagination: { page: 1, perPage: 10 },
+      sort: { field: 'id', order: 'ASC' },
+      filter: {},
+    }),
+    dataProvider.send({
+      resource: 'products',
+      params: { method: HTTP.Methods.GET },
+      schema: schemaOf({ name: 'drink list', isValid: isDrinkList }),
+    }),
+    dataProvider.getOne<IDrink>('products', { id: 2 }),
+    dataProvider.send({
+      resource: 'auth/login',
+      params: { method: HTTP.Methods.POST, payload: { data: { username: 'barista' } } },
+      schema: schemaOf({ name: 'session', isValid: isSession }),
+    }),
+  ]);
 
-console.log(
-  `[ipc] ${list.data.length} products over IPC; product #2 is ${one.data.name}; login -> userId ${login.data.userId}`,
-);
+  console.log(
+    `[ipc] ${list.data.length} products over IPC; product #2 is ${one.data.name}; login -> userId ${login.data.userId}; getList total ${page.total}`,
+  );
 
-try {
-  await dataProvider.send({ resource: 'nope', params: { method: HTTP.Methods.GET } });
-} catch (error) {
-  console.log(`[ipc] unknown command rejected as expected: ${JSON.stringify(error)}`);
+  try {
+    await dataProvider.send({ resource: 'nope', params: { method: HTTP.Methods.GET } });
+  } catch (error) {
+    console.log(`[ipc] unknown command rejected as expected: ${JSON.stringify(error)}`);
+  }
+
+  if (
+    list.data.length !== 3 ||
+    one.data.name !== 'Latte' ||
+    login.data.userId !== 7 ||
+    page.total !== 3
+  ) {
+    console.error('[ipc] FAILED - unexpected data');
+    process.exit(1);
+  }
+
+  console.log('[ipc] OK');
+};
+
+if (import.meta.main) {
+  await run();
 }
-
-if (list.data.length !== 3 || one.data.name !== 'Latte' || login.data.userId !== 7) {
-  console.error('[ipc] FAILED - unexpected data');
-  process.exit(1);
-}
-
-console.log('[ipc] OK');

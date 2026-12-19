@@ -4,6 +4,7 @@ import { describe, expect, test } from 'bun:test';
 import {
   BaseArdorApplication,
   Feature,
+  CoreBindings,
   type IApplicationInfo,
   type IFeatureBase,
 } from '@venizia/ardor';
@@ -19,7 +20,9 @@ class ProbeApplication extends BaseArdorApplication {
     return [feature];
   }
 
-  bindContext(): void {}
+  bindContext(): void {
+    this.bind({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }).toValue({ url: '/api' });
+  }
 }
 
 describe('the {{lib}} feature', () => {

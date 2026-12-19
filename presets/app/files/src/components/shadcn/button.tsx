@@ -22,5 +22,5 @@ export const Button = ({
   variant,
   ...props
 }: ComponentProps<'button'> & VariantProps<typeof buttonVariants>) => {
-  return <button className={cn(buttonVariants({ variant }), className)} {...props} />;
+  return <button type="button" className={cn(buttonVariants({ variant }), className)} {...props} />;
 };

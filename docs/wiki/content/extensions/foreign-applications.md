@@ -541,7 +541,7 @@ export const Inventory = () => {
 - `onMounted({ channel })` still runs once each time the remote mounts, with the host's end of that channel. Use that argument inside `onMounted`: the handle is filled just after it returns. The outlet reads the prop from its latest render, so a new function on each render does not remount.
 - A command the remote does not serve rejects with `501 ipc.command_unknown`.
 - Without a type argument the channel accepts any command name and any args, and the result is `unknown`.
-- A remote that is not an ARDOR app serves the command with `ipc.handle({ command, handler })` on the `ipc` its `render` receives. Nothing checks those args.
+- A remote that is not an ARDOR app serves the command with `ipc.bind({ command, schema, handler })` on the `ipc` its `render` receives: `schema` is the contract entry (`InventoryContract.commands.COUNT_ITEMS`), and the channel checks the args against it before your handler runs. `ipc.handle({ command, handler })` is the same without a schema, and checks nothing.
 
 The contract above is the remote's, written the way the page writes the host's. A real project imports both from one shared file.
 
@@ -706,7 +706,7 @@ A `destroy` that runs while the remote is still rendering waits for the render, 
 
 ## Write a remote in another framework
 
-A remote needs no React. `ForeignApplication.from` takes a `create` function that answers an application, and `AbstractForeignApplication` is that application with the hard part done: `mount` attaches the stylesheets and makes the mount element and the portal container, `unmount` removes them. You write two methods. `doMount` renders the framework's app into `mountElement` and serves commands with `ipc.handle`; `doUnmount` calls the framework's own unmount. `ipc` is the same channel a React remote gets: `invoke`, `listen`, `emit` and `handle`, with no hook or provider. The examples `examples/foreign-vue-remote` (Vue 3) and `examples/foreign-svelte-remote` (Svelte 5) and `examples/foreign-preact-remote` (Preact) do it. A framework that cannot be federated, such as the Next.js App Router, goes in a frame instead: `examples/foreign-next-app`.
+A remote needs no React. `ForeignApplication.from` takes a `create` function that answers an application, and `AbstractForeignApplication` is that application with the hard part done: `mount` attaches the stylesheets and makes the mount element and the portal container, `unmount` removes them. You write two methods. `doMount` renders the framework's app into `mountElement` and serves commands with `ipc.bind` and the contract entry; `doUnmount` calls the framework's own unmount. `ipc` is the same channel a React remote gets: `invoke`, `listen`, `emit`, `bind` and `handle`, with no hook or provider. The examples `examples/foreign-vue-remote` (Vue 3) and `examples/foreign-svelte-remote` (Svelte 5) and `examples/foreign-preact-remote` (Preact) do it. A framework that cannot be federated, such as the Next.js App Router, goes in a frame instead: `examples/foreign-next-app`.
 
 ```ts
 import {
@@ -769,7 +769,7 @@ a command whose list does not name `'host'` answers `403 ipc.command_forbidden` 
 The side that serves a command checks its args. A route bound with `bindRoute({ configs })` validates the
 host's args against `configs.request.args` and answers `422 ipc.invalid`, as the host does, so the remote
 bundle carries the schemas of the commands it serves. A remote that is not an ARDOR application serves with
-`ipc.handle({ command, handler })`, and its args are not validated. Event data the host sends is not
+`ipc.bind({ command, schema, handler })`, which checks the args against `schema` the same way; `ipc.handle({ command, handler })` has no schema, and its args are not validated. Event data the host sends is not
 validated in the remote.
 
 ## Ask before the user leaves a remote

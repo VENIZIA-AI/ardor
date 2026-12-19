@@ -1,24 +1,26 @@
 import { useTranslate } from '@venizia/ardor';
-import { useLogin, useNotify } from 'ra-core';
+import { useLogin } from 'ra-core';
 import { type FormEvent, useState } from 'react';
 
 export const LoginPage = () => {
   const login = useLogin();
-  const notify = useNotify();
   const translate = useTranslate();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [isFailed, setIsFailed] = useState(false);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    setIsFailed(false);
     login({ username, password }).catch(() => {
-      return notify('ra.auth.sign_in_error', { type: 'error' });
+      return setIsFailed(true);
     });
   };
 
   return (
     <form onSubmit={submit}>
       <h1>{translate('shell.signIn')}</h1>
+      {isFailed ? <p role="alert">{translate('ra.auth.sign_in_error')}</p> : null}
       <label>
         {translate('ra.auth.username')}{' '}
         <input

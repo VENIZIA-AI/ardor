@@ -1,7 +1,6 @@
 import { AbstractForeignApplication, type IForeignDoMountOptions } from '@venizia/ardor/remote';
-import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
-import { InventoryCommands } from 'foreign-host/contract';
+import { InventoryCommands, InventoryContract, isCountArgs } from 'foreign-host/contract';
 import { mount, unmount } from 'svelte';
 
 import Tally from '#src/tally.svelte';
@@ -13,19 +12,16 @@ export class TallyApplication extends AbstractForeignApplication {
   private instance: ReturnType<typeof mount> | undefined;
 
   protected doMount(opts: IForeignDoMountOptions): Promise<void> {
-    opts.ipc?.handle({
+    opts.ipc?.bind({
       command: InventoryCommands.COUNT_ITEMS,
+      schema: InventoryContract.commands.COUNT_ITEMS,
       handler: ({ args }) => {
-        const sku = Reflect.get(Object(args), 'sku');
-
-        if (typeof sku !== 'string') {
-          throw getError({
-            statusCode: HTTP.ResultCodes.RS_4.UnprocessableEntity,
-            message: '[TallyApplication] COUNT_ITEMS needs a sku',
-          });
+        // `bind` has checked the args against the contract; this only narrows `unknown`.
+        if (!isCountArgs(args)) {
+          throw getError({ message: '[TallyApplication] COUNT_ITEMS got args that are not a sku' });
         }
 
-        return { sku, count: TALLY[sku] ?? 0 };
+        return { sku: args.sku, count: TALLY[args.sku] ?? 0 };
       },
     });
 

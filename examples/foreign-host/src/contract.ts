@@ -38,7 +38,8 @@ const isToken = (value: unknown): value is { token: string } => {
   );
 };
 
-const isCountArgs = (value: unknown): value is { sku: string } => {
+/** The args of `COUNT_ITEMS`; a remote that serves the command narrows with it. */
+export const isCountArgs = (value: unknown): value is { sku: string } => {
   return (
     typeof value === 'object' && value !== null && typeof Reflect.get(value, 'sku') === 'string'
   );

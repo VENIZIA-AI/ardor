@@ -211,6 +211,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@venizia/ardor": "workspace:*",
+        "@venizia/ignis-boot": "catalog:",
         "@venizia/ignis-helpers": "catalog:",
         "@venizia/ignis-inversion": "catalog:",
         "react": "catalog:",
@@ -220,7 +221,6 @@
         "@types/bun": "catalog:",
         "@types/react": "catalog:",
         "@venizia/dev-configs": "catalog:",
-        "@venizia/ignis-boot": "catalog:",
         "eslint": "catalog:",
         "oxlint": "catalog:",
         "oxlint-tsgolint": "catalog:",
@@ -233,12 +233,14 @@
       "dependencies": {
         "@shell-example/catalog": "workspace:*",
         "@shell-example/orders": "workspace:*",
+        "@tanstack/react-query": "catalog:",
         "@venizia/ardor": "workspace:*",
         "@venizia/ignis-helpers": "catalog:",
         "@venizia/ignis-inversion": "catalog:",
         "ra-core": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
+        "react-router-dom": "catalog:",
         "reflect-metadata": "catalog:",
       },
       "devDependencies": {
@@ -253,7 +255,6 @@
         "eslint": "catalog:",
         "oxlint": "catalog:",
         "oxlint-tsgolint": "catalog:",
-        "react-router-dom": "catalog:",
         "typescript": "catalog:",
         "vite": "catalog:",
       },
@@ -261,27 +262,35 @@
     "examples/shell/features/catalog": {
       "name": "@shell-example/catalog",
       "version": "0.0.0",
-      "dependencies": {
+      "devDependencies": {
+        "@types/react": "catalog:",
         "@venizia/ardor": "workspace:*",
+        "@venizia/dev-configs": "catalog:",
         "ra-core": "catalog:",
         "react": "catalog:",
       },
-      "devDependencies": {
-        "@types/react": "catalog:",
-        "@venizia/dev-configs": "catalog:",
+      "peerDependencies": {
+        "@venizia/ardor": "workspace:^",
+        "ra-core": "catalog:",
+        "react": "catalog:",
       },
     },
     "examples/shell/features/orders": {
       "name": "@shell-example/orders",
       "version": "0.0.0",
-      "dependencies": {
+      "devDependencies": {
+        "@tanstack/react-query": "catalog:",
+        "@types/react": "catalog:",
         "@venizia/ardor": "workspace:*",
+        "@venizia/dev-configs": "catalog:",
         "ra-core": "catalog:",
         "react": "catalog:",
       },
-      "devDependencies": {
-        "@types/react": "catalog:",
-        "@venizia/dev-configs": "catalog:",
+      "peerDependencies": {
+        "@tanstack/react-query": "catalog:",
+        "@venizia/ardor": "workspace:^",
+        "ra-core": "catalog:",
+        "react": "catalog:",
       },
     },
     "packages/admin": {

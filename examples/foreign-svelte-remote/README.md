@@ -20,7 +20,7 @@ starts all three servers itself.
 | --- | --- |
 | `.configs/builders/vite.config.ts` | `foreignScope`, `@sveltejs/vite-plugin-svelte` and `federation` with `manifest: true` and `cssInjection: 'manual'`; an absolute `base` so chunks load from this origin |
 | `src/expose.ts` | `ForeignApplication.from` with `create` returning the application |
-| `src/application.ts` | `AbstractForeignApplication`: `doMount` serves `COUNT_ITEMS` with `ipc.handle` and calls `mount(Tally, { target, props })`, `doUnmount` calls `unmount` |
+| `src/application.ts` | `AbstractForeignApplication`: `doMount` serves `COUNT_ITEMS` with `ipc.bind` with the contract entry and calls `mount(Tally, { target, props })`, `doUnmount` calls `unmount` |
 | `src/tally.svelte` | `ipc.invoke` of `GET_AUTH_TOKEN`, `ipc.listen` to `THEME_CHANGED` (removed in `onDestroy`), and the component's CSS, with a `:root` rule the plugin rewrites to `:scope`; Svelte adds its own class to each selector, inside the scope |
 | `src/env.d.ts` | The `*.svelte` module type. `bun check` does not look inside a `.svelte` file: its script is not type-checked here |
 | `src/__tests__/build.test.ts` | The real build: the manifest and every CSS rule inside `@scope` |

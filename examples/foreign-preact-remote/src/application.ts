@@ -1,7 +1,6 @@
 import { AbstractForeignApplication, type IForeignDoMountOptions } from '@venizia/ardor/remote';
-import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
-import { InventoryCommands } from 'foreign-host/contract';
+import { InventoryCommands, InventoryContract, isCountArgs } from 'foreign-host/contract';
 import { h, render } from 'preact';
 
 import { Counter } from '#src/counter';
@@ -13,19 +12,18 @@ export class CounterApplication extends AbstractForeignApplication {
   private element: HTMLElement | undefined;
 
   protected doMount(opts: IForeignDoMountOptions): Promise<void> {
-    opts.ipc?.handle({
+    opts.ipc?.bind({
       command: InventoryCommands.COUNT_ITEMS,
+      schema: InventoryContract.commands.COUNT_ITEMS,
       handler: ({ args }) => {
-        const sku = Reflect.get(Object(args), 'sku');
-
-        if (typeof sku !== 'string') {
+        // `bind` has checked the args against the contract; this only narrows `unknown`.
+        if (!isCountArgs(args)) {
           throw getError({
-            statusCode: HTTP.ResultCodes.RS_4.UnprocessableEntity,
-            message: '[CounterApplication] COUNT_ITEMS needs a sku',
+            message: '[CounterApplication] COUNT_ITEMS got args that are not a sku',
           });
         }
 
-        return { sku, count: COUNTER[sku] ?? 0 };
+        return { sku: args.sku, count: COUNTER[args.sku] ?? 0 };
       },
     });
 

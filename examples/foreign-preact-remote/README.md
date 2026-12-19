@@ -20,7 +20,7 @@ starts all three servers itself.
 | --- | --- |
 | `.configs/builders/vite.config.ts` | `foreignScope`, Vite's own JSX transform pointed at Preact (`oxc.jsx.importSource`, no Preact plugin) and `federation` with `manifest: true` and `cssInjection: 'manual'`; an absolute `base` so chunks load from this origin |
 | `src/expose.ts` | `ForeignApplication.from` with `create` returning the application |
-| `src/application.ts` | `AbstractForeignApplication`: `doMount` serves `COUNT_ITEMS` with `ipc.handle` and calls `render(h(Counter, { ipc }), mountElement)`, `doUnmount` calls `render(null, mountElement)` |
+| `src/application.ts` | `AbstractForeignApplication`: `doMount` serves `COUNT_ITEMS` with `ipc.bind` with the contract entry and calls `render(h(Counter, { ipc }), mountElement)`, `doUnmount` calls `render(null, mountElement)` |
 | `src/counter.tsx`, `src/counter.css` | `ipc.invoke` of `GET_AUTH_TOKEN`, `ipc.listen` to `THEME_CHANGED` (removed by the effect's cleanup), and plain CSS, with a `:root` rule the plugin rewrites to `:scope` |
 | `src/__tests__/build.test.ts` | The real build: the manifest and every CSS rule inside `@scope` |
 
