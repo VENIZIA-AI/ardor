@@ -1,6 +1,6 @@
 import { ForeignFrame, type IForeignFrameRouter } from '@venizia/ardor/remote';
 import { getError } from '@venizia/ignis-inversion';
-import { InventoryCommands } from 'foreign-host/contract';
+import { InventoryCommands, InventoryContract } from 'foreign-host/contract';
 import { createApp } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
@@ -18,8 +18,9 @@ if (!root) {
 
 const channel = await ForeignFrame.connect({ contractVersion: '1' });
 
-channel.handle({
+channel.bind({
   command: InventoryCommands.COUNT_ITEMS,
+  schema: InventoryContract.commands.COUNT_ITEMS,
   handler: () => {
     return { sku: 'LEDGER-1', count: 4 };
   },
@@ -55,7 +56,7 @@ const adapt = (opts: { router: Router }): IForeignFrameRouter => {
   };
 };
 
-// In the same task as `connect`: the host sends a deep link as soon as the channel opens.
+// The page says READY once it listens, and the host answers with the deep link.
 ForeignFrame.syncRoute({ channel, router: adapt({ router }) });
 
 createApp(FramedApp).use(router).mount(root);

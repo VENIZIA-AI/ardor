@@ -20,12 +20,14 @@
   "dependencies": {
     "@shell-example/catalog": "workspace:*",
     "@shell-example/orders": "workspace:*",
+    "@tanstack/react-query": "catalog:",
     "@venizia/ardor": "workspace:*",
     "@venizia/ignis-helpers": "catalog:",
     "@venizia/ignis-inversion": "catalog:",
     "ra-core": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-router-dom": "catalog:",
     "reflect-metadata": "catalog:"
   },
   "devDependencies": {
@@ -40,7 +42,6 @@
     "eslint": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
-    "react-router-dom": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"
   },

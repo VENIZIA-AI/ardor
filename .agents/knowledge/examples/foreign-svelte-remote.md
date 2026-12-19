@@ -12,7 +12,7 @@ tags: [example, foreign, federation, svelte, remote]
 with no bridge package. It has the shape of [foreign-vue-remote](/examples/foreign-vue-remote.md): only the framework calls differ.
 
 - **The application** - `TallyApplication` extends `AbstractForeignApplication`: `doMount` serves `COUNT_ITEMS` with
-  `ipc.handle` and calls `mount(Tally, { target: mountElement, props: { ipc } })`; `doUnmount` awaits `unmount(instance)`.
+  `ipc.bind` with the contract entry and calls `mount(Tally, { target: mountElement, props: { ipc } })`; `doUnmount` awaits `unmount(instance)`.
 - **The channel** - `src/tally.svelte` reads `ipc` from its props: `invoke` for `GET_AUTH_TOKEN`, `listen` for
   `THEME_CHANGED` (the stop function runs in `onDestroy`).
 - **The build** - `foreignScope({ name: 'tally' })`, `@sveltejs/vite-plugin-svelte` and `federation({ name: 'tally' })` on port

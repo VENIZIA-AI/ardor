@@ -288,3 +288,5 @@ jobs:
       # that does not build a green app blocks the release.
       - name: VULCAN preset smoke
         run: make preset-smoke
+        env:
+          VULCAN_LIB: '1'

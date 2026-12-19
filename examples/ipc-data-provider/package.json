@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@venizia/ardor": "workspace:*",
+    "@venizia/ignis-boot": "catalog:",
     "@venizia/ignis-helpers": "catalog:",
     "@venizia/ignis-inversion": "catalog:",
     "react": "catalog:",
@@ -28,7 +29,6 @@
     "@types/bun": "catalog:",
     "@types/react": "catalog:",
     "@venizia/dev-configs": "catalog:",
-    "@venizia/ignis-boot": "catalog:",
     "eslint": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",

@@ -13,7 +13,7 @@ bridge package. It shows that the remote side of [foreign applications](/archite
 needs no React.
 
 - **The application** - `StockApplication` extends `AbstractForeignApplication` (exported from `@venizia/ardor/remote`):
-  `doMount` serves `COUNT_ITEMS` with `ipc.handle` and calls `createApp(Stock, { ipc }).mount(mountElement)`; `doUnmount` calls
+  `doMount` serves `COUNT_ITEMS` with `ipc.bind` with the contract entry and calls `createApp(Stock, { ipc }).mount(mountElement)`; `doUnmount` calls
   `app.unmount()`. The base class attaches the stylesheets and makes the mount element and the portal container, so
   the framework code is only the two calls. `ForeignApplication.from` in `src/expose.ts` wraps it.
 - **The channel** - `src/stock.vue` reads `ipc` from its props: `invoke` for `GET_AUTH_TOKEN`, `listen` for

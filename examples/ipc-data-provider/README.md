@@ -1,6 +1,6 @@
 # ipc-data-provider
 
-`DefaultRestDataProvider.send` overridden for a transport that is not HTTP - the pattern a desktop
+`DefaultRestDataProvider.request` overridden for a transport that is not HTTP - the pattern a desktop
 shell (Tauri's `invoke`, an Electron bridge, a Worker port) uses while keeping the same
 `IDataProvider` shape every hook and service expects. Runs as a plain Bun script:
 
@@ -10,9 +10,9 @@ cd examples/ipc-data-provider
 bun run server:dev
 ```
 
-Only `send()` is replaced, and `bindContext()` binds it under `CoreBindings.DEFAULT_REST_DATA_PROVIDER`
+Only `request()` is replaced (every react-admin method and `send()` end in it), the transport is injected under `TransportBindings.TRANSPORT`, and `bindContext()` binds the provider under `CoreBindings.DEFAULT_REST_DATA_PROVIDER`
 in one line: every other default provider stays. Filter mapping, `value()` and the react-admin methods still come from
-the base class; a shell with no HTTP at all overrides those the same way.
+the base class.
 
 ---
 

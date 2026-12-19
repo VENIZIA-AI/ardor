@@ -14,4 +14,19 @@ describe('the IPC data provider', () => {
     expect(run.stdout.toString()).toContain('[ipc] OK');
     expect(run.exitCode).toBe(0);
   });
+
+  test('the built file lists its configuration and runs the same round trip', () => {
+    const cwd = resolve(import.meta.dir, '..', '..');
+    const build = Bun.spawnSync(['sh', 'scripts/compile.sh'], {
+      cwd,
+      stdout: 'pipe',
+      stderr: 'pipe',
+    });
+    const run = Bun.spawnSync(['bun', 'dist/index.js'], { cwd, stdout: 'pipe', stderr: 'pipe' });
+
+    expect(build.exitCode).toBe(0);
+    expect(run.stderr.toString()).toBe('');
+    expect(run.stdout.toString()).toContain('[ipc] OK');
+    expect(run.exitCode).toBe(0);
+  });
 });

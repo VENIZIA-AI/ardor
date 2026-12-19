@@ -1,22 +1,22 @@
 import { useService, useTranslate } from '@venizia/ardor';
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 
-import { type IOrderSummary, OrderService } from '../services/order.service';
+import { OrderService } from '../services/order.service';
 
 const OrderSummaryPage = () => {
   const orders = useService({ target: OrderService });
   const translate = useTranslate();
-  const [summary, setSummary] = useState<IOrderSummary>();
-
-  useEffect(() => {
-    orders.summarize().then(setSummary, () => {
-      return setSummary(undefined);
-    });
-  }, [orders]);
+  const { data: summary, isError } = useQuery({
+    queryKey: ['orders', 'summary'],
+    queryFn: () => {
+      return orders.summarize();
+    },
+  });
 
   return (
     <main>
       <h1>{translate('orders.summary.title')}</h1>
+      {isError ? <p role="alert">{translate('ra.notification.http_error')}</p> : undefined}
       <p>
         {translate('orders.summary.open')}: {summary?.open ?? '-'}
       </p>
