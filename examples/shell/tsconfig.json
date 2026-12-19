@@ -4,6 +4,8 @@
   "compilerOptions": {
     "types": ["vite/client", "bun"],
     "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
     "isolatedModules": true,
 
     // Restated, not inherited: Bun ignores an `extends` that names a package.

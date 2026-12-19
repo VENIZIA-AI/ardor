@@ -3,6 +3,8 @@
   "extends": "@venizia/dev-configs/tsconfig.react.json",
   "compilerOptions": {
     "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
     "isolatedModules": true,
 
     // Restated, not inherited: Bun and Vite read the decorator options of the tsconfig next to the file.
