@@ -272,7 +272,7 @@ describe('AbstractArdorApplication.artifacts', () => {
     });
   });
 
-  // The app's own list is what `AutoArtifacts` builds: its own src. A class of a shared package is in none of it.
+  // The app's own list is what `AutoArtifacts` builds: its own src. A class of a shared package is in none of it. A fake group stands in for `ArtifactGroup`: the plugin that fills a real one is tested in IGNIS.
   describe('a decorated class of a shared package', () => {
     @service()
     class SharedService {}
