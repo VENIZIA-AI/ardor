@@ -17,11 +17,11 @@ export class PricingService {
   }
 }
 
-export function Total() {
+export const Total = () => {
   const pricing = Ardor.useService({ target: PricingService });
 
   return <span>{pricing.total({ quantity: 2 })}</span>;
-}
+};
 ```
 
 `@service()` records the key on the class when its module is imported, and `start()` binds the class when `artifacts()` lists it. The hook reads the key that was recorded on the class, checks the class sits under `services.`, and returns `PricingService`. Pass no generic: one you write is your claim, and nothing checks it. `Ardor.useX` and `useX` are the same function; this page writes `Ardor.useX`.
@@ -69,7 +69,9 @@ export class SocketConfiguration {
 
   @provide({ key: AppBindings.FORMATTER })
   formatter(): (opts: { value: number }) => string {
-    return (opts) => opts.value.toFixed(2);
+    return (opts) => {
+      return opts.value.toFixed(2);
+    };
   }
 }
 ```
@@ -83,11 +85,11 @@ class AppBindings {
   static readonly SOCKET_URL = BindingKey.build<string>({ key: '@app/socket/url' });
 }
 
-export function SocketAddress() {
+export const SocketAddress = () => {
   const url = Ardor.useInjectable({ key: AppBindings.SOCKET_URL });
 
   return <code>{url}</code>;
-}
+};
 ```
 
 `Ardor.useInjectable({ key })` throws when nothing is bound under the key, so bind it in a configuration that `artifacts()` or a feature lists, or in `bindContext()`. `@inject({ key })` is not checked against the parameter it decorates: annotate that parameter with `TBindingKeyValue<typeof AppBindings.SOCKET_URL>` (from `@venizia/ignis-inversion`), which names the type the key carries.

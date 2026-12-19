@@ -10,7 +10,9 @@ A service whose injection nobody registered fails when something first resolves 
 ```ts
 import { assertArdorApplicationBoots } from '@venizia/ardor/testing';
 
-await assertArdorApplicationBoots(() => new Application());
+await assertArdorApplicationBoots(() => {
+  return new Application();
+});
 ```
 
 `Application` is your application class; the call goes in a `bun:test` test, after `import 'reflect-metadata'`. An app made from the preset has it as `src/boot.test.ts`.
@@ -54,7 +56,8 @@ The first argument is an instance or a function that returns one. Pass a functio
 import { DefaultAuthService } from '@venizia/ardor';
 import { FakeStorage } from '@venizia/ardor/testing';
 
-const restore = new FakeStorage().install();
+export const restore = new FakeStorage().install();
+
 new DefaultAuthService().saveAuth({ userId: '1', token: { value: 'test-token', type: 'Bearer' } });
 // run the code under test, then call restore()
 ```
@@ -81,11 +84,17 @@ const restore = [
   new FakeStorage().install(),
   new FakeClipboard().install(),
 ];
+
 // render the component, then:
 FakeResizeObserver.flush({ element, width: 320, height: 200 });
+
 FakeIntersectionObserver.flush({ element, isIntersecting: true });
+
 FakeMatchMedia.set({ query: '(min-width: 600px)', matches: true });
-restore.forEach((undo) => undo());
+
+restore.forEach((undo) => {
+  return undo();
+});
 ```
 
 The same classes are in `@venizia/ardor-kernel/testing`, for a project that uses the kernel without the umbrella. They need no DOM of their own.

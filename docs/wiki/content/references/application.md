@@ -47,11 +47,12 @@ export class ShopApplication extends BaseArdorApplication {
   }
 }
 
-export async function boot(): Promise<ShopApplication> {
+export const boot = async (): Promise<ShopApplication> => {
   const application = new ShopApplication();
   await application.start();
+
   return application;
-}
+};
 ```
 
 ## Quick Reference
@@ -182,7 +183,7 @@ import { type TArtifactIndexInput } from '@venizia/ardor';
 
 class OrderService {}
 
-class Shape {
+export class Shape {
   artifacts(): TArtifactIndexInput {
     return [{ services: [OrderService] }];
   }
@@ -336,7 +337,7 @@ When rendered, `ArdorApplication` does this, in this order:
 import { type Store } from '@reduxjs/toolkit';
 import { ArdorApplication, type BaseArdorApplication } from '@venizia/ardor';
 
-export function renderAdmin(application: BaseArdorApplication, reduxStore: Store) {
+export const renderAdmin = (application: BaseArdorApplication, reduxStore: Store) => {
   return (
     <ArdorApplication
       container={application}
@@ -345,7 +346,7 @@ export function renderAdmin(application: BaseArdorApplication, reduxStore: Store
       resources={[{ name: 'products' }]}
     />
   );
-}
+};
 ```
 
 ## Errors

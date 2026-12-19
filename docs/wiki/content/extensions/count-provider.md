@@ -65,7 +65,7 @@ Of the filter, only `filter.where` reaches the count endpoint (the query keys fr
 import { useEffect, useState } from 'react';
 import { Ardor, CoreBindings } from '@venizia/ardor';
 
-export function ProductTotal() {
+export const ProductTotal = () => {
   const dataProvider = Ardor.useProvider({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER });
   const logger = Ardor.useApplicationLogger();
   const [total, setTotal] = useState<number>();
@@ -77,7 +77,9 @@ export function ProductTotal() {
         sort: { field: 'id', order: 'ASC' },
         filter: { status: 'active' },
       })
-      .then((page) => setTotal(page.total))
+      .then((page) => {
+        return setTotal(page.total);
+      })
       .catch((error: unknown) => {
         logger.error('[ProductTotal] getList failed | error: %o', error);
       });
@@ -86,7 +88,7 @@ export function ProductTotal() {
   // GET /products?filter=...      -> page.data
   // GET /products/count?where=... -> page.total
   return <p>{total}</p>;
-}
+};
 ```
 
 `Ardor.useProvider` is the same function as the bare `useProvider`. It returns the `IDataProvider` the container built from `CountRestDataProvider`, with its positional `(resource, params)` methods and the auth service attached. Do not call the class's own methods on an instance you built: it has no auth service.
@@ -160,8 +162,14 @@ Because `requestList` is protected, you can subclass `CountRestDataProvider` and
 
 ```ts
 import { CountRestDataProvider } from '@venizia/ardor';
+import { ConstClass, type TConstValue } from '@venizia/ignis-helpers/common';
 
-export class AppDataProvider extends CountRestDataProvider<'products' | 'categories'> {}
+export class ShopResources extends ConstClass {
+  static readonly PRODUCTS = 'products';
+  static readonly CATEGORIES = 'categories';
+}
+
+export class AppDataProvider extends CountRestDataProvider<TConstValue<typeof ShopResources>> {}
 ```
 
 ## Common pitfalls

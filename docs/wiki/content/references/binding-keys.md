@@ -74,10 +74,10 @@ For binding order in the application lifecycle, see [The bind order in Configura
 The three `KEY_AUTH_*` keys belong to `LocalStorageKeys.SCHEME_SET` and can be verified with `LocalStorageKeys.isValid(value)`; the three `PREFIX_*` constants do not.
 
 ```ts
-import { LocalStorageKeys } from '@venizia/ardor';
+import { BrowserStorage, LocalStorageKeys } from '@venizia/ardor';
 
-export const readStoredToken = (): string | null => {
-  return localStorage.getItem(LocalStorageKeys.KEY_AUTH_TOKEN);
+export const readStoredToken = (): unknown => {
+  return BrowserStorage.get({ key: LocalStorageKeys.KEY_AUTH_TOKEN, fallback: null });
 };
 ```
 
@@ -88,7 +88,7 @@ Browser storage is shared by every page of an origin. Two ARDOR applications ser
 ```ts
 import type { IApplicationInfo } from '@venizia/ardor';
 
-const info: IApplicationInfo = {
+export const info: IApplicationInfo = {
   name: 'Shop',
   version: '1.0.0',
   description: 'The shop',

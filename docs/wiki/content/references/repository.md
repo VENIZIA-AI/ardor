@@ -74,7 +74,7 @@ export class SharedSessionDataSource extends HTTPDataSource {
 import { datasource, repository, RepositoryTypes } from '@venizia/ardor';
 import { HTTPDataSource, HTTPRepository } from '@venizia/ardor/repository';
 
-export interface Article {
+export interface IArticle {
   id: string;
   status: string;
   views: number;
@@ -88,7 +88,7 @@ export class ArticleDataSource extends HTTPDataSource {
 }
 
 @repository({ type: RepositoryTypes.REMOTE, dataSource: ArticleDataSource })
-export class ArticleRepository extends HTTPRepository<Article> {
+export class ArticleRepository extends HTTPRepository<IArticle> {
   constructor(dataSource: ArticleDataSource) {
     super({ dataSource, resource: 'articles', defaultLimit: 25 });
   }
@@ -132,7 +132,7 @@ export class ArticleRepository extends HTTPRepository<Article> {
 import { datasource, repository, RepositoryTypes } from '@venizia/ardor';
 import { HTTPDataSource, HTTPRepository } from '@venizia/ardor/repository';
 
-export interface TaskRecord {
+export interface ITaskRecord {
   id: string;
   title: string;
   completed: boolean;
@@ -146,7 +146,7 @@ export class TaskDataSource extends HTTPDataSource {
 }
 
 @repository({ type: RepositoryTypes.REMOTE, dataSource: TaskDataSource })
-export class TaskRepository extends HTTPRepository<TaskRecord> {
+export class TaskRepository extends HTTPRepository<ITaskRecord> {
   constructor(dataSource: TaskDataSource) {
     super({ dataSource, resource: 'tasks' });
   }

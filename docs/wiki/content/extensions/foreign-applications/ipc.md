@@ -101,6 +101,7 @@ import {
   IPCComponent,
 } from '@venizia/ardor';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-inversion';
 import { InventoryContract, ShellContract } from './contracts';
 
 @controller({ transport: ControllerTransports.IPC, contract: ShellContract })
@@ -130,11 +131,12 @@ declare const Application: new () => AbstractArdorApplication;
 const application = new Application();
 
 application.controller(ShellController);
+
 application.component(IPCComponent, {
   options: {
     timeout: { unit: DurationUnits.SECOND, value: 5 },
     onError: ({ remote, error }) => {
-      reportError(new Error(`channel of ${remote} failed`, { cause: error }));
+      reportError(getError({ message: `channel of ${remote} failed`, cause: error }));
     },
   },
 });
@@ -212,6 +214,7 @@ const useShellToInventoryChannel = ForeignChannelHook.create<{
 export const Inventory = () => {
   const inventory = useShellToInventoryChannel();
   const [selected, setSelected] = useState('');
+  const [counted, setCounted] = useState(0);
 
   useEffect(() => {
     return inventory.listen({
@@ -228,14 +231,14 @@ export const Inventory = () => {
       args: { sku: 'A1' },
     });
 
-    console.info(result.count);
+    setCounted(result.count);
   };
 
   return (
     <>
       <button
-        onClick={() => {
-          void count();
+        onClick={async () => {
+          await count();
         }}
       >
         Count
@@ -248,6 +251,7 @@ export const Inventory = () => {
         Dark
       </button>
       <p>Selected: {selected}</p>
+      <p>Counted: {counted}</p>
       <ForeignOutlet remote="inventory" basePath="/inventory" channel={inventory} />
     </>
   );
@@ -310,8 +314,8 @@ const Picker = () => {
 
   return (
     <button
-      onClick={() => {
-        void pick();
+      onClick={async () => {
+        await pick();
       }}
     >
       Pick {token}

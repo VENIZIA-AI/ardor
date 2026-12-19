@@ -15,7 +15,9 @@ Two classes of `@venizia/ardor` reach browser APIs from code outside React, such
 import { BrowserStorage, StorageAreas } from '@venizia/ardor';
 
 BrowserStorage.set({ key: '@app/prefs/theme', value: { mode: 'dark' } });
-const theme = BrowserStorage.get({ key: '@app/prefs/theme', fallback: { mode: 'light' } });
+
+export const theme = BrowserStorage.get({ key: '@app/prefs/theme', fallback: { mode: 'light' } });
+
 BrowserStorage.remove({ key: '@app/prefs/theme', storage: StorageAreas.LOCAL });
 ```
 
@@ -47,7 +49,12 @@ import { BrowserStorage, StorageCodec } from '@venizia/ardor';
 const THEME = StorageCodec.text({ allowed: ['light', 'dark'] });
 
 BrowserStorage.set({ key: '@app/prefs/theme', value: 'dark', codec: THEME });
-const theme = BrowserStorage.get({ key: '@app/prefs/theme', fallback: 'light', codec: THEME });
+
+export const theme = BrowserStorage.get({
+  key: '@app/prefs/theme',
+  fallback: 'light',
+  codec: THEME,
+});
 ```
 
 Create the codec once, outside a component: `useStoredState` asks for a stable `codec`. If you call `encode` or `decode` yourself, the error for a refused value names no value, because a stored text can be a token; `BrowserStorage` catches it and returns `false` or the `fallback`.
@@ -68,8 +75,10 @@ Never write under `@app/auth/` (`LocalStorageKeys.PREFIX_AUTH`): that prefix is 
 ```typescript
 import { BrowserClipboard } from '@venizia/ardor';
 
-const isCopied = await BrowserClipboard.writeText({ text: 'https://example.com/share/42' });
-const pasted = await BrowserClipboard.readText();
+export const [isCopied, pasted] = await Promise.all([
+  BrowserClipboard.writeText({ text: 'https://example.com/share/42' }),
+  BrowserClipboard.readText(),
+]);
 ```
 
 | Method | Returns | Meaning |

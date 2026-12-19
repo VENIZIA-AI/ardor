@@ -10,11 +10,11 @@ These hooks work with ra-core and the ARDOR application: the i18n provider, the 
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function SaveButton() {
+export const SaveButton = () => {
   const translate = Ardor.useTranslate();
 
   return <button type="submit">{translate('ra.action.save')}</button>;
-}
+};
 ```
 
 ## Translate
@@ -28,11 +28,11 @@ Needs: the ra-core i18n context. Without one, ra-core's default provider is used
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function ErrorLine(props: { code: string }) {
+export const ErrorLine = (props: { code: string }) => {
   const translate = Ardor.useUntypedTranslate();
 
   return <p>{translate(`errors.${props.code}`, { _: 'Something went wrong' })}</p>;
-}
+};
 ```
 
 With no i18n provider mounted, ra-core's default provider does not throw. It returns `options._` when present, otherwise the key, and fills `%{token}` placeholders from `options`. A key missing from the catalogs behaves the same way.
@@ -47,7 +47,7 @@ Needs: the ra-core notification context.
 import { Ardor } from '@venizia/ardor';
 import { ApplicationError } from '@venizia/ignis-inversion';
 
-export function DeleteAction(props: { onDelete: () => Promise<void> }) {
+export const DeleteAction = (props: { onDelete: () => Promise<void> }) => {
   const notifyError = Ardor.useNotifyError();
   const logger = Ardor.useApplicationLogger();
 
@@ -55,6 +55,7 @@ export function DeleteAction(props: { onDelete: () => Promise<void> }) {
     props.onDelete().catch((error: unknown) => {
       if (ApplicationError.isApplicationError(error)) {
         notifyError(error);
+
         return;
       }
 
@@ -63,7 +64,7 @@ export function DeleteAction(props: { onDelete: () => Promise<void> }) {
   };
 
   return <button onClick={handleClick}>Delete</button>;
-}
+};
 ```
 
 The notification uses `error.normalized?.code` as the translation key and `error.normalized?.args` as the arguments. A hidden 5xx is a status of 500 or higher other than `core.fetch.schema_mismatch`.
@@ -96,12 +97,12 @@ import { Ardor } from '@venizia/ardor';
 import { ApplicationError } from '@venizia/ignis-inversion';
 import { useDelete } from 'ra-core';
 
-export function DeleteProduct(props: { id: number }) {
+export const DeleteProduct = (props: { id: number }) => {
   const notifyError = Ardor.useNotifyError();
   const [deleteOne] = useDelete();
 
-  const handleClick = () => {
-    void deleteOne(
+  const handleClick = async () => {
+    await deleteOne(
       'products',
       { id: props.id },
       {
@@ -115,7 +116,7 @@ export function DeleteProduct(props: { id: number }) {
   };
 
   return <button onClick={handleClick}>Delete</button>;
-}
+};
 ```
 
 ### `ErrorText.resolve`
@@ -126,7 +127,7 @@ export function DeleteProduct(props: { id: number }) {
 import { ErrorText, useUntypedTranslate } from '@venizia/ardor';
 import type { ApplicationError } from '@venizia/ignis-inversion';
 
-export function useErrorLabel() {
+export const useErrorLabel = () => {
   const translate = useUntypedTranslate();
 
   return (error: ApplicationError): string | undefined => {
@@ -136,7 +137,7 @@ export function useErrorLabel() {
       ? undefined
       : translate(text.key, text.type === 'text' ? text.args : undefined);
   };
-}
+};
 ```
 
 | Option | Default | Meaning |
@@ -160,11 +161,19 @@ Returns `() => Promise<boolean>`: `true` when the token was refreshed, `false` w
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function RefreshTokenButton() {
+export const RefreshTokenButton = () => {
   const refreshToken = Ardor.useRefreshToken();
 
-  return <button onClick={() => void refreshToken()}>Refresh token</button>;
-}
+  return (
+    <button
+      onClick={async () => {
+        await refreshToken();
+      }}
+    >
+      Refresh token
+    </button>
+  );
+};
 ```
 
 ### `useRoles`
@@ -180,11 +189,11 @@ Returns `ReadonlySet<string>`, the role names `DefaultAuthService.getRoles()` ho
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function AdminBadge() {
+export const AdminBadge = () => {
   const roles = Ardor.useRoles();
 
   return roles.has('admin') ? <span>Administrator</span> : null;
-}
+};
 ```
 
 Roles only show or hide the interface. The backend must check every request: see [Permission provider](../permission).
@@ -200,11 +209,17 @@ Returns `Array<TItem>` (`TItem extends TFeature`, `TFeature` by default). Inside
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function FeatureNavigation() {
+export const FeatureNavigation = () => {
   const features = Ardor.useFeatures();
 
-  return <nav>{features.map((feature) => <span key={feature.name}>{feature.name}</span>)}</nav>;
-}
+  return (
+    <nav>
+      {features.map((feature) => {
+        return <span key={feature.name}>{feature.name}</span>;
+      })}
+    </nav>
+  );
+};
 ```
 
 ### `useMenuEntries`
@@ -222,20 +237,22 @@ See [Menu entries](../features#menu-entries).
 import { Link } from 'react-router-dom';
 import { Ardor } from '@venizia/ardor';
 
-export function ShellNavigation() {
+export const ShellNavigation = () => {
   const entries = Ardor.useMenuEntries();
   const translate = Ardor.useUntypedTranslate();
 
   return (
     <nav>
-      {entries.map((entry) => (
-        <Link key={`${entry.feature}:${entry.to}`} to={entry.to}>
-          {translate(entry.label)}
-        </Link>
-      ))}
+      {entries.map((entry) => {
+        return (
+          <Link key={`${entry.feature}:${entry.to}`} to={entry.to}>
+            {translate(entry.label)}
+          </Link>
+        );
+      })}
     </nav>
   );
-}
+};
 ```
 
 ## The page head
@@ -249,14 +266,14 @@ Sets `document.title` and restores the previous one when the component unmounts.
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function OrderPage(props: { orderNumber?: string }) {
+export const OrderPage = (props: { orderNumber?: string }) => {
   Ardor.useDocumentTitle({
     title: [props.orderNumber && `Order #${props.orderNumber}`, 'Orders'],
     appTitle: 'Back Office',
   });
 
   return null;
-}
+};
 ```
 
 | Option | Default | Meaning |
@@ -272,11 +289,11 @@ Child effects run before parent effects, so when a layout and a screen both call
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function AppLayout(props: { appName: string; children: React.ReactNode }) {
+export const AppLayout = (props: { appName: string; children: React.ReactNode }) => {
   Ardor.useDocumentTitle({ title: undefined, appTitle: props.appName, fallback: true });
 
   return props.children;
-}
+};
 ```
 
 On unmount, the hook restores the previous title only if `document.title` still equals what it set, so a later update from another writer stays. A base title that never changes can be the `<title>` of `index.html`.
@@ -288,11 +305,11 @@ Keeps `<html lang>` equal to the active locale. It takes no options and returns 
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function HtmlLangSync() {
+export const HtmlLangSync = () => {
   Ardor.useHtmlLang();
 
   return null;
-}
+};
 ```
 
 ### `useRequestHeaderLocale`
@@ -306,9 +323,9 @@ Sends the active locale with every request of the REST data provider. It returns
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function LocaleHeaderSync() {
+export const LocaleHeaderSync = () => {
   Ardor.useRequestHeaderLocale({ key: 'accept-language' });
 
   return null;
-}
+};
 ```

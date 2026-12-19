@@ -10,12 +10,12 @@ This page lists the main public types of ARDOR, not every exported type (the hoo
 ```ts
 import type { IdType, ISendParams, TValueOrPromise } from '@venizia/ardor';
 
-export interface UserItem {
+export interface IUserItem {
   id: IdType;
   title: string;
 }
 
-export const loadUser = (opts: { id: IdType }): TValueOrPromise<UserItem> => {
+export const loadUser = (opts: { id: IdType }): TValueOrPromise<IUserItem> => {
   return { id: opts.id, title: 'Sample' };
 };
 
@@ -45,17 +45,20 @@ export const exportParams: ISendParams = {
 ```ts
 import type { IdType, TFullPaths, TPaths, TValueOf, ValueOptional } from '@venizia/ardor';
 
-export interface UserRecord {
+export interface IUserRecord {
   id: IdType;
   name: string;
   email?: string;
   meta: { role: string };
 }
 
-export type UserValues = TValueOf<UserRecord>;
-export type NewUser = ValueOptional<UserRecord, 'email'>;
-export type UserPath = TPaths<UserRecord>;
-export type UserLeaf = TFullPaths<UserRecord>;
+export type TUserValues = TValueOf<IUserRecord>;
+
+export type TNewUser = ValueOptional<IUserRecord, 'email'>;
+
+export type TUserPath = TPaths<IUserRecord>;
+
+export type TUserLeaf = TFullPaths<IUserRecord>;
 ```
 
 ### Network and options

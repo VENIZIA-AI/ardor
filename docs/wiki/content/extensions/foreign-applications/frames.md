@@ -70,9 +70,11 @@ const InventoryContract = IPCContract.define({
 
 declare const form: { isDirty: boolean };
 
-const channel = await ForeignFrame.connect({
+export const channel = await ForeignFrame.connect({
   contractVersion: InventoryContract.version,
-  canLeave: () => !form.isDirty,
+  canLeave: () => {
+    return !form.isDirty;
+  },
   connectTimeout: { value: 60, unit: DurationUnits.SECOND },
 });
 ```
@@ -100,6 +102,7 @@ import { ForeignFrame } from '@venizia/ardor/remote';
 import { createBrowserRouter, createMemoryRouter } from 'react-router-dom';
 
 const routes = [{ path: '/', element: <h1>Home</h1> }];
+
 const router = ForeignFrame.isFramed() ? createMemoryRouter(routes) : createBrowserRouter(routes);
 
 if (ForeignFrame.isFramed()) {
@@ -150,7 +153,14 @@ const router = createMemoryRouter([
       <ArdorApplication
         container={application}
         suspense={<p>Loading</p>}
-        resources={[{ name: 'orders', list: () => <h1>Orders</h1> }]}
+        resources={[
+          {
+            name: 'orders',
+            list: () => {
+              return <h1>Orders</h1>;
+            },
+          },
+        ]}
       />
     ),
   },

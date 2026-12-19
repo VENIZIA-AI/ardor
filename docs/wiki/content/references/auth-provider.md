@@ -225,11 +225,7 @@ Subclasses can override any hook to customize authentication:
 ```ts
 import { getError } from '@venizia/ignis-inversion';
 
-import {
-  DefaultAuthProvider,
-  type ILoginParams,
-  type ISignInSession,
-} from '@venizia/ardor';
+import { DefaultAuthProvider, type ILoginParams, type ISignInSession } from '@venizia/ardor';
 
 export class CustomAuthProvider extends DefaultAuthProvider {
   protected override get loginPagePath(): string {
@@ -328,7 +324,9 @@ import {
 } from '@venizia/ardor';
 
 export class GuestAuthProvider extends DefaultAuthProvider {
-  protected override unauthenticatedRejection(opts: { reason: TSessionClearReason }): IAuthRejection {
+  protected override unauthenticatedRejection(opts: {
+    reason: TSessionClearReason;
+  }): IAuthRejection {
     return opts.reason === SessionClearReasons.UNAUTHORIZED
       ? { logoutUser: false, message: false }
       : { redirectTo: false, message: false };

@@ -24,15 +24,23 @@ import React from 'react';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { Ardor } from '@venizia/ardor';
 
-export function ProductSearch() {
+export const ProductSearch = () => {
   const [term, setTerm] = React.useState('');
   const { debouncedValue } = Ardor.useDebounce({
     value: term,
     delay: { value: 400, unit: DurationUnits.MILLISECOND },
   });
 
-  return <input value={term} onChange={(event) => setTerm(event.target.value)} placeholder={debouncedValue} />;
-}
+  return (
+    <input
+      value={term}
+      onChange={(event) => {
+        return setTerm(event.target.value);
+      }}
+      placeholder={debouncedValue}
+    />
+  );
+};
 ```
 
 ### `useAutosave`
@@ -52,7 +60,7 @@ import React from 'react';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { Ardor } from '@venizia/ardor';
 
-export function NotePad(props: { onSave: (text: string) => Promise<void> }) {
+export const NotePad = (props: { onSave: (text: string) => Promise<void> }) => {
   const [text, setText] = React.useState('');
 
   Ardor.useAutosave({
@@ -62,8 +70,15 @@ export function NotePad(props: { onSave: (text: string) => Promise<void> }) {
     enableSaveOnUnmount: true,
   });
 
-  return <textarea value={text} onChange={(event) => setText(event.target.value)} />;
-}
+  return (
+    <textarea
+      value={text}
+      onChange={(event) => {
+        return setText(event.target.value);
+      }}
+    />
+  );
+};
 ```
 
 ## Prompts, guards and the clipboard
@@ -75,11 +90,13 @@ Shows a Promise-based confirmation. It takes no options and returns `{ message?,
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function DeleteConfirmation(props: { onDelete: () => Promise<void> }) {
+export const DeleteConfirmation = (props: { onDelete: () => Promise<void> }) => {
   const { message, confirm, handleConfirm, handleAbort } = Ardor.useConfirm();
 
   const handleClick = async () => {
-    if (await confirm({ message: 'Delete this item?' })) {
+    const result = await confirm({ message: 'Delete this item?' });
+
+    if (result) {
       await props.onDelete();
     }
   };
@@ -87,11 +104,11 @@ export function DeleteConfirmation(props: { onDelete: () => Promise<void> }) {
   return (
     <div>
       <button onClick={handleClick}>Delete</button>
-      {message && <button onClick={handleConfirm}>Confirm</button>}
-      {message && <button onClick={handleAbort}>Cancel</button>}
+      {message ? <button onClick={handleConfirm}>Confirm</button> : null}
+      {message ? <button onClick={handleAbort}>Cancel</button> : null}
     </div>
   );
-}
+};
 ```
 
 ### `useBeforeUnload`
@@ -106,13 +123,19 @@ Triggers the browser's confirmation dialog before the user leaves the page. It r
 import React from 'react';
 import { Ardor } from '@venizia/ardor';
 
-export function EditFormGuard() {
+export const EditFormGuard = () => {
   const [dirty, setDirty] = React.useState(false);
 
   Ardor.useBeforeUnload({ enabled: dirty });
 
-  return <input onChange={() => setDirty(true)} />;
-}
+  return (
+    <input
+      onChange={() => {
+        return setDirty(true);
+      }}
+    />
+  );
+};
 ```
 
 ### `useCopyToClipboard`
@@ -132,11 +155,19 @@ Returns `{ copy, isCopied }`. `copy({ value })` returns `Promise<boolean>` and n
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { Ardor } from '@venizia/ardor';
 
-export function CopyShareLink(props: { url: string }) {
+export const CopyShareLink = (props: { url: string }) => {
   const { copy, isCopied } = Ardor.useCopyToClipboard({
     reset: { value: 2, unit: DurationUnits.SECOND },
   });
 
-  return <button onClick={() => void copy({ value: props.url })}>{isCopied ? 'Copied' : 'Share'}</button>;
-}
+  return (
+    <button
+      onClick={async () => {
+        await copy({ value: props.url });
+      }}
+    >
+      {isCopied ? 'Copied' : 'Share'}
+    </button>
+  );
+};
 ```

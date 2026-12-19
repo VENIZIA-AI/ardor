@@ -80,7 +80,9 @@ export class PageSizeConfig {
 
 export const pageSize: number = RuntimeConfig.get({
   key: PageSizeConfig.KEY,
-  transform: (raw) => Number(raw),
+  transform: (raw) => {
+    return Number(raw);
+  },
   defaultValue: PageSizeConfig.DEFAULT,
 });
 
@@ -151,11 +153,17 @@ export class CustomBindingListApplication extends BaseArdorApplication {
   bindContext(): void {}
 }
 
-export function Catalog() {
+export const Catalog = () => {
   const catalog = Ardor.useService({ target: CatalogService });
 
-  return <ul>{catalog.list().map((item) => <li key={item}>{item}</li>)}</ul>;
-}
+  return (
+    <ul>
+      {catalog.list().map((item) => {
+        return <li key={item}>{item}</li>;
+      })}
+    </ul>
+  );
+};
 ```
 
 Prefer a stereotype (`@service()`), or `this.service(CatalogService)` in `bindContext()`, when you own the class.

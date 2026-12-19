@@ -12,22 +12,28 @@ import { ArdorApplication } from '@venizia/ardor';
 import type { Container } from '@venizia/ignis-inversion';
 import { ListBase } from 'ra-core';
 
-const ProductList = () => (
-  <ListBase resource="products">
-    <p>Product list</p>
-  </ListBase>
-);
+const ProductList = () => {
+  return (
+    <ListBase resource="products">
+      <p>Product list</p>
+    </ListBase>
+  );
+};
 
-const SettingsPage = () => <p>Settings</p>;
+const SettingsPage = () => {
+  return <p>Settings</p>;
+};
 
-export const App = (props: { container: Container }) => (
-  <ArdorApplication
-    container={props.container}
-    suspense={<p>Loading...</p>}
-    resources={[{ name: 'products', list: ProductList }]}
-    routes={[{ path: '/settings', element: <SettingsPage /> }]}
-  />
-);
+export const App = (props: { container: Container }) => {
+  return (
+    <ArdorApplication
+      container={props.container}
+      suspense={<p>Loading...</p>}
+      resources={[{ name: 'products', list: ProductList }]}
+      routes={[{ path: '/settings', element: <SettingsPage /> }]}
+    />
+  );
+};
 ```
 
 ## Resource definitions
@@ -62,50 +68,61 @@ interface IProduct {
   name: string;
 }
 
-export const ProductList = () => (
-  <ListBase resource="products" perPage={25}>
-    <ProductListView />
-  </ListBase>
-);
-
 const ProductListView = () => {
   const { data, total, isPending } = useListContext<IProduct>();
-  if (isPending) return <p>Loading...</p>;
+
+  if (isPending) {
+    return <p>Loading...</p>;
+  }
 
   return (
     <section>
       <h1>Products ({total})</h1>
       <ul>
-        {(data ?? []).map((product) => (
-          <li key={product.id}>{product.name}</li>
-        ))}
+        {(data ?? []).map((product) => {
+          return <li key={product.id}>{product.name}</li>;
+        })}
       </ul>
     </section>
   );
 };
 
-export const ProductEdit = () => (
-  <EditBase<IProduct>
-    resource="products"
-    redirect="list"
-    render={({ record, save, isPending }) => {
-      if (isPending || !record) return <p>Loading...</p>;
+export const ProductList = () => {
+  return (
+    <ListBase resource="products" perPage={25}>
+      <ProductListView />
+    </ListBase>
+  );
+};
 
-      return (
-        <form
-          onSubmit={(event: FormEvent<HTMLFormElement>) => {
-            event.preventDefault();
-            const form = new FormData(event.currentTarget);
-            void save?.({ name: String(form.get('name')) });
-          }}
-        >
-          <input name="name" defaultValue={record.name} required />
-          <button type="submit" disabled={isPending}>Save</button>
-        </form>
-      );
-    }}
-  />
-);
+export const ProductEdit = () => {
+  return (
+    <EditBase<IProduct>
+      resource="products"
+      redirect="list"
+      render={({ record, save, isPending }) => {
+        if (isPending || !record) {
+          return <p>Loading...</p>;
+        }
+
+        return (
+          <form
+            onSubmit={async (event: FormEvent<HTMLFormElement>) => {
+              event.preventDefault();
+              const form = new FormData(event.currentTarget);
+              await save?.({ name: String(form.get('name')) });
+            }}
+          >
+            <input name="name" defaultValue={record.name} required />
+            <button type="submit" disabled={isPending}>
+              Save
+            </button>
+          </form>
+        );
+      }}
+    />
+  );
+};
 ```
 
 ## Data provider call lifecycle
@@ -140,11 +157,13 @@ Feature packages can also bundle their own resources and routes using `Feature.d
 ```tsx
 import { Feature, type TFeature } from '@venizia/ardor';
 
-const AnalyticsDashboard = () => (
-  <div>
-    <h1>Analytics Dashboard</h1>
-  </div>
-);
+const AnalyticsDashboard = () => {
+  return (
+    <div>
+      <h1>Analytics Dashboard</h1>
+    </div>
+  );
+};
 
 export const AnalyticsFeature: TFeature = Feature.define({
   name: 'analytics',
@@ -157,7 +176,9 @@ A route is open to anyone who types its path, signed in or not, unless the `requ
 ```tsx
 import { Feature, type TFeature } from '@venizia/ardor';
 
-const AdminSettings = () => <h1>Settings</h1>;
+const AdminSettings = () => {
+  return <h1>Settings</h1>;
+};
 
 export const SettingsFeature: TFeature = Feature.define({
   name: 'settings',
@@ -176,7 +197,9 @@ export const SettingsFeature: TFeature = Feature.define({
 ```tsx
 import { Feature, type TFeature } from '@venizia/ardor';
 
-const ResetPasswordPage = () => <h1>Reset your password</h1>;
+const ResetPasswordPage = () => {
+  return <h1>Reset your password</h1>;
+};
 
 export const PasswordFeature: TFeature = Feature.define({
   name: 'password',
@@ -256,7 +279,9 @@ export const ProductList = () => {
   useEffect(() => {
     products
       .countExpensive({ minimumPrice: 100 })
-      .then(({ count }) => setExpensiveCount(count))
+      .then(({ count }) => {
+        return setExpensiveCount(count);
+      })
       .catch((error: unknown) => {
         logger.error('[ProductList] countExpensive failed | error: %o', error);
         notifyError(
@@ -269,7 +294,12 @@ export const ProductList = () => {
     <section>
       <h1>{translate('ra.page.list', { name: 'Products' })}</h1>
       <p>Expensive count: {expensiveCount}</p>
-      <button type="button" onClick={() => void refreshToken()}>
+      <button
+        type="button"
+        onClick={async () => {
+          await refreshToken();
+        }}
+      >
         {translate('ra.action.refresh')}
       </button>
     </section>

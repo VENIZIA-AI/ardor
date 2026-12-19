@@ -21,12 +21,12 @@ export class PriceCalculationService extends BaseService {
   }
 }
 
-export function PriceDisplay(props: { amount: number }) {
+export const PriceDisplay = (props: { amount: number }) => {
   const priceService = Ardor.useService({ target: PriceCalculationService });
   const total = priceService.calculate({ amount: props.amount });
 
   return <span>Total: {total}</span>;
-}
+};
 ```
 
 In `super({ scope })`, `scope` is the label of the class in log lines. It is not the lifetime of the binding: that is the `scope` of the stereotype, see [Scopes](#scopes-singleton-by-default-in-the-browser).
@@ -62,7 +62,11 @@ import { service } from '@venizia/ardor';
 
 const useMocks = false;
 
-@service({ when: () => useMocks })
+@service({
+  when: () => {
+    return useMocks;
+  },
+})
 export class MockMailService {
   send(): void {}
 }
@@ -90,7 +94,7 @@ class EmailService {}
 class FakeEmail extends EmailService {}
 
 // Not shown: the options of the data provider (CoreBindings.REST_DATA_PROVIDER_OPTIONS), which start() needs.
-class ShopApplication extends BaseArdorApplication {
+export class ShopApplication extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'shop', version: '1.0.0', description: 'a shop' };
   }
@@ -181,15 +185,17 @@ export class ClockApplication extends BaseArdorApplication {
   }
 
   bindContext(): void {
-    this.bind({ key: ClockKeys.NOW }).toValue(() => Date.now());
+    this.bind({ key: ClockKeys.NOW }).toValue(() => {
+      return Date.now();
+    });
   }
 }
 
-export function Clock() {
+export const Clock = () => {
   const now = Ardor.useInjectable({ key: ClockKeys.NOW });
 
   return <time>{now()}</time>;
-}
+};
 ```
 
 ## Injecting dependencies into a class

@@ -17,11 +17,11 @@ export class PricingService {
   }
 }
 
-export function Total() {
+export const Total = () => {
   const pricing = Ardor.useService({ target: PricingService });
 
   return <span>{pricing.total({ quantity: 2 })}</span>;
-}
+};
 ```
 
 ## Reach the container
@@ -39,12 +39,20 @@ All three need `ApplicationContext` in the tree. `Container` comes from `@venizi
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function ContainerStatus() {
+export const ContainerStatus = () => {
   const container = Ardor.useApplicationContext();
   const logger = Ardor.useApplicationLogger();
 
-  return <button onClick={() => logger.info('Container: %s', container.constructor.name)}>Log</button>;
-}
+  return (
+    <button
+      onClick={() => {
+        return logger.info('Container: %s', container.constructor.name);
+      }}
+    >
+      Log
+    </button>
+  );
+};
 ```
 
 ## Resolve a binding: `useInjectable`
@@ -61,11 +69,11 @@ class TaxService {
   }
 }
 
-export function TaxRate() {
+export const TaxRate = () => {
   const taxService = Ardor.useInjectable({ target: TaxService });
 
   return <span>{taxService.rate()}</span>;
-}
+};
 ```
 
 Pass `{ key }` for a binding with no class. The three `CoreBindings` providers are typed through the key, with no generic and no augmentation.
@@ -73,17 +81,19 @@ Pass `{ key }` for a binding with no class. The three `CoreBindings` providers a
 ```tsx
 import { Ardor, CoreBindings } from '@venizia/ardor';
 
-export function TenantHeaderButton() {
+export const TenantHeaderButton = () => {
   const dataProvider = Ardor.useInjectable({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER });
 
   return (
     <button
-      onClick={() => dataProvider.getNetworkService().setHeaders({ headers: { 'x-tenant': 'acme' } })}
+      onClick={() => {
+        return dataProvider.getNetworkService().setHeaders({ headers: { 'x-tenant': 'acme' } });
+      }}
     >
       Tenant
     </button>
   );
-}
+};
 ```
 
 | Option | Default | Meaning |
@@ -126,11 +136,11 @@ class OrderService {
   }
 }
 
-export function OrderTotal() {
+export const OrderTotal = () => {
   const orderService = Ardor.useService({ target: OrderService });
 
   return <span>{orderService.calculateTotal({ subtotal: 100, tax: 10 })}</span>;
-}
+};
 ```
 
 ### `useRepository`
@@ -145,11 +155,11 @@ class ProductRepository {
   }
 }
 
-export function StockDisplay() {
+export const StockDisplay = () => {
   const productRepository = Ardor.useRepository({ target: ProductRepository });
 
   return <span>Stock: {productRepository.findStock({ productId: 'p1' })}</span>;
-}
+};
 ```
 
 ### `useProvider`
@@ -164,11 +174,11 @@ class ThemeProvider {
   }
 }
 
-export function ThemeSwatch() {
+export const ThemeSwatch = () => {
   const themeProvider = Ardor.useProvider({ target: ThemeProvider });
 
   return <span>{themeProvider.getColor()}</span>;
-}
+};
 ```
 
 It also takes the `CoreBindings` keys:
@@ -176,12 +186,16 @@ It also takes the `CoreBindings` keys:
 ```tsx
 import { Ardor, CoreBindings } from '@venizia/ardor';
 
-export function DataProviderWidget() {
+export const DataProviderWidget = () => {
   const dataProvider = Ardor.useProvider({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER });
   const authProvider = Ardor.useProvider({ key: CoreBindings.DEFAULT_AUTH_PROVIDER });
 
-  return <span>{typeof dataProvider.getList} {typeof authProvider.getRoles}</span>;
-}
+  return (
+    <span>
+      {typeof dataProvider.getList} {typeof authProvider.getRoles}
+    </span>
+  );
+};
 ```
 
 ### `useComponent`
@@ -196,11 +210,11 @@ class BannerComponent {
   }
 }
 
-export function BannerView() {
+export const BannerView = () => {
   const banner = Ardor.useComponent({ target: BannerComponent });
 
   return <span>{banner.getLabel()}</span>;
-}
+};
 ```
 
 ### `useConfiguration`
@@ -213,11 +227,11 @@ class AppSettings {
   readonly environment = 'production';
 }
 
-export function EnvironmentLabel() {
+export const EnvironmentLabel = () => {
   const settings = Ardor.useConfiguration({ target: AppSettings });
 
   return <span>{settings.environment}</span>;
-}
+};
 ```
 
 ## Redux
@@ -232,19 +246,23 @@ Returns `{ useAppDispatch, useMultipleAppDispatch }`: a typed `useDispatch`, and
 import type { Dispatch, UnknownAction } from '@reduxjs/toolkit';
 import { DispatchHook } from '@venizia/ardor';
 
-type AppDispatch = Dispatch<UnknownAction>;
+type TAppDispatch = Dispatch<UnknownAction>;
 
-export const { useAppDispatch, useMultipleAppDispatch } = DispatchHook.create<AppDispatch>();
+export const { useAppDispatch, useMultipleAppDispatch } = DispatchHook.create<TAppDispatch>();
 
-export function useResetAction() {
+export const useResetAction = () => {
   const dispatch = useAppDispatch();
   const dispatchMultiple = useMultipleAppDispatch();
 
   return {
-    reset: () => dispatch({ type: 'reset' }),
-    batchReset: () => dispatchMultiple({ type: 'step1' }, { type: 'step2' }),
+    reset: () => {
+      return dispatch({ type: 'reset' });
+    },
+    batchReset: () => {
+      return dispatchMultiple({ type: 'step1' }, { type: 'step2' });
+    },
   };
-}
+};
 ```
 
 ### `SelectorHook.create`
@@ -254,19 +272,25 @@ Returns `{ useAppSelector, useShallowEqualSelector, useDeepEqualSelector }`, typ
 ```ts
 import { SelectorHook } from '@venizia/ardor';
 
-interface RootState {
+interface IRootState {
   user: { name: string };
   settings: { theme: string };
 }
 
 export const { useAppSelector, useShallowEqualSelector, useDeepEqualSelector } =
-  SelectorHook.create<RootState>();
+  SelectorHook.create<IRootState>();
 
-export function useUserState() {
-  const userName = useAppSelector((state) => state.user.name);
-  const settings = useShallowEqualSelector((state) => state.settings);
-  const user = useDeepEqualSelector((state) => state.user);
+export const useUserState = () => {
+  const userName = useAppSelector((state) => {
+    return state.user.name;
+  });
+  const settings = useShallowEqualSelector((state) => {
+    return state.settings;
+  });
+  const user = useDeepEqualSelector((state) => {
+    return state.user;
+  });
 
   return { userName, settings, user };
-}
+};
 ```

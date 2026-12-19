@@ -42,22 +42,29 @@ export const RepriceButton = () => {
   const dataProvider = useDataProvider<IDataProvider>();
   const translate = useUntypedTranslate();
   const reprice = useMutation({
-    mutationFn: () =>
-      dataProvider.send({
+    mutationFn: () => {
+      return dataProvider.send({
         resource: 'products/reprice',
         params: { method: HTTP.Methods.POST, payload: { data: { percent: 5 } } },
         schema: REPRICE_ANSWER,
-      }),
+      });
+    },
   });
 
   return (
     <div>
-      <button type="button" disabled={reprice.isPending} onClick={() => reprice.mutate()}>
+      <button
+        type="button"
+        disabled={reprice.isPending}
+        onClick={() => {
+          return reprice.mutate();
+        }}
+      >
         Raise prices 5%
       </button>
       {/* send resolves { data }, so the parsed answer is in data.data. */}
-      {reprice.isSuccess && <p>{reprice.data.data.updated} updated</p>}
-      {reprice.isError && <p role="alert">{translate(reprice.error.message)}</p>}
+      {reprice.isSuccess ? <p>{reprice.data.data.updated} updated</p> : null}
+      {reprice.isError ? <p role="alert">{translate(reprice.error.message)}</p> : null}
     </div>
   );
 };

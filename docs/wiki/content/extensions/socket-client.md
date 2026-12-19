@@ -203,7 +203,9 @@ export const OrderFeed = () => {
         return;
       }
 
-      setOrders((previous) => [data, ...previous]);
+      setOrders((previous) => {
+        return [data, ...previous];
+      });
     };
 
     socket.subscribe({ event: 'order.created', handler });

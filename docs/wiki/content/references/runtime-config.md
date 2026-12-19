@@ -10,7 +10,11 @@ description: RuntimeConfig.get and getRequired read a value that a deployment ch
 ```typescript
 import { RuntimeConfig } from '@venizia/ardor';
 
-export const pageTitle: string = RuntimeConfig.get({ key: 'VITE_PAGE_TITLE', defaultValue: 'Admin' });
+export const pageTitle: string = RuntimeConfig.get({
+  key: 'VITE_PAGE_TITLE',
+  defaultValue: 'Admin',
+});
+
 export const apiURL: string = RuntimeConfig.getRequired({ key: 'VITE_API_URL' });
 ```
 
@@ -43,10 +47,16 @@ const toPort = (raw: string): number | undefined => {
   return Number.isInteger(port) ? port : undefined;
 };
 
-export const apiPort: number = RuntimeConfig.getRequired({ key: 'VITE_API_PORT', transform: toPort });
+export const apiPort: number = RuntimeConfig.getRequired({
+  key: 'VITE_API_PORT',
+  transform: toPort,
+});
+
 export const isDebug: boolean = RuntimeConfig.get({
   key: 'VITE_DEBUG',
-  transform: (raw) => raw === 'true',
+  transform: (raw) => {
+    return raw === 'true';
+  },
 });
 ```
 
@@ -66,7 +76,10 @@ export const readMissingKey = (): unknown => {
   try {
     RuntimeConfig.getRequired({ key: 'VITE_API_URL' });
   } catch (error) {
-    if (ApplicationError.isApplicationError(error) && error.normalized.code === RUNTIME_CONFIG_REQUIRED_CODE) {
+    if (
+      ApplicationError.isApplicationError(error) &&
+      error.normalized.code === RUNTIME_CONFIG_REQUIRED_CODE
+    ) {
       return error.extra?.key;
     }
 
