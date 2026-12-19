@@ -81,13 +81,14 @@
     }
   },
   "scripts": {
+    "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script",
     "prepare": "if [ -f node_modules/.bin/vulcan ]; then bun node_modules/.bin/vulcan project sync --quiet < /dev/null || echo 'vulcan: sync did not finish: if the config is in the flat shape run bun node_modules/.bin/vulcan config codemod config-groups . --write, else run bun node_modules/.bin/vulcan project sync'; else echo 'vulcan: not installed yet: run bun install'; fi; exit 0",
     "docs:dev": "bun run --filter \"@venizia/ardor-docs\" docs:dev"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
     "@venizia/dev-configs": "catalog:",
-    "@venizia/vulcan": "0.5.1-2",
+    "@venizia/vulcan": "0.5.1-5",
     "playwright-core": "1.66.0",
     "typescript": "catalog:"
   },
