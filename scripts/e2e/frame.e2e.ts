@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import type { Browser, Page } from 'playwright-core';
+import type { Browser, Page, Request } from 'playwright-core';
 
 import { E2EEngine } from './engine.ts';
 import { E2EServers } from './servers.ts';
@@ -76,6 +76,7 @@ const APPS = [
 ];
 
 const pageErrors: string[] = [];
+const pageWarnings: string[] = [];
 let browser: Browser | undefined;
 let profileDir: string | undefined;
 let page: Page;
@@ -93,6 +94,10 @@ beforeAll(async () => {
   page.on('console', (message) => {
     if (message.type() === 'error') {
       pageErrors.push(message.text());
+    }
+
+    if (message.type() === 'warning') {
+      pageWarnings.push(message.text());
     }
   });
   E2EServers.build({ cwd: REMOTE_DIR, label: 'remote' });
@@ -308,6 +313,179 @@ describe(`a frame that stops answering in ${ENGINE}`, () => {
   );
 });
 
-test('no error reached the page', () => {
+describe(`an ARDOR admin app in a frame in ${ENGINE}`, () => {
+  const path = (): string => {
+    return new URL(page.url()).pathname;
+  };
+
+  const orders = 'Orders (framed ARDOR admin)';
+  const order = 'Order 1 (framed ARDOR admin)';
+
+  test(
+    'mounts, moves the address bar, goes back, and mounts again without a console message',
+    async () => {
+      const inFrame = page.frameLocator('iframe[title="admin"]');
+
+      await page.goto(HOST_URL);
+
+      for (const _round of [1, 2]) {
+        await page.getByRole('button', { name: 'Show the admin frame' }).click();
+        await inFrame.getByRole('heading', { name: orders }).waitFor();
+        await page.waitForURL('**/admin/orders');
+
+        await Bun.sleep(600);
+        await inFrame.getByRole('link', { name: 'Order 1' }).click();
+        await inFrame.getByRole('heading', { name: order }).waitFor();
+        await page.waitForURL('**/admin/orders/1/show');
+
+        await page.goBack();
+        await inFrame.getByRole('heading', { name: orders }).waitFor();
+        expect(path()).toBe('/admin/orders');
+
+        await page.getByRole('button', { name: 'Hide the admin frame' }).click();
+        await page.locator('iframe[title="admin"]').waitFor({ state: 'detached' });
+      }
+    },
+    TEST_TIMEOUT,
+  );
+
+  test(
+    'the iframe options are on the frame and the base attributes stay',
+    async () => {
+      await page.goto(HOST_URL);
+      await page.getByRole('button', { name: 'Show the admin frame' }).click();
+
+      const frame = page.locator('iframe[title="admin"]');
+
+      await frame.waitFor();
+
+      const className = await frame.getAttribute('class');
+      const allow = await frame.getAttribute('allow');
+
+      expect(className).toBe('admin-frame');
+      expect(allow).toBe('clipboard-write');
+
+      const referrerPolicy = await frame.getAttribute('referrerpolicy');
+      const sandbox = await frame.getAttribute('sandbox');
+      const style = await frame.evaluate((element: HTMLElement) => {
+        return {
+          border: element.style.borderTopWidth,
+          width: element.style.width,
+          height: element.style.height,
+          minHeight: element.style.minHeight,
+        };
+      });
+
+      expect(referrerPolicy).toBe('no-referrer');
+      expect(sandbox).toBe('allow-scripts allow-forms allow-same-origin');
+      expect(style).toEqual({ border: '0px', width: '100%', height: '100%', minHeight: '240px' });
+    },
+    TEST_TIMEOUT,
+  );
+
+  test(
+    'with history off the frame moves and the address bar stays',
+    async () => {
+      const inFrame = page.frameLocator('iframe[title="admin-quiet"]');
+
+      await page.goto(HOST_URL);
+      await page.getByRole('button', { name: 'Show the quiet admin frame' }).click();
+      await inFrame.getByRole('heading', { name: orders }).waitFor();
+      await Bun.sleep(600);
+      await inFrame.getByRole('link', { name: 'Order 1' }).click();
+      await inFrame.getByRole('heading', { name: order }).waitFor();
+      await Bun.sleep(600);
+
+      expect(path()).toBe('/admin-quiet');
+    },
+    TEST_TIMEOUT,
+  );
+
+  test(
+    'with a push interval of zero every route adds an entry',
+    async () => {
+      const inFrame = page.frameLocator('iframe[title="admin-fast"]');
+
+      await page.goto(HOST_URL);
+      await page.getByRole('button', { name: 'Show the fast admin frame' }).click();
+      await inFrame.getByRole('heading', { name: orders }).waitFor();
+      await page.waitForURL('**/admin-fast/orders');
+
+      const before = await page.evaluate(() => {
+        return history.length;
+      });
+
+      await inFrame.getByRole('link', { name: 'Order 1' }).click();
+      await inFrame.getByRole('heading', { name: order }).waitFor();
+      await page.waitForURL('**/admin-fast/orders/1/show');
+      await inFrame.getByRole('link', { name: 'Back to the orders' }).click();
+      await inFrame.getByRole('heading', { name: orders }).waitFor();
+      await page.waitForURL('**/admin-fast/orders');
+
+      const after = await page.evaluate(() => {
+        return history.length;
+      });
+
+      expect(after - before).toBe(2);
+    },
+    TEST_TIMEOUT,
+  );
+
+  test(
+    'a lazy frame below the fold does not connect until it is scrolled to, and shows no error meanwhile',
+    async () => {
+      const inFrame = page.frameLocator('iframe[title="admin-lazy"]');
+
+      const requested: string[] = [];
+
+      const onRequest = (request: Request): void => {
+        requested.push(request.url());
+      };
+
+      await page.goto(HOST_URL);
+      page.on('request', onRequest);
+      await page.getByRole('button', { name: 'Show the lazy admin frame' }).click();
+      await page.locator('iframe[title="admin-lazy"]').waitFor({ state: 'attached' });
+
+      const loading = await page.locator('iframe[title="admin-lazy"]').getAttribute('loading');
+
+      expect(loading).toBe('lazy');
+      await Bun.sleep(1500);
+
+      const before = requested.filter((url) => {
+        return url.includes('admin-framed.html');
+      });
+
+      expect(before).toEqual([]);
+
+      const headings = await inFrame.getByRole('heading', { name: orders }).count();
+      const alerts = await page.getByRole('alert').count();
+
+      expect(headings).toBe(0);
+      expect(alerts).toBe(0);
+
+      await page.locator('iframe[title="admin-lazy"]').scrollIntoViewIfNeeded();
+      await inFrame.getByRole('heading', { name: orders }).waitFor({ timeout: 15_000 });
+      page.off('request', onRequest);
+
+      const after = requested.filter((url) => {
+        return url.includes('admin-framed.html');
+      });
+
+      expect(after).toHaveLength(1);
+    },
+    TEST_TIMEOUT,
+  );
+});
+
+test('no error and no warning reached the page', () => {
+  // Chrome says this of every frame with the base sandbox (scripts and its own origin), which is the documented
+  // default; `isFullyIsolated` leaves the origin out. Any other warning is a failure.
+  const SANDBOX_NOTICE = /^An iframe which has both allow-scripts and allow-same-origin/;
+  const others = pageWarnings.filter((text) => {
+    return !SANDBOX_NOTICE.test(text);
+  });
+
   expect(pageErrors).toEqual([]);
+  expect(others).toEqual([]);
 });

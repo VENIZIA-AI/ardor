@@ -77,11 +77,19 @@ const FRAMED_REMOTES = [
   { remote: 'console', label: 'Next' },
   { remote: 'sealed', label: 'sealed' },
   { remote: 'beat', label: 'beat' },
+  { remote: 'admin', label: 'admin', isCounting: false },
+  { remote: 'admin-quiet', label: 'quiet admin', isCounting: false },
+  { remote: 'admin-fast', label: 'fast admin', isCounting: false },
+  { remote: 'admin-lazy', label: 'lazy admin', gap: 6000, isCounting: false },
 ];
 
 const FramedPage = (props: {
   remote: string;
   label: string;
+  /** Pixels of empty space above the frame, so a lazy frame starts below the visible part. */
+  gap?: number;
+  /** `false` for a page that binds no `COUNT_ITEMS` command: the button would only get a 501. */
+  isCounting?: boolean;
   countItems: (opts: { from: TInventoryChannel }) => Promise<void>;
 }) => {
   const [isShown, setIsShown] = useState(false);
@@ -103,14 +111,17 @@ const FramedPage = (props: {
       >
         {isShown ? `Hide the ${props.label} frame` : `Show the ${props.label} frame`}
       </button>
-      <button
-        type="button"
-        onClick={() => {
-          return props.countItems({ from: channel });
-        }}
-      >
-        Count the items of the {props.label} frame
-      </button>
+      {props.isCounting === false ? null : (
+        <button
+          type="button"
+          onClick={() => {
+            return props.countItems({ from: channel });
+          }}
+        >
+          Count the items of the {props.label} frame
+        </button>
+      )}
+      {isShown && props.gap ? <div style={{ height: props.gap }} /> : null}
       {isShown ? (
         <ForeignOutlet remote={props.remote} basePath={`/${props.remote}`} channel={channel} />
       ) : null}
