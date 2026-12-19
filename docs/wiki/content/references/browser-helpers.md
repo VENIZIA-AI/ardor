@@ -75,10 +75,17 @@ Never write under `@app/auth/` (`LocalStorageKeys.PREFIX_AUTH`): that prefix is 
 ```typescript
 import { BrowserClipboard } from '@venizia/ardor';
 
-export const [isCopied, pasted] = await Promise.all([
-  BrowserClipboard.writeText({ text: 'https://example.com/share/42' }),
-  BrowserClipboard.readText(),
-]);
+export const copyShareLink = async (): Promise<boolean> => {
+  const isCopied = await BrowserClipboard.writeText({ text: 'https://example.com/share/42' });
+
+  return isCopied;
+};
+
+export const readPastedText = async (): Promise<string | undefined> => {
+  const pasted = await BrowserClipboard.readText();
+
+  return pasted;
+};
 ```
 
 | Method | Returns | Meaning |
