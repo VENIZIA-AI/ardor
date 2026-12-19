@@ -32,7 +32,7 @@ export const App = (props: { container: Container }) => (
 
 ## Resource definitions
 
-The `resources` prop accepts an array of `ResourceProps` objects (from `ra-core`, typed in `packages/admin/src/common/types.ts`):
+The `resources` prop accepts an array of `ResourceProps` objects (from `ra-core`):
 
 - **`name`**: Unique identifier for the resource; sets the URL path prefix and the resource name passed to data provider calls.
 - **`list`**: Mounted at `/:resource` (for example, `/products`).
@@ -51,6 +51,7 @@ React-admin provides headless controller components that run data fetching and e
 - **`ListBase`**: Calls `dataProvider.getList`. Exposes data, pagination, and sorting through `useListContext()`.
 - **`CreateBase`**: Exposes a `save` function to dispatch `dataProvider.create`.
 - **`EditBase`**: Extracts `:id` from the URL, fetches the record via `dataProvider.getOne`, and exposes `record` and `save` (`dataProvider.update`).
+- **`ShowBase`**: Extracts `:id` from the URL, fetches the record via `dataProvider.getOne`, and exposes `record` for display.
 
 ```tsx
 import type { FormEvent } from 'react';
@@ -109,7 +110,7 @@ export const ProductEdit = () => (
 
 ## Data provider call lifecycle
 
-In `packages/admin/src/data/rest.provider.ts`, `DefaultRestDataProvider` converts controller calls into HTTP requests:
+`DefaultRestDataProvider` converts controller calls into HTTP requests:
 
 | Screen | Controller component | Data provider call | HTTP method and path |
 | --- | --- | --- | --- |
@@ -124,15 +125,15 @@ In `packages/admin/src/data/rest.provider.ts`, `DefaultRestDataProvider` convert
 
 In `DefaultRestDataProvider`:
 
-- `getList` builds an IGNIS filter object containing `where`, `order`, `limit`, and `skip`. Total count comes from `Content-Range`, falling back to the returned row count when absent or malformed (`packages/kernel/src/network/response.reader.ts`).
-- `update` sends a `PATCH` request with `params.data` directly (`packages/admin/src/data/rest.provider.ts`).
+- `getList` builds an IGNIS filter object containing `where`, `order`, `limit`, and `skip`. Total count comes from `Content-Range`, falling back to the returned row count when absent or malformed.
+- `update` sends a `PATCH` request with `params.data` directly.
 - `deleteMany` and `updateMany` send bulk operations in one HTTP request with the selector in the body. `updateMany` throws if `data` carries a `where` field, and both bulk calls throw when `ids` is empty.
 
 For full options and request configuration, see the [REST data provider reference](../../references/data-provider).
 
 ## Custom routes and feature routes
 
-Pass custom route objects matching React Router's `RouteProps`, plus the optional `access`, `auth` and `layout` described below, to the `routes` prop of `ArdorApplication`. In `packages/admin/src/application/component.tsx`, `ArdorApplication` renders custom routes inside `<CustomRoutes>`, and the routes with `layout: { use: false }` inside a second `<CustomRoutes noLayout>`.
+Pass custom route objects matching React Router's `RouteProps`, plus the optional `access`, `auth` and `layout` described below, to the `routes` prop of `ArdorApplication`. `ArdorApplication` renders custom routes inside `<CustomRoutes>`, and the routes with `layout: { use: false }` inside a second `<CustomRoutes noLayout>`.
 
 Feature packages can also bundle their own resources and routes using `Feature.define`:
 
@@ -151,7 +152,7 @@ export const AnalyticsFeature: TFeature = Feature.define({
 });
 ```
 
-A route is open to anyone who types its path, signed in or not, unless `requireAuth` is set. To restrict one, give it `access`: the route then renders only for a signed-in user whom the `canAccess` of the [permission provider](../../references/permission) allows for that resource and action. The application fails at mount, naming the route, when it has an `access` route and sign-in is off or no permission provider is bound: nothing could answer, and the route would be open.
+A route is open to anyone who types its path, signed in or not, unless the `requireAuth` prop of `ArdorApplication` is set (see [CoreAdmin props](#coreadmin-props)). To restrict one, give it `access`: the route then renders only for a signed-in user whom the `canAccess` of the [permission provider](../../references/permission) allows for that resource and action. The application fails at mount, naming the route, when it has an `access` route and sign-in is off or no permission provider is bound: nothing could check access, and the route would be open.
 
 ```tsx
 import { Feature, type TFeature } from '@venizia/ardor';
@@ -192,7 +193,7 @@ export const PasswordFeature: TFeature = Feature.define({
 
 A feature can also list `menu` entries (`{ label, to, access?, icon? }`); `useMenuEntries()` returns those the user may open, for the menu your layout renders. See [Menu entries](../../references/features#menu-entries).
 
-In `packages/admin/src/feature/registry.ts`, `Feature.mount()` mounts the application's own `resources` and `routes` first, then each feature's in array order. A duplicated resource name, a duplicated route path or a route whose path is `/<resource name>` throws an error. For details on feature packaging, see the [Features reference](../../references/features).
+`Feature.mount()` mounts the application's own `resources` and `routes` first, then each feature's in array order. A duplicated resource name, a duplicated route path or a route whose path is `/<resource name>` throws an error. For details on feature packaging, see the [Features reference](../../references/features).
 
 ## Reaching ARDOR from a page
 
@@ -200,7 +201,7 @@ When a page requires data or actions outside the data provider's CRUD contract, 
 
 - **`Ardor.useRepository({ target })`**: Resolves a repository instance from the container by its class, to run specialized domain queries.
 - **`Ardor.useTranslate()`**: Translates message keys against the internationalization bundles provided to `CoreBindings.I18N_PROVIDER_OPTIONS`.
-- **`Ardor.useRefreshToken()`**: Manually calls `authProvider.refreshToken()` and invalidates the cached `canAccess` answers (the queries under `['auth', 'canAccess']`) in TanStack Query, so every permission check runs again with the new token.
+- **`Ardor.useRefreshToken()`**: Manually calls `authProvider.refreshToken()` and invalidates the cached `canAccess` results (the queries under `['auth', 'canAccess']`) in TanStack Query, so every permission check runs again with the new token.
 - **`Ardor.useNotifyError()`**: Accepts an `ApplicationError` (from `@venizia/ignis-inversion`) and optional `NotificationOptions`, and shows it as react-admin's notification. Which text a 5xx and an error with no code show, and why react-admin's own notifications need it in a mutation's `onError`, is in [useNotifyError](../../references/hooks#usenotifyerror).
 - **`Ardor.useApplicationLogger()`**: The application logger. Log through it, never through `console`.
 
@@ -281,7 +282,7 @@ export const ProductList = () => {
 
 ## CoreAdmin props
 
-`IArdorApplicationProps` in `packages/admin/src/common/types.ts` extends `Omit<CoreAdminProps, 'children'>`. All remaining props pass directly to react-admin's `CoreAdmin`:
+`IArdorApplicationProps` extends `Omit<CoreAdminProps, 'children'>`. All remaining props pass directly to react-admin's `CoreAdmin`:
 
 - **`loginPage`**: Component mounted at `/login`, or `false` to disable the route.
 - **`dashboard`**: Component mounted on the root `/` route.
@@ -294,7 +295,7 @@ export const ProductList = () => {
 
 ## Next steps
 
-- [Application](./application) - Container startup and provider mounting
-- [Providers](./providers) - Default provider contracts and registration
-- [Dependency injection](./dependency-injection) - Resolving repositories and services with hooks
-- [Build an admin](../tutorials/build-an-admin) - End-to-end tutorial building an administrative interface
+- [Application](./application): Container startup and provider mounting
+- [Providers](./providers): Default provider contracts and registration
+- [Dependency injection](./dependency-injection): Resolving repositories and services with hooks
+- [Build an admin](../tutorials/build-an-admin): End-to-end tutorial building an administrative interface

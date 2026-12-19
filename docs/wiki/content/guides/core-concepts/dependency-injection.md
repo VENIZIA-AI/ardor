@@ -1,6 +1,6 @@
 ---
 title: Dependency Injection
-description: How IGNIS dependency injection works in the browser - stereotyped classes, build-time listing, constructor injection, and hooks that resolve a class.
+description: How IGNIS dependency injection works in the browser (stereotyped classes, build-time listing, constructor injection, and hooks that resolve a class).
 ---
 
 # Dependency Injection
@@ -29,17 +29,19 @@ export function PriceDisplay(props: { amount: number }) {
 }
 ```
 
+In `super({ scope })`, `scope` is the label of the class in log lines. It is not the lifetime of the binding: that is the `scope` of the stereotype, see [Scopes](#scopes-singleton-by-default-in-the-browser).
+
 `@service()` decorates the class and the build lists it in `AutoArtifacts` (see [Build discovery](#build-discovery-autoartifacts-and-vite)); `Ardor.useService({ target })` resolves it and infers its type. `Ardor.useService` is the same function as `useService`: the `Ardor` namespace of `@venizia/ardor` gathers every hook under one name, and this page uses it for hooks.
 
 ## The container is the application
 
-`AbstractArdorApplication` in `packages/kernel/src/application/abstract.ts` extends the IGNIS `ArtifactApplication` (from `@venizia/ignis-kernel/application`), which extends `Container` from `@venizia/ignis-inversion`. `BaseArdorApplication` (`packages/admin/src/application/base.ts`) extends `AbstractArdorApplication`. The application instance is the container.
+`AbstractArdorApplication` extends the IGNIS `ArtifactApplication` (from `@venizia/ignis-kernel/application`), which extends `Container` from `@venizia/ignis-inversion`. `BaseArdorApplication` extends `AbstractArdorApplication`. The application instance is the container.
 
-`preConfigure()` binds `CoreBindings.APPLICATION_INSTANCE` and `CoreBindings.APPLICATION_INFO`, then the base application binds the default providers, then `registerArtifacts()` binds the classes that `artifacts()` and `features()` list, `registerFeatures()` binds `CoreBindings.FEATURES`, and last come `bindingList()` and `bindContext()`. The order is "least explicit first, so the most explicit wins" (see [Configuration](./configuration#the-bind-order)).
+`start()` binds the application, the defaults, the classes that `artifacts()` and `features()` list, `bindingList()` and `bindContext()`, the least explicit first, so the most explicit wins. The steps are in [The bind order](./configuration#the-bind-order).
 
 ## Stereotype decorators and derived keys
 
-ARDOR exports class stereotypes from `@venizia/ardor` (re-exported from `packages/kernel/src/artifact/metadata.ts`). Each derives a conventional binding key `<namespace>.<ClassName>` and records it on the class in `MetadataRegistry`:
+ARDOR exports class stereotypes from `@venizia/ardor`. Each derives a conventional binding key `<namespace>.<ClassName>` and records it on the class in `MetadataRegistry`:
 
 | Stereotype decorator | Namespace | Default derived key |
 | --- | --- | --- |
@@ -53,7 +55,7 @@ You never write that key. A hook or `@inject` that receives `{ target: ClassName
 
 ### Leave a class out with `when`
 
-A stereotype takes `when`, a function that answers `true` or `false` when the application starts. A class whose `when` returns `false` is not bound, and neither are its `@provide` methods, so a development mock does not reach production:
+A stereotype takes `when`, a function that returns `true` or `false` when the application starts. A class whose `when` returns `false` is not bound, and neither are its `@provide` methods, so a development mock does not reach production:
 
 ```ts
 import { service } from '@venizia/ardor';
@@ -79,6 +81,7 @@ import {
   service,
   type IApplicationInfo,
 } from '@venizia/ardor';
+import { BindingScopes } from '@venizia/ignis-inversion';
 
 @service()
 class EmailService {}
@@ -95,7 +98,9 @@ class ShopApplication extends BaseArdorApplication {
     this.service(FakeEmail, { binding: { namespace: 'services', key: 'EmailService' } });
 
     // 2. Bind the key by hand: any class, no check.
-    this.bind({ key: BindingKey.build<unknown>({ key: 'services.EmailService' }) }).toClass(FakeEmail);
+    this.bind({ key: BindingKey.build<unknown>({ key: 'services.EmailService' }) })
+      .toClass(FakeEmail)
+      .setScope(BindingScopes.SINGLETON);
   }
 }
 ```
@@ -151,7 +156,7 @@ React components resolve dependencies through typed hooks exported from `@venizi
 | The application container | `Ardor.useApplicationContext` | None | Returns the container and throws outside the application context. |
 | The application logger | `Ardor.useApplicationLogger` | None | Returns the application logger and throws outside the application context. |
 
-With `{ target }`, TypeScript infers the return type from the class constructor, so no cast and no generic are needed. Every hook, `useInjectable` included, throws when another class of the same name holds the key, and names the key and the class. A hook resolves on every render (see [Scopes](#scopes-singleton-by-default-in-the-browser)).
+With `{ target }`, TypeScript infers the return type from the class constructor, so no cast and no generic are needed. With `{ target }`, every hook throws when an unrelated class holds the key (a subclass is allowed), and names the key and the class. A hook resolves on every render (see [Scopes](#scopes-singleton-by-default-in-the-browser)).
 
 The five namespace hooks also accept a `{ key }`, but a class never needs one. A key is for a binding that has no class: a value you bind by hand, or a `CoreBindings` provider. Keep such keys as `static readonly` members of a constants class, and make each with `BindingKey.build<T>` so `useInjectable` returns its type with no generic and no augmentation:
 
@@ -221,18 +226,18 @@ When `OrderProcessingService` is resolved, the container reads the key recorded 
 
 ## Scopes: singleton by default in the browser
 
-In ARDOR, all registrations default to `BindingScopes.SINGLETON`, so every component and every class that injects the same dependency shares one instance (`packages/kernel/src/application/abstract.ts`). To opt out, set the scope on the class with `@service({ scope: BindingScopes.TRANSIENT })` (`BindingScopes` from `@venizia/ignis-inversion`) if an instance must hold mutable, caller-specific state.
+In ARDOR, a class registered by a stereotype, by `this.service()` and the other by-hand methods, by `bindingList()` or by `@provide()` is a `BindingScopes.SINGLETON`, so every component and every class that injects the same dependency shares one instance. To opt out, set the scope on the class with `@service({ scope: BindingScopes.TRANSIENT })` (`BindingScopes` from `@venizia/ignis-inversion`) if an instance must hold mutable, caller-specific state. A bare `this.bind({ key })` is the exception: it is `TRANSIENT` until you call `.setScope(BindingScopes.SINGLETON)`.
 
 A hook resolves on every render, as the container does for every `get`. A `TRANSIENT` binding therefore gives a new instance on each render, so state kept on it is lost: keep an instance that holds state in a `SINGLETON` binding (the default), or hold it yourself in `useState`.
 
 ## Common startup errors and how to fix them
 
-The startup messages (a group that resolved to no class, the warning about decorated classes the application did not register) and the errors of the scan are listed with their cause and fix in [Auto boot](./auto-boot#when-it-does-not-work).
+The startup messages (a group that resolved to no class, the warning about decorated classes the application did not register) and the errors of the scan are listed with their cause and fix in [Auto boot errors](./auto-boot-errors).
 
 ## Related
 
-- [Auto boot](./auto-boot) - How classes are found at build time and bound at start
-- [Application](./application) - Application container lifecycle and startup
-- [Configuration](./configuration) - Configuring options with `@configuration` and `@provide`
-- [Quickstart](../get-started/5-minute-quickstart) - End-to-end working example
-- [Hooks](../../references/hooks) - Complete reference for React hooks
+- [Auto boot](./auto-boot): How classes are found at build time and bound at start
+- [Application](./application): Application container lifecycle and startup
+- [Configuration](./configuration): Configuring options with `@configuration` and `@provide`
+- [Quickstart](../get-started/5-minute-quickstart): End-to-end working example
+- [Hooks](../../references/hooks): Complete reference for React hooks

@@ -76,7 +76,7 @@ ARDOR coordinates data, authentication, and internationalization through provide
 </g>
 </svg>
 
-`ArdorApplication` resolves the providers from the container when it builds props for react-admin (`ApplicationProvider.resolve`, `packages/admin/src/application/providers.ts`); see [Application](./application).
+`ArdorApplication` resolves the providers from the container when it builds props for react-admin (`ApplicationProvider.resolve`); see [Application](./application).
 
 ## Reading a provider
 
@@ -103,7 +103,7 @@ export function Providers() {
 
 To replace a default provider, extend its class, override the method, and bind the subclass on the same key in `bindContext()`. The application binds nothing else for it: its options stay in the `@configuration()` class.
 
-In `DefaultRestDataProvider` (`packages/admin/src/data/rest.provider.ts`), the helper and transport methods are public or protected methods of the class: `request` and `requestList` (protected), `buildListFilter` (protected, a delegate of `ListFilterBuilder.build`), `toAffectedIds` (protected), `createNetworkService` (protected), `getDataSourceAuth` (public), and `getNetworkService` (public).
+In `DefaultRestDataProvider`, the helper and transport methods are public or protected methods of the class: `request` and `requestList` (protected), `buildListFilter` (protected, a delegate of `ListFilterBuilder.build`), `toAffectedIds` (protected), `createNetworkService` (protected), `getDataSourceAuth` (public), and `getNetworkService` (public).
 
 The following complete file subclasses `DefaultRestDataProvider` to override `getOne` and append a derived field to the returned record, then binds the replacement under `CoreBindings.DEFAULT_REST_DATA_PROVIDER` as a singleton. The subclass keeps the constructor of its parent, so the container supplies the options and the application info:
 
@@ -168,7 +168,7 @@ Two mistakes stop the application instead of leaving it open. An application tha
 
 ## Next Steps
 
-- [Configuration](./configuration) - Bind provider options in a configuration class
-- [Application](./application) - Mount providers in `<ArdorApplication />`
-- [REST data provider](../../references/data-provider) - Complete data provider API reference
-- [Auth provider](../../references/auth-provider) - Authentication options and session management
+- [Configuration](./configuration): Bind provider options in a configuration class
+- [Application](./application): Mount providers in `<ArdorApplication />`
+- [REST data provider](../../references/data-provider): Complete data provider API reference
+- [Auth provider](../../references/auth-provider): Authentication options and session management
