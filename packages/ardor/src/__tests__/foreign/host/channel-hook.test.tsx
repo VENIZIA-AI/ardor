@@ -143,7 +143,7 @@ describe('ForeignChannelHook', () => {
   });
 
   test('a listener registered before the mount hears the events after it', async () => {
-    const { handles: unused, remoteChannels } = makeShop({});
+    const remoteChannels: IIPCChannel[] = [];
     const heard: string[] = [];
 
     const Listener = (): ReactElement => {
