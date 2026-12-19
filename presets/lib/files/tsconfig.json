@@ -4,6 +4,7 @@
   "compilerOptions": {
     "types": ["bun"],
     "noEmit": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tsbuildinfo",
     "isolatedModules": true,
 
     // Restated, not inherited: Bun ignores an `extends` that names a package.

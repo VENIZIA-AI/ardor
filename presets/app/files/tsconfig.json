@@ -4,6 +4,7 @@
   "compilerOptions": {
     "types": ["vite/client", "bun"],
     "noEmit": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tsbuildinfo",
     "declaration": false,
     "declarationMap": false,
     "isolatedModules": true,
