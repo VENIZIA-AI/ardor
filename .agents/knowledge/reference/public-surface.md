@@ -515,10 +515,12 @@ generated:
 - `IForeignFrameRemoteOptions` interface
 - `TForeignFrameSandbox` type
 
-### `@venizia/ardor/remote` (11)
+### `@venizia/ardor/remote` (19)
 
 - `AbstractForeignApplication` class
 - `ForeignApplication` class
+- `ForeignCommands` class
+- `ForeignContract` const
 - `ForeignEvents` class
 - `ForeignFrame` class
 - `IForeignApplication` interface
@@ -527,7 +529,13 @@ generated:
 - `IForeignFrameConnectOptions` interface
 - `IForeignFrameRouter` interface
 - `IForeignFrameSyncRouteOptions` interface
+- `IIPCChannelHandle` interface
+- `IIPCContract` interface
+- `IIPCSchema` interface
+- `IPCChannelHandle` class
+- `IPCContract` class
 - `TForeignProvider` type
+- `TIPCContract` type
 
 ### `@venizia/ardor/remote/react` (3)
 
