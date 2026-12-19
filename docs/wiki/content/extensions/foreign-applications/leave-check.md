@@ -14,6 +14,7 @@ import { ForeignApplication } from '@venizia/ardor/remote';
 import type { AbstractArdorApplication } from '@venizia/ardor';
 
 declare const form: { isDirty: boolean };
+
 declare function createApplication(): AbstractArdorApplication;
 
 export default ForeignApplication.fromArdor({
@@ -24,7 +25,9 @@ export default ForeignApplication.fromArdor({
   },
   createApplication,
   render: () => {
-    return () => undefined;
+    return () => {
+      return undefined;
+    };
   },
 });
 ```
@@ -51,6 +54,7 @@ A slow or broken remote never traps the user. A bad wait is the one exception: i
 The outlet cannot stop the host's router, so the guard is yours. With React Router 7 and a data router, `useBlocker` holds the navigation while the check runs:
 
 ```tsx
+import { Ardor } from '@venizia/ardor';
 import { useEffect } from 'react';
 import { useBlocker } from 'react-router-dom';
 import { ForeignChannelHook, ForeignOutlet } from '@venizia/ardor/host';
@@ -63,41 +67,41 @@ const isOrders = (pathname: string): boolean => {
 
 export const OrdersPage = () => {
   const orders = useShellToOrdersChannel();
+  const logger = Ardor.useApplicationLogger();
 
   // Hold every navigation that leaves /orders while the remote is asked.
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {
-    return (
-      isOrders(currentLocation.pathname) && !isOrders(nextLocation.pathname)
-    );
+    return isOrders(currentLocation.pathname) && !isOrders(nextLocation.pathname);
   });
 
   useEffect(() => {
     if (blocker.state !== 'blocked') {
-      return;
+      return () => {};
     }
 
     const controller = new AbortController();
 
-    const ask = async (): Promise<void> => {
-      const { isAllowed } = await orders.checkLeave({ signal: controller.signal });
+    orders
+      .checkLeave({ signal: controller.signal })
+      .then(({ isAllowed }) => {
+        if (controller.signal.aborted) {
+          return;
+        }
 
-      if (controller.signal.aborted) {
-        return;
-      }
-
-      if (isAllowed) {
-        blocker.proceed();
-      } else {
-        blocker.reset();
-      }
-    };
-
-    void ask();
+        if (isAllowed) {
+          blocker.proceed();
+        } else {
+          blocker.reset();
+        }
+      })
+      .catch((error: unknown) => {
+        logger.error('[OrdersPage] checkLeave failed | error: %o', error);
+      });
 
     return () => {
       controller.abort();
     };
-  }, [blocker, orders]);
+  }, [blocker, orders, logger]);
 
   return <ForeignOutlet remote="orders" basePath="/orders" channel={orders} />;
 };

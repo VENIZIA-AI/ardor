@@ -20,11 +20,22 @@ Name a key `@app/prefs/<name>` to keep it after a sign-out, and `@app/store/<nam
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function ThemeToggle() {
-  const { value, setValue } = Ardor.useStoredState({ key: '@app/prefs/theme', defaultValue: 'light' });
+export const ThemeToggle = () => {
+  const { value, setValue } = Ardor.useStoredState({
+    key: '@app/prefs/theme',
+    defaultValue: 'light',
+  });
 
-  return <button onClick={() => setValue(value === 'light' ? 'dark' : 'light')}>{value}</button>;
-}
+  return (
+    <button
+      onClick={() => {
+        return setValue(value === 'light' ? 'dark' : 'light');
+      }}
+    >
+      {value}
+    </button>
+  );
+};
 ```
 
 A value that changes many times a second, such as the width of a panel while the user drags its edge, writes the storage once with `writeDelay`:
@@ -33,7 +44,7 @@ A value that changes many times a second, such as the width of a panel while the
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { Ardor } from '@venizia/ardor';
 
-export function SidebarWidth() {
+export const SidebarWidth = () => {
   const { value, setValue } = Ardor.useStoredState({
     key: '@app/prefs/sidebar-width',
     defaultValue: 240,
@@ -46,10 +57,12 @@ export function SidebarWidth() {
       min={160}
       max={480}
       value={value}
-      onChange={(event) => setValue(event.target.valueAsNumber)}
+      onChange={(event) => {
+        return setValue(event.target.valueAsNumber);
+      }}
     />
   );
-}
+};
 ```
 
 How the value behaves:

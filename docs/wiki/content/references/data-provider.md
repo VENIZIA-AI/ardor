@@ -75,15 +75,15 @@ To replace the provider with a subclass, bind the subclass class under the key i
 import { type IDataProvider } from '@venizia/ardor';
 import { type RaRecord } from 'ra-core';
 
-interface Product extends RaRecord {
+interface IProduct extends RaRecord {
   id: string;
   name: string;
   price: number;
   status: string;
 }
 
-export async function manageProducts(dataProvider: IDataProvider): Promise<void> {
-  const listResult = await dataProvider.getList<Product>('products', {
+export const manageProducts = async (dataProvider: IDataProvider): Promise<void> => {
+  const listResult = await dataProvider.getList<IProduct>('products', {
     pagination: { page: 1, perPage: 10 },
     sort: { field: 'price', order: 'DESC' },
     filter: { status: 'active' },
@@ -91,23 +91,25 @@ export async function manageProducts(dataProvider: IDataProvider): Promise<void>
 
   const items = listResult.data;
 
-  const created = await dataProvider.create<Omit<Product, 'id'>, Product>('products', {
+  const created = await dataProvider.create<Omit<IProduct, 'id'>, IProduct>('products', {
     data: { name: 'Desk Lamp', price: 45, status: 'draft' },
   });
 
-  await dataProvider.update<Product>('products', {
+  await dataProvider.update<IProduct>('products', {
     id: created.data.id,
     data: { status: 'active' },
     previousData: created.data,
   });
 
   if (items.length > 0) {
-    await dataProvider.updateMany<Product>('products', {
-      ids: items.map((product) => product.id),
+    await dataProvider.updateMany<IProduct>('products', {
+      ids: items.map((product) => {
+        return product.id;
+      }),
       data: { status: 'archived' },
     });
   }
-}
+};
 ```
 
 ## HTTP request and response mapping
@@ -202,10 +204,10 @@ To abort a request you send yourself, pass a `signal` in `ISendParams`:
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { type IDataProvider } from '@venizia/ardor';
 
-export async function buildReport(opts: {
+export const buildReport = async (opts: {
   dataProvider: IDataProvider;
   signal: AbortSignal;
-}): Promise<unknown> {
+}): Promise<unknown> => {
   const { dataProvider, signal } = opts;
   const response = await dataProvider.send({
     resource: 'reports/build',
@@ -213,7 +215,7 @@ export async function buildReport(opts: {
   });
 
   return response.data;
-}
+};
 ```
 
 An aborted request rejects with the signal's reason and starts no refresh; see [Abort and timeout](./network#abort-and-timeout). The `signal` is never sent as a filter key.
@@ -256,7 +258,7 @@ const exportAnswer: IResponseSchema<{ downloadURL: string }> = {
   },
 };
 
-export async function exportProducts(dataProvider: IDataProvider): Promise<string> {
+export const exportProducts = async (dataProvider: IDataProvider): Promise<string> => {
   const response = await dataProvider.send({
     schema: exportAnswer,
     resource: 'products/export',
@@ -269,17 +271,18 @@ export async function exportProducts(dataProvider: IDataProvider): Promise<strin
   });
 
   return response.data.downloadURL;
-}
+};
 
-export function configureNetwork(dataProvider: IDataProvider): void {
+export const configureNetwork = (dataProvider: IDataProvider): void => {
   const networkService = dataProvider.getNetworkService();
   networkService.setHeaders({ headers: { 'x-tenant-id': 'tenant-42' } });
 
   const dataSourceAuth = dataProvider.getDataSourceAuth();
+
   if (dataSourceAuth.errorRootKey !== 'error') {
     throw getError({ message: '[configureNetwork] Unexpected error root key' });
   }
-}
+};
 ```
 
 ## Error handling

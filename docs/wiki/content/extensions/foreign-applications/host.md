@@ -47,6 +47,7 @@ Start the application, then render the outlet inside `ForeignHostProvider`, anyw
 
 ```tsx
 import { ForeignHostProvider } from '@venizia/ardor';
+import { getError } from '@venizia/ignis-inversion';
 import { ForeignOutlet } from '@venizia/ardor/host';
 
 export const Page = () => {
@@ -59,7 +60,7 @@ export const Page = () => {
         },
       }}
       onError={({ remote, error }) => {
-        reportError(new Error(`remote ${remote} failed`, { cause: error }));
+        reportError(getError({ message: `remote ${remote} failed`, cause: error }));
       }}
     >
       <ForeignOutlet remote="inventory" basePath="/inventory" />

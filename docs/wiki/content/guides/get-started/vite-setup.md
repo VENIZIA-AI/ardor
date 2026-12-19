@@ -126,9 +126,10 @@ A build and the dev server both go on when no commit is found: the field is `uns
 
 ### Read it in the app
 
-Check `response.ok`, and narrow the JSON before you use it: `response.json()` answers `any`, which is a claim and not a check. `readBuildInfo` takes the base of the app (`import.meta.env.BASE_URL`), so the file is found when the app is not at the root:
+`NativeFetcher` throws on non-2xx responses by default and requires `baseURL` to be an absolute URL or start with `/` (not `'./'`). Narrow the JSON before you use it: `response.json()` returns `any`, which is a claim and not a check. `readBuildInfo` takes the base of the app (`import.meta.env.BASE_URL`), so the file is found when the app is not at the root:
 
 ```ts
+import { NativeFetcher } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
 
 const BUILD_INFO_PATH = 'build-info.json';
@@ -152,13 +153,8 @@ const readText = (opts: { source: object; key: string }): string => {
 };
 
 export const readBuildInfo = async (opts: { baseURL: string }): Promise<IBuildInfoView> => {
-  const response = await fetch(`${opts.baseURL}${BUILD_INFO_PATH}`);
-
-  if (!response.ok) {
-    throw getError({
-      message: `[buildInfo] ${BUILD_INFO_PATH} answered ${response.status}`,
-    });
-  }
+  const fetcher = new NativeFetcher({ name: 'buildInfo', baseURL: opts.baseURL });
+  const response = await fetcher.get({ url: BUILD_INFO_PATH });
 
   const body: unknown = await response.json();
 

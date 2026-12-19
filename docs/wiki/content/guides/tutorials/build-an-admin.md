@@ -12,7 +12,9 @@ import type { ComponentType } from 'react';
 import type { ResourceProps } from 'ra-core';
 
 declare const ProductListPage: ComponentType;
+
 declare const ProductCreatePage: ComponentType;
+
 declare const ProductEditPage: ComponentType;
 
 export const resources: Array<ResourceProps> = [

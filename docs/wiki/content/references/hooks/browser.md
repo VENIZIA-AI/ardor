@@ -23,12 +23,16 @@ Returns `{ width, height, measured }`. Until the first measurement the size is `
 import React from 'react';
 import { Ardor } from '@venizia/ardor';
 
-export function Chart() {
+export const Chart = () => {
   const ref = React.useRef<HTMLDivElement>(null);
   const { width, height } = Ardor.useElementSize({ ref });
 
-  return <div ref={ref}>Width: {width}, Height: {height}</div>;
-}
+  return (
+    <div ref={ref}>
+      Width: {width}, Height: {height}
+    </div>
+  );
+};
 ```
 
 Leave `ref` out when the element mounts later or is replaced, and attach the returned `ref` to it. The hook then follows the element, including when it is removed.
@@ -36,11 +40,11 @@ Leave `ref` out when the element mounts later or is replaced, and attach the ret
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function Panel({ open }: { open: boolean }) {
+export const Panel = ({ open }: { open: boolean }) => {
   const { ref, width, measured } = Ardor.useElementSize({ round: true });
 
   return open ? <div ref={ref}>{measured ? `${width}px` : '...'}</div> : null;
-}
+};
 ```
 
 - The state changes at most once per animation frame, and not when the size is the same.
@@ -67,7 +71,7 @@ Runs a callback when elements resize, and keeps no size in state. Use it for an 
 import React from 'react';
 import { Ardor } from '@venizia/ardor';
 
-export function Toolbar() {
+export const Toolbar = () => {
   const ref = React.useRef<HTMLDivElement>(null);
   const [isOverflowing, setOverflowing] = React.useState(false);
 
@@ -81,7 +85,7 @@ export function Toolbar() {
   });
 
   return <div ref={ref}>{isOverflowing ? 'More...' : 'All'}</div>;
-}
+};
 ```
 
 Pass `children: true` to also observe the direct children of each target:
@@ -90,7 +94,7 @@ Pass `children: true` to also observe the direct children of each target:
 import React from 'react';
 import { Ardor } from '@venizia/ardor';
 
-export function Tabs() {
+export const Tabs = () => {
   const ref = React.useRef<HTMLUListElement>(null);
   const [resized, setResized] = React.useState<Array<string>>([]);
 
@@ -98,12 +102,16 @@ export function Tabs() {
     targets: [ref],
     children: true,
     onResize: (entries) => {
-      setResized(entries.map((entry) => entry.target.tagName));
+      setResized(
+        entries.map((entry) => {
+          return entry.target.tagName;
+        }),
+      );
     },
   });
 
   return <ul ref={ref} title={resized.join(', ')} />;
-}
+};
 ```
 
 Keep an element that mounts conditionally, or that you find with a query, in state, and pass the setter as its `ref`:
@@ -112,14 +120,21 @@ Keep an element that mounts conditionally, or that you find with a query, in sta
 import React from 'react';
 import { Ardor } from '@venizia/ardor';
 
-export function Popover({ open }: { open: boolean }) {
+export const Popover = ({ open }: { open: boolean }) => {
   const [element, setElement] = React.useState<HTMLDivElement | null>(null);
   const [resizeCount, setResizeCount] = React.useState(0);
 
-  Ardor.useResizeEffect({ targets: [element], onResize: () => setResizeCount((count) => count + 1) });
+  Ardor.useResizeEffect({
+    targets: [element],
+    onResize: () => {
+      setResizeCount((count) => {
+        return count + 1;
+      });
+    },
+  });
 
   return open ? <div ref={setElement} title={`resized ${resizeCount} times`} /> : null;
-}
+};
 ```
 
 With `beforePaint: true`, direct DOM or style changes in `onResize` show in the frame that resized. A React state update renders later, and resizing an observed element inside `onResize` can report "ResizeObserver loop completed with undelivered notifications".
@@ -153,7 +168,7 @@ With an array as `target` it returns an array in target order: the entry of each
 import React from 'react';
 import { Ardor } from '@venizia/ardor';
 
-export function LoadMore({ onLoad }: { onLoad: () => void }) {
+export const LoadMore = ({ onLoad }: { onLoad: () => void }) => {
   const ref = React.useRef<HTMLDivElement>(null);
   const entry = Ardor.useIntersection({ target: ref, rootMargin: '200px' });
   const latest = React.useRef(onLoad);
@@ -169,7 +184,7 @@ export function LoadMore({ onLoad }: { onLoad: () => void }) {
   }, [entry?.isIntersecting]);
 
   return <div ref={ref} />;
-}
+};
 ```
 
 For a scroll-spy, pass the sections as a list and the scrolling container as `root`: `useIntersection({ target: sections, root: container, threshold: [0, 0.5, 1] })` returns one entry per section. An element that mounts conditionally goes in as state, as for `useResizeEffect`.
@@ -188,11 +203,15 @@ Returns `{ width, height }` from `window.innerWidth` and `window.innerHeight`, a
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function ViewportInfo() {
+export const ViewportInfo = () => {
   const { width, height } = Ardor.useWindowDimensions();
 
-  return <span>Viewport: {width}x{height}</span>;
-}
+  return (
+    <span>
+      Viewport: {width}x{height}
+    </span>
+  );
+};
 ```
 
 ### `useMediaQuery`
@@ -202,11 +221,11 @@ Takes `{ query: string }` and returns a `boolean`: whether the query matches now
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function Layout() {
+export const Layout = () => {
   const isWide = Ardor.useMediaQuery({ query: '(min-width: 768px)' });
 
   return <span>{isWide ? 'Wide' : 'Narrow'}</span>;
-}
+};
 ```
 
 ### `useBreakpoint`
@@ -220,11 +239,11 @@ Returns `{ name, isAtLeast(name), isBelow(name) }`. In a server render `name` is
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function Navigation() {
+export const Navigation = () => {
   const { name, isAtLeast } = Ardor.useBreakpoint();
 
   return <nav data-breakpoint={name}>{isAtLeast('md') ? 'Sidebar' : 'Drawer'}</nav>;
-}
+};
 ```
 
 - The default is `sm` 640, `md` 768, `lg` 1024, `xl` 1280, `2xl` 1536.
@@ -240,11 +259,11 @@ Returns `'visible' | 'hidden'`, the value of `document.visibilityState`. In a se
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function StopWhenHidden() {
+export const StopWhenHidden = () => {
   const visibility = Ardor.useDocumentVisibility();
 
   return <span>{visibility === 'visible' ? 'Live' : 'Paused'}</span>;
-}
+};
 ```
 
 ### `useOnlineStatus`
@@ -254,9 +273,9 @@ Returns `navigator.onLine` as a `boolean`. It reports whether the browser has a 
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function OfflineBanner() {
+export const OfflineBanner = () => {
   const isOnline = Ardor.useOnlineStatus();
 
   return isOnline ? null : <p>You are offline.</p>;
-}
+};
 ```

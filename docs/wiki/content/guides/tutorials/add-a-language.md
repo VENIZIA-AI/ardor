@@ -130,11 +130,13 @@ export const LanguageSwitcher = () => {
     <label>
       <span>Language: </span>
       <select value={currentLocale} onChange={handleLocaleChange} aria-label="Select language">
-        {locales.map((item) => (
-          <option key={item.locale} value={item.locale}>
-            {item.name}
-          </option>
-        ))}
+        {locales.map((item) => {
+          return (
+            <option key={item.locale} value={item.locale}>
+              {item.name}
+            </option>
+          );
+        })}
       </select>
     </label>
   );
@@ -153,6 +155,7 @@ import type { CoreLayoutProps } from 'ra-core';
 export const AdminLayout = ({ children }: CoreLayoutProps) => {
   Ardor.useHtmlLang();
   Ardor.useRequestHeaderLocale();
+
   return <div className="admin-container">{children}</div>;
 };
 

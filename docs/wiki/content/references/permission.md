@@ -90,11 +90,15 @@ A route or resource then asks for what it needs. This feature route renders only
 import React from 'react';
 import { Feature, type TFeature } from '@venizia/ardor';
 
-const AuditPage: React.FC = () => <h1>Audit log</h1>;
+const AuditPage: React.FC = () => {
+  return <h1>Audit log</h1>;
+};
 
 export const AuditFeature: TFeature = Feature.define({
   name: 'audit',
-  routes: [{ path: '/audit', element: <AuditPage />, access: { resource: 'audit', action: 'list' } }],
+  routes: [
+    { path: '/audit', element: <AuditPage />, access: { resource: 'audit', action: 'list' } },
+  ],
 });
 ```
 
@@ -142,6 +146,7 @@ export class AppPermissionProvider implements IPermissionProvider {
     if (opts.resource === 'admin' && opts.action === 'delete') {
       return false;
     }
+
     return true;
   }
 }

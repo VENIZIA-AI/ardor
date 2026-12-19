@@ -21,7 +21,7 @@ import {
   service,
 } from '@venizia/ardor';
 
-export interface AuditReport {
+export interface IAuditReport {
   id: string;
   filename: string;
   generatedAt: string;
@@ -29,7 +29,7 @@ export interface AuditReport {
 }
 
 // Any object with `parse` is a schema: it returns the checked value and throws what it refuses.
-const auditReportSchema: IResponseSchema<AuditReport> = {
+const auditReportSchema: IResponseSchema<IAuditReport> = {
   parse: (data) => {
     if (
       typeof data !== 'object' ||
@@ -59,7 +59,7 @@ export class AuditReportService {
     private readonly dataProvider: IDataProvider,
   ) {}
 
-  async exportAuditLog(category: string): Promise<AuditReport> {
+  async exportAuditLog(category: string): Promise<IAuditReport> {
     const networkService = this.dataProvider.getNetworkService();
 
     networkService.setHeaders({
@@ -164,7 +164,12 @@ For non-HTTP transports such as WebSockets or custom protocols, see [Custom tran
 A hung server keeps a request waiting forever unless you set a timeout. Turn it on in the data provider options:
 
 ```ts
-import { configuration, CoreBindings, type IRestDataProviderOptions, provide } from '@venizia/ardor';
+import {
+  configuration,
+  CoreBindings,
+  type IRestDataProviderOptions,
+  provide,
+} from '@venizia/ardor';
 
 @configuration()
 export class APIConfiguration {
@@ -190,7 +195,7 @@ export class APIConfiguration {
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { DefaultNetworkRequestService, RequestTypes } from '@venizia/ardor';
 
-export async function readHealth(controller: AbortController): Promise<unknown> {
+export const readHealth = async (controller: AbortController): Promise<unknown> => {
   const network = new DefaultNetworkRequestService({
     name: 'health',
     baseURL: 'https://api.example.com',
@@ -205,7 +210,7 @@ export async function readHealth(controller: AbortController): Promise<unknown> 
   });
 
   return response.data;
-}
+};
 ```
 
 > [!NOTE]
@@ -226,7 +231,7 @@ If an endpoint path matches an entry in `noAuth.paths` or matches a pattern in `
 ```ts
 import { DefaultNetworkRequestService } from '@venizia/ardor';
 
-export function configureHeaders(): Record<string, string> {
+export const configureHeaders = (): Record<string, string> => {
   const network = new DefaultNetworkRequestService({
     name: 'api',
     baseURL: 'https://api.example.com',
@@ -237,7 +242,7 @@ export function configureHeaders(): Record<string, string> {
   network.removeHeaders({ keys: ['x-tenant-id'] });
 
   return network.getRequestHeader({ resource: '/auth/sign-in' });
-}
+};
 ```
 
 ## Encode a body and read a file name yourself
@@ -328,11 +333,7 @@ The hand-off implements four properties of the request service:
 - `errorRootKey`: Configured to `'error'` to match IGNIS server error payloads.
 
 ```ts
-import {
-  CoreBindings,
-  type IDataProvider,
-  inject,
-} from '@venizia/ardor';
+import { CoreBindings, type IDataProvider, inject } from '@venizia/ardor';
 import { HTTPDataSource } from '@venizia/ardor/repository';
 
 export class AppDataSource extends HTTPDataSource {

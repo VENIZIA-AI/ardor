@@ -81,10 +81,23 @@ export const LoginPage = () => {
     <form onSubmit={submit}>
       <h1>Sign in</h1>
       <label>
-        Username <input value={username} onChange={(e) => setUsername(e.target.value)} />
+        Username{' '}
+        <input
+          value={username}
+          onChange={(e) => {
+            return setUsername(e.target.value);
+          }}
+        />
       </label>
       <label>
-        Password <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        Password{' '}
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => {
+            return setPassword(e.target.value);
+          }}
+        />
       </label>
       <button type="submit">Sign in</button>
     </form>

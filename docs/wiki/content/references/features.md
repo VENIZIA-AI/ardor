@@ -42,8 +42,13 @@ export class OrdersConfiguration {
   }
 }
 
-const OrderList: React.FC = () => <div>Order list</div>;
-const OrderAnalyticsPage: React.FC = () => <div>Order analytics</div>;
+const OrderList: React.FC = () => {
+  return <div>Order list</div>;
+};
+
+const OrderAnalyticsPage: React.FC = () => {
+  return <div>Order analytics</div>;
+};
 
 export const ordersFeature = Feature.define({
   name: 'orders',
@@ -53,7 +58,9 @@ export const ordersFeature = Feature.define({
   routes: [{ path: '/orders/analytics', element: <OrderAnalyticsPage /> }],
   messages: {
     en: { orders: { title: 'Orders', analytics: 'Analytics' } },
-    vi: () => Promise.resolve({ orders: { title: 'Đơn hàng', analytics: 'Thống kê' } }),
+    vi: () => {
+      return Promise.resolve({ orders: { title: 'Đơn hàng', analytics: 'Thống kê' } });
+    },
   },
   permissions: ['orders.read', 'orders.export'],
   menu: [
@@ -137,7 +144,9 @@ react-admin checks neither sign-in nor `canAccess` on a custom route. A route wi
 import React from 'react';
 import { Feature, type TFeature } from '@venizia/ardor';
 
-const SettingsPage: React.FC = () => <h1>Settings</h1>;
+const SettingsPage: React.FC = () => {
+  return <h1>Settings</h1>;
+};
 
 export const SettingsFeature: TFeature = Feature.define({
   name: 'settings',
@@ -171,8 +180,13 @@ Two more fields sit next to `access` on a route:
 import React from 'react';
 import { Feature, type TFeature } from '@venizia/ardor';
 
-const AcceptInvitePage: React.FC = () => <h1>Accept the invite</h1>;
-const ProfilePage: React.FC = () => <h1>My profile</h1>;
+const AcceptInvitePage: React.FC = () => {
+  return <h1>Accept the invite</h1>;
+};
+
+const ProfilePage: React.FC = () => {
+  return <h1>My profile</h1>;
+};
 
 export const AccountFeature: TFeature = Feature.define({
   name: 'account',
@@ -251,7 +265,9 @@ export const IndustryShell: React.FC<{
 }> = ({ application, reduxStore, industry }) => {
   const features = React.useMemo(() => {
     return Feature.read<TFeature<IIndustryExtension>>({ container: application }).filter(
-      (feature) => feature.industries?.includes(industry) ?? false,
+      (feature) => {
+        return feature.industries?.includes(industry) ?? false;
+      },
     );
   }, [application, industry]);
 
@@ -297,11 +313,13 @@ export const RoleEditorPermissions: React.FC = () => {
 
   return (
     <ul>
-      {features.map((feature) => (
-        <li key={feature.name}>
-          {feature.name}: {(feature.permissions ?? []).join(', ')}
-        </li>
-      ))}
+      {features.map((feature) => {
+        return (
+          <li key={feature.name}>
+            {feature.name}: {(feature.permissions ?? []).join(', ')}
+          </li>
+        );
+      })}
     </ul>
   );
 };

@@ -161,7 +161,7 @@ The app has no sign-in and expects one route of the backend: `GET /api/hello` an
 
 ## Add an Admin to an Existing Monorepo
 
-To add an admin to a monorepo that already exists (for example one created with `bun x @venizia/vulcan@next project init --preset ignis`), run this at its root:
+To add an admin to a monorepo that already exists (for example one created with `bun x @venizia/vulcan@next project init --preset ignis@next --backend-dir backends --app api`), run this at its root:
 
 ```bash
 bun x @venizia/vulcan@next package add --preset ardor@next --app web --frontend-dir apps --api api

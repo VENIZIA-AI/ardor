@@ -17,11 +17,11 @@ export class PricingService {
   }
 }
 
-export function Total() {
+export const Total = () => {
   const pricing = Ardor.useService({ target: PricingService });
 
   return <span>{pricing.total({ quantity: 2 })}</span>;
-}
+};
 ```
 
 ## One name for every hook: `Ardor`
@@ -31,11 +31,11 @@ export function Total() {
 ```tsx
 import { Ardor } from '@venizia/ardor';
 
-export function StatusTitle() {
+export const StatusTitle = () => {
   Ardor.useDocumentTitle({ title: 'Status', appTitle: 'Back Office' });
 
   return <span>Ready</span>;
-}
+};
 ```
 
 It adds no bytes: a bundler keeps only the hooks you call through `Ardor`. Do not index it with a computed key (`Ardor[name]`), which makes the bundler keep all of them.

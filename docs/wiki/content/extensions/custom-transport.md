@@ -31,7 +31,11 @@ You have an application whose container class extends `BaseArdorApplication` (`A
 Every react-admin method in `DefaultRestDataProvider`, and `send()`, ends in one protected call:
 
 ```ts
-import { type INetworkResponse, type IResponseSchema, type IRestRequestOptions } from '@venizia/ardor';
+import {
+  type INetworkResponse,
+  type IResponseSchema,
+  type IRestRequestOptions,
+} from '@venizia/ardor';
 
 declare class DefaultRestDataProvider<TResource extends string = string> {
   protected request<TResult>(

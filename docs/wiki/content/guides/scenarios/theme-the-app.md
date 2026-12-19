@@ -42,9 +42,10 @@ import { Ardor } from '@venizia/ardor';
 import { useEffect } from 'react';
 
 export const ThemeToggle = () => {
+  const isDark = Ardor.useMediaQuery({ query: '(prefers-color-scheme: dark)' });
   const { value, setValue } = Ardor.useStoredState({
     key: '@app/prefs/theme',
-    defaultValue: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+    defaultValue: isDark ? 'dark' : 'light',
   });
 
   useEffect(() => {
@@ -52,7 +53,12 @@ export const ThemeToggle = () => {
   }, [value]);
 
   return (
-    <button type="button" onClick={() => setValue(value === 'dark' ? 'light' : 'dark')}>
+    <button
+      type="button"
+      onClick={() => {
+        return setValue(value === 'dark' ? 'light' : 'dark');
+      }}
+    >
       {value === 'dark' ? 'Light theme' : 'Dark theme'}
     </button>
   );

@@ -75,7 +75,7 @@ Keep the list small and explicit. The sign-in path and the refresh path belong t
 ```ts
 import { DefaultNetworkRequestService } from '@venizia/ardor';
 
-const requests = new DefaultNetworkRequestService({
+export const requests = new DefaultNetworkRequestService({
   name: 'api',
   baseURL: 'https://api.example.com',
   noAuth: { paths: ['/auth/sign-in', '/auth/refresh'], regex: [/^\/public\//] },
@@ -89,7 +89,7 @@ With that service, `/auth/sign-in` is no-auth by exact match, `/public/pricing` 
 ```ts
 import { DefaultNetworkRequestService } from '@venizia/ardor';
 
-class AppNetworkService extends DefaultNetworkRequestService {
+export class AppNetworkService extends DefaultNetworkRequestService {
   protected override isNoAuthPath(opts: { resource?: string; paths?: string[] }): boolean {
     return opts.resource?.startsWith('/open/') === true || super.isNoAuthPath(opts);
   }
@@ -165,7 +165,12 @@ import {
 
 const refreshAnswer: IResponseSchema<{ token: string }> = {
   parse: (data) => {
-    if (typeof data !== 'object' || data === null || !('token' in data) || typeof data.token !== 'string') {
+    if (
+      typeof data !== 'object' ||
+      data === null ||
+      !('token' in data) ||
+      typeof data.token !== 'string'
+    ) {
       throw getError({ message: '[refreshToken] the response carries no token' });
     }
 
@@ -209,7 +214,7 @@ export class AppNetworkService extends DefaultNetworkRequestService {
 Second, return it from `DefaultRestDataProvider.createNetworkService()`, which is called once, on first use. The options keep only data, so the subclass takes them straight from `restDataProviderOptions`. For a cookie-based refresh, list the refresh path in `noAuth.paths` too; `refreshTokenPath` adds the second guard:
 
 ```ts
-import { DefaultNetworkRequestService, DefaultRestDataProvider } from '@venizia/ardor';
+import { type DefaultNetworkRequestService, DefaultRestDataProvider } from '@venizia/ardor';
 
 // The subclass from the first step.
 declare class AppNetworkService extends DefaultNetworkRequestService {}
@@ -247,7 +252,8 @@ declare class AppRestDataProvider extends DefaultRestDataProvider {}
 @configuration()
 export class ProviderConfiguration {
   constructor(
-    @inject({ key: CoreBindings.APPLICATION_INSTANCE }) private readonly application: TArdorApplication,
+    @inject({ key: CoreBindings.APPLICATION_INSTANCE })
+    private readonly application: TArdorApplication,
   ) {}
 
   @provide({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })

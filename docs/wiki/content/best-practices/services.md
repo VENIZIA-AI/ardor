@@ -46,9 +46,10 @@ export class ClockService extends BaseService {
     super({ scope: ClockService.name });
   }
 
-  now(opts: { format: 'iso' | 'ms' }): string | number {
-    this.logger.debug('[now] format: %s', opts.format);
-    return opts.format === 'iso' ? new Date().toISOString() : Date.now();
+  now(opts: { isIso: boolean }): string | number {
+    this.logger.debug('[now] isIso: %s', opts.isIso);
+
+    return opts.isIso ? new Date().toISOString() : Date.now();
   }
 }
 ```
@@ -140,11 +141,17 @@ The logged line looks like `[getPrice] resource: products | error: ...`. You get
 
 ```ts
 import { api, BaseService, service } from '@venizia/ardor';
+import { NativeFetcher } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
 
 @service()
 export class PricingService extends BaseService {
   protected resource = 'products';
+
+  private readonly fetcher = new NativeFetcher({
+    name: 'pricing',
+    baseURL: 'https://api.example.com',
+  });
 
   constructor() {
     super({ scope: PricingService.name });
@@ -152,14 +159,8 @@ export class PricingService extends BaseService {
 
   @api()
   async getPrice(opts: { id: number }): Promise<number> {
-    const response = await fetch(`/${this.resource}/${opts.id}/price`);
-
-    if (!response.ok) {
-      throw getError({
-        message: `[getPrice] Price lookup failed | id: ${opts.id} | status: ${response.status}`,
-      });
-    }
-
+    // NativeFetcher throws on non-2xx statuses by default.
+    const response = await this.fetcher.get({ url: `${this.resource}/${opts.id}/price` });
     const price: unknown = await response.json();
 
     if (typeof price !== 'number') {
@@ -194,13 +195,16 @@ interface IQuote {
   total: number;
 }
 
-const isQuote = (value: unknown): value is IQuote =>
-  typeof value === 'object' &&
-  value !== null &&
-  'id' in value &&
-  typeof value.id === 'number' &&
-  'total' in value &&
-  typeof value.total === 'number';
+const isQuote = (value: unknown): value is IQuote => {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'id' in value &&
+    typeof value.id === 'number' &&
+    'total' in value &&
+    typeof value.total === 'number'
+  );
+};
 
 // A zod schema would do the same: `parse` returns the checked value and throws what it refuses.
 const quoteListSchema: IResponseSchema<Array<IQuote>> = {
@@ -266,7 +270,14 @@ So do not keep per-request state on the class. No `this.currentId`, no `this.las
 A stereotype (`@service()`, `@repository()`) alone registers nothing. List the class with `AutoArtifacts` in `artifacts()` (see [Auto boot](../guides/core-concepts/auto-boot)), in `bindingList()` or a feature, or register it by hand (`this.service(PricingService)`, `this.repository(ProductRepository)`); either binds a singleton and records the key on the class. A component does not import the class and `new` it. It asks the container by class, and the hook checks the class is bound under `services.` or `repositories.`.
 
 ```tsx
-import { Ardor, BaseService, datasource, repository, RepositoryTypes, service } from '@venizia/ardor';
+import {
+  Ardor,
+  BaseService,
+  datasource,
+  repository,
+  RepositoryTypes,
+  service,
+} from '@venizia/ardor';
 import { HTTPDataSource, HTTPRepository } from '@venizia/ardor/repository';
 import { useEffect, useState } from 'react';
 
@@ -306,23 +317,30 @@ export class ProductRepository extends HTTPRepository<IProduct> {
   }
 }
 
-export function ProductPrice(props: { id: number }) {
+export const ProductPrice = (props: { id: number }) => {
   const pricing = Ardor.useService({ target: PricingService });
   const products = Ardor.useRepository({ target: ProductRepository });
   const [price, setPrice] = useState<number>();
   const [expensive, setExpensive] = useState<number>();
+  const logger = Ardor.useApplicationLogger();
 
   useEffect(() => {
-    pricing.getPrice({ id: props.id }).then(setPrice);
-    products.countOver({ price: 100 }).then(setExpensive);
-  }, [pricing, products, props.id]);
+    Promise.all([pricing.getPrice({ id: props.id }), products.countOver({ price: 100 })])
+      .then(([nextPrice, nextExpensive]) => {
+        setPrice(nextPrice);
+        setExpensive(nextExpensive);
+      })
+      .catch((error: unknown) => {
+        logger.error('[ProductPrice] load failed | error: %o', error);
+      });
+  }, [pricing, products, props.id, logger]);
 
   return (
     <p>
       {price} ({expensive} products cost more than 100)
     </p>
   );
-}
+};
 ```
 
 The classes here stand in for yours, which live in their own files. The component never sees how the class was built. Swap the implementation in the container and the component does not change, as long as the replacement extends the class it replaces (the hook checks the bound class) or is a value binding. `Ardor.useX` and `useX` are the same function. See [binding keys](./binding-keys) for how keys are built and [hooks](../references/hooks) for the hook signatures.

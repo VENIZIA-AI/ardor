@@ -86,7 +86,7 @@ A framework provider is a value under a `CoreBindings` key, never a class you re
 import { Ardor, CoreBindings, type IDataProvider } from '@venizia/ardor';
 import { useAuthProvider, useDataProvider } from 'ra-core';
 
-export function Providers() {
+export const Providers = () => {
   const dataProvider = useDataProvider<IDataProvider>();
   const authProvider = useAuthProvider();
   const restDataProvider = Ardor.useProvider({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER });
@@ -96,7 +96,7 @@ export function Providers() {
       {typeof dataProvider.send} {typeof authProvider?.login} {typeof restDataProvider.getList}
     </span>
   );
-}
+};
 ```
 
 ## Replace One

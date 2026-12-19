@@ -152,7 +152,11 @@ import 'reflect-metadata';
 
 import { ArtifactGroup } from '@venizia/ignis-kernel/metadata';
 
-import { BaseArdorApplication, type IApplicationInfo, type TArtifactIndexInput } from '@venizia/ardor';
+import {
+  BaseArdorApplication,
+  type IApplicationInfo,
+  type TArtifactIndexInput,
+} from '@venizia/ardor';
 
 export const OrdersGroup = ArtifactGroup.define({ folder: 'orders' });
 
@@ -225,11 +229,11 @@ export class PriceService {
   }
 }
 
-export function Total() {
+export const Total = () => {
   const prices = useService({ target: PriceService });
 
   return <span>{prices.total({ quantity: 2 })}</span>;
-}
+};
 ```
 
 `useRepository`, `useComponent`, `useConfiguration` and `useProvider` work the same way. A string key is for a binding that has no class (a value bound by hand, such as the options of a provider): see [Dependency injection](./dependency-injection).

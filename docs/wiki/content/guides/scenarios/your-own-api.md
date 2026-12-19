@@ -67,11 +67,15 @@ export class ShopDataProvider extends DefaultRestDataProvider {
       },
     };
 
+    const query: Record<string, unknown> = { page: params.pagination?.page };
+
+    query['per_page'] = params.pagination?.perPage;
+
     const response = await this.send({
       resource,
       params: {
         method: HTTP.Methods.GET,
-        query: { page: params.pagination?.page, per_page: params.pagination?.perPage },
+        query,
         signal: params.signal,
       },
       schema: answer,
