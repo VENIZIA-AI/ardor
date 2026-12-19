@@ -51,10 +51,10 @@ describe('HTTPMethodsTransform: what it rewrites', () => {
 
     expect(result.text).toBe(
       text([
-        `import { HTTP as Http, type THttpMethod } from ${COMMON}`,
+        `import { HTTP as Http, type THTTPMethod } from ${COMMON}`,
         "import { App } from '@venizia/ardor-kernel';",
         'export const a: ISendParams = { method: Http.Methods.GET };',
-        'export type A = THttpMethod;',
+        'export type A = THTTPMethod;',
         'export const b = App;',
       ]),
     );
@@ -225,15 +225,15 @@ describe('HTTPMethodsTransform: bindings and other spellings', () => {
     );
   });
 
-  test('does not import THttpMethod twice', () => {
+  test('does not import THTTPMethod twice', () => {
     const result = run([
-      `import type { THttpMethod } from ${COMMON}`,
+      `import type { THTTPMethod } from ${COMMON}`,
       "import type { TRequestMethod } from '@venizia/ardor';",
       'export type A = TRequestMethod;',
     ]);
 
     expect(result.text).toBe(
-      text([`import type { THttpMethod } from ${COMMON}`, 'export type A = THttpMethod;']),
+      text([`import type { THTTPMethod } from ${COMMON}`, 'export type A = THTTPMethod;']),
     );
   });
 

@@ -3,6 +3,7 @@ import type { IIPCContract } from '../../ipc/contracts/contract.ts';
 import { ForeignScopes } from '../../wire/common/constants/index.ts';
 import { ForeignChannelLinks } from '../channel/channel.hook.ts';
 import type { IForeignOutletProps } from '../common/types.ts';
+import { preferDefined } from '../common/prefer-defined.ts';
 import { useForeignHost } from '../contexts/host.context.tsx';
 import { ForeignMount } from '../mount/mount.ts';
 import type { IForeignMounted } from '../mount/mount.ts';
@@ -36,14 +37,6 @@ const callHost = (opts: { name: string; call: () => void }): void => {
       error,
     );
   }
-};
-
-const preferDefined = <T,>(opts: { over: T | undefined; base: T | undefined }): T | undefined => {
-  if (opts.over === undefined) {
-    return opts.base;
-  }
-
-  return opts.over;
 };
 
 const Instance = (props: IForeignOutletProps): ReactElement => {
@@ -90,6 +83,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
 
     let isCancelled = false;
     let mounted: IForeignMounted | undefined;
+    const controller = new AbortController();
 
     const run = async (): Promise<void> => {
       if (isCancelled) {
@@ -109,6 +103,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
           isFresh: attempt > 0,
           props: latest.remoteProps,
           ipc: latest.ipc,
+          signal: controller.signal,
         });
         mounted = result;
       } catch (error) {
@@ -165,6 +160,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
 
     return () => {
       isCancelled = true;
+      controller.abort();
       setLinked(undefined);
       queueRef.current = queueRef.current.then(stop);
     };

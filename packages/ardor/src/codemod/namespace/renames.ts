@@ -176,6 +176,7 @@ export class OptionRenames {
   static readonly TARGETS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     DefaultNetworkRequestService: { baseUrl: 'baseURL' },
     HttpDataSource: { baseUrl: 'baseURL' },
+    HTTPDataSource: { baseUrl: 'baseURL' },
   };
 
   static isOwner(opts: { name: string }): boolean {

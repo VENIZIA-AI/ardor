@@ -11,6 +11,23 @@ const lines = (...parts: string[]) => {
   return `${parts.join('\n')}\n`;
 };
 
+describe('a Logger the file declares again', () => {
+  test('a parameter named Logger is not rewritten and is reported', () => {
+    const text = lines(
+      "import { Logger } from '@venizia/ardor';",
+      '',
+      'export function f(Logger: MyLogger) {',
+      "  return new Logger({ scope: 'x' });",
+      '}',
+    );
+    const result = run(text);
+
+    expect(result.text).toBe(text);
+    expect(result.findings.length).toBeGreaterThan(0);
+    expect(result.findings[0]?.reason).toContain('declared');
+  });
+});
+
 describe('the move off the kernel logger: imports that only change package', () => {
   test('BaseHelper, LogLevels, ILogger and TLogLevel keep their names and move to ignis core', () => {
     const result = run(

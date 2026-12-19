@@ -48,9 +48,9 @@ export class ForeignFrame {
 
   /**
    * Keeps the page's router and the host's history in step: every route the router reaches goes to the host as
-   * `ROUTE`, and a `NAVIGATE` from the host (Back, Forward, a deep link) moves the router. Call it in the same task as
-   * `connect`, with no `await` between them: the host sends the deep link as soon as the channel opens, and an event
-   * with no handler is dropped. Answers the function that stops it.
+   * `ROUTE`, and a `NAVIGATE` from the host (Back, Forward, a deep link) moves the router. Call it after
+   * `connect`. It sends `READY` once it listens, and the host answers with the deep link (`NAVIGATE`), so an `await`
+   * between `connect` and `syncRoute` no longer loses it. Answers the function that stops it.
    */
   static syncRoute(opts: IForeignFrameSyncRouteOptions): () => void {
     const { channel, router } = opts;
@@ -77,6 +77,8 @@ export class ForeignFrame {
         }
       },
     });
+
+    channel.emit({ configs: ForeignContract.events.READY, data: {} });
 
     return () => {
       stopRouter();

@@ -40,6 +40,8 @@ export interface IForeignRenderOptions {
   timeout?: IDuration;
   /** The limit the host resolved for this remote's channel, given with `transport`. */
   rateLimit?: TIPCRateLimit;
+  /** Aborts when the host no longer wants this render (the outlet unmounted or its remote changed); a provider may stop waiting. */
+  signal?: AbortSignal;
   [key: string]: unknown;
 }
 

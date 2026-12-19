@@ -10,4 +10,6 @@ export class ForeignEvents extends ConstClass {
   static readonly RESIZE = 'foreign.resize';
   /** Frame to host: an error the page wants the host to log. */
   static readonly ERROR = 'foreign.error';
+  /** Frame to host: the page listens for `NAVIGATE`; the host answers with the page the address bar shows. */
+  static readonly READY = 'foreign.ready';
 }

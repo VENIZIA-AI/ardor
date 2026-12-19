@@ -146,7 +146,7 @@ describe('IPCServer', () => {
     expect(server.channels).toEqual([old, fresh]);
   });
 
-  test('a channel whose remote end closes leaves the server, with PEER_CLOSED', () => {
+  test('a channel whose remote end closes leaves the server, with TARGET_CLOSED', () => {
     const server = makeServer();
     const { parent, child } = DirectIPCTransport.pair();
     const channel = server.connect({ remote: 'billing', transport: parent });
@@ -155,7 +155,7 @@ describe('IPCServer', () => {
     remote.close({ reason: IPCCloseReasons.HOST_CLOSED });
 
     expect(channel.status).toBe(IPCChannelStatuses.CLOSED);
-    expect(channel.reason).toBe(IPCCloseReasons.PEER_CLOSED);
+    expect(channel.reason).toBe(IPCCloseReasons.TARGET_CLOSED);
     expect(server.channels).toEqual([]);
     expect(channelsOf({ server, remote: 'billing' })).toEqual([]);
   });
@@ -283,7 +283,7 @@ describe('IPCServer', () => {
     await flush();
 
     expect(channel.status).toBe(IPCChannelStatuses.CLOSED);
-    expect(channel.reason).toBe(IPCCloseReasons.PEER_CLOSED);
+    expect(channel.reason).toBe(IPCCloseReasons.TARGET_CLOSED);
     expect(server.channels).toEqual([]);
     await expectIPCError({
       task: channel.invoke({ command: TestCommands.PING }),
@@ -384,7 +384,7 @@ describe('IPCServer closes the child end', () => {
     server.disconnect({ remote: 'billing' });
 
     expect(remote.status).toBe(IPCChannelStatuses.CLOSED);
-    expect(remote.reason).toBe(IPCCloseReasons.PEER_CLOSED);
+    expect(remote.reason).toBe(IPCCloseReasons.TARGET_CLOSED);
     await expectIPCError({
       task,
       statusCode: HTTP.ResultCodes.RS_5.ServiceUnavailable,
@@ -430,7 +430,7 @@ describe('IPCServer closes the child end', () => {
     channel.close({ reason: IPCCloseReasons.HOST_CLOSED });
 
     expect(channel.status).toBe(IPCChannelStatuses.CLOSED);
-    expect(channel.reason).toBe(IPCCloseReasons.PEER_CLOSED);
+    expect(channel.reason).toBe(IPCCloseReasons.TARGET_CLOSED);
     const result = await settled;
     expect(result).toMatchObject({ normalized: { code: IPCErrorCodes.CHANNEL_CLOSED } });
   });

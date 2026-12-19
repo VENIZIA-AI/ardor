@@ -430,14 +430,14 @@ describe('IPCChannel close', () => {
     ]);
   });
 
-  test('the other end closes with PEER_CLOSED when this end closes', () => {
+  test('the other end closes with TARGET_CLOSED when this end closes', () => {
     const { host, remote } = open();
 
     host.close({ reason: IPCCloseReasons.HOST_CLOSED });
 
     expect(host.reason).toBe(IPCCloseReasons.HOST_CLOSED);
     expect(remote.status).toBe(IPCChannelStatuses.CLOSED);
-    expect(remote.reason).toBe(IPCCloseReasons.PEER_CLOSED);
+    expect(remote.reason).toBe(IPCCloseReasons.TARGET_CLOSED);
   });
 
   test('close aborts the signal of a handler still running', async () => {
@@ -506,7 +506,7 @@ describe('IPCChannel close of a busy or closed end', () => {
     opened.push(channel);
 
     expect(channel.status).toBe(IPCChannelStatuses.CLOSED);
-    expect(channel.reason).toBe(IPCCloseReasons.PEER_CLOSED);
+    expect(channel.reason).toBe(IPCCloseReasons.TARGET_CLOSED);
     await expectIPCError({
       task: channel.invoke({ command: TestCommands.PING }),
       statusCode: HTTP.ResultCodes.RS_5.ServiceUnavailable,
@@ -671,6 +671,29 @@ describe('IPCChannel events', () => {
     expect(calls).toBe(1);
     expect(logger.lines).toHaveLength(1);
     expect(host.status).toBe(IPCChannelStatuses.CONNECTED);
+  });
+
+  test('a new channel never reuses the id of a call of an old one', async () => {
+    const first = new TestIPCTransport();
+    const second = new TestIPCTransport();
+    const old: IIPCChannel = new IPCChannel({ remote: 'frame', transport: first });
+    const fresh: IIPCChannel = new IPCChannel({ remote: 'frame', transport: second });
+    const timeout: IDuration = { value: 50, unit: DurationUnits.MILLISECOND };
+
+    const calls = [
+      rejectionOf({ task: old.invoke({ command: 'ping', timeout }) }),
+      rejectionOf({ task: fresh.invoke({ command: 'ping', timeout }) }),
+    ];
+
+    await Promise.all(calls);
+
+    const [oldId, freshId] = [first.sent[0], second.sent[0]].map((message) => {
+      return message?.type === IPCMessageTypes.INVOKE ? message.id : undefined;
+    });
+
+    expect(oldId).toBeDefined();
+    expect(freshId).toBeDefined();
+    expect(oldId).not.toBe(freshId);
   });
 
   test('no event queued before close is dispatched after it', async () => {

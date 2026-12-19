@@ -87,6 +87,24 @@ describe('ClassRenameTransform: the IGNIS classes ARDOR re-exports', () => {
     );
   });
 
+  test('the baseUrl of a subclass of HTTPDataSource, already renamed, becomes baseURL', () => {
+    const result = run(
+      [
+        "import { HTTPDataSource } from '@venizia/ardor/repository';",
+        '',
+        'export class Api extends HTTPDataSource {',
+        '  constructor() {',
+        "    super({ name: 'api', baseUrl: '/api' });",
+        '  }',
+        '}',
+        '',
+      ].join('\n'),
+    );
+
+    expect(result.text).toContain("baseURL: '/api'");
+    expect(result.text).not.toContain('baseUrl');
+  });
+
   test('leaves an HttpRepository of another package alone', () => {
     const text = "import { HttpRepository } from './mine';\nexport const a = HttpRepository.of;\n";
 

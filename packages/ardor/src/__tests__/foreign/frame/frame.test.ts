@@ -76,6 +76,7 @@ const startRender = (opts: {
   contractVersion?: string;
   timeout?: number;
   rateLimit?: TIPCRateLimit;
+  signal?: AbortSignal;
 }): {
   provider: IForeignProvider;
   dom: HTMLElement;
@@ -97,7 +98,7 @@ const startRender = (opts: {
   const dom = document.createElement('div');
   const host = DirectIPCTransport.pair();
   const rendered = Promise.resolve(
-    provider.render({ dom, transport: host.child, rateLimit: opts.rateLimit }),
+    provider.render({ dom, transport: host.child, rateLimit: opts.rateLimit, signal: opts.signal }),
   );
   const iframe = dom.querySelector('iframe');
 
@@ -400,6 +401,137 @@ describe('ForeignFrame.remote', () => {
     await Bun.sleep(20);
 
     expect(seen).toEqual([{ type: IPCMessageTypes.EMIT, event: 'tick' }]);
+  });
+
+  test('a reloaded frame answers the calls in flight with a closed channel at once', async () => {
+    const { frame, rendered, host } = startRender({ contractVersion: '1' });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    const seen: unknown[] = [];
+
+    host.parent.subscribe({
+      handler: ({ message }) => {
+        return seen.push(message);
+      },
+    });
+    host.parent.send({ message: { type: IPCMessageTypes.INVOKE, id: 'call-1', command: 'slow' } });
+    await Bun.sleep(10);
+    sendFromFrame({ frame, data: CONNECT });
+    await Bun.sleep(10);
+
+    expect(seen).toMatchObject([
+      { type: IPCMessageTypes.ERROR, id: 'call-1', error: { code: 'ipc.channel_closed' } },
+    ]);
+  });
+
+  test('a reload into another contract version fails the calls in flight at once', async () => {
+    const { frame, rendered, host } = startRender({ contractVersion: '1' });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    const seen: unknown[] = [];
+
+    host.parent.subscribe({
+      handler: ({ message }) => {
+        return seen.push(message);
+      },
+    });
+    host.parent.send({ message: { type: IPCMessageTypes.INVOKE, id: 'call-3', command: 'slow' } });
+    await Bun.sleep(10);
+    sendFromFrame({
+      frame,
+      data: { type: ForeignFrameMessageTypes.CONNECT, contractVersion: '2' },
+    });
+    await Bun.sleep(10);
+
+    expect(seen).toMatchObject([
+      { type: IPCMessageTypes.ERROR, id: 'call-3', error: { code: 'ipc.channel_closed' } },
+    ]);
+  });
+
+  test('connecting does not send the deep link, READY does', async () => {
+    globalThis.history.replaceState(null, '', '/deep');
+
+    const { frame, rendered } = startRender({ contractVersion: '1' });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    const framePort = new PortIPCTransport({ port: portOf({ frame, index: 0 }) });
+    const seen: unknown[] = [];
+
+    framePort.subscribe({
+      handler: ({ message }) => {
+        return seen.push(message);
+      },
+    });
+    await Bun.sleep(20);
+
+    expect(seen).toEqual([]);
+
+    framePort.send({ message: { type: IPCMessageTypes.EMIT, event: ForeignEvents.READY } });
+    await Bun.sleep(20);
+
+    expect(seen).toEqual([
+      { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/deep' } },
+    ]);
+    globalThis.history.replaceState(null, '', '/');
+  });
+
+  test('a call the frame answered is not failed by a reload', async () => {
+    const { frame, rendered, host } = startRender({ contractVersion: '1' });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    const framePort = new PortIPCTransport({ port: portOf({ frame, index: 0 }) });
+    const seen: unknown[] = [];
+
+    host.parent.subscribe({
+      handler: ({ message }) => {
+        return seen.push(message);
+      },
+    });
+    host.parent.send({ message: { type: IPCMessageTypes.INVOKE, id: 'call-2', command: 'fast' } });
+    await Bun.sleep(10);
+    framePort.send({ message: { type: IPCMessageTypes.RESULT, id: 'call-2', result: 1 } });
+    await Bun.sleep(10);
+    sendFromFrame({ frame, data: CONNECT });
+    await Bun.sleep(10);
+
+    expect(seen).toEqual([{ type: IPCMessageTypes.RESULT, id: 'call-2', result: 1 }]);
+  });
+
+  test('an abort settles the render at once', async () => {
+    const controller = new AbortController();
+    const { rendered, dom } = startRender({
+      contractVersion: '1',
+      timeout: 5000,
+      signal: controller.signal,
+    });
+    const started = Date.now();
+
+    controller.abort();
+
+    const error = await rejectionOf({ task: rendered });
+
+    expect(Date.now() - started).toBeLessThan(500);
+    expect(error).toBeDefined();
+    expect(dom.querySelector('iframe')).toBeNull();
+  });
+
+  test('destroy while the frame has not connected settles the render at once', async () => {
+    const { rendered, provider, dom } = startRender({ contractVersion: '1', timeout: 5000 });
+    const started = Date.now();
+
+    await provider.destroy({ dom });
+
+    await rejectionOf({ task: rendered });
+
+    expect(Date.now() - started).toBeLessThan(500);
   });
 
   test('destroy removes the iframe and closes the transport', async () => {
