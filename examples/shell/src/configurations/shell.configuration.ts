@@ -7,6 +7,7 @@ import {
   provide,
   type TAuthProviderOptions,
   type TFullPaths,
+  vietnameseMessages,
 } from '@venizia/ardor';
 
 import { APIPaths, Locales } from '#src/constants/shell';
@@ -41,10 +42,9 @@ export class ShellConfiguration {
   i18nProviderOptions(): II18nProviderOptions {
     return {
       i18nSources: {
-        [Locales.ENGLISH]: {
-          ...shellEnglish,
-        },
+        [Locales.ENGLISH]: shellEnglish,
         [Locales.VIETNAMESE]: {
+          ...vietnameseMessages,
           shell: {
             home: 'Chọn một trang trong menu.',
             roles: 'Vai trò',
