@@ -12,7 +12,7 @@ packages: ['@venizia/ardor-kernel', '@venizia/ardor-react', '@venizia/ardor']
 
 **In one line.** `BrowserClipboard.writeText({ text })` and `BrowserClipboard.readText()` write and read the text on the clipboard from any code, a service, a util or a toast action, and answer `false` or `undefined` where the browser refuses. They never throw and never reject.
 
-The example is in [Browser clipboard](../references/index#browser-clipboard).
+The example is in [Browser clipboard](../references/browser-helpers#browser-clipboard).
 
 ## What changed
 
@@ -28,4 +28,4 @@ The example is in [Browser clipboard](../references/index#browser-clipboard).
 - **An app that renders `useCopyToClipboard` on a server.** `copy` now resolves `false` there instead of throwing.
 - **All other apps.** No action needed.
 
-See [Browser clipboard](../references/index#browser-clipboard) and [Hooks](../references/hooks#usecopytoclipboard).
+See [Browser clipboard](../references/browser-helpers#browser-clipboard) and [Hooks](../references/hooks#usecopytoclipboard).
