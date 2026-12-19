@@ -488,11 +488,14 @@ generated:
 - `ValueOptionalExcept` type
 - `vietnameseMessages` const
 
-### `@venizia/ardor/host` (9)
+### `@venizia/ardor/host` (12)
 
+- `ForeignChannelHook` class
 - `ForeignContract` const
 - `ForeignEvents` class
 - `ForeignOutlet` const
+- `IForeignChannelHandle` interface
+- `IForeignCheckLeaveOptions` interface
 - `IForeignLoadContext` interface
 - `IForeignRemote` interface
 - `IIPCSchema` interface
