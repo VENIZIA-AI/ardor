@@ -126,7 +126,7 @@ The one exception is the react-admin facing `IDataProvider` the container return
 
 ## @api() for logging failures
 
-`api()` is a method decorator for any `BaseService` subclass. It wraps the method, awaits it, and on failure logs one error line with the method name, the class's `resource` if it has one (`-` otherwise), and the error. Then it rethrows. It does not swallow the error and it does not change the result on success.
+`api()` is a method decorator for any `BaseService` subclass. It wraps the method, awaits it, and on failure logs one error line with the method name, the class's `resource` if it has one (`-` otherwise), and the error. Then it rethrows. The wrapped method is async, so a synchronous method returns a `Promise`. It does not swallow the error and it does not change the result on success.
 
 ```ts no-check
 function api(): (
@@ -307,6 +307,37 @@ export function ProductPrice(props: { id: number }) {
 ```
 
 The classes here stand in for yours, which live in their own files. The component never sees how the class was built. Swap the implementation in the container and the component does not change, as long as the replacement extends the class it replaces (the hook checks the bound class) or is a value binding. `Ardor.useX` and `useX` are the same function. See [binding keys](./binding-keys) for how keys are built and [hooks](../references/hooks) for the hook signatures.
+
+## Reach the data provider from a service
+
+A service should not construct a data provider. It asks the container for the one bound at `CoreBindings.DEFAULT_REST_DATA_PROVIDER`: the same instance react-admin receives, so a service and the admin UI share one transport, one auth header and one base URL. The key has no class, so the key form of `@inject` is the right one here.
+
+```ts
+import { BaseService, CoreBindings, inject, type IDataProvider, service } from '@venizia/ardor';
+
+interface IProduct {
+  id: number;
+  price: number;
+}
+
+@service()
+export class ProductPriceService extends BaseService {
+  constructor(
+    @inject({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })
+    private readonly dataProvider: IDataProvider,
+  ) {
+    super({ scope: ProductPriceService.name });
+  }
+
+  async getPrice(opts: { id: number }): Promise<number> {
+    const { data } = await this.dataProvider.getOne<IProduct>('products', { id: opts.id });
+
+    return data.price;
+  }
+}
+```
+
+ARDOR's own APIs take options objects: `bind({ key })`, `inject({ key })`, `super({ scope })`. The `IDataProvider` you get back is react-admin's contract, so its methods are positional on purpose: `dataProvider.getOne(resource, params)`.
 
 ## Common pitfalls
 
