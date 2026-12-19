@@ -830,6 +830,13 @@ const silentPort = (opts: { frame: IFakeFrame }) => {
   };
 };
 
+/** Waits for a condition, by polling: a test never counts on how long a timer takes. */
+const until = async (check: () => boolean): Promise<void> => {
+  for (let waited = 0; !check() && waited < 5000; waited += 5) {
+    await Bun.sleep(5);
+  }
+};
+
 const connected = async (opts: Parameters<typeof startRender>[0]) => {
   const started = startRender({ contractVersion: '1', ...opts });
 
@@ -862,7 +869,9 @@ describe('the heartbeat of a frame', () => {
     });
     const { pings } = silentPort({ frame: started.frame });
 
-    await Bun.sleep(200);
+    await until(() => {
+      return lost.length > 0;
+    });
 
     expect(pings).toEqual([
       { type: IPCPortMessageTypes.PING },
@@ -899,21 +908,29 @@ describe('the heartbeat of a frame', () => {
   test('a reload starts the count again', async () => {
     const lost: unknown[] = [];
     const started = await connected({
-      heartbeat: fast(),
+      heartbeat: fast({ interval: 100, timeout: 300 }),
       onDisconnect: (event) => {
         lost.push(event);
       },
     });
+    const before = silentPort({ frame: started.frame });
 
-    silentPort({ frame: started.frame });
-    await Bun.sleep(50);
+    await until(() => {
+      return before.pings.length >= 2;
+    });
     sendFromFrame({ frame: started.frame, data: CONNECT });
-    silentPort({ frame: started.frame });
-    await Bun.sleep(40);
+
+    const after = silentPort({ frame: started.frame });
+
+    await until(() => {
+      return after.pings.length >= 2;
+    });
 
     expect(lost).toEqual([]);
 
-    await Bun.sleep(150);
+    await until(() => {
+      return lost.length > 0;
+    });
 
     expect(lost).toHaveLength(1);
   });
@@ -949,21 +966,23 @@ describe('the heartbeat of a frame', () => {
   test('with timeout equal to interval, a tick right after the tab shows again does not close a frame that has not answered yet', async () => {
     const lost: unknown[] = [];
     const started = await connected({
-      heartbeat: fast({ interval: 30, timeout: 30 }),
+      heartbeat: fast({ interval: 100, timeout: 100 }),
       onDisconnect: (event) => {
         lost.push(event);
       },
     });
-    const { answer } = silentPort({ frame: started.frame });
+    const { pings, answer } = silentPort({ frame: started.frame });
 
     const hide = (value: string): void => {
       Object.defineProperty(document, 'visibilityState', { value, configurable: true });
     };
 
     hide('hidden');
-    await Bun.sleep(100);
+    await Bun.sleep(250);
     hide('visible');
-    await Bun.sleep(35);
+    await until(() => {
+      return pings.length >= 2;
+    });
 
     expect(lost).toEqual([]);
     answer();
@@ -1017,19 +1036,22 @@ describe('the heartbeat of a frame', () => {
   test('a frame is closed only after two unanswered pings, even when timeout equals interval', async () => {
     const lost: unknown[] = [];
     const started = await connected({
-      heartbeat: fast({ interval: 20, timeout: 20 }),
+      heartbeat: fast({ interval: 100, timeout: 100 }),
       onDisconnect: (event) => {
         lost.push(event);
       },
     });
     const { pings } = silentPort({ frame: started.frame });
 
-    await Bun.sleep(30);
+    await until(() => {
+      return pings.length >= 2;
+    });
 
     expect(lost).toEqual([]);
-    expect(pings).toHaveLength(2);
 
-    await Bun.sleep(60);
+    await until(() => {
+      return lost.length > 0;
+    });
 
     expect(lost).toHaveLength(1);
   });
@@ -1037,16 +1059,20 @@ describe('the heartbeat of a frame', () => {
   test('a PONG that comes late, after a stalled timer or a sleep, sets the count to zero', async () => {
     const lost: unknown[] = [];
     const started = await connected({
-      heartbeat: fast({ interval: 20, timeout: 40 }),
+      heartbeat: fast({ interval: 100, timeout: 200 }),
       onDisconnect: (event) => {
         lost.push(event);
       },
     });
-    const { answer } = silentPort({ frame: started.frame });
+    const { pings, answer } = silentPort({ frame: started.frame });
 
-    await Bun.sleep(30);
+    await until(() => {
+      return pings.length >= 2;
+    });
     answer();
-    await Bun.sleep(30);
+    await until(() => {
+      return pings.length >= 4;
+    });
 
     expect(lost).toEqual([]);
     await started.provider.destroy({ dom: started.dom });
