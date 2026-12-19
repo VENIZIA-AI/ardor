@@ -77,11 +77,17 @@ const FRAMED_REMOTES = [
   { remote: 'console', label: 'Next' },
   { remote: 'sealed', label: 'sealed' },
   { remote: 'beat', label: 'beat' },
+  { remote: 'admin', label: 'admin' },
+  { remote: 'admin-quiet', label: 'quiet admin' },
+  { remote: 'admin-fast', label: 'fast admin' },
+  { remote: 'admin-lazy', label: 'lazy admin', gap: 6000 },
 ];
 
 const FramedPage = (props: {
   remote: string;
   label: string;
+  /** Pixels of empty space above the frame, so a lazy frame starts below the visible part. */
+  gap?: number;
   countItems: (opts: { from: TInventoryChannel }) => Promise<void>;
 }) => {
   const [isShown, setIsShown] = useState(false);
@@ -111,6 +117,7 @@ const FramedPage = (props: {
       >
         Count the items of the {props.label} frame
       </button>
+      {isShown && props.gap ? <div style={{ height: props.gap }} /> : null}
       {isShown ? (
         <ForeignOutlet remote={props.remote} basePath={`/${props.remote}`} channel={channel} />
       ) : null}

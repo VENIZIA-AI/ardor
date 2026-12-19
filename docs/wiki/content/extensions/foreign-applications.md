@@ -1142,6 +1142,41 @@ if (ForeignFrame.isFramed()) {
 
 A page that listens for `NAVIGATE` by hand, without `syncRoute`, must send `READY` itself once it listens: the host sends the deep link only after `READY`.
 
+### The ARDOR shell in a frame
+
+`ArdorApplication` is the react-admin shell. react-admin 5 has no `history` prop: it makes its own router only when it finds none above it. So the page makes the memory router itself, puts the shell inside it, and hands the same router to `syncRoute`:
+
+```tsx
+import type { BaseArdorApplication } from '@venizia/ardor';
+import { ArdorApplication } from '@venizia/ardor';
+import { ForeignFrame } from '@venizia/ardor/remote';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+
+declare const application: BaseArdorApplication;
+
+const channel = await ForeignFrame.connect({ contractVersion: '1' });
+
+const router = createMemoryRouter([
+  {
+    path: '*',
+    element: (
+      <ArdorApplication
+        container={application}
+        suspense={<p>Loading</p>}
+        resources={[{ name: 'orders', list: () => <h1>Orders</h1> }]}
+      />
+    ),
+  },
+]);
+
+ForeignFrame.syncRoute({ channel, router });
+
+// Render it with `createRoot(root).render(page)`.
+export const page = <RouterProvider router={router} />;
+```
+
+`examples/foreign-remote/admin-framed.html` is this page with a list and a detail page, and `make e2e-frame` drives it in Chrome: the address bar of the host follows the shell, Back works, and showing and hiding the frame twice writes no error and no warning to the console. The same page is framed four times with different options: `iframe` (`className`, `allow`, `style` merged with the base style), `history: { use: false }` (the frame moves, the address bar stays), `history` with a `pushInterval` of zero (every route adds an entry) and `loading: 'lazy'` below the fold (no connect, and no error, until it is scrolled to). The example has no sign-in: the page trusts the host that framed it, and the framework does not hand the host's user to the shell's auth provider.
+
 `router` is the router of `react-router-dom` (any object with `state.location.pathname`, `subscribe` and `navigate`). When the page sends `READY` (connect or reload), the host answers with `NAVIGATE` for the page the address bar shows, so a deep link or a reload opens the right page. The `examples/foreign-remote` page `framed.html` is a three-page app that does this; `make e2e-frame` drives it in Chrome, Edge, Firefox and WebKit.
 
 ## Defaults of Foreign applications
