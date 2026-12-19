@@ -374,3 +374,21 @@ codemod-bin-path:
     steps:
       - 'Pin the four ARDOR packages to the version before this one, and use the old file path again.'
   data: Nothing stored changes.
+
+route-auth-needs-sign-in:
+  symbols: [TArdorRoute.auth, ArdorApplication]
+  upgrade:
+    steps:
+      - 'Who is hit: an app with a route that sets `auth: { use: true }` (in `routes` or in a feature) and no `CoreBindings.AUTH_PROVIDER_OPTIONS` of `{ use: true }`. Such a route was open to everyone.'
+      - 'Find them: start the app. `ArdorApplication` now throws `[ArdorApplication] The route ... has auth: { use: true }, but sign-in is off` and names the route. Or search the code for `use: true` inside a route.'
+      - 'Fix one of two ways: bind `{ use: true }` for `CoreBindings.AUTH_PROVIDER_OPTIONS`, or remove `auth` from the route. Remove it only if everyone may open the page: the route is then public.'
+      - 'A route with no `auth`, or with `auth: { use: false }`, needs nothing.'
+    before: |-
+      { path: '/status', element: <Status />, auth: { use: true } } // sign-in is off
+    after: |-
+      // AUTH_PROVIDER_OPTIONS is { use: true }, or, if everyone may open the status page:
+      { path: '/status', element: <Status /> }
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to the version before this one. The route renders for everyone again while sign-in is off.'
+  data: Nothing stored changes.

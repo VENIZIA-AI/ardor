@@ -112,8 +112,9 @@ const renderRoute = (opts: {
 };
 
 /**
- * A route with `access` is open when nothing can answer it: react-admin treats a missing auth provider as
- * everyone signed in, and a provider with no `canAccess` allows every page. Failing at mount keeps the route closed.
+ * A route with `access`, or with `auth: { use: true }`, is open when nothing can answer it: react-admin treats a
+ * missing auth provider as everyone signed in, and a provider with no `canAccess` allows every page. Failing at
+ * mount keeps the route closed. `auth: { use: true }` asks for sign-in only, so it needs no permission provider.
  */
 const assertAccessRoutesCanBeChecked = (opts: {
   routes: Array<TArdorRoute>;
@@ -122,11 +123,17 @@ const assertAccessRoutesCanBeChecked = (opts: {
   const { routes, authProvider } = opts;
 
   for (const route of routes) {
+    const name = route.path ?? route.id;
+
     if (!route.access) {
+      if (route.auth?.use === true && !authProvider) {
+        throw getError({
+          message: `[ArdorApplication] The route '${name}' has auth: { use: true }, but sign-in is off, so nobody is asked to sign in | Turn sign-in on, or remove auth from the route to make it public`,
+        });
+      }
+
       continue;
     }
-
-    const name = route.path ?? route.id;
 
     if (!authProvider) {
       throw getError({

@@ -310,6 +310,17 @@ Skipped <Class> in <file> | @injectable type is not a literal or ArtifactTypes.<
 - **Cause:** `ArdorApplication` mounts a route with `access`, but `AUTH_PROVIDER_OPTIONS` is unbound or `{ use: false }`, so no auth provider exists to ask.
 - **Fix:** Turn sign-in on, or remove `access` from the route.
 
+### A route with auth use true has no sign-in
+
+**Mount error**
+
+```text
+[ArdorApplication] The route '<path>' has auth: { use: true }, but sign-in is off, so nobody is asked to sign in | Turn sign-in on, or remove auth from the route to make it public
+```
+
+- **Cause:** `ArdorApplication` mounts a route with `auth: { use: true }`, but `AUTH_PROVIDER_OPTIONS` is unbound or `{ use: false }`, so no auth provider exists to ask. The route needs no permission provider.
+- **Fix:** Turn sign-in on. Or remove `auth` from the route, but only if everyone may open the page: the route is then public.
+
 ### A route with access has no permission provider
 
 **Mount error**
