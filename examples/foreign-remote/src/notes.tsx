@@ -1,10 +1,10 @@
 import { ShellCommands, ShellEvents, ShellThemes, type TShellTheme } from 'foreign-host/contract';
 import { useEffect, useState } from 'react';
 
-import { useShellChannel } from '#src/channel';
+import { useInventoryToShellChannel } from '#src/channel';
 
 export const Notes = () => {
-  const channel = useShellChannel();
+  const channel = useInventoryToShellChannel();
   const [theme, setTheme] = useState<TShellTheme>(ShellThemes.LIGHT);
   const [token, setToken] = useState('');
 

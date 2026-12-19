@@ -535,6 +535,7 @@ export const Inventory = () => {
 - The outlet fills the handle each time the remote mounts and empties it when the remote unmounts. Before the mount and after the unmount `invoke` rejects with `503 ipc.channel_closed`, `emit` drops the event and `listen` does nothing; an effect that calls `listen` runs again when the channel arrives, because the hook then answers a new handle.
 - One handle serves one outlet. Two outlets of the same remote each call the hook. Giving one handle to two outlets logs a warning.
 - Without `IPCComponent` there is no channel, and the handle stays empty.
+- The handle changes each time a channel arrives or leaves, so a guard that outlives one render (a callback with empty dependencies, a router loader defined outside React) must read the latest handle, for example by listing it in the dependencies as the example below does. An event the remote sends while it renders, before the host's effect has run `listen` again, is not heard: have the remote answer a command instead, or send the event after its first render.
 - `onMounted({ channel })` still runs once each time the remote mounts, with the host's end of that channel. Use that argument inside `onMounted`: the handle is filled just after it returns. The outlet reads the prop from its latest render, so a new function on each render does not remount.
 - A command the remote does not serve rejects with `501 ipc.command_unknown`.
 - Without a type argument the channel accepts any command name and any args, and the result is `unknown`.
@@ -631,13 +632,13 @@ export const InventoryContract = IPCContract.define({ contract: {
   },
 } });
 
-const useShellChannel = IPCChannelHook.create<{
+const useInventoryToShellChannel = IPCChannelHook.create<{
   source: typeof InventoryContract;
   target: typeof ShellContract;
 }>();
 
 const Picker = () => {
-  const channel = useShellChannel();
+  const channel = useInventoryToShellChannel();
   const [token, setToken] = useState('');
 
   useEffect(() => {

@@ -12,7 +12,7 @@ export interface IForeignRemotesLike {
   load(opts: IForeignLoadOptions): Promise<TForeignProvider>;
 }
 
-/** What \`ForeignOutlet\` takes as \`channel\`: the handle of any \`ForeignChannelHook\`. */
+/** What `ForeignOutlet` takes as `channel`: the handle of any `ForeignChannelHook`. */
 export type TForeignChannelHandleLike = Pick<
   IForeignChannelHandle<IIPCContract, IIPCContract>,
   'checkLeave'
@@ -71,7 +71,7 @@ export interface IForeignOutletProps<T extends IIPCContract = ILooseIPCContract>
   /** Called once each time the remote mounts; read from the latest render, so a new function does not remount. */
   onMounted?(opts: IForeignOutletMountedOptions<T>): void;
   /**
-   * The handle a \`ForeignChannelHook\` made: the outlet puts the channel of each mount into it and takes it out
+   * The handle a `ForeignChannelHook` made: the outlet puts the channel of each mount into it and takes it out
    * when the remote unmounts. One handle serves one outlet.
    */
   channel?: TForeignChannelHandleLike;

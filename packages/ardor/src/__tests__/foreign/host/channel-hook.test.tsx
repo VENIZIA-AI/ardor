@@ -9,7 +9,8 @@ import { ForeignOutlet } from '../../../foreign/host/outlet/outlet.component.tsx
 import { type IIPCChannel, IPCErrorCodes, IPCServer } from '../../../foreign/ipc/index.ts';
 import { ForeignCommands } from '../../../foreign/wire/index.ts';
 import { TestCommands, TestContract, TestEvents } from '../ipc/ipc.fixture.ts';
-import { expectIPCError } from '../ipc/ipc.helper.ts';
+import { expectIPCError, RecordingLogger, rejectionOf } from '../ipc/ipc.helper.ts';
+import { LoggerFactory, LogLevels } from '@venizia/ignis-helpers/core';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 import { makeProvider, makeRemotes } from '../support/mount.helper.ts';
 
@@ -26,6 +27,8 @@ afterAll(async () => {
 const roots: Root[] = [];
 
 afterEach(async () => {
+  LoggerFactory.reset();
+
   const pending = roots.splice(0);
 
   for (const root of pending) {
@@ -140,7 +143,7 @@ describe('ForeignChannelHook', () => {
   });
 
   test('a listener registered before the mount hears the events after it', async () => {
-    const { Host, handles, remoteChannels } = makeShop({});
+    const { handles: unused, remoteChannels } = makeShop({});
     const heard: string[] = [];
 
     const Listener = (): ReactElement => {
@@ -175,8 +178,6 @@ describe('ForeignChannelHook', () => {
       );
     };
 
-    expect(Host).toBeDefined();
-    expect(handles.current).toBeUndefined();
     await show({ element: <Listener /> });
     await settle();
     await settle();
@@ -265,6 +266,164 @@ describe('ForeignChannelHook', () => {
 
     const result5 = await tokenOf(handles.current);
     expect(result5).toEqual({ token: 'shop-token' });
+  });
+});
+
+const recordLogs = (): RecordingLogger => {
+  const logger = new RecordingLogger();
+
+  LoggerFactory.use({
+    provider: {
+      get: () => {
+        return logger;
+      },
+    },
+  });
+
+  return logger;
+};
+
+const warningsOf = (logger: RecordingLogger): string[] => {
+  return logger.lines
+    .filter((line) => {
+      return line.level === LogLevels.WARN;
+    })
+    .map((line) => {
+      return line.message;
+    });
+};
+
+describe('ForeignChannelHook misuse and identity', () => {
+  test('the host handle explains a closed channel in the words of the host', async () => {
+    const { Host, handles } = makeShop({});
+
+    await show({ element: <Host isShown={false} /> });
+
+    const error = await rejectionOf({
+      task: tokenOf(handles.current),
+    });
+
+    expect(error).toMatchObject({ message: expect.stringContaining('no remote is mounted') });
+  });
+
+  test('two outlets on one handle log a warning', async () => {
+    const logger = recordLogs();
+    const { provider } = makeProvider({});
+    const remotes = makeRemotes({ providers: { shop: provider } });
+
+    const Two = (): ReactElement => {
+      const handle = useShopChannel();
+
+      return (
+        <ForeignHostContextProvider remotes={remotes} ipc={new IPCServer()}>
+          <ForeignOutlet remote="shop" basePath="/a" channel={handle} />
+          <ForeignOutlet remote="shop" basePath="/b" channel={handle} />
+        </ForeignHostContextProvider>
+      );
+    };
+
+    await show({ element: <Two /> });
+    await settle();
+    await settle();
+
+    expect(
+      warningsOf(logger).some((line) => {
+        return line.includes('two outlets');
+      }),
+    ).toBe(true);
+  });
+
+  test('a tenant change reaches the new remote, keeps the listener and logs no warning', async () => {
+    const logger = recordLogs();
+    const heard: string[] = [];
+    const channels: IIPCChannel[] = [];
+    const { provider } = makeProvider({
+      onRender: (options) => {
+        if (!options.ipc) {
+          return;
+        }
+
+        channels.push(options.ipc);
+        options.ipc.handle({
+          command: TestCommands.GET_TOKEN,
+          handler: () => {
+            return { token: `token-${channels.length}` };
+          },
+        });
+      },
+    });
+    const remotes = makeRemotes({ providers: { shop: provider } });
+    const handles: { current?: TShopHandle } = {};
+
+    const Tenant = (props: { tenantId: string }): ReactElement => {
+      const handle = useShopChannel();
+
+      handles.current = handle;
+      useEffect(() => {
+        return handle.listen({
+          event: TestEvents.THEME_CHANGED,
+          handler: (opts) => {
+            heard.push(opts.data.mode);
+          },
+        });
+      }, [handle]);
+
+      return (
+        <ForeignHostContextProvider remotes={remotes} ipc={new IPCServer()}>
+          <ForeignOutlet
+            remote="shop"
+            basePath="/"
+            identity={{ tenantId: props.tenantId }}
+            channel={handle}
+          />
+        </ForeignHostContextProvider>
+      );
+    };
+
+    const root = await show({ element: <Tenant tenantId="a" /> });
+
+    await settle();
+    await settle();
+    await act(async () => {
+      root.render(<Tenant tenantId="b" />);
+    });
+    await settle();
+    await settle();
+
+    expect(channels).toHaveLength(2);
+    const result = await tokenOf(handles.current);
+    expect(result).toEqual({ token: 'token-2' });
+
+    channels[1]?.emit({ configs: TestContract.events.THEME_CHANGED, data: { mode: 'dark' } });
+    await settle();
+
+    expect(heard).toEqual(['dark']);
+    expect(warningsOf(logger)).toEqual([]);
+  });
+
+  test('a channel prop that no hook made logs a warning', async () => {
+    const logger = recordLogs();
+    const { provider } = makeProvider({});
+    const remotes = makeRemotes({ providers: { shop: provider } });
+
+    const Copy = (): ReactElement => {
+      const handle = useShopChannel();
+
+      return (
+        <ForeignHostContextProvider remotes={remotes} ipc={new IPCServer()}>
+          <ForeignOutlet remote="shop" basePath="/" channel={{ ...handle }} />
+        </ForeignHostContextProvider>
+      );
+    };
+
+    await show({ element: <Copy /> });
+    await settle();
+
+    expect(
+      warningsOf(logger).some((line) => {
+        return line.includes('not a handle');
+      }),
+    ).toBe(true);
   });
 });
 

@@ -170,6 +170,17 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
     };
   }, [remote, basePath, attempt]);
 
+  const isForeignHandle = props.channel !== undefined && link === undefined;
+
+  useEffect(() => {
+    if (isForeignHandle) {
+      LoggerFactory.getLogger([ForeignScopes.OUTLET]).warn(
+        'The channel prop is not a handle of ForeignChannelHook, so it is never filled | Remote: %s',
+        remote,
+      );
+    }
+  }, [isForeignHandle, remote]);
+
   useEffect(() => {
     if (!link || !linked) {
       return undefined;

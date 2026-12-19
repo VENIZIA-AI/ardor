@@ -22,6 +22,8 @@ export interface IIPCHandleListenOptions<T extends IIPCContract, N extends TIPCE
 export interface IIPCChannelHandleOptions {
   /** The remote's end of the channel; absent when the host opened none. */
   channel?: IIPCChannel;
+  /** The text of the rejection of `invoke` without a channel; it names what the side can do about it. */
+  closedMessage?: string;
 }
 
 const NO_OP = (): void => {};
@@ -52,9 +54,13 @@ export class IPCChannelHandle<
   T extends IIPCContract,
 > implements IIPCChannelHandle<S, T> {
   protected readonly channel: IIPCChannel | undefined;
+  private readonly closedMessage: string;
 
   constructor(opts: IIPCChannelHandleOptions) {
     this.channel = opts.channel;
+    this.closedMessage =
+      opts.closedMessage ??
+      '[IPCChannelHandle] the host opened no channel | render the remote from an ARDOR host that passes ipc';
   }
 
   /** Calls a command of the target contract; the result is typed by it. */
@@ -67,8 +73,7 @@ export class IPCChannelHandle<
       return Promise.reject(
         IPCErrorFactory.create({
           code: IPCErrorCodes.CHANNEL_CLOSED,
-          message:
-            '[IPCChannelHandle] the host opened no channel | render the remote from an ARDOR host that passes ipc',
+          message: this.closedMessage,
         }),
       );
     }

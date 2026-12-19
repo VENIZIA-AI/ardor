@@ -106,12 +106,16 @@ export class ForeignChannelHook {
   >(): () => IForeignChannelHandle<P['source'], P['target']> {
     const useChannel = (): IForeignChannelHandle<P['source'], P['target']> => {
       const [channel, setChannel] = useState<IIPCChannel>();
-      const link = useMemo((): IChannelLink => {
+      const [link] = useState((): IChannelLink => {
         return { set: setChannel, owner: undefined };
-      }, []);
+      });
 
       return useMemo((): IForeignChannelHandle<P['source'], P['target']> => {
-        const handle = new ForeignChannelHandle<P['source'], P['target']>({ channel });
+        const handle = new ForeignChannelHandle<P['source'], P['target']>({
+          channel,
+          closedMessage:
+            '[ForeignChannelHandle] no remote is mounted on this handle | the outlet is not shown yet or was hidden, or IPCComponent is not registered',
+        });
 
         links.set(handle, link);
 

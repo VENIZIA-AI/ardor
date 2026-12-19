@@ -2,10 +2,10 @@ import { ShellCommands, ShellEvents, ShellThemes, type TShellTheme } from 'forei
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { useShellChannel } from '#src/channel';
+import { useInventoryToShellChannel } from '#src/channel';
 
 export const Inventory = (props: { portalContainer: HTMLElement }) => {
-  const channel = useShellChannel();
+  const channel = useInventoryToShellChannel();
   const [theme, setTheme] = useState<TShellTheme>(ShellThemes.LIGHT);
   const [token, setToken] = useState('');
   const [isOpen, setIsOpen] = useState(false);
