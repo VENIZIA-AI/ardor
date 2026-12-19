@@ -41,10 +41,10 @@ Take Module Federation first. Take a frame when the app cannot be built as a fed
 
 ### Install what a remote needs
 
-A remote is a Vite project with your framework. Install ARDOR from the `next` tag while `latest` is the older release, the Vite pieces, and the plugin of your framework:
+A remote is a Vite project with your framework. Install ARDOR and its IGNIS packages from the `next` tag while `latest` is the older release, the Vite pieces, and the plugin of your framework:
 
 ```bash
-bun add @venizia/ardor@next @venizia/ignis-helpers @venizia/ignis-inversion
+bun add @venizia/ardor@next @venizia/ignis-helpers@next @venizia/ignis-inversion@next
 bun add -d vite @module-federation/vite postcss @vitejs/plugin-vue
 ```
 
