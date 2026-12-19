@@ -152,7 +152,7 @@ export const AnalyticsFeature: TFeature = Feature.define({
 });
 ```
 
-A route is open to anyone who types its path, signed in or not, unless the `requireAuth` prop of `ArdorApplication` is set (see [CoreAdmin props](#coreadmin-props)). To restrict one, give it `access`: the route then renders only for a signed-in user whom the `canAccess` of the [permission provider](../../references/permission) allows for that resource and action. The application fails at mount, naming the route, when it has an `access` route and sign-in is off or no permission provider is bound: nothing could check access, and the route would be open.
+A route is open to anyone who types its path, signed in or not, unless the `requireAuth` prop of `ArdorApplication` is set (see [CoreAdmin props](#coreadmin-props)). To restrict one, give it `access`: the route then renders only for a signed-in user whom the `canAccess` of the [permission provider](../../references/permission) allows for that resource and action. The application fails at mount, naming the route, when it has an `access` route and sign-in is off or no permission provider is bound: nothing could check access, and the route would be open. A route with `auth: { use: true }` and sign-in off fails the same way.
 
 ```tsx
 import { Feature, type TFeature } from '@venizia/ardor';

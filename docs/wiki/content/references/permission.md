@@ -214,7 +214,7 @@ Whether a custom route asks for sign-in depends on its options. `requireAuth` is
 | No option, with `layout: { use: false }` | Open | Signed-in users only |
 | `auth: { use: false }`, with `layout: { use: false }` | Open | Open |
 
-With sign-in off, a route with `access` fails at mount and names the route. A route with `auth: { use: true }` is not asked for sign-in then, and nothing reports it.
+With sign-in off, a route with `access` fails at mount and names the route. A route with `auth: { use: true }` fails the same way, because nobody could ask for sign-in.
 
 `IFeatureBase.permissions` enforces nothing. It is descriptive metadata: the permission names a feature's pages use, for a role editor to list. Only `access` on a route or a menu entry asks `canAccess`.
 
