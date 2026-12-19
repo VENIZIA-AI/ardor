@@ -37,6 +37,7 @@ export const makeRemotes = (opts: {
   providers: Record<string, IForeignProvider>;
   contractVersions?: Record<string, string>;
   timeouts?: Record<string, IDuration>;
+  leaveTimeouts?: Record<string, IDuration>;
   /** Holds every load until it settles, so a test can look at the loading state. */
   gate?: Promise<void>;
 }): IForeignRemotesLike => {
@@ -49,6 +50,7 @@ export const makeRemotes = (opts: {
         },
         contractVersion: opts.contractVersions?.[getOptions.remote],
         timeout: opts.timeouts?.[getOptions.remote],
+        leaveTimeout: opts.leaveTimeouts?.[getOptions.remote],
       };
 
       return Promise.resolve(entry);

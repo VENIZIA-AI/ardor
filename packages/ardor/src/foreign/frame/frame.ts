@@ -1,4 +1,4 @@
-import { HTTP, type IDuration } from '@venizia/ignis-helpers/common';
+import { ConstClass, HTTP, type IDuration, type TConstValue } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { type ApplicationError, getError } from '@venizia/ignis-inversion';
 import { IPCErrorCodes, IPCMessageTypes, IPCRateLimits } from '../ipc/common/constants/index.ts';
@@ -16,7 +16,7 @@ import {
   type IForeignRemote,
   type IForeignRenderOptions,
 } from '../wire/index.ts';
-import { ForeignConnectTimeout } from '../wire/connect-timeout.ts';
+import { ForeignDurations } from '../wire/durations.ts';
 import { ForeignFrameSandboxes, type TForeignFrameSandbox } from './sandboxes.ts';
 
 /** What `ForeignFrame.remote` takes. */
@@ -30,6 +30,8 @@ export interface IForeignFrameRemoteOptions {
   connectTimeout?: IDuration;
   /** The default `invoke` timeout of its channel. @default 10 seconds */
   timeout?: IDuration;
+  /** How long the frame has to answer the leave check; beats the app's, a call's own beats it. @default 3 seconds */
+  leaveTimeout?: IDuration;
   /** The limit of calls and events the frame may send: 100 in each second when absent. */
   rateLimit?: TIPCRateLimit;
   /**
@@ -38,9 +40,40 @@ export interface IForeignFrameRemoteOptions {
    * @default false
    */
   isFullyIsolated?: boolean;
+  /** The attributes of the `<iframe>`; a value given here wins over ARDOR's own. `src` and `sandbox` have their own options. */
+  iframe?: IForeignFrameIframeOptions;
+  /**
+   * Keeps the host's address bar in step with the frame's routes: `{ use: false }` leaves the address bar alone, and
+   * `pushInterval` is how long a route waits before it adds an entry instead of replacing the last. @default `{ use: true }`, 500 ms
+   */
+  history?: TForeignFrameHistory;
   /** Permissions beyond the base: the frame can run scripts and keeps its own origin. */
   sandbox?: TForeignFrameSandbox[];
 }
+
+/** When the browser loads the frame. */
+export class ForeignFrameLoadings extends ConstClass {
+  static readonly EAGER = 'eager';
+  static readonly LAZY = 'lazy';
+}
+
+/** What `ForeignFrame.remote` lets the host set on the `<iframe>`. */
+export interface IForeignFrameIframeOptions {
+  /** The permissions policy of the frame, such as `camera; clipboard-write`. */
+  allow?: string;
+  className?: string;
+  id?: string;
+  loading?: TConstValue<typeof ForeignFrameLoadings>;
+  /** @default the name of the remote */
+  title?: string;
+  /** @default `no-referrer` */
+  referrerPolicy?: ReferrerPolicy;
+  /** @default `border:0;width:100%;height:100%` */
+  style?: Partial<CSSStyleDeclaration>;
+}
+
+/** The history sync of a frame. */
+export type TForeignFrameHistory = { use: false } | { use: true; pushInterval?: IDuration };
 
 const ISOLATED_SANDBOX = ['allow-scripts', 'allow-forms'];
 
@@ -58,6 +91,8 @@ interface IConnectionOptions {
   transport: IIPCTransport;
   basePath: string;
   rateLimit: TIPCRateLimit | undefined;
+  pushInterval: IDuration | undefined;
+  isRouting: boolean;
 }
 
 /** One framed page wired to the host's transport; a reloaded frame replaces the port. */
@@ -76,6 +111,8 @@ class FrameConnection {
     this.history = new FrameHistory({
       basePath: opts.basePath,
       frame: opts.frame,
+      pushInterval: opts.pushInterval,
+      isRouting: opts.isRouting,
       send: ({ message }) => {
         this.port?.send({ message });
       },
@@ -299,8 +336,32 @@ class FrameConnection {
 export class ForeignFrame {
   /** A remote for the host's list; throws when `url` is not an http(s) URL or has the host's own origin. */
   static remote(opts: IForeignFrameRemoteOptions): IForeignRemote {
-    const { name, url, contractVersion, timeout, rateLimit, sandbox, isFullyIsolated } = opts;
-    const connectTimeout = ForeignConnectTimeout.read({ name, value: opts.connectTimeout });
+    const {
+      name,
+      url,
+      contractVersion,
+      timeout,
+      rateLimit,
+      leaveTimeout,
+      sandbox,
+      isFullyIsolated,
+    } = opts;
+    const connectTimeout = ForeignDurations.read({
+      name,
+      option: 'the connect timeout',
+      value: opts.connectTimeout,
+      fallback: ForeignDurations.CONNECT,
+    });
+    const pushInterval = opts.history?.use === true ? opts.history.pushInterval : undefined;
+
+    ForeignDurations.read({
+      name,
+      option: 'the push interval',
+      value: pushInterval,
+      fallback: ForeignDurations.PUSH,
+      isZeroAllowed: true,
+    });
+    const isRouting = opts.history?.use !== false;
     const origin = ForeignFrame.readOrigin({ name, url });
     const sandboxValue = [
       ...(isFullyIsolated ? ISOLATED_SANDBOX : BASE_SANDBOX),
@@ -330,10 +391,11 @@ export class ForeignFrame {
 
           const element = dom.ownerDocument.createElement('iframe');
 
-          element.setAttribute('sandbox', sandboxValue);
-          element.setAttribute('referrerpolicy', 'no-referrer');
-          element.setAttribute('title', name);
           element.style.cssText = 'border:0;width:100%;height:100%';
+          element.setAttribute('title', name);
+          element.setAttribute('referrerpolicy', 'no-referrer');
+          ForeignFrame.style({ element, iframe: opts.iframe });
+          element.setAttribute('sandbox', sandboxValue);
           frame = element;
           connection = new FrameConnection({
             name,
@@ -346,6 +408,8 @@ export class ForeignFrame {
             transport,
             basePath: basename ?? '/',
             rateLimit: resolvedLimit,
+            pushInterval,
+            isRouting,
           });
           dom.append(element);
           element.setAttribute('src', url);
@@ -370,10 +434,47 @@ export class ForeignFrame {
       ...(contractVersion === undefined ? {} : { contractVersion }),
       ...(timeout === undefined ? {} : { timeout }),
       ...(rateLimit === undefined ? {} : { rateLimit }),
+      ...(leaveTimeout === undefined ? {} : { leaveTimeout }),
       load: () => {
         return { default: provider };
       },
     };
+  }
+
+  private static style(opts: {
+    element: HTMLIFrameElement;
+    iframe: IForeignFrameIframeOptions | undefined;
+  }): void {
+    const { element, iframe } = opts;
+
+    if (!iframe) {
+      return;
+    }
+
+    const { style, className, id } = iframe;
+    const attributes: Record<string, string | undefined> = {
+      allow: iframe.allow,
+      loading: iframe.loading,
+      title: iframe.title,
+      referrerpolicy: iframe.referrerPolicy,
+    };
+    const entries = Object.entries(attributes);
+
+    for (const [name, value] of entries) {
+      if (value !== undefined) {
+        element.setAttribute(name, value);
+      }
+    }
+
+    if (className !== undefined) {
+      element.className = className;
+    }
+
+    if (id !== undefined) {
+      element.id = id;
+    }
+
+    Object.assign(element.style, style);
   }
 
   private static readOrigin(opts: { name: string; url: string }): string {

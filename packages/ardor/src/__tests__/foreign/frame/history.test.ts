@@ -10,6 +10,7 @@ import {
   test,
 } from 'bun:test';
 
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { FrameHistory } from '../../../foreign/frame/history.ts';
 import { ForeignContract } from '../../../foreign/ipc/contracts/foreign.contract.ts';
 import { ForeignEvents } from '../../../foreign/ipc/common/constants/index.ts';
@@ -255,14 +256,25 @@ describe('FrameHistory', () => {
     history.close();
   });
 
-  test('RESIZE refuses a height over the limit', () => {
+  test('RESIZE takes a tall page and refuses a height that is not finite', () => {
     const { history, frame } = open();
 
     history.handle({
-      message: { type: IPCMessageTypes.EMIT, event: ForeignEvents.RESIZE, data: { height: 1e9 } },
+      message: {
+        type: IPCMessageTypes.EMIT,
+        event: ForeignEvents.RESIZE,
+        data: { height: 250000 },
+      },
+    });
+    history.handle({
+      message: {
+        type: IPCMessageTypes.EMIT,
+        event: ForeignEvents.RESIZE,
+        data: { height: Infinity },
+      },
     });
 
-    expect(frame.style.height).toBe('');
+    expect(frame.style.height).toBe('250000px');
     history.close();
   });
 
@@ -277,6 +289,45 @@ describe('FrameHistory', () => {
     });
 
     expect(frame.style.height).toBe('320px');
+    history.close();
+  });
+
+  test('pushInterval is the time a route waits before it adds an entry', async () => {
+    const push = spyOn(globalThis.history, 'pushState');
+    const frame = document.createElement('iframe');
+    const history = new FrameHistory({
+      basePath: '/notes',
+      frame,
+      pushInterval: { value: 10, unit: DurationUnits.MILLISECOND },
+      send: () => {},
+    });
+
+    history.handle({ message: route('/a') });
+    await settle();
+    history.handle({ message: route('/b') });
+    await settle();
+
+    expect(push).toHaveBeenCalledTimes(2);
+    history.close();
+  });
+
+  test('a base that is not ASCII is the base the address bar writes', () => {
+    globalThis.history.replaceState(null, '', '/ghi-ch%C3%BA/two');
+
+    const sent: TIPCMessage[] = [];
+    const history = new FrameHistory({
+      basePath: '/ghi-chú',
+      frame: document.createElement('iframe'),
+      send: ({ message }) => {
+        sent.push(message);
+      },
+    });
+
+    history.announce();
+
+    expect(sent).toEqual([
+      { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/two' } },
+    ]);
     history.close();
   });
 

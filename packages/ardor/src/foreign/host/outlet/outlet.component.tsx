@@ -58,6 +58,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
     remotes: host.remotes,
     ipc,
     remoteProps,
+    leaveTimeout: host.leaveTimeout,
     onError: host.onError,
     onMounted: props.onMounted,
     hasErrorView,
@@ -68,6 +69,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
       remotes: host.remotes,
       ipc,
       remoteProps,
+      leaveTimeout: host.leaveTimeout,
       onError: host.onError,
       onMounted: props.onMounted,
       hasErrorView,
@@ -103,6 +105,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
           isFresh: attempt > 0,
           props: latest.remoteProps,
           ipc: latest.ipc,
+          leaveTimeout: latest.leaveTimeout,
           signal: controller.signal,
         });
         mounted = result;
@@ -134,6 +137,10 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
       if (!isCancelled) {
         setState({ phase: ForeignOutletPhases.MOUNTED });
         const channel = mounted?.channel;
+
+        if (link) {
+          link.leaveTimeout = mounted?.leaveTimeout;
+        }
 
         setLinked(mounted?.raw);
 

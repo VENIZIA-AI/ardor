@@ -158,6 +158,44 @@ describe('ForeignFrame.connect', () => {
     host.close({ reason: 'HOST_CLOSED' });
   });
 
+  test('rateLimit and onError of connect apply to the channel', async () => {
+    framed();
+
+    const failures: unknown[] = [];
+    const connecting = ForeignFrame.connect({
+      canLeave: () => {
+        throw new Error('form crashed');
+      },
+      rateLimit: { use: true, limit: 1, window: { value: 10, unit: DurationUnits.SECOND } },
+      onError: ({ error }) => {
+        failures.push(error);
+      },
+    });
+    const pair = new MessageChannel();
+
+    deliver({
+      data: { type: ForeignFrameMessageTypes.CONNECTED },
+      source: fakeParent,
+      ports: [pair.port2],
+    });
+
+    const channel = await connecting;
+    const host = new IPCChannel({
+      remote: 'frame',
+      transport: new PortIPCTransport({ port: pair.port1 }),
+    });
+
+    await rejectionOf({ task: host.invoke({ command: ForeignCommands.CHECK_LEAVE }) });
+    const limited = await rejectionOf({
+      task: host.invoke({ command: ForeignCommands.CHECK_LEAVE }),
+    });
+
+    expect(failures).toHaveLength(1);
+    expect(limited).toMatchObject({ normalized: { code: 'ipc.rate_limited' } });
+    channel.close({ reason: 'HOST_CLOSED' });
+    host.close({ reason: 'HOST_CLOSED' });
+  });
+
   test('refuses a connect timeout of zero or less', () => {
     framed();
     expect(() => {

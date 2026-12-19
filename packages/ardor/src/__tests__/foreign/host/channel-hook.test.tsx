@@ -1,3 +1,4 @@
+import type { IDuration } from '@venizia/ignis-helpers/common';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 
 import { HTTP } from '@venizia/ignis-helpers/common';
@@ -65,7 +66,13 @@ const show = async (opts: { element: ReactElement }): Promise<Root> => {
 };
 
 /** A host component that holds the handle the way an app does, and a remote that answers GET_TOKEN and CHECK_LEAVE. */
-const makeShop = (opts: { leaveAnswer?: boolean; gate?: Promise<void> }) => {
+const makeShop = (opts: {
+  leaveAnswer?: boolean;
+  gate?: Promise<void>;
+  leaveDelay?: number;
+  entryLeaveTimeout?: IDuration;
+  appLeaveTimeout?: IDuration;
+}) => {
   const remoteChannels: IIPCChannel[] = [];
   const { provider } = makeProvider({
     onRender: (options) => {
@@ -84,14 +91,20 @@ const makeShop = (opts: { leaveAnswer?: boolean; gate?: Promise<void> }) => {
       if (opts.leaveAnswer !== undefined) {
         options.ipc.handle({
           command: ForeignCommands.CHECK_LEAVE,
-          handler: () => {
+          handler: async () => {
+            await Bun.sleep(opts.leaveDelay ?? 0);
+
             return { isAllowed: opts.leaveAnswer };
           },
         });
       }
     },
   });
-  const remotes = makeRemotes({ providers: { shop: provider }, gate: opts.gate });
+  const remotes = makeRemotes({
+    providers: { shop: provider },
+    gate: opts.gate,
+    leaveTimeouts: opts.entryLeaveTimeout ? { shop: opts.entryLeaveTimeout } : undefined,
+  });
   const handles: { current?: TShopHandle } = {};
 
   const Host = (props: {
@@ -104,7 +117,11 @@ const makeShop = (opts: { leaveAnswer?: boolean; gate?: Promise<void> }) => {
     handles.current = own;
 
     return (
-      <ForeignHostContextProvider remotes={remotes} ipc={new IPCServer()}>
+      <ForeignHostContextProvider
+        remotes={remotes}
+        ipc={new IPCServer()}
+        leaveTimeout={opts.appLeaveTimeout}
+      >
         {props.isShown ? (
           <ForeignOutlet remote="shop" basePath="/" channel={props.other ?? own} />
         ) : null}
@@ -584,6 +601,46 @@ describe('ForeignChannelHook checkLeave', () => {
 
     const result4 = await handles.current?.checkLeave();
     expect(result4).toEqual({ isAllowed: true });
+  });
+
+  test('waits as long as the app says, the remote entry beats it, and a call beats both', async () => {
+    const ms = (value: number): IDuration => {
+      return { value, unit: 'millisecond' };
+    };
+
+    const slow = { leaveAnswer: false, leaveDelay: 150 };
+    const cases = [
+      { shop: { ...slow, appLeaveTimeout: ms(20) }, call: undefined, isAllowed: true },
+      {
+        shop: { ...slow, appLeaveTimeout: ms(20), entryLeaveTimeout: ms(1000) },
+        call: undefined,
+        isAllowed: false,
+      },
+      {
+        shop: { ...slow, appLeaveTimeout: ms(1000), entryLeaveTimeout: ms(20) },
+        call: undefined,
+        isAllowed: true,
+      },
+      {
+        shop: { ...slow, appLeaveTimeout: ms(20), entryLeaveTimeout: ms(20) },
+        call: ms(1000),
+        isAllowed: false,
+      },
+    ];
+
+    for (const item of cases) {
+      const { Host, handles } = makeShop(item.shop);
+
+      await show({ element: <Host isShown /> });
+      await settle();
+      await settle();
+
+      const answer = await handles.current?.checkLeave(
+        item.call ? { timeout: item.call } : undefined,
+      );
+
+      expect(answer).toEqual({ isAllowed: item.isAllowed });
+    }
   });
 
   test('passes the timeout to the call', async () => {

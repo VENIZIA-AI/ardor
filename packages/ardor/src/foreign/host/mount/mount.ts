@@ -42,6 +42,8 @@ export interface IForeignHostMountOptions {
   ipc?: IIPCServer;
   /** Aborts when the host no longer wants the mount; the remote's `render` receives it as `signal`. */
   signal?: AbortSignal;
+  /** The app's wait for the leave check; the list entry's `leaveTimeout` beats it. */
+  leaveTimeout?: IDuration;
 }
 
 /** A remote shown in a container. */
@@ -53,6 +55,8 @@ export interface IForeignMounted<T extends IIPCContract = ILooseIPCContract> {
   readonly channel?: IIPCTypedChannel<T>;
   /** The same channel with its whole surface (`emit`, `listen`), for a channel hook; absent without `ipc`. */
   readonly raw?: IIPCChannel;
+  /** How long this remote has to answer the leave check: its list entry's, else the app's; absent for the default. */
+  readonly leaveTimeout?: IDuration;
   /** Destroys the remote and closes its channel; safe to call twice. */
   destroy(): Promise<void>;
 }
@@ -112,6 +116,7 @@ export class ForeignMount {
     return {
       channel: ends?.parent,
       raw: ends?.parent,
+      leaveTimeout: entry.leaveTimeout ?? opts.leaveTimeout,
       destroy: () => {
         task ??= ForeignMount.teardown({ provider, container, remote, ends, server: ipc });
 

@@ -1,6 +1,6 @@
 import { BaseComponent } from '@venizia/ardor-kernel';
 import { useApplicationContainer } from '@venizia/ardor-react';
-import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { HTTP, type IDuration, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IHTTPRetryOptions } from '@venizia/ignis-helpers/core';
 import { type Container, getError } from '@venizia/ignis-inversion';
 import { createElement, type ReactElement, type ReactNode } from 'react';
@@ -19,6 +19,8 @@ export interface IForeignComponentOptions {
   retry?: IHTTPRetryOptions;
   identity?: IForeignIdentity;
   fallback?: IForeignFallback;
+  /** How long a remote has to answer the leave check; the remote's own entry beats it, a call's own beats both. @default 3 seconds */
+  leaveTimeout?: IDuration;
   onError?(opts: { remote: string; error: unknown }): void;
 }
 
@@ -27,6 +29,7 @@ interface IForeignHostOptions {
   remotes: ForeignRemotes;
   identity?: IForeignIdentity;
   fallback?: IForeignFallback;
+  leaveTimeout?: IDuration;
   onError?(opts: { remote: string; error: unknown }): void;
 }
 
@@ -56,6 +59,7 @@ export class ForeignComponent extends BaseComponent<IForeignComponentOptions> {
       }),
       identity: options.identity,
       fallback: options.fallback,
+      leaveTimeout: options.leaveTimeout,
       onError: options.onError,
     };
   }
@@ -121,6 +125,7 @@ export const ForeignHostProvider = (props: IForeignHostProviderProps): ReactElem
         loading: preferDefined({ over: props.fallback?.loading, base: host.fallback?.loading }),
         error: preferDefined({ over: props.fallback?.error, base: host.fallback?.error }),
       },
+      leaveTimeout: host.leaveTimeout,
       onError: props.onError ?? host.onError,
     },
     props.children,

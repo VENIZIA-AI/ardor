@@ -3,8 +3,6 @@ export class ForeignPaths {
   static readonly MAX_LENGTH = 2048;
   /** A percent sign that is not a pair of hex digits, or that hides a `.`, `/` or `\` from the checks. */
   private static readonly ENCODED_UNSAFE = /%(?![0-9a-f]{2})|%(?:2e|2f|5c)/i;
-  /** The tallest frame a page can ask for, in pixels. */
-  static readonly MAX_HEIGHT = 100_000;
 
   /**
    * True for a path of one `/`, at most 2048 long, with no query, fragment, control character, backslash or
@@ -60,9 +58,7 @@ export class ForeignEventData {
   static height(opts: { data: unknown }): number | undefined {
     const height = ForeignEventData.field({ data: opts.data, key: 'height' });
 
-    return typeof height === 'number' && height > 0 && height <= ForeignPaths.MAX_HEIGHT
-      ? height
-      : undefined;
+    return typeof height === 'number' && height > 0 && Number.isFinite(height) ? height : undefined;
   }
 
   static message(opts: { data: unknown }): string | undefined {

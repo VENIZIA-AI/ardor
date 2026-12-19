@@ -92,4 +92,6 @@ export interface IForeignRemote {
   timeout?: IDuration;
   /** The limit of this remote's channel; replaces the app's. */
   rateLimit?: TIPCRateLimit;
+  /** How long this remote has to answer the leave check: it beats the app's, and a call's own beats it. @default 3 seconds */
+  leaveTimeout?: IDuration;
 }
