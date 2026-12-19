@@ -26,8 +26,6 @@ export const exportParams: ISendParams = {
 
 ## @venizia/ardor-kernel
 
-Source files: `packages/kernel/src/common/types.ts`, `packages/kernel/src/common/constants.ts`, `packages/kernel/src/common/keys.ts`, and `packages/kernel/src/network/request.service.ts`.
-
 ### Primitives and value helpers
 
 | Type | Kind | Definition and usage |
@@ -111,8 +109,6 @@ export type UserLeaf = TFullPaths<UserRecord>;
 
 ### Repositories (@venizia/ardor/repository)
 
-Source files: `packages/ardor/src/repository/index.ts` and `packages/kernel/src/repository/index.ts`.
-
 | Type | Kind | Definition and usage | Shape |
 |---|---|---|---|
 | `HTTPDataSource` | `class` | Transport class managing HTTP requests for repositories. | - |
@@ -130,8 +126,6 @@ Source files: `packages/ardor/src/repository/index.ts` and `packages/kernel/src/
 
 ## @venizia/ardor-react
 
-Source file: `packages/react/src/injection/use-injectable.ts`.
-
 | Type | Kind | Definition and usage | Shape |
 |---|---|---|---|
 | `TUseInjectableOptions` | `type` | Options discriminated union (`key` or `target`) accepted by `useInjectable`. | - |
@@ -139,8 +133,6 @@ Source file: `packages/react/src/injection/use-injectable.ts`.
 | `IUseInjectableByKey<TValue>` | `interface` | Options by key: `{ key: TBindingKey<TValue>, container? }`; the return type is `TValue`. | - |
 
 ## @venizia/ardor-admin
-
-Source files: `packages/admin/src/common/types.ts` and `packages/admin/src/feature/registry.ts`.
 
 | Type | Kind | Definition and usage | Shape |
 |---|---|---|---|
@@ -156,7 +148,7 @@ Source files: `packages/admin/src/common/types.ts` and `packages/admin/src/featu
 
 ## Related
 
-- [Binding keys](binding-keys) - container binding keys and storage keys
-- [Data provider](data-provider) - data provider contract and options
-- [Auth provider](auth-provider) - auth provider contract and options
-- [Hooks](hooks) - React hooks and context types
+- [Binding keys](binding-keys): container binding keys and storage keys
+- [Data provider](data-provider): data provider contract and options
+- [Auth provider](auth-provider): auth provider contract and options
+- [Hooks](hooks): React hooks and context types

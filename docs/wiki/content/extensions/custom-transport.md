@@ -43,7 +43,7 @@ declare class DefaultRestDataProvider<TResource extends string = string> {
 }
 ```
 
-`request()` asks `this.networkService.getRequestProps(...)` for the headers and the body, then calls `this.networkService.doRequest(...)`. The list methods reach it through `requestList()`, which only adds the filter to the query and turns the extras a route answered into `meta.extra`.
+`request()` asks `this.networkService.getRequestProps(...)` for the headers and the body, then calls `this.networkService.doRequest(...)`. The list methods reach it through `requestList()`, which only adds the filter to the query and turns the extras a route responded into `meta.extra`.
 
 So there is one seam: override `request()` and every method moves to your transport, `send()` and the list methods included.
 
@@ -83,7 +83,7 @@ export interface ITransportRequest {
 
 export type TTransport = (req: ITransportRequest) => Promise<INetworkResponse>;
 
-// A transport answers parsed JSON, as a server does; its `data` is `unknown` until a schema checks it.
+// A transport returns parsed JSON, as a server does; its `data` is `unknown` until a schema checks it.
 const reply = async (opts: { data: unknown; total?: number }): Promise<INetworkResponse> => {
   return { data: opts.data, total: opts.total };
 };
@@ -203,7 +203,7 @@ export class TransportDataProvider<
       applicationInfo: this.applicationInfo,
     });
 
-    const answered = this.transport({
+    const responded = this.transport({
       type,
       method,
       paths,
@@ -218,12 +218,12 @@ export class TransportDataProvider<
       signal,
     });
 
-    // The transport answers unchecked data; a schema checks and types it. `checkData` sees the data only: refuse an empty answer in the transport.
+    // The transport returns unchecked data; a schema checks and types it. `checkData` sees the data only: refuse an empty response in the transport.
     if (!schema) {
-      return answered;
+      return responded;
     }
 
-    return answered.then((response) => NetworkResponseReader.checkData({ response, schema }));
+    return responded.then((response) => NetworkResponseReader.checkData({ response, schema }));
   }
 }
 ```
@@ -239,7 +239,7 @@ What still comes from the base:
 - `getRequestProps`, reached through `this.networkService`, which produces the `headers` and `body` for a request.
 - Not the abort and the timeout: the `signal` of a call reaches your transport in `ITransportRequest.signal`, and the `timeout` option applies to `doRequest`, which a transport replaces. Pass the signal on to what sends the request, and put your own time limit in the transport.
 - The filter mapping: the protected `buildListFilter({ params })` (a delegate of `ListFilterBuilder.build`) is shared by `getList` and `getManyReference`, and `getMany` builds its own with `ListFilterBuilder.extractQueryParams`. Keep it when you override a method, or re-use the same mapping.
-- `updateMany` and `deleteMany` read the affected ids from `result.data` (`toAffectedIds`), so a transport answers the affected rows, as the server does.
+- `updateMany` and `deleteMany` read the affected ids from `result.data` (`toAffectedIds`), so a transport returns the affected rows, as the server does.
 
 ## Binding the subclass
 
@@ -247,6 +247,7 @@ Two of the three injections are options you bind: `CoreBindings.REST_DATA_PROVID
 
 ```ts
 import { type THTTPMethod } from '@venizia/ignis-helpers/common';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { BindingScopes, type TBindingKey } from '@venizia/ignis-inversion';
 
 import {
@@ -258,10 +259,11 @@ import {
   type INetworkResponse,
   type IRestDataProviderOptions,
   provide,
+  type TArtifactIndexInput,
   type TRequestType,
 } from '@venizia/ardor';
 
-// Declared in the sections above.
+// Not started here: the declarations below stand for the classes of the sections above.
 interface ITransportRequest {
   type: TRequestType;
   method: THTTPMethod;
@@ -293,6 +295,10 @@ export class Application extends BaseArdorApplication {
     return { name: 'desktop', version: '1.0.0', description: 'Desktop shell' };
   }
 
+  override artifacts(): TArtifactIndexInput {
+    return [AutoArtifacts];
+  }
+
   bindContext(): void {
     this.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })
       .toProvider(TransportDataProvider)
@@ -314,8 +320,8 @@ The `IDataProvider` react-admin receives from the container is unchanged: positi
 
 ## Related
 
-- [Data provider](../references/data-provider) - the `IDataProvider` shape and how `DefaultRestDataProvider` maps each react-admin method.
+- [Data provider](../references/data-provider): the `IDataProvider` shape and how `DefaultRestDataProvider` maps each react-admin method.
 - [Binding keys](../references/binding-keys) and [Binding keys best practices](../best-practices/binding-keys) - where `CoreBindings.REST_DATA_PROVIDER_OPTIONS` and `CoreBindings.APPLICATION_INFO` come from, and how to add your own key.
-- [Network](../references/network) - `DefaultNetworkRequestService`, the transport you are replacing.
-- [Count provider](./count-provider) - another `DefaultRestDataProvider` subclass, for comparison.
-- [Application](../references/application) - where providers are registered.
+- [Network](../references/network): `DefaultNetworkRequestService`, the transport you are replacing.
+- [Count provider](./count-provider): another `DefaultRestDataProvider` subclass, for comparison.
+- [Application](../references/application): where providers are registered.

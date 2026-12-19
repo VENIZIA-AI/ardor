@@ -98,18 +98,19 @@ The result is `Promise.all` over the two responses, mapped to the react-admin `g
 // excerpt of the value resolved by requestList
 const result = {
   data: listResult.data,
-  total: this.toTotal({ counted, resource }), // `counted` is `data.count` of the count answer
+  total: this.toTotal({ counted, resource }), // `counted` is `data.count` of the count response
 };
 // ...
 ```
 
-`total` is `data.count` of the count response: a non-negative integer, or a string of digits such as `"5"`, as a database count often is. A `count` that is missing or `null`, or an answer with no body (204), gives `0`. Any other value (negative, decimal, hexadecimal, other text) gives `0` and a warning that names the route and the value.
+`total` is `data.count` of the count response: a non-negative integer, or a string of digits such as `"5"`, as a database count often is. A `count` that is missing or `null`, or a response with no body (204), gives `0`. Any other value (negative, decimal, hexadecimal, other text) gives `0` and a warning that names the route and the value.
 
 ## Binding it
 
 `BaseArdorApplication` binds `DefaultRestDataProvider` under `CoreBindings.DEFAULT_REST_DATA_PROVIDER`. Replace it with one line in `bindContext()`: the class, as a provider with the singleton scope. The constructor is inherited, so the container still injects `CoreBindings.REST_DATA_PROVIDER_OPTIONS` and `CoreBindings.APPLICATION_INFO`. Bind the options in a `@configuration()` class.
 
 ```ts
+import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { BindingScopes } from '@venizia/ignis-inversion';
 
 import {
@@ -120,6 +121,7 @@ import {
   type IApplicationInfo,
   type IRestDataProviderOptions,
   provide,
+  type TArtifactIndexInput,
 } from '@venizia/ardor';
 
 @configuration()
@@ -133,6 +135,10 @@ export class ShopConfiguration {
 export class ShopApplication extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'shop', version: '1.0.0', description: 'Shop admin' };
+  }
+
+  override artifacts(): TArtifactIndexInput {
+    return [AutoArtifacts];
   }
 
   bindContext(): void {
@@ -157,19 +163,19 @@ export class AppDataProvider extends CountRestDataProvider<'products' | 'categor
 
 ## Common pitfalls
 
-- The API must expose `GET <resource>/count` for every resource that has a list view, and it must answer with `{ count }`, a non-negative integer or a string of digits. A missing endpoint answers 404, which rejects, and so does the whole list (`Promise.all`). A different field name does not reject: `total` becomes `0` with no warning, and react-admin shows an empty pagination.
+- The API must expose `GET <resource>/count` for every resource that has a list view, and it must return `{ count }`, a non-negative integer or a string of digits. A missing endpoint returns 404, which rejects, and so does the whole list (`Promise.all`). A different field name does not reject: `total` becomes `0` with no warning, and react-admin shows an empty pagination.
 - The count request only carries `where`. Filters that rely on `include` or `fields` to restrict rows are not applied to the count.
 - Keys from `meta` and from `filter.params` are copied into `queryKey`, and `queryKey` is spread into both requests. Anything you put there also hits the count endpoint.
 - The count call uses `RequestTypes.SEND`, not `RequestTypes.GET_LIST`. Any logic that branches on request type sees `SEND` for the second call.
-- The count request is made without the list extras, so a route that answers extras by default answers them only on the list.
+- The count request is made without the list extras, so a route that returns extras by default returns them on the list only.
 - The two requests run in parallel and the result waits for both. If the count endpoint is slow, the list is slow.
 - Do not instantiate the class yourself - it depends on constructor injection of `REST_DATA_PROVIDER_OPTIONS` and `APPLICATION_INFO`, and only the container attaches the auth service to the provider it builds.
 
 ## Related
 
-- [Data provider](../references/data-provider) - `DefaultRestDataProvider`, `getList` filter building, `IDataProvider`
-- [Binding keys](../references/binding-keys) - `CoreBindings.DEFAULT_REST_DATA_PROVIDER`
+- [Data provider](../references/data-provider): `DefaultRestDataProvider`, `getList` filter building, `IDataProvider`
+- [Binding keys](../references/binding-keys): `CoreBindings.DEFAULT_REST_DATA_PROVIDER`
 - [Binding keys - best practices](../best-practices/binding-keys)
-- [Network](../references/network) - `DefaultNetworkRequestService`, `RequestTypes`, `RequestCountData`
-- [Custom transport](./custom-transport) - replacing the network layer instead of the provider
+- [Network](../references/network): `DefaultNetworkRequestService`, `RequestTypes`, `RequestCountData`
+- [Custom transport](./custom-transport): replacing the network layer instead of the provider
 - [Application](../references/application)

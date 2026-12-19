@@ -82,6 +82,7 @@ Notice three things:
 The auth provider's session hooks fire when a session starts (sign-in, a refreshed token, a user switch) and when it ends. Override them to drive the socket, and bind your provider under `CoreBindings.DEFAULT_AUTH_PROVIDER` in place of the default one; the application still binds only the options:
 
 ```ts
+import AutoArtifacts from '@venizia/ignis-boot/auto';
 import {
   BaseArdorApplication,
   configuration,
@@ -93,11 +94,12 @@ import {
   inject,
   type IRestDataProviderOptions,
   provide,
+  type TArtifactIndexInput,
   type TAuthProviderOptions,
 } from '@venizia/ardor';
 import { BindingScopes } from '@venizia/ignis-inversion';
 
-// The service of the first example.
+// Not started here: NotificationSocketService stands for the service of the first example.
 declare class NotificationSocketService {
   connect(): void;
   disconnect(): void;
@@ -144,6 +146,10 @@ export class Application extends BaseArdorApplication {
     return { name: 'shop', version: '1.0.0', description: 'The shop admin' };
   }
 
+  override artifacts(): TArtifactIndexInput {
+    return [AutoArtifacts];
+  }
+
   bindContext(): void {
     this.bind({ key: CoreBindings.DEFAULT_AUTH_PROVIDER })
       .toProvider(SocketAuthProvider)
@@ -152,7 +158,7 @@ export class Application extends BaseArdorApplication {
 }
 ```
 
-`onSessionStarted` reconnects on every new token too, so the socket never keeps an old one. The hooks also hear the other tabs of the application: a sign-in, a user switch or a sign-out there reconnects or disconnects the socket here. See [Session hooks](../references/auth-provider#session-hooks).
+`onSessionStarted` reconnects on every new token too, so the socket never keeps an old one. The hooks also detect the other tabs of the application: a sign-in, a user switch or a sign-out there reconnects or disconnects the socket here. See [Session hooks](../references/auth-provider#session-hooks).
 
 ## Listen in a component
 
@@ -215,12 +221,12 @@ export const OrderFeed = () => {
 - **`subscribe` drops a second handler for an event by default.** With `ignoreDuplicate` left at `true`, a second component listening to the same event gets nothing. The service above passes `ignoreDuplicate: false`.
 - **`extraHeaders` reach the server only over HTTP long-polling.** A browser cannot set headers on a WebSocket, so send the token in `auth`, as above.
 - **`unsubscribe` takes a handler of `unknown`.** A handler typed for one payload cannot be passed back without a cast, so keep handlers on `unknown` and narrow inside them, as above.
-- **`getState()`** answers `unauthorized`, `authenticating` or `authenticated` (`SocketIOClientStates`). The state returns to `unauthorized` on every disconnect.
+- **`getState()`** returns `unauthorized`, `authenticating` or `authenticated` (`SocketIOClientStates`). The state returns to `unauthorized` on every disconnect.
 
 The helper's other methods (`subscribeMany`, `unsubscribeMany`, `joinRooms`, `leaveRooms`, `getSocketClient`, `shutdown`) are documented by IGNIS.
 
 ## Related
 
-- [Auth provider](../references/auth-provider) - the session hooks
-- [Network](../references/network) - the HTTP transport, which is IGNIS's too
-- [Application](../references/application) - where services are bound
+- [Auth provider](../references/auth-provider): the session hooks
+- [Network](../references/network): the HTTP transport, which is IGNIS's too
+- [Application](../references/application): where services are bound

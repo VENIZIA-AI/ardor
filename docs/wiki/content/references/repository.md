@@ -20,12 +20,12 @@ description: Using HTTPRepository and HTTPDataSource in ARDOR, bridging credenti
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `dataSource` | `HTTPDataSource` | - | The datasource the requests go through |
-| `resource` | `string` | - | The first path segment, such as `products` |
-| `paths.count` | `string` | none | A count route: `count` reads the total from `GET /{resource}/{paths.count}` and not from `Content-Range` |
-| `paths.findOne` | `string` | none | A find-one route: `findOne` asks `GET /{resource}/{paths.findOne}`; without it, it asks the list route with `limit: 1` |
+| `dataSource` | `HTTPDataSource` | required | The datasource the requests go through |
+| `resource` | `string` | required | The first path segment, such as `products` |
+| `paths.count` | `string` | `undefined` | A count route: `count` reads the total from `GET /{resource}/{paths.count}` and not from `Content-Range` |
+| `paths.findOne` | `string` | `undefined` | A find-one route: `findOne` asks `GET /{resource}/{paths.findOne}`; without it, it asks the list route with `limit: 1` |
 | `paths.search` | `string` | `'search'` | The segment of the search route: `POST /{resource}/{paths.search}` |
-| `defaultLimit` | `number` | none | The page size `find` asks for when its filter names no limit. A positive integer, else the constructor throws |
+| `defaultLimit` | `number` | `undefined` | The page size `find` asks for when its filter names no limit. A positive integer, else the constructor throws |
 
 Pass them to `super({ ... })` from the repository's constructor.
 
@@ -65,7 +65,7 @@ export class SharedSessionDataSource extends HTTPDataSource {
 - Cross-origin requests require the server to expose `Content-Range` in `Access-Control-Expose-Headers`.
 - If `Content-Range` carries an unknown total (`records 0-0/*` or `*/*`), `count` throws an error.
 - When an API exposes a dedicated count endpoint instead of `Content-Range`, pass `paths` to `HTTPRepository` (for example, `paths: { count: 'count' }`). It then queries `GET /{resource}/{paths.count}` with query `{ where }` and reads `{ count: number }` from the response body. If the response does not contain a finite number under `count`, it throws.
-- `search({ input })` posts `input` (`{ mode: 'keyword', query }` and the other modes) and answers `{ found, isFoundExact, hits }`. `found` is the total, and `isFoundExact` is `false` when it is an estimate. An answer without `found` and `hits` throws.
+- `search({ input })` posts `input` (`{ mode: 'keyword', query }` and the other modes) and returns `{ found, isFoundExact, hits }`. `found` is the total, and `isFoundExact` is `false` when it is an estimate. A response without `found` and `hits` throws.
 
 ```ts
 import { datasource, repository, RepositoryTypes } from '@venizia/ardor';
@@ -170,7 +170,7 @@ export class TaskRepository extends HTTPRepository<TaskRecord> {
 
 ## Related
 
-- [Build an admin](../guides/tutorials/build-an-admin) - step by step tutorial creating resources and repositories
-- [Data provider](data-provider) - data provider contract and options
-- [Hooks](hooks) - `useRepository` reference
-- [Services and repositories](../best-practices/services) - design patterns for repositories and services
+- [Build an admin](../guides/tutorials/build-an-admin): step by step tutorial creating resources and repositories
+- [Data provider](data-provider): data provider contract and options
+- [Hooks](hooks): `useRepository` reference
+- [Services and repositories](../best-practices/services): design patterns for repositories and services
