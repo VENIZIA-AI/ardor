@@ -13,6 +13,8 @@ export class NamespaceModules {
     '@venizia/ardor-kernel',
     '@venizia/ardor-react',
     '@venizia/ardor-admin',
+    '@venizia/ardor/repository',
+    '@venizia/ardor-kernel/repository',
   ]);
 
   static isValid(value: string): boolean {
@@ -108,6 +110,18 @@ export class TypeExportRenames {
     IReactAdminAuthProvider: 'TReactAdminAuthProvider',
     ValueOf: 'TValueOf',
     ValueOrPromise: 'TValueOrPromise',
+    IHttpCallOptions: 'IHTTPCallOptions',
+    IHttpDataSourceSettings: 'IHTTPDataSourceSettings',
+    IHttpReadResult: 'IHTTPReadResult',
+    IHttpRequestContext: 'IHTTPRequestContext',
+    IHttpSearchResult: 'IHTTPSearchResult',
+    IHttpUnauthorizedInfo: 'IHTTPUnauthorizedInfo',
+    IHttpWriteResult: 'IHTTPWriteResult',
+    THttpBody: 'THTTPBody',
+    THttpExtraQuery: 'THTTPExtraQuery',
+    THttpFetch: 'THTTPFetch',
+    THttpReadShape: 'THTTPReadShape',
+    THttpRepositoryPaths: 'THTTPRepositoryPaths',
   };
 
   static find(opts: { name: string }): string | undefined {
@@ -123,6 +137,12 @@ export class ClassRenames {
     ApplicationProviders: 'ApplicationProvider',
     Features: 'Feature',
     StorageCodecs: 'StorageCodec',
+    BindingKeys: 'BindingKey',
+    ArtifactBindingKeys: 'ArtifactBindingKey',
+    HttpDataSource: 'HTTPDataSource',
+    HttpExtraRequest: 'HTTPExtraRequest',
+    HttpReadShapes: 'HTTPReadShapes',
+    HttpRepository: 'HTTPRepository',
   };
 
   static find(opts: { name: string }): string | undefined {
@@ -155,6 +175,7 @@ export class MemberRenames {
 export class OptionRenames {
   static readonly TARGETS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     DefaultNetworkRequestService: { baseUrl: 'baseURL' },
+    HttpDataSource: { baseUrl: 'baseURL' },
   };
 
   static isOwner(opts: { name: string }): boolean {
@@ -170,6 +191,24 @@ export class OptionRenames {
     const options = OptionRenames.optionsOf({ owner: opts.owner });
 
     return Object.hasOwn(options, opts.option) ? options[opts.option] : undefined;
+  }
+}
+
+/** The hooks whose duration option changed from milliseconds to `{ value, unit }`, and the option's old and new name. */
+export class HookDurations {
+  static readonly OPTIONS: Readonly<Record<string, { oldName: string; newName: string }>> = {
+    useCopyToClipboard: { oldName: 'resetMs', newName: 'reset' },
+    useStoredState: { oldName: 'writeDelayMs', newName: 'writeDelay' },
+    useDebounce: { oldName: 'delay', newName: 'delay' },
+    useAutosave: { oldName: 'interval', newName: 'interval' },
+  };
+
+  static isHook(opts: { name: string }): boolean {
+    return Object.hasOwn(this.OPTIONS, opts.name);
+  }
+
+  static optionOf(opts: { hook: string }): { oldName: string; newName: string } | undefined {
+    return Object.hasOwn(this.OPTIONS, opts.hook) ? this.OPTIONS[opts.hook] : undefined;
   }
 }
 

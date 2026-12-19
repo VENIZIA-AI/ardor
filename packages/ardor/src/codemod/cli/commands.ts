@@ -35,6 +35,12 @@ Moves the names removed from @venizia/ardor to what replaces them:
   IApplication                                          IArdorApplicationProps
   IReactAdminDataProvider, IReactAdminAuthProvider      TReactAdminDataProvider, TReactAdminAuthProvider
   ValueOf, ValueOrPromise                               TValueOf, TValueOrPromise
+  HttpDataSource, HttpRepository, HttpReadShapes,       HTTPDataSource, HTTPRepository, HTTPReadShapes,
+  HttpExtraRequest (also from /repository)              HTTPExtraRequest (baseUrl is baseURL in super() of a subclass of the file)
+  BindingKeys, ArtifactBindingKeys                      BindingKey, ArtifactBindingKey
+  IHttp* and THttp* types of /repository                IHTTP* and THTTP*
+  useCopyToClipboard({ resetMs }), useStoredState({ writeDelayMs }), useDebounce({ delay: 400 }), useAutosave({ interval: 2000 })
+                                                        reset, writeDelay, delay, interval as { value, unit: DurationUnits.MILLISECOND }
 
 Removed with nothing to write in their place, so only listed with their line: isNumber (also ValueUtility.isNumber; write !Number.isNaN(Number.parseFloat(String(value))) && Number.isFinite(Number(value)) after a typeof check for number or string), FileUtility.REVOKE_DELAY_MS, isObject and isValidDate (also ValueUtility.isObject and .isValidDate), isEditableTarget,
 TDataCount, ISyncFC, IListFilter.offset (use skip; listed wherever a file that imports IListFilter or ListFilterBuilder reads or sets .offset), useSizer (use useElementSize), useInjectableContainer (renamed useApplicationContainer), App.DEFAULT_LOCALE, NetworkResponseReader.toError (use HTTPResponseReader.toApplicationError), HeaderConstants (use HTTP.Headers), NetworkHeaders (use HTTPHeader), Authentication (use App.TOKEN_TYPE), AuthRecovery (renamed AuthRecoveryHelper),

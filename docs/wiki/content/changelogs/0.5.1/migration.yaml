@@ -134,12 +134,10 @@ ignis-uppercase-names:
   upgrade:
     steps:
       - 'Update the IGNIS packages to 0.5.1-2 or later, and TypeScript to 6 or later: the IGNIS packages require it. ARDOR re-exports several IGNIS names from `@venizia/ardor-kernel/repository`, so they change there too.'
-      - 'Run `bun node_modules/.bin/devz codemod class-renames --write --all` (it needs `@venizia/dev-configs`). It renames the IGNIS names at the import and at every use.'
-      - 'Run `bun check`. It reports each import of an old name the codemod did not rename.'
-      - 'Rename `HttpDataSource`, `HttpRepository`, `HttpReadShapes` and `HttpExtraRequest` to `HTTPDataSource`, `HTTPRepository`, `HTTPReadShapes` and `HTTPExtraRequest`. The `IHttp*` and `THttp*` types of the same module become `IHTTP*` and `THTTP*`.'
-      - 'Rename `THttpMethod` to `THTTPMethod`, `HttpResponseReader` to `HTTPResponseReader`, `HttpHeaders` to `HTTPHeader`, `UrlBuilder` to `URLBuilder` and `UuidV4Generator` to `UUIDV4Generator`.'
-      - 'Rename `BindingKeys` to `BindingKey` and `ArtifactBindingKeys` to `ArtifactBindingKey`.'
-      - 'In the settings of every `HTTPDataSource`, including the `super({ ... })` of your own subclasses, rename `baseUrl` to `baseURL`. A leftover `baseUrl` is a type error in TypeScript.'
+      - 'Run `bun run ardor codemod namespace --write` inside the package, before the next step. It renames the IGNIS names that ARDOR re-exports, where you import them from `@venizia/ardor`, `@venizia/ardor-kernel` or their `/repository` entry: `HttpDataSource`, `HttpRepository`, `HttpReadShapes`, `HttpExtraRequest`, `BindingKeys` and `ArtifactBindingKeys`, and the types `IHttpCallOptions`, `IHttpDataSourceSettings`, `IHttpReadResult`, `IHttpRequestContext`, `IHttpSearchResult`, `IHttpUnauthorizedInfo`, `IHttpWriteResult`, `THttpBody`, `THttpExtraQuery`, `THttpFetch`, `THttpReadShape` and `THttpRepositoryPaths`. It also renames `baseUrl` to `baseURL` in `super({ ... })` and `this.baseUrl` of a class of the same file that extends `HttpDataSource`.'
+      - 'Run `bun node_modules/.bin/devz codemod class-renames --write --all` (it needs `@venizia/dev-configs`). It renames the other IGNIS names, where you import them from an IGNIS package: `THttpMethod`, `HttpResponseReader`, `HttpHeaders`, `UrlBuilder`, `UuidV4Generator` and more. It does not read an import from an ARDOR package, which is why the step before comes first.'
+      - 'Run `bun check`. It reports each old name the codemods did not rename.'
+      - 'Search for `baseUrl` in the settings of every `HTTPDataSource` the codemod listed: a settings object built apart from the `super({ ... })` call is only listed. A leftover `baseUrl` is a type error in TypeScript.'
       - 'A method call `getRequestUrl` on a network request becomes `getRequestURL`.'
       - 'In tests, `RejectionUtility` is now `Rejection` (`Rejection.of`, `Rejection.expect`) in `@venizia/dev-configs/testing`.'
     before: |-
@@ -158,7 +156,7 @@ ignis-uppercase-names:
     steps:
       - 'Pin the four ARDOR packages to 0.5.1-1 or earlier and the IGNIS packages to 0.5.1-1 or earlier.'
       - 'Run `bun node_modules/.bin/devz codemod class-renames --reverse --write --all` for the renamed classes.'
-      - 'Write the `baseUrl` key and the other old names again by hand: only the classes have a reverse mode.'
+      - 'Write the `baseUrl` key and the other old names again by hand: only the IGNIS classes have a reverse mode, and `ardor codemod namespace` has none.'
   data: 'Nothing stored changes. A `baseUrl` left in a settings object that is not type checked is ignored, so the data source reads no base URL. Search for it.'
 
 artifacts-register-what-is-listed:
@@ -205,7 +203,7 @@ hook-duration-options:
     steps:
       - 'Rename `resetMs` to `reset` and `writeDelayMs` to `writeDelay`, and pass `{ value, unit }` with a `DurationUnits` from `@venizia/ignis-helpers/common`. `bun check` reports each old key.'
       - 'Pass an `IDuration` to `delay` of `useDebounce` and to `interval` of `useAutosave`. `bun check` reports each number.'
-      - 'There is no codemod: the unit of a number is yours to choose.'
+      - 'Run `bun run ardor codemod namespace --write` inside the package. It rewrites the four options when the call passes an object literal: `resetMs`, `writeDelayMs`, and a `delay` or `interval` that is a number, become `{ value, unit: DurationUnits.MILLISECOND }` with the same number, and it adds the `DurationUnits` import. A value that is not a number under `delay` or `interval`, and options held in a variable, are listed and left alone: choose the unit there yourself.'
     before: |-
       useCopyToClipboard({ resetMs: 2000 });
       useStoredState({ key, defaultValue, writeDelayMs: 200 });
@@ -220,6 +218,7 @@ hook-duration-options:
     steps:
       - 'Pin the four ARDOR packages to the version before this one, and pass milliseconds as numbers again: `resetMs`, `writeDelayMs`, `delay` and `interval`.'
   data: Nothing stored changes. A number left in `delay` or `interval` is a type error, so no timer runs with a wrong unit.
+  codemod: namespace
 
 remote-react-entry:
   symbols: [IPCChannelHook, IPCChannelProvider, IIPCChannelHandle]
