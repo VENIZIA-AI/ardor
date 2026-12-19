@@ -4,6 +4,7 @@ import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IHTTPRetryOptions } from '@venizia/ignis-helpers/core';
 import { type Container, getError } from '@venizia/ignis-inversion';
 import { createElement, type ReactElement, type ReactNode } from 'react';
+import { preferDefined } from '../host/common/prefer-defined.ts';
 import { ForeignHostContextProvider } from '../host/contexts/host.context.tsx';
 import { ForeignRemotes } from '../host/remotes/remotes.ts';
 import type { IForeignFallback, IForeignIdentity } from '../host/common/types.ts';
@@ -112,8 +113,14 @@ export const ForeignHostProvider = (props: IForeignHostProviderProps): ReactElem
     {
       remotes: host.remotes,
       ipc,
-      identity: props.identity ?? host.identity,
-      fallback: props.fallback ?? host.fallback,
+      identity: {
+        tenantId: preferDefined({ over: props.identity?.tenantId, base: host.identity?.tenantId }),
+        userId: preferDefined({ over: props.identity?.userId, base: host.identity?.userId }),
+      },
+      fallback: {
+        loading: preferDefined({ over: props.fallback?.loading, base: host.fallback?.loading }),
+        error: preferDefined({ over: props.fallback?.error, base: host.fallback?.error }),
+      },
       onError: props.onError ?? host.onError,
     },
     props.children,

@@ -102,6 +102,125 @@ describe('hooks log through the application logger', () => {
     }
   });
 
+  describe('useAutosave saves only what changed', () => {
+    test('a StrictMode remount does not save the first data', async () => {
+      const onSave = jest.fn();
+
+      const { unmount } = renderHook(
+        () => {
+          return useAutosave({ data: 'a', onSave, interval: millis(5), enableSaveOnUnmount: true });
+        },
+        { reactStrictMode: true },
+      );
+      await act(async () => {
+        jest.advanceTimersByTime(20);
+      });
+      unmount();
+
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    test('a hook that is not enabled saves nothing on unmount', () => {
+      const onSave = jest.fn();
+
+      const { rerender, unmount } = renderHook(
+        ({ data }) => {
+          return useAutosave({
+            data,
+            onSave,
+            interval: millis(5),
+            enableSaveOnUnmount: true,
+            enabled: false,
+          });
+        },
+        { initialProps: { data: 'a' } },
+      );
+      rerender({ data: 'b' });
+      unmount();
+
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    test('turning enableSaveOnUnmount off does not save while the hook is mounted', () => {
+      const onSave = jest.fn();
+
+      const { rerender, unmount } = renderHook(
+        ({ data, isOn }) => {
+          return useAutosave({
+            data,
+            onSave,
+            interval: millis(5),
+            enableSaveOnUnmount: isOn,
+          });
+        },
+        { initialProps: { data: 'a', isOn: true } },
+      );
+      rerender({ data: 'b', isOn: true });
+      rerender({ data: 'b', isOn: false });
+      unmount();
+
+      expect(onSave).not.toHaveBeenCalled();
+    });
+
+    test('data whose debounced save failed is saved again on unmount', async () => {
+      const onSave = jest
+        .fn()
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValue(undefined);
+
+      const { rerender, unmount } = renderHook(
+        ({ data }) => {
+          return useAutosave({ data, onSave, interval: millis(5), enableSaveOnUnmount: true });
+        },
+        { initialProps: { data: 'a' } },
+      );
+      rerender({ data: 'b' });
+      await act(async () => {
+        jest.advanceTimersByTime(20);
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      unmount();
+
+      expect(onSave).toHaveBeenCalledTimes(2);
+      expect(onSave).toHaveBeenLastCalledWith('b');
+    });
+
+    test('changed data is saved once on unmount when asked', () => {
+      const onSave = jest.fn();
+
+      const { rerender, unmount } = renderHook(
+        ({ data }) => {
+          return useAutosave({ data, onSave, interval: millis(5), enableSaveOnUnmount: true });
+        },
+        { initialProps: { data: 'a' } },
+      );
+      rerender({ data: 'b' });
+      unmount();
+
+      expect(onSave).toHaveBeenCalledTimes(1);
+      expect(onSave).toHaveBeenCalledWith('b');
+    });
+
+    test('data that was already saved is not saved again on unmount', async () => {
+      const onSave = jest.fn();
+
+      const { rerender, unmount } = renderHook(
+        ({ data }) => {
+          return useAutosave({ data, onSave, interval: millis(5), enableSaveOnUnmount: true });
+        },
+        { initialProps: { data: 'a' } },
+      );
+      rerender({ data: 'b' });
+      await act(async () => {
+        jest.advanceTimersByTime(5);
+      });
+      unmount();
+
+      expect(onSave).toHaveBeenCalledTimes(1);
+    });
+  });
+
   test('useCopyToClipboard reports a failure through its scoped logger', async () => {
     const consoleSpy = spyOn(console, 'warn').mockImplementation(() => {});
     const clipboard = new FakeClipboard();

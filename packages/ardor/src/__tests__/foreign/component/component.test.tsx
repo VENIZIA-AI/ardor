@@ -234,6 +234,49 @@ describe('ForeignComponent', () => {
     expect(seen).toBe('b');
   });
 
+  test('the host provider merges identity and fallback key by key with the option', async () => {
+    const loading = <i>loading</i>;
+    const application = await boot({
+      options: { remotes: LIST, identity: { tenantId: 'a', userId: 'u' }, fallback: { loading } },
+    });
+    let seen:
+      | { tenantId?: string; userId?: string; hasLoading: boolean; hasError: boolean }
+      | undefined;
+
+    const Probe = (): ReactElement => {
+      const host = useForeignHost();
+
+      seen = {
+        tenantId: host.identity.tenantId,
+        userId: host.identity.userId,
+        hasLoading: host.fallback?.loading === loading,
+        hasError: host.fallback?.error !== undefined,
+      };
+
+      return <b>probe</b>;
+    };
+
+    await show({
+      element: inApplication({
+        application,
+        children: (
+          <ForeignHostProvider
+            identity={{ userId: 'v' }}
+            fallback={{
+              error: () => {
+                return <u>failed</u>;
+              },
+            }}
+          >
+            <Probe />
+          </ForeignHostProvider>
+        ),
+      }),
+    });
+
+    expect(seen).toEqual({ tenantId: 'a', userId: 'v', hasLoading: true, hasError: true });
+  });
+
   test('the option is used when the host provider gets no prop', async () => {
     const application = await boot({ options: { remotes: LIST, identity: { tenantId: 'a' } } });
     let seen: string | undefined;

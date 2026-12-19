@@ -184,7 +184,15 @@ describe('AuthRecoveryHelper.canRecover', () => {
     const { recovery } = create({ refreshTokenPath: '/auth/refresh' });
 
     expect(recovery.canRecover({ paths: ['/auth/refresh'] })).toBe(false);
-    expect(recovery.canRecover({ paths: ['/auth', '/refresh'] })).toBe(true);
+    expect(recovery.canRecover({ paths: ['/auth', '/refresh'] })).toBe(false);
+    expect(recovery.canRecover({ paths: ['auth', 'refresh'] })).toBe(false);
     expect(recovery.canRecover({ paths: ['/orders'] })).toBe(true);
+  });
+
+  test('a path that only contains the refresh path is recovered', () => {
+    const { recovery } = create({ refreshTokenPath: 'refresh' });
+
+    expect(recovery.canRecover({ paths: ['tokens', 'auto-refresh-settings'] })).toBe(true);
+    expect(recovery.canRecover({ paths: ['refresh'] })).toBe(false);
   });
 });

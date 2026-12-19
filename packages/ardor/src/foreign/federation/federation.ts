@@ -1,5 +1,6 @@
 import { createInstance } from '@module-federation/runtime';
 import { HTTP, type IDuration } from '@venizia/ignis-helpers/common';
+import type { TIPCRateLimit } from '../ipc/common/types.ts';
 import { getError } from '@venizia/ignis-inversion';
 import { ForeignErrorCodes, type IForeignRemote } from '../wire/index.ts';
 
@@ -10,6 +11,8 @@ export interface IForeignFederationRemoteOptions {
   entry: string;
   contractVersion?: string;
   timeout?: IDuration;
+  /** The limit of this remote's channel; replaces the server's. */
+  rateLimit?: TIPCRateLimit;
 }
 
 /** The module the remote build exposes; `ForeignApplication` is built for this key. */
@@ -19,7 +22,7 @@ const EXPOSED_MODULE = 'application';
 export class ForeignFederation {
   /** A remote for the host's list; throws when `entry` is not an http(s) URL. */
   static remote(opts: IForeignFederationRemoteOptions): IForeignRemote {
-    const { name, entry, contractVersion, timeout } = opts;
+    const { name, entry, contractVersion, timeout, rateLimit } = opts;
 
     if (!URL.canParse(entry) || !/^https?:$/.test(new URL(entry).protocol)) {
       throw getError({
@@ -35,6 +38,7 @@ export class ForeignFederation {
       name,
       ...(contractVersion === undefined ? {} : { contractVersion }),
       ...(timeout === undefined ? {} : { timeout }),
+      ...(rateLimit === undefined ? {} : { rateLimit }),
       load: async (context) => {
         federation ??= createInstance({ name: `ardor-${name}`, remotes: [] });
 

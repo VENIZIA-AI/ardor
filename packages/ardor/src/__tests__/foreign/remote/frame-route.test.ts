@@ -100,6 +100,24 @@ describe('ForeignFrame.syncRoute', () => {
     host.close({ reason: 'HOST_CLOSED' });
   });
 
+  test('sends READY once its NAVIGATE handler is in place', async () => {
+    const { host, frame } = pair();
+    const router = makeRouter({ start: '/' });
+    let readyCount = 0;
+
+    host.listen({
+      event: ForeignEvents.READY,
+      handler: () => {
+        readyCount += 1;
+      },
+    });
+    ForeignFrame.syncRoute({ channel: frame, router });
+    await Bun.sleep(30);
+
+    expect(readyCount).toBe(1);
+    host.close({ reason: 'HOST_CLOSED' });
+  });
+
   test('moves the router on NAVIGATE and does not answer it with ROUTE', async () => {
     const { host, frame } = pair();
     const router = makeRouter({ start: '/' });
