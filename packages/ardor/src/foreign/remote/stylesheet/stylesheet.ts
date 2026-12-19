@@ -151,19 +151,12 @@ export class ForeignStylesheets implements IForeignStylesheets {
 
   private urls() {
     const list: unknown = Reflect.get(window, `css__${this.opts.name}__${this.opts.expose}`);
-    const urls: string[] = [];
 
-    if (!Array.isArray(list)) {
-      return urls;
-    }
-
-    for (const item of list) {
-      if (typeof item === 'string') {
-        urls.push(item);
-      }
-    }
-
-    return urls;
+    return Array.isArray(list)
+      ? list.filter((item): item is string => {
+          return typeof item === 'string';
+        })
+      : [];
   }
 
   private acquire(): IStylesheetsHold {

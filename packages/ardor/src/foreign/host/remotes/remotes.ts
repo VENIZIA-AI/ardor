@@ -308,10 +308,13 @@ export class ForeignRemotes {
     const { remote, isFresh } = opts;
 
     try {
-      const exposed = await this.withRetry({
+      const { retry } = this.options;
+      const exposed: unknown = await Retry.run({
+        ...retry,
         operation: `ForeignRemotes load ${remote.name}`,
-        execution: async (attempt) => {
-          const loaded: unknown = await remote.load({ isFresh: isFresh || attempt > 1 });
+        maxAttempts: retry?.maxAttempts ?? 1,
+        execution: async (context) => {
+          const loaded: unknown = await remote.load({ isFresh: isFresh || context.attempt > 1 });
 
           return loaded;
         },
@@ -326,26 +329,6 @@ export class ForeignRemotes {
         cause: error,
       });
     }
-  }
-
-  private async withRetry(opts: {
-    operation: string;
-    execution: (attempt: number) => Promise<unknown>;
-  }): Promise<unknown> {
-    const { retry } = this.options;
-
-    const result: unknown = await Retry.run({
-      ...retry,
-      operation: opts.operation,
-      maxAttempts: retry?.maxAttempts ?? 1,
-      execution: async (context) => {
-        const done = await opts.execution(context.attempt);
-
-        return done;
-      },
-    });
-
-    return result;
   }
 
   /** The module's default export is the provider; nothing else is accepted. */

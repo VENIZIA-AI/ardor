@@ -11,17 +11,6 @@ export interface IForeignLeaveAnswer {
   isAllowed: boolean;
 }
 
-/** Frame to host. */
-export interface IForeignFrameConnectMessage {
-  type: typeof ForeignFrameMessageTypes.CONNECT;
-  contractVersion?: string;
-}
-
-/** Host to frame. */
-export interface IForeignFrameConnectedMessage {
-  type: typeof ForeignFrameMessageTypes.CONNECTED;
-}
-
 /** Host to frame. */
 export interface IForeignFrameConnectErrorMessage {
   type: typeof ForeignFrameMessageTypes.CONNECT_ERROR;

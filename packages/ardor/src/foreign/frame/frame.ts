@@ -167,13 +167,10 @@ class FrameConnection {
 
       const onAbort = (): void => {
         this.settle?.reject(this.closedError());
-        this.settle = undefined;
       };
 
       const timer = setTimeout(() => {
-        signal?.removeEventListener('abort', onAbort);
-        this.settle = undefined;
-        reject(
+        this.settle?.reject(
           getError({
             statusCode: HTTP.ResultCodes.RS_5.GatewayTimeout,
             messageCode: ForeignErrorCodes.FRAME_UNREACHABLE,
@@ -185,6 +182,7 @@ class FrameConnection {
       const finish = (): void => {
         clearTimeout(timer);
         signal?.removeEventListener('abort', onAbort);
+        this.settle = undefined;
       };
 
       this.settle = {
@@ -225,7 +223,6 @@ class FrameConnection {
     this.stopWatching();
     clearInterval(this.beat);
     this.settle?.reject(this.closedError());
-    this.settle = undefined;
     globalThis.removeEventListener('message', this.listener);
     this.unsubscribe();
     this.history.close();
@@ -274,7 +271,6 @@ class FrameConnection {
 
       if (this.settle) {
         this.settle.reject(error);
-        this.settle = undefined;
       } else {
         this.lose({ reason: IPCCloseReasons.TARGET_CLOSED, error });
       }
@@ -360,7 +356,6 @@ class FrameConnection {
 
       if (this.settle) {
         this.settle.reject(unreachable);
-        this.settle = undefined;
       } else {
         this.lose({ reason: IPCCloseReasons.TARGET_CLOSED, error: unreachable });
       }
@@ -369,7 +364,6 @@ class FrameConnection {
     }
 
     this.settle?.resolve();
-    this.settle = undefined;
     this.startBeat({ port });
   }
 
