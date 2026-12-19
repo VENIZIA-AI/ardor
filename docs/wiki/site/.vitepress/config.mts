@@ -99,7 +99,17 @@ const referencesSidebar: DefaultTheme.SidebarItem[] = [
     collapsed: false,
     items: [
       { text: 'Repositories', link: '/references/repository' },
-      { text: 'Hooks', link: '/references/hooks' },
+      {
+        text: 'Hooks',
+        link: '/references/hooks',
+        collapsed: true,
+        items: [
+          { text: 'Container and Redux', link: '/references/hooks/container' },
+          { text: 'Admin', link: '/references/hooks/admin' },
+          { text: 'Browser and UI', link: '/references/hooks/browser' },
+          { text: 'useStoredState', link: '/references/hooks/stored-state' },
+        ],
+      },
       { text: 'Testing', link: '/references/testing' },
     ],
   },
