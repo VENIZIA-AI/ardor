@@ -1,6 +1,6 @@
 ---
 title: Auth provider
-description: DefaultAuthProvider and DefaultAuthService - sign-in contract, storage keys, options, hooks, session hooks, method table, and configuring an app with no sign-in.
+description: DefaultAuthProvider and DefaultAuthService (the sign-in contract, storage keys, options, hooks, session hooks, method table, and an app with no sign-in).
 ---
 
 # Auth provider
@@ -59,11 +59,9 @@ To replace the provider, subclass it and bind the subclass under `CoreBindings.D
 | `LocalStorageKeys` | class | `localStorage` key constants: `KEY_AUTH_TOKEN`, `KEY_AUTH_IDENTITY`, `KEY_AUTH_PERMISSION` |
 | `CoreBindings` | class | Container keys: `DEFAULT_AUTH_PROVIDER`, `AUTH_PROVIDER_OPTIONS`, `DEFAULT_AUTH_SERVICE` |
 
-`DefaultAuthProvider` is in `packages/admin/src/auth/provider.ts`. `DefaultAuthService` is in `packages/kernel/src/auth/service.ts`.
-
 ## Options
 
-`TAuthProviderOptions` in `packages/kernel/src/common/types.ts` is the value of `AUTH_PROVIDER_OPTIONS`: `use` turns sign-in on, and `IAuthProviderOptions` defines the route paths for authentication operations.
+`TAuthProviderOptions` is the value of `AUTH_PROVIDER_OPTIONS`: `use` turns sign-in on, and `IAuthProviderOptions` defines the route paths for authentication operations.
 
 | Field | Type | Default | Meaning |
 | --- | --- | --- | --- |
@@ -73,7 +71,7 @@ To replace the provider, subclass it and bind the subclass under `CoreBindings.D
 | `paths.checkAuth` | `string` | not called; the stored token is enough | API resource route where `checkAuth` sends a `GET` request to validate the token against the backend |
 | `paths.afterLogin` | `string \| false` | `'/'` | Target redirect path returned in `redirectTo` when `login` succeeds |
 
-When `paths.checkAuth` is omitted, `checkAuth` verifies token existence in `localStorage` without making a network call. When `paths.afterLogin` is `false`, `login` returns `redirectTo: false` and the page stays (a guest or kiosk shell).
+When `paths.checkAuth` is omitted, `checkAuth` verifies token existence in `localStorage` without making a network call, and starts the session hooks for a stored session it has not announced. When `paths.afterLogin` is `false`, `login` returns `redirectTo: false` and the page stays (a guest or kiosk shell).
 
 > [!NOTE]
 > The post-login redirect is `paths.afterLogin` inside `IAuthProviderOptions` (`CoreBindings.AUTH_PROVIDER_OPTIONS`), not a top-level option.
@@ -136,12 +134,12 @@ With an application `id` in `IApplicationInfo`, the three keys are `@app/auth/<i
 ### `checkAuth(params)`
 
 - Calls: `authService.getAuth()`. Rejects if no token value is stored. When `paths.checkAuth` is set, sends a `GET` request to that path and rejects if response data is missing.
-- Returns: `Promise<void>` (resolves on success; with no stored token, or when `paths.checkAuth` answers no data, it ends the session and rejects with `unauthenticatedRejection({ reason: 'rejected' })`, by default `{ redirectTo: loginPagePath }`; an error of the `paths.checkAuth` request is rethrown as it is)
+- Returns: `Promise<void>` (resolves on success; with no stored token, or when `paths.checkAuth` returns no data, it ends the session and rejects with `unauthenticatedRejection({ reason: 'rejected' })`, by default `{ redirectTo: loginPagePath }`; an error of the `paths.checkAuth` request is rethrown as it is)
 
 ### `checkError(params)`
 
 - Calls: reads HTTP status from `params.status` (react-admin `HttpError`) or `params.statusCode` (`ApplicationError`). On 401, rejects with `unauthenticatedRejection({ reason: 'unauthorized' })` (by default `{ redirectTo: loginPagePath }`) and ends the session (`authService.cleanUp()` and `clearStoredData()`), unless that rejection says `logoutUser: false`. On 403, rejects with `{ redirectTo: unauthorizedPagePath, logoutUser: false }`.
-- Returns: `Promise<void>` (resolves for any status other than 401 or 403)
+- Returns: `Promise<void>` (resolves for any status other than 401 or 403, and for a 401 for a request sent by a session that has ended since: the signed-in session is left alone)
 
 ### `getIdentity(params)`
 
@@ -170,7 +168,7 @@ With an application `id` in `IApplicationInfo`, the three keys are `@app/auth/<i
 
 ## Overridable hooks
 
-`DefaultAuthProvider` in `packages/admin/src/auth/provider.ts` encapsulates behaviour in protected getters and methods:
+`DefaultAuthProvider` keeps its behavior in protected getters and methods:
 
 ### Path and timeout getters
 
@@ -304,11 +302,12 @@ Each hook fires once per change of the session. A re-check of the same session s
 - **Async.** The provider awaits a hook before `login`, `logout`, `checkAuth`, `checkError` or `refreshToken()` resolves or rejects. Hook calls run one after the other, so a slow `onSessionStarted` ends before a later `onSessionCleared` begins. A `checkAuth` that finds the session already announced waits for the hook of the call that announced it.
 - **Failures.** A hook that throws or rejects is logged and the call carries on. Sign-in and sign-out do not fail because a socket is down.
 - **A hook that never settles.** After `sessionHookTimeout` (10 seconds; override the getter) the provider logs it and carries on. The hook itself keeps running, and the next hook may start while it does. Put a timeout on your own `connect` too.
-- **A limit no timer takes.** `sessionHookTimeout` is a number above 0 and at most 2147483647. `value()`, which builds the object react-admin gets, throws for anything else (0, a negative number, `NaN`, `Infinity`, a larger number, a text), naming `sessionHookTimeout` and the class, and the provider stops listening to the auth service; the stored session stays. Do not use that instance again, as it no longer hears the session change: build a new provider. So the application does not start until the getter is fixed. A getter that throws fails the same way, with its own error. Three cases are not checked: an override of `value()` that does not call `super.value()`, an instance you use without calling `value()`, and a getter that answers another value after the provider was built. There a bad limit makes each hook fail: it does not run and the call carries on; the failure is logged with the timer's own message, which does not name `sessionHookTimeout`.
+- **A limit no timer takes.** `sessionHookTimeout` is a number above 0 and at most 2147483647. `value()`, which builds the object react-admin gets, throws for anything else (0, a negative number, `NaN`, `Infinity`, a larger number, a text), naming `sessionHookTimeout` and the class, and the provider stops listening to the auth service; the stored session stays. Do not use that instance again, as it no longer hears the session change: build a new provider. So the application does not start until the getter is fixed. A getter that throws fails the same way, with its own error. Three cases are not checked: an override of `value()` that does not call `super.value()`, an instance you use without calling `value()`, and a getter that returns another value after the provider was built. There a bad limit makes each hook fail: it does not run and the call carries on; the failure is logged with the timer's own message, which does not name `sessionHookTimeout`.
 - **Do not call the provider from a hook.** `this.logout()` or `this.refreshToken()` inside a hook queues behind that hook, so it waits until `sessionHookTimeout` ends the hook. Return from the hook and call it afterwards.
 - **What the provider sees.** The provider subscribes to `DefaultAuthService` (`subscribe({ listener })` runs after every `saveAuth` and `cleanUp`), so a refresh your network service makes on a 401 and a `cleanUp` from its `onAuthFailure` reach the hooks as well. It also hears the other tabs: a sign-in, sign-out or user switch in another tab of the same application runs the hooks here (a sign-out with the reason `external`). A token written straight to `localStorage` by code that is not `saveAuth` or `cleanUp` in this tab is not heard: save it with `saveAuth`.
 - **Other tabs.** When the session ends in another tab, this tab runs `clearStoredData` too, so the keys under `keys.prefixes.store` in this tab's `localStorage` and `sessionStorage` are removed along with the session. The tab that did not sign out does not keep the data of the user who left.
 - **One provider per auth service.** Each provider listens to the service in its constructor, so a second provider on the same `DefaultAuthService` calls every hook again. A provider you build and discard yourself (a test, a hot reload) stops listening with `dispose()`.
+- **Another user over the first.** When a different user signs in with no sign-out between, the first session ends with the reason `external` and the data under `keys.prefixes.store` is cleared, then `onSessionStarted` runs for the new user.
 - **A refresh is a start.** A new token for the same user calls `onSessionStarted` again with the new `token`; there is no separate hook. A token saved again with the same value stays silent.
 
 ## Guest apps
@@ -343,7 +342,7 @@ The values follow ra-core (5.15.7):
 
 `{ message: false }` alone still redirects: ra-core logs out and goes to `/login` unless `redirectTo` is `false`. For `checkAuth` return `{ redirectTo: false, message: false }`.
 
-A 401 whose rejection has `logoutUser: false` keeps the stored session: the provider does not run `cleanUp` and does not call `onSessionCleared`. The revoked token then stays stored and keeps going out with every request, so the app must clear or replace it itself (for example in the network service's `onAuthFailure`, or by saving a new token with `saveAuth`). Otherwise every request keeps answering 401. Any other rejection clears the session as before. `checkAuth` always calls `logout` through ra-core when it rejects, so `onSessionCleared` with `logout` follows a rejected check that logs out.
+A 401 whose rejection has `logoutUser: false` keeps the stored session: the provider does not run `cleanUp` and does not call `onSessionCleared`. The revoked token then stays stored and keeps going out with every request, so the app must clear or replace it itself (for example in the network service's `onAuthFailure`, or by saving a new token with `saveAuth`). Otherwise every request keeps returning 401. Any other rejection clears the session as before. `checkAuth` always calls `logout` through ra-core when it rejects, so `onSessionCleared` with `logout` follows a rejected check that logs out. A `checkAuth` that finds no token while another tab is switching users resolves and signs nobody out: the last write of that tab starts the session.
 
 ## An application with no sign-in
 
@@ -379,7 +378,7 @@ export class PublicConfiguration {
 
 ## Related
 
-- [Add sign-in](../guides/tutorials/add-sign-in) - Step-by-step tutorial on adding authentication to an ARDOR admin
-- [Auth recovery](../best-practices/auth-recovery) - Handling token refresh and 401 error recovery
-- [Permission provider](./permission) - Role-based access control and permission providers
-- [REST data provider](./data-provider) - REST data provider options, send method, and data fetching
+- [Add sign-in](../guides/tutorials/add-sign-in): Step-by-step tutorial on adding authentication to an ARDOR admin
+- [Auth recovery](../best-practices/auth-recovery): Handling token refresh and 401 error recovery
+- [Permission provider](./permission): Role-based access control and permission providers
+- [REST data provider](./data-provider): REST data provider options, send method, and data fetching

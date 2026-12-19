@@ -149,18 +149,18 @@ export class ShopApplication extends BaseArdorApplication {
 
 ## What it does
 
-| Export | Kind | Package | Purpose |
-|---|---|---|---|
-| `IPermissionProvider` | interface | `@venizia/ardor-kernel` | Contract for authorization checks: `canAccess({ resource, action, record })` |
-| `CoreBindings.PERMISSION_PROVIDER` | const | `@venizia/ardor-kernel` | Container key (`@app/application/permission/provider`) where the provider is bound |
-| `DefaultAuthProvider` | class | `@venizia/ardor-admin` | Auth provider that delegates `canAccess` to the bound `IPermissionProvider` |
-| `TReactAdminAuthProvider` | type | `@venizia/ardor-admin` | React-admin auth provider contract including optional `canAccess` |
-| `IAuthProvider` | interface | `@venizia/ardor-admin` | ARDOR auth provider extending `TReactAdminAuthProvider` with `getRoles` and `refreshToken` |
-| `DefaultAuthService` | class | `@venizia/ardor-kernel` | Service providing `getRoles()` to inspect the signed-in user's roles |
-| `RolePermissionProvider` | class | `@venizia/ardor-kernel` | Opt-in `IPermissionProvider` over a table of role grants; ARDOR binds none by default |
-| `IRolePermissionProviderOptions` | interface | `@venizia/ardor-kernel` | The table: `{ grants }`, role name to grant patterns |
-| `CoreBindings.PERMISSION_PROVIDER_OPTIONS` | const | `@venizia/ardor-kernel` | Container key (`@app/application/options/permission`) of that table |
-| `useRoles` | hook | `@venizia/ardor-admin` | The roles of the signed-in user as a `ReadonlySet<string>`, kept current |
+| Export | Kind | Purpose |
+|---|---|---|
+| `IPermissionProvider` | interface | Contract for authorization checks: `canAccess({ resource, action, record })` |
+| `CoreBindings.PERMISSION_PROVIDER` | const | Container key (`@app/application/permission/provider`) where the provider is bound |
+| `DefaultAuthProvider` | class | Auth provider that delegates `canAccess` to the bound `IPermissionProvider` |
+| `TReactAdminAuthProvider` | type | React-admin auth provider contract including optional `canAccess` |
+| `IAuthProvider` | interface | ARDOR auth provider extending `TReactAdminAuthProvider` with `getRoles` and `refreshToken` |
+| `DefaultAuthService` | class | Service providing `getRoles()` to inspect the signed-in user's roles |
+| `RolePermissionProvider` | class | Opt-in `IPermissionProvider` over a table of role grants; ARDOR binds none by default |
+| `IRolePermissionProviderOptions` | interface | The table: `{ grants }`, role name to grant patterns |
+| `CoreBindings.PERMISSION_PROVIDER_OPTIONS` | const | Container key (`@app/application/options/permission`) of that table |
+| `useRoles` | hook | The roles of the signed-in user as a `ReadonlySet<string>`, kept current |
 
 ## Options
 
@@ -173,7 +173,7 @@ export class ShopApplication extends BaseArdorApplication {
 | `record` | `unknown` | `undefined` | The record being accessed; present for record-level actions and omitted for resource-level actions |
 | `signal` | `AbortSignal` | `undefined` | React-admin query cancellation signal |
 
-`signal` is received by `TReactAdminAuthProvider.canAccess` and not forwarded to `IPermissionProvider.canAccess` by `DefaultAuthProvider.value()` in `packages/admin/src/auth/provider.ts`.
+react-admin passes `signal` to the auth provider's `canAccess`, but `DefaultAuthProvider` does not forward it to `IPermissionProvider.canAccess`.
 
 ## How react-admin consumes canAccess
 
@@ -213,11 +213,11 @@ export const ResetPermissionsButton: React.FC = () => {
 When an application subclasses `DefaultAuthProvider` and declares its own constructor, it does not need to forward four arguments to `super`. Inside `DefaultAuthProvider.value()`, the provider checks `this.permissionProvider` first; if unset, it resolves `CoreBindings.PERMISSION_PROVIDER` from the container with `isOptional: true`. An explicit permission provider passed as the fourth argument to `super(...)` takes precedence over the container binding.
 
 > [!WARNING]
-> In `packages/admin/src/auth/provider.ts`, `DefaultAuthProvider`'s constructor injects `CoreBindings.PERMISSION_PROVIDER` (optional). If a permission provider injects `CoreBindings.DEFAULT_AUTH_PROVIDER` in its constructor, the container encounters a circular dependency during resolution. Inject `CoreBindings.DEFAULT_AUTH_SERVICE` instead to inspect roles, or resolve `CoreBindings.DEFAULT_AUTH_PROVIDER` lazily inside `canAccess()` where `DefaultAuthProvider` is already constructed.
+> The constructor of `DefaultAuthProvider` injects `CoreBindings.PERMISSION_PROVIDER` (optional). If a permission provider injects `CoreBindings.DEFAULT_AUTH_PROVIDER` in its constructor, the container encounters a circular dependency during resolution. Inject `CoreBindings.DEFAULT_AUTH_SERVICE` instead to inspect roles, or resolve `CoreBindings.DEFAULT_AUTH_PROVIDER` lazily inside `canAccess()` where `DefaultAuthProvider` is already constructed.
 
 ## Related
 
-- [Application](./application) - The container lifecycle and configuration registration
-- [Binding keys](./binding-keys) - Container keys in `CoreBindings`, including `CoreBindings.PERMISSION_PROVIDER`
-- [Auth provider](./auth-provider) - `DefaultAuthProvider`, `getRoles`, and `canAccess` integration
-- [Add sign-in](../guides/tutorials/add-sign-in) - Setting up authentication, sessions, and roles
+- [Application](./application): the container lifecycle and configuration registration
+- [Binding keys](./binding-keys): the container keys, including `CoreBindings.PERMISSION_PROVIDER`
+- [Auth provider](./auth-provider): `DefaultAuthProvider`, `getRoles` and `canAccess`
+- [Add sign-in](../guides/tutorials/add-sign-in): authentication, sessions and roles
