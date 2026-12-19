@@ -15,9 +15,11 @@ export class TallyApplication extends AbstractForeignApplication {
       command: InventoryCommands.COUNT_ITEMS,
       schema: InventoryContract.commands.COUNT_ITEMS,
       handler: ({ args }) => {
-        const sku = String(Reflect.get(Object(args), 'sku'));
+        if (!isCountArgs(args)) {
+          return { sku: '', count: 0 };
+        }
 
-        return { sku, count: TALLY[sku] ?? 0 };
+        return { sku: args.sku, count: TALLY[args.sku] ?? 0 };
       },
     });
 
