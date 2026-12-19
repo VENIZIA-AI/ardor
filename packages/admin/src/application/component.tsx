@@ -128,7 +128,7 @@ const assertAccessRoutesCanBeChecked = (opts: {
     if (!route.access) {
       if (route.auth?.use === true && !authProvider) {
         throw getError({
-          message: `[ArdorApplication] The route '${name}' has auth: { use: true }, but sign-in is off, so nobody is asked to sign in | Turn sign-in on, or remove auth from the route`,
+          message: `[ArdorApplication] The route '${name}' has auth: { use: true }, but sign-in is off, so nobody is asked to sign in | Turn sign-in on, or remove auth from the route to make it public`,
         });
       }
 

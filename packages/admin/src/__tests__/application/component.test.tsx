@@ -1166,36 +1166,57 @@ describe('ArdorApplication route access', () => {
     }).toThrow(/'\/admin-only'.*sign-in/);
   });
 
-  test('a route with auth use true fails at mount when sign-in is off, naming the route', () => {
-    expect(() => {
-      return renderRoute({
-        container: createContainer({
+  const signInOffContainers: Array<[string, () => Container]> = [
+    [
+      'unbound',
+      () => {
+        return createContainer({
           load: () => {
             return Promise.resolve({});
           },
           withAuthProvider: false,
-        }),
-        path: '/members',
-        routes: [{ path: '/members', element: <AdminPage />, auth: { use: true } }],
-      });
-    }).toThrow(/'\/members'.*auth.*sign-in/);
-  });
+        });
+      },
+    ],
+    [
+      'bound to use false',
+      () => {
+        const container = createContainer({
+          load: () => {
+            return Promise.resolve({});
+          },
+          withAuthProvider: false,
+        });
+        container
+          .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }) })
+          .toValue({ use: false });
 
-  test('a route outside the layout and a route of a feature with auth use true fail the same way', () => {
-    const container = () => {
-      return createContainer({
-        load: () => {
-          return Promise.resolve({});
-        },
-        withAuthProvider: false,
-      });
-    };
+        return container;
+      },
+    ],
+  ];
 
+  const publicRoute: TArdorRoute = { path: '/open', element: <AdminPage /> };
+
+  for (const [label, makeContainer] of signInOffContainers) {
+    test(`a route with auth use true fails at mount when sign-in is off (${label}), after a public route`, () => {
+      expect(() => {
+        return renderRoute({
+          container: makeContainer(),
+          path: '/members',
+          routes: [publicRoute, { path: '/members', element: <AdminPage />, auth: { use: true } }],
+        });
+      }).toThrow(/'\/members'.*auth.*sign-in/);
+    });
+  }
+
+  test('a route outside the layout and a route of a feature with auth use true fail the same way, after a public route', () => {
     expect(() => {
       return renderRoute({
-        container: container(),
+        container: signInOffContainers[0]![1](),
         path: '/kiosk',
         routes: [
+          publicRoute,
           { path: '/kiosk', element: <AdminPage />, auth: { use: true }, layout: { use: false } },
         ],
       });
@@ -1203,9 +1224,12 @@ describe('ArdorApplication route access', () => {
 
     const feature = Feature.define({
       name: 'members',
-      routes: [{ path: '/feature-members', element: <AdminPage />, auth: { use: true } }],
+      routes: [
+        { path: '/feature-open', element: <AdminPage /> },
+        { path: '/feature-members', element: <AdminPage />, auth: { use: true } },
+      ],
     });
-    const withFeature = container();
+    const withFeature = signInOffContainers[0]![1]();
     withFeature
       .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.FEATURES }) })
       .toValue([feature]);
@@ -1215,27 +1239,24 @@ describe('ArdorApplication route access', () => {
     }).toThrow(/'\/feature-members'.*sign-in/);
   });
 
-  test('routes with no auth option, or auth use false, mount with sign-in off and are open', async () => {
-    renderRoute({
-      container: createContainer({
-        load: () => {
-          return Promise.resolve({});
-        },
-        withAuthProvider: false,
-      }),
-      path: '/public-b',
-      routes: [
-        { path: '/public-a', element: <AdminPage /> },
-        { path: '/public-b', element: <AdminPage />, auth: { use: false } },
-        { path: '/public-c', element: <AdminPage />, layout: { use: false }, auth: { use: false } },
-      ],
-    });
+  const openRoutes: Array<TArdorRoute> = [
+    { path: '/public-a', element: <h1>Page A</h1> },
+    { path: '/public-b', element: <h1>Page B</h1>, auth: { use: false } },
+    { path: '/public-c', element: <h1>Page C</h1>, layout: { use: false }, auth: { use: false } },
+  ];
 
-    await ActScreen.until(() => {
-      return screen.queryByText('Admin only') !== null;
+  for (const route of openRoutes) {
+    test(`the route ${route.path} mounts with sign-in off and is open`, async () => {
+      renderRoute({
+        container: signInOffContainers[0]![1](),
+        path: route.path,
+        routes: openRoutes,
+      });
+
+      const result = await ActScreen.findByText(`Page ${route.path?.slice(-1).toUpperCase()}`);
+      expect(result).toBeDefined();
     });
-    expect(screen.getByText('Admin only')).toBeTruthy();
-  });
+  }
 
   test('a route with access fails at mount when no permission provider is bound, naming the route', () => {
     expect(() => {
@@ -1302,13 +1323,11 @@ describe('ArdorApplication route access', () => {
 
   test('a route with auth use true needs no permission provider when sign-in is on', async () => {
     renderRoute({
-      container: createGuardedContainer({
-        checkAuth: () => {
-          return Promise.resolve();
+      container: createContainer({
+        load: () => {
+          return Promise.resolve({});
         },
-        canAccess: allowed,
       }),
-      authProvider: propProvider({}),
       path: '/members',
       routes: [{ path: '/members', element: <AdminPage />, auth: { use: true } }],
     });
