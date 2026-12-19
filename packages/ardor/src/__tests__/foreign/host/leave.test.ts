@@ -3,7 +3,7 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
 
 import { BaseIPCController } from '../../../foreign/controller/index.ts';
-import { checkLeave } from '../../../foreign/host/outlet/outlet.component.tsx';
+import { checkLeave } from '../../../foreign/host/channel/leave.ts';
 import {
   DirectIPCTransport,
   type IIPCChannel,

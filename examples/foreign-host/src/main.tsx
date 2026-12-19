@@ -1,9 +1,9 @@
 import 'reflect-metadata';
 
 import { ApplicationContext, ForeignHostProvider, IPCBindingKeys } from '@venizia/ardor';
-import { ForeignOutlet, type IIPCTypedChannel } from '@venizia/ardor/host';
+import { ForeignChannelHook, ForeignOutlet, type IForeignChannelHandle } from '@venizia/ardor/host';
 import { getError } from '@venizia/ignis-inversion';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { Application } from '#src/application';
@@ -21,6 +21,14 @@ await application.start();
 
 const server = application.get({ key: IPCBindingKeys.SERVER });
 
+/** The host's channel to one remote: each outlet takes the handle of its own call of this hook. */
+const useShellToInventoryChannel = ForeignChannelHook.create<{
+  source: typeof ShellContract;
+  target: typeof InventoryContract;
+}>();
+
+type TInventoryChannel = IForeignChannelHandle<typeof ShellContract, typeof InventoryContract>;
+
 /** Remotes written in another framework, loaded over federation: the remote's name in remotes.ts and its label. */
 const FRAMEWORK_REMOTES = [
   { remote: 'stock', label: 'Vue' },
@@ -31,22 +39,16 @@ const FRAMEWORK_REMOTES = [
 const FrameworkRemote = (props: {
   remote: string;
   label: string;
-  countItems: (opts: {
-    from: { current: IIPCTypedChannel<typeof InventoryContract> | undefined };
-  }) => Promise<void>;
+  countItems: (opts: { from: TInventoryChannel }) => Promise<void>;
 }) => {
   const [isShown, setIsShown] = useState(false);
-  const channel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
+  const channel = useShellToInventoryChannel();
 
   return (
     <>
       <button
         type="button"
         onClick={() => {
-          if (isShown) {
-            channel.current = undefined;
-          }
-
           setIsShown((shown) => {
             return !shown;
           });
@@ -63,13 +65,7 @@ const FrameworkRemote = (props: {
         Count the items of the {props.label} remote
       </button>
       {isShown ? (
-        <ForeignOutlet<typeof InventoryContract>
-          remote={props.remote}
-          basePath={`/${props.remote}`}
-          onMounted={(mounted) => {
-            channel.current = mounted.channel;
-          }}
-        />
+        <ForeignOutlet remote={props.remote} basePath={`/${props.remote}`} channel={channel} />
       ) : null}
     </>
   );
@@ -84,21 +80,17 @@ const FRAMED_REMOTES = [
 const FramedPage = (props: {
   remote: string;
   label: string;
-  countItems: (opts: {
-    from: { current: IIPCTypedChannel<typeof InventoryContract> | undefined };
-  }) => Promise<void>;
+  countItems: (opts: { from: TInventoryChannel }) => Promise<void>;
 }) => {
   const [isShown, setIsShown] = useState(false);
-  const channel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
+  const channel = useShellToInventoryChannel();
 
   return (
     <>
       <button
         type="button"
         onClick={() => {
-          if (isShown) {
-            channel.current = undefined;
-          } else {
+          if (!isShown) {
             history.pushState(null, '', `/${props.remote}`);
           }
 
@@ -118,13 +110,7 @@ const FramedPage = (props: {
         Count the items of the {props.label} frame
       </button>
       {isShown ? (
-        <ForeignOutlet<typeof InventoryContract>
-          remote={props.remote}
-          basePath={`/${props.remote}`}
-          onMounted={(mounted) => {
-            channel.current = mounted.channel;
-          }}
-        />
+        <ForeignOutlet remote={props.remote} basePath={`/${props.remote}`} channel={channel} />
       ) : null}
     </>
   );
@@ -135,17 +121,17 @@ const Shell = () => {
   const [isShown, setIsShown] = useState(true);
   const [isNotesShown, setIsNotesShown] = useState(false);
   const [count, setCount] = useState('');
-  const channel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
-  const notesChannel = useRef<IIPCTypedChannel<typeof InventoryContract> | undefined>(undefined);
+  const channel = useShellToInventoryChannel();
+  const notesChannel = useShellToInventoryChannel();
 
-  const countItems = async (opts: { from: typeof channel }): Promise<void> => {
+  const countItems = async (opts: { from: TInventoryChannel }): Promise<void> => {
     try {
-      const result = await opts.from.current?.invoke({
+      const result = await opts.from.invoke({
         command: InventoryCommands.COUNT_ITEMS,
         args: { sku: 'A-100' },
       });
 
-      setCount(result ? `Stock of ${result.sku}: ${result.count}` : 'No remote is mounted');
+      setCount(`Stock of ${result.sku}: ${result.count}`);
     } catch (error) {
       setCount(error instanceof Error ? error.message : String(error));
     }
@@ -208,13 +194,7 @@ const Shell = () => {
       <p className="shell-text">{count}</p>
       <ForeignHostProvider identity={{ tenantId: 'demo', userId: 'admin' }}>
         {isShown ? (
-          <ForeignOutlet<typeof InventoryContract>
-            remote="inventory"
-            basePath="/inventory"
-            onMounted={(mounted) => {
-              channel.current = mounted.channel;
-            }}
-          />
+          <ForeignOutlet remote="inventory" basePath="/inventory" channel={channel} />
         ) : null}
         {FRAMEWORK_REMOTES.map((entry) => {
           return <FrameworkRemote key={entry.remote} {...entry} countItems={countItems} />;
@@ -223,13 +203,7 @@ const Shell = () => {
           return <FramedPage key={entry.remote} {...entry} countItems={countItems} />;
         })}
         {isNotesShown ? (
-          <ForeignOutlet<typeof InventoryContract>
-            remote="notes"
-            basePath="/notes"
-            onMounted={(mounted) => {
-              notesChannel.current = mounted.channel;
-            }}
-          />
+          <ForeignOutlet remote="notes" basePath="/notes" channel={notesChannel} />
         ) : null}
       </ForeignHostProvider>
     </main>
