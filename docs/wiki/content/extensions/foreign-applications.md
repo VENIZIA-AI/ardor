@@ -119,6 +119,7 @@ export class Application extends AbstractArdorApplication {
 | `remotes` | The function above; required |
 | `retry` | The IGNIS retry setting for loading; `maxAttempts` counts the first try, no `retry` is one try |
 | `leaveTimeout` | How long a remote has to answer the leave check, unless its list entry says otherwise. Without it, 3 seconds |
+| `heartbeat` | `{ use: true, interval?, timeout? }` notices every framed remote that stops answering; off by default; a remote's own `heartbeat` beats it |
 | `identity` | `tenantId` and `userId`, shared by every outlet |
 | `fallback` | `loading` and `error({ error, retry })`, shown by every outlet |
 | `onError` | `({ remote, error })`, called for every failure of an outlet |
@@ -933,6 +934,7 @@ export const App = () => {
 | `timeout` | The default timeout of the host's calls to the frame. Without it, 10 seconds. The page's own calls use `timeout` of `ForeignFrame.connect`. It does not set the connect time. |
 | `leaveTimeout` | How long the frame has to answer the leave check. Without it, the app's, else 3 seconds. |
 | `iframe` | The attributes of the `<iframe>`: `allow`, `className`, `id`, `loading`, `title`, `referrerPolicy` and `style`. `loading: 'lazy'` keeps a frame below the visible part unloaded; it then sends no `CONNECT`, and the connect timer, which starts when `src` is set, ends in `504 foreign.frame_unreachable` after `connectTimeout`. Raise `connectTimeout` or leave `loading` out. (From the code; not run in a browser.) A value given here wins over ARDOR's own (`title` is the remote's name, `referrerPolicy` is `no-referrer`); `style` is merged over `border:0;width:100%;height:100%`, so `{ height: '600px' }` keeps the border and the width. `src` and `sandbox` have their own options. |
+| `heartbeat` | `{ use: true, interval?, timeout? }` notices a frame that stops answering; off by default; the entry beats the app's option. See [A frame that stops answering](#a-frame-that-stops-answering). |
 | `history` | `{ use: false }` leaves the host's address bar alone: no route is written and no `NAVIGATE` is sent, while `RESIZE` and `ERROR` still work. `{ use: true, pushInterval }` sets how long a route waits before it adds an entry instead of replacing the last: 500 milliseconds without it, and 0 makes every route add one. A negative or not finite value throws. |
 | `isFullyIsolated` | `true` leaves `allow-same-origin` out: the page has no origin, so no cookies and no storage, not even its own. Without it, `false`. See [A page with no origin](#a-page-with-no-origin). |
 | `rateLimit` | `{ use: true, limit, window }` or `{ use: false }`: the most calls and events a frame sends. Default: 100 a second. |
@@ -1061,7 +1063,7 @@ Errors carry a `normalized.code`. They cross the channel with their code and tex
 
 The host validates args and events against the schemas; no side validates a result. The error names the paths that failed and never the data. A remote validates the args of the commands its controllers serve; it does not validate events.
 
-The host opens one channel for each mount, so one remote can have several channels at once (two outlets of the same remote), and a second mount never closes the first. A channel is `CONNECTED` or `CLOSED`. It closes with a reason: `HOST_CLOSED` when this end closed it, `TARGET_CLOSED` when the other end did. When one end closes, the other end closes at once, and every call still waiting gets 503 `ipc.channel_closed`. `DirectIPCTransport`, which moves the messages inside one page, passes them by reference: a mutation of args, a result or event data on one side shows on the other.
+The host opens one channel for each mount, so one remote can have several channels at once (two outlets of the same remote), and a second mount never closes the first. A channel is `CONNECTED` or `CLOSED`. It closes with a reason: `HOST_CLOSED` when this end closed it, `TARGET_CLOSED` when the other end did, `PING_TIMEOUT` when a framed page stopped answering (see [A frame that stops answering](#a-frame-that-stops-answering)). When one end closes, the other end closes at once, and every call still waiting gets 503 `ipc.channel_closed`. `DirectIPCTransport`, which moves the messages inside one page, passes them by reference: a mutation of args, a result or event data on one side shows on the other.
 
 Some errors have no caller to answer, so the channel hands them to an `onError` option, which `IPCComponent` takes and passes to every channel. It is called with `{ remote, error, event?, command? }` for event data that fails its schema, for an event handler that throws, and for a command handler that throws (the caller still gets 500 `ipc.handler_failed`). Without `onError` ARDOR logs them with the IGNIS logger, naming the remote and the event or command and never the data. With `onError`, your function replaces that log. An error inside `onError` is logged and never thrown again.
 
@@ -1080,6 +1082,40 @@ A framed app and its host share five events, named in `ForeignEvents` (from `@ve
 | `ERROR` `{ message }` | frame to host | Logs the message. |
 
 The host owns the browser history, because a frame cannot write the host's address bar. A link of the host inside the base path (`<Link to="/notes/7">`, `pushState`) reaches an open frame in a browser with the Navigation API (Chrome and Firefox do; WebKit is not tested); a browser without it follows the Back and Forward buttons only. A path from a frame is never trusted: it is a plain path: it starts with one `/`, has no query, fragment, control character, backslash or `.` and `..` segment (also percent-encoded) and is at most 2048 characters long; any other path is dropped. The host writes at most one write in each animation frame and the last path wins. It adds a new entry at most every `pushInterval` (500 ms without the option): a route sooner than that replaces the last entry, so a page cannot fill the Back button. `RESIZE` takes any finite height above zero, because a long list is taller than any number worth fixing; a page you do not trust gets a cap from the host, with `iframe: { style: { maxHeight: '2000px' } }`. When the browser refuses a write with a `SecurityError`, the host keeps the path and writes it a second later; nothing is thrown to the frame.
+
+### A frame that stops answering
+
+A framed page that crashed, hangs, or moved to a page that never calls `ForeignFrame.connect` stays on screen, and each call to it waits for its timeout. The heartbeat finds such a frame. It is **off by default**; turn it on for the app or for one frame:
+
+```ts
+import { ForeignComponent } from '@venizia/ardor';
+import { ForeignFrame } from '@venizia/ardor/frame';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+
+// every frame of the app, in `bindContext` of the application:
+// this.component(ForeignComponent, { options: { remotes, heartbeat: { use: true } } });
+
+// one frame; its entry beats the app, so `{ use: false }` switches one frame off
+export const ledger = ForeignFrame.remote({
+  name: 'ledger',
+  url: 'https://ledger.example/app',
+  heartbeat: { use: true, interval: { unit: DurationUnits.SECOND, value: 10 } },
+});
+
+export const app = ForeignComponent;
+```
+
+The host sends a `PING` over the frame's port as soon as the frame connects (not while the tab is hidden), then one every `interval` (30 seconds without the option). The framed page answers each one with a `PONG` by itself: it writes no code, and only the page answers: a `PING` that a page sends to the host gets no reply. After `timeout` without any `PONG`, counted as `ceil(timeout / interval)` unanswered pings in a row, the frame is lost. Without `timeout` it is three intervals, so 90 seconds for the default interval. The frame is lost: the host closes the channel with the reason `PING_TIMEOUT`, so each call still waiting gets `503 ipc.channel_closed`, removes the `<iframe>`, and the outlet shows its error view with `504 foreign.frame_unreachable`, calls `onError` once, and mounts the page again when `retry` is called. A frame that reloads with another contract version after it connected is lost the same way, with the `409` and the close reason `TARGET_CLOSED`, whether the heartbeat is on or off; so is a reload whose channel cannot be handed to the page.
+
+| Rule | What it means |
+|---|---|
+| `interval`, `timeout` | `IDuration`s; a bad value, or a `timeout` shorter than the `interval`, throws `foreign.option_invalid` when the app starts or the remote is listed. Without `timeout` it is three intervals |
+| A hidden tab, a sleeping laptop, a late timer | no ping is sent while the tab is hidden. Any `PONG` sets the count to zero, so a healthy page has one open ping at most, and a frame is closed only after at least two unanswered pings: with `timeout` equal to `interval`, a frame that is dead from the start is closed one interval later than that |
+| The host closes the channel | the heartbeat stops with it: no more pings, and no error view for a channel the host closed on purpose |
+| Rate limit | `PING` and `PONG` never count against it |
+| Off | no `PING` and no timer |
+
+A `PONG` proves that the page's port is open and that its main thread is not blocked. It does not prove that the app works: a page that shows a blank screen still answers. A page that calls `channel.close()` stops answering, so with the heartbeat on the host sees it as silence; with it off nothing is seen. Leave the heartbeat off for a frame that opens `alert` or `confirm` dialogs, blocks for long, or runs under a debugger: it cannot answer meanwhile. A federated remote or a remote of the same build shares the host's page, so it has no heartbeat.
 
 ### An ARDOR app in a frame
 
@@ -1125,6 +1161,7 @@ Every default below can be changed, and nothing is forced. A duration is a finit
 | History sync of a frame | on, a new entry every 500 ms at most | `history` | `ForeignFrame.remote` |
 | Sandbox | `allow-scripts allow-forms allow-same-origin` | `sandbox`, `isFullyIsolated` | `ForeignFrame.remote` |
 | Frame without an origin | off | `isFullyIsolated` | `ForeignFrame.remote` |
+| Heartbeat of a frame | off; with `use: true` a ping every 30 seconds, lost after three intervals (90 seconds) | `heartbeat` | `ForeignComponent`, `ForeignFrame.remote` (the entry wins) |
 
 Fixed, with the reason:
 
@@ -1144,4 +1181,3 @@ Fixed, with the reason:
 
 - `ForeignApplication.fromBridge`.
 - The plain CSS set for browsers without `@scope`.
-- Heartbeats for the frame channel.

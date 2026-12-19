@@ -1,10 +1,15 @@
 import { HTTP, type IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { type ApplicationError, getError } from '@venizia/ignis-inversion';
-import { IPCErrorCodes, IPCMessageTypes, IPCRateLimits } from '../ipc/common/constants/index.ts';
+import {
+  IPCCloseReasons,
+  IPCErrorCodes,
+  IPCMessageTypes,
+  IPCRateLimits,
+} from '../ipc/common/constants/index.ts';
 import { IPCRateCounter } from '../ipc/channel/rate-limit.ts';
 import { type IIPCTransport } from '../ipc/transports/transport.ts';
-import type { TIPCRateLimit } from '../ipc/common/types.ts';
+import type { TIPCCloseReason, TIPCRateLimit } from '../ipc/common/types.ts';
 import { FrameHistory } from './history.ts';
 import { PortIPCTransport } from '../ipc/transports/port.transport.ts';
 import {
@@ -15,6 +20,7 @@ import {
   type IForeignProvider,
   type IForeignRemote,
   type IForeignRenderOptions,
+  type TForeignHeartbeat,
 } from '../wire/index.ts';
 import { ForeignDurations } from '../wire/durations.ts';
 import { ForeignFrameSandboxes, type TForeignFrameSandbox } from './sandboxes.ts';
@@ -40,6 +46,13 @@ export interface IForeignFrameRemoteOptions {
    * @default false
    */
   isFullyIsolated?: boolean;
+  /**
+   * Notices a frame that stopped answering: the host pings every `interval` (30 seconds) and a frame silent for
+   * `timeout` (three intervals, 90 seconds; at least two unanswered pings, so with `timeout` equal to `interval` a dead frame is closed one interval later) is closed with `PING_TIMEOUT`, its iframe removed, its calls answered with
+   * `503 ipc.channel_closed`, and the outlet shows its error view. The entry beats the app's option. Leave it off for a
+   * frame that blocks for long (dialogs, a debugger). A hidden tab counts nothing. @default `{ use: false }`
+   */
+  heartbeat?: TForeignHeartbeat;
   /** The attributes of the `<iframe>`; a value given here wins over ARDOR's own. `src` and `sandbox` have their own options. */
   iframe?: IForeignFrameIframeOptions;
   /**
@@ -91,6 +104,10 @@ interface IConnectionOptions {
   rateLimit: TIPCRateLimit | undefined;
   pushGap: number;
   isRouting: boolean;
+  /** The milliseconds of the ping interval and of the silence that closes the frame; absent when the heartbeat is off. */
+  heartbeat: { pingGap: number; silenceGap: number } | undefined;
+  /** Called once when the frame is lost for good; the connection closes its transport after it. */
+  onDisconnect: ((opts: { reason: TIPCCloseReason; error?: unknown }) => void) | undefined;
 }
 
 /** One framed page wired to the host's transport; a reloaded frame replaces the port. */
@@ -102,6 +119,9 @@ class FrameConnection {
   private readonly logger = LoggerFactory.getLogger([ForeignScopes.FRAME]);
   private readonly listener: (event: MessageEvent) => void;
   private isClosed = false;
+  private readonly stopWatching: () => void;
+  private unanswered = 0;
+  private beat: ReturnType<typeof setInterval> | undefined;
   private readonly pending = new Set<string>();
   private settle: { resolve: () => void; reject: (error: unknown) => void } | undefined;
 
@@ -113,6 +133,11 @@ class FrameConnection {
       isRouting: opts.isRouting,
       send: ({ message }) => {
         this.port?.send({ message });
+      },
+    });
+    this.stopWatching = opts.transport.onClose({
+      handler: () => {
+        this.close();
       },
     });
     this.rate = new IPCRateCounter({ rateLimit: opts.rateLimit ?? IPCRateLimits.DEFAULT });
@@ -191,12 +216,14 @@ class FrameConnection {
     });
   }
 
-  close(): void {
+  close(opts?: { isKeepingTransport?: boolean }): void {
     if (this.isClosed) {
       return;
     }
 
     this.isClosed = true;
+    this.stopWatching();
+    clearInterval(this.beat);
     this.settle?.reject(this.closedError());
     this.settle = undefined;
     globalThis.removeEventListener('message', this.listener);
@@ -204,7 +231,10 @@ class FrameConnection {
     this.history.close();
     this.port?.close();
     this.port = undefined;
-    this.opts.transport.close();
+
+    if (!opts?.isKeepingTransport) {
+      this.opts.transport.close();
+    }
   }
 
   private onMessage(opts: { event: MessageEvent }): void {
@@ -240,12 +270,14 @@ class FrameConnection {
       };
 
       frame.contentWindow?.postMessage(refusal, target);
-      this.failPending();
-      this.port?.close();
-      this.port = undefined;
       this.logger.warn('%s', error.message);
-      this.settle?.reject(error);
-      this.settle = undefined;
+
+      if (this.settle) {
+        this.settle.reject(error);
+        this.settle = undefined;
+      } else {
+        this.lose({ reason: IPCCloseReasons.TARGET_CLOSED, error });
+      }
 
       return;
     }
@@ -284,7 +316,14 @@ class FrameConnection {
 
     this.port?.close();
 
-    const port = new PortIPCTransport({ port: channel.port1 });
+    const port = new PortIPCTransport({
+      port: channel.port1,
+      onPong: this.opts.heartbeat
+        ? () => {
+            this.unanswered = 0;
+          }
+        : undefined,
+    });
 
     port.subscribe({
       handler: ({ message }) => {
@@ -312,21 +351,78 @@ class FrameConnection {
     } catch (error) {
       port.close();
       this.port = undefined;
-      this.settle?.reject(
-        getError({
-          statusCode: HTTP.ResultCodes.RS_5.BadGateway,
-          messageCode: ForeignErrorCodes.FRAME_UNREACHABLE,
-          message: `[ForeignFrame] "${this.opts.name}" could not be given the channel | check that the page stays on ${origin}`,
-          cause: error,
-        }),
-      );
-      this.settle = undefined;
+      const unreachable = getError({
+        statusCode: HTTP.ResultCodes.RS_5.BadGateway,
+        messageCode: ForeignErrorCodes.FRAME_UNREACHABLE,
+        message: `[ForeignFrame] "${this.opts.name}" could not be given the channel | check that the page stays on ${origin}`,
+        cause: error,
+      });
+
+      if (this.settle) {
+        this.settle.reject(unreachable);
+        this.settle = undefined;
+      } else {
+        this.lose({ reason: IPCCloseReasons.TARGET_CLOSED, error: unreachable });
+      }
 
       return;
     }
 
     this.settle?.resolve();
     this.settle = undefined;
+    this.startBeat({ port });
+  }
+
+  private startBeat(opts: { port: PortIPCTransport }): void {
+    const { heartbeat, frame } = this.opts;
+
+    clearInterval(this.beat);
+    this.unanswered = 0;
+
+    if (!heartbeat) {
+      return;
+    }
+
+    const limit = Math.max(2, Math.ceil(heartbeat.silenceGap / heartbeat.pingGap));
+
+    const tick = (): void => {
+      if (frame.ownerDocument.visibilityState === 'hidden') {
+        return;
+      }
+
+      if (this.unanswered >= limit) {
+        this.lose({
+          reason: IPCCloseReasons.PING_TIMEOUT,
+          error: getError({
+            statusCode: HTTP.ResultCodes.RS_5.GatewayTimeout,
+            messageCode: ForeignErrorCodes.FRAME_UNREACHABLE,
+            message: `[ForeignFrame] "${this.opts.name}" stopped answering | check that the page is alive and calls ForeignFrame.connect`,
+          }),
+        });
+
+        return;
+      }
+
+      this.unanswered += 1;
+      opts.port.ping();
+    };
+
+    this.beat = setInterval(tick, heartbeat.pingGap);
+    tick();
+  }
+
+  /** The frame is gone for good: stops everything, removes the iframe, tells the host, then closes the transport. */
+  private lose(opts: { reason: TIPCCloseReason; error: unknown }): void {
+    if (this.isClosed) {
+      return;
+    }
+
+    const { transport, frame, onDisconnect } = this.opts;
+
+    this.close({ isKeepingTransport: true });
+    frame.remove();
+    onDisconnect?.(opts);
+    transport.close();
   }
 }
 
@@ -360,6 +456,7 @@ export class ForeignFrame {
       isZeroAllowed: true,
     });
     const isRouting = opts.history?.use !== false;
+    const ownHeartbeat = ForeignDurations.heartbeat({ name, heartbeat: opts.heartbeat });
     const origin = ForeignFrame.readOrigin({ name, url });
     const sandboxValue = [
       ...(isFullyIsolated ? ISOLATED_SANDBOX : BASE_SANDBOX),
@@ -408,6 +505,10 @@ export class ForeignFrame {
             rateLimit: resolvedLimit,
             pushGap: pushMs,
             isRouting,
+            heartbeat: opts.heartbeat
+              ? ownHeartbeat
+              : ForeignDurations.heartbeat({ name, heartbeat: renderOptions.heartbeat }),
+            onDisconnect: renderOptions.onDisconnect,
           });
           dom.append(element);
           element.setAttribute('src', url);

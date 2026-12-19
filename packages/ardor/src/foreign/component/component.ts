@@ -10,7 +10,7 @@ import { ForeignHostContextProvider } from '../host/contexts/host.context.tsx';
 import { ForeignRemotes } from '../host/remotes/remotes.ts';
 import type { IForeignFallback, IForeignIdentity } from '../host/common/types.ts';
 import { IPCBindingKeys } from '../controller/common/keys.ts';
-import { ForeignErrorCodes, type IForeignRemote } from '../wire/index.ts';
+import { ForeignErrorCodes, type IForeignRemote, type TForeignHeartbeat } from '../wire/index.ts';
 
 /** Options of `ForeignComponent`: the remotes of the host, and what every outlet of the shell shares. */
 export interface IForeignComponentOptions {
@@ -22,6 +22,8 @@ export interface IForeignComponentOptions {
   fallback?: IForeignFallback;
   /** How long a remote has to answer the leave check; the remote's own entry beats it, a call's own beats both. @default 3 seconds */
   leaveTimeout?: IDuration;
+  /** Notices a framed remote that stopped answering, for every frame of the app: `{ use: true, interval?, timeout? }`, 30 seconds and three intervals. A remote's own `heartbeat` beats it. @default `{ use: false }` */
+  heartbeat?: TForeignHeartbeat;
   onError?(opts: { remote: string; error: unknown }): void;
 }
 
@@ -31,6 +33,7 @@ interface IForeignHostOptions {
   identity?: IForeignIdentity;
   fallback?: IForeignFallback;
   leaveTimeout?: IDuration;
+  heartbeat?: TForeignHeartbeat;
   onError?(opts: { remote: string; error: unknown }): void;
 }
 
@@ -61,6 +64,8 @@ export class ForeignComponent extends BaseComponent<IForeignComponentOptions> {
       });
     }
 
+    ForeignDurations.heartbeat({ name: 'ForeignComponent', heartbeat: options.heartbeat });
+
     this.resolved = {
       remotes: new ForeignRemotes({
         remotes: options.remotes,
@@ -69,6 +74,7 @@ export class ForeignComponent extends BaseComponent<IForeignComponentOptions> {
       identity: options.identity,
       fallback: options.fallback,
       leaveTimeout: options.leaveTimeout,
+      heartbeat: options.heartbeat,
       onError: options.onError,
     };
   }
@@ -135,6 +141,7 @@ export const ForeignHostProvider = (props: IForeignHostProviderProps): ReactElem
         error: preferDefined({ over: props.fallback?.error, base: host.fallback?.error }),
       },
       leaveTimeout: host.leaveTimeout,
+      heartbeat: host.heartbeat,
       onError: props.onError ?? host.onError,
     },
     props.children,

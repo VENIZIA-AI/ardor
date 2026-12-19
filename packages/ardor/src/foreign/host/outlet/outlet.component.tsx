@@ -59,6 +59,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
     ipc,
     remoteProps,
     leaveTimeout: host.leaveTimeout,
+    heartbeat: host.heartbeat,
     onError: host.onError,
     onMounted: props.onMounted,
     hasErrorView,
@@ -70,6 +71,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
       ipc,
       remoteProps,
       leaveTimeout: host.leaveTimeout,
+      heartbeat: host.heartbeat,
       onError: host.onError,
       onMounted: props.onMounted,
       hasErrorView,
@@ -84,6 +86,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
     }
 
     let isCancelled = false;
+    let isLost = false;
     let mounted: IForeignMounted | undefined;
     const controller = new AbortController();
 
@@ -96,6 +99,31 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
 
       setState({ phase: ForeignOutletPhases.LOADING });
 
+      const fail = (error: unknown): void => {
+        const current = latestRef.current;
+
+        if (isCancelled) {
+          return;
+        }
+
+        setState({ phase: ForeignOutletPhases.FAILED, error });
+
+        if (current.onError) {
+          callHost({
+            name: 'onError',
+            call: () => {
+              current.onError?.({ remote, error });
+            },
+          });
+        } else if (!current.hasErrorView) {
+          LoggerFactory.getLogger([ForeignScopes.OUTLET]).error(
+            'Mount failed | Remote: %s | Error: %o',
+            remote,
+            error,
+          );
+        }
+      };
+
       try {
         const result = await ForeignMount.mount({
           remotes: latest.remotes,
@@ -106,35 +134,24 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
           props: latest.remoteProps,
           ipc: latest.ipc,
           leaveTimeout: latest.leaveTimeout,
+          heartbeat: latest.heartbeat,
+          onLost: ({ error }) => {
+            if (!isCancelled && !isLost) {
+              isLost = true;
+              setLinked(undefined);
+              fail(error);
+            }
+          },
           signal: controller.signal,
         });
         mounted = result;
       } catch (error) {
-        if (isCancelled) {
-          return;
-        }
-
-        setState({ phase: ForeignOutletPhases.FAILED, error });
-
-        if (latest.onError) {
-          callHost({
-            name: 'onError',
-            call: () => {
-              latest.onError?.({ remote, error });
-            },
-          });
-        } else if (!latest.hasErrorView) {
-          LoggerFactory.getLogger([ForeignScopes.OUTLET]).error(
-            'Mount failed | Remote: %s | Error: %o',
-            remote,
-            error,
-          );
-        }
+        fail(error);
 
         return;
       }
 
-      if (!isCancelled) {
+      if (!isCancelled && !isLost) {
         setState({ phase: ForeignOutletPhases.MOUNTED });
         const channel = mounted?.channel;
 

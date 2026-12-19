@@ -1,10 +1,10 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bun:test';
 
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { ForeignCommands, ForeignFrame } from '../../../foreign/remote/index.ts';
 import { IPCChannel } from '../../../foreign/ipc/channel/channel.ts';
 import { PortIPCTransport } from '../../../foreign/ipc/transports/port.transport.ts';
-import { IPCChannelStatuses } from '../../../foreign/ipc/index.ts';
+import { IPCChannelStatuses, IPCPortMessageTypes } from '../../../foreign/ipc/index.ts';
 import { ForeignFrameMessageTypes } from '../../../foreign/wire/index.ts';
 import { rejectionOf } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
@@ -176,12 +176,79 @@ describe('ForeignFrame.connect', () => {
     expect(posted).toEqual([]);
   });
 
+  test('answers a PING of the host with a PONG by itself, and ignores a PONG', async () => {
+    framed();
+
+    const connecting = ForeignFrame.connect();
+    const pair = new MessageChannel();
+
+    deliver({
+      data: { type: ForeignFrameMessageTypes.CONNECTED },
+      source: fakeParent,
+      ports: [pair.port2],
+    });
+
+    const channel = await connecting;
+    const seen: unknown[] = [];
+
+    pair.port1.onmessage = (event: MessageEvent) => {
+      seen.push(event.data);
+    };
+
+    pair.port1.postMessage({ type: IPCPortMessageTypes.PING });
+    pair.port1.postMessage({ type: IPCPortMessageTypes.PONG });
+    await Bun.sleep(20);
+
+    expect(seen).toEqual([{ type: IPCPortMessageTypes.PONG }]);
+    channel.close({ reason: 'HOST_CLOSED' });
+  });
+
+  test('a transport answers a PING only when it is told to', async () => {
+    const answers = async (isAnsweringPing: boolean): Promise<unknown[]> => {
+      const pair = new MessageChannel();
+      const transport = new PortIPCTransport({ port: pair.port2, isAnsweringPing });
+      const seen: unknown[] = [];
+
+      pair.port1.onmessage = (event: MessageEvent) => {
+        seen.push(event.data);
+      };
+
+      pair.port1.postMessage({ type: IPCPortMessageTypes.PING });
+      await Bun.sleep(20);
+      transport.close();
+
+      return seen;
+    };
+
+    const result4 = await answers(true);
+    expect(result4).toEqual([{ type: IPCPortMessageTypes.PONG }]);
+    const result5 = await answers(false);
+    expect(result5).toEqual([]);
+  });
+
+  test('closes the port when something throws after CONNECTED', async () => {
+    framed();
+
+    const closed = mock(() => {});
+    const brokenPort = Object.freeze({ close: closed });
+    const rejected = rejectionOf({ task: ForeignFrame.connect() });
+
+    deliver({
+      data: { type: ForeignFrameMessageTypes.CONNECTED },
+      source: fakeParent,
+      ports: [brokenPort as unknown as MessagePort],
+    });
+    await rejected;
+
+    expect(closed).toHaveBeenCalledTimes(1);
+  });
+
   test('whatever throws after CONNECTED rejects the promise', async () => {
     framed();
 
     const connecting = ForeignFrame.connect();
     const rejected = rejectionOf({ task: connecting });
-    const brokenPort = Object.freeze({});
+    const brokenPort = Object.freeze({ close: () => {} });
 
     deliver({
       data: { type: ForeignFrameMessageTypes.CONNECTED },

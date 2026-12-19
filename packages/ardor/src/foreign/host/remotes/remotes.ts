@@ -1,11 +1,12 @@
 import type { TIPCRateLimit } from '../../ipc/common/types.ts';
+import { ForeignDurations } from '../../wire/durations.ts';
 import { ForeignErrorCodes, ForeignName } from '../../wire/common/constants/index.ts';
 import type {
   IForeignProvider,
   IForeignRemote,
   TForeignProvider,
 } from '../../wire/common/types.ts';
-import { DurationMultipliers, DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
+import { DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
 import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Retry } from '@venizia/ignis-helpers/core';
 import type { IHTTPRetryOptions } from '@venizia/ignis-helpers/core';
@@ -44,7 +45,7 @@ type TParsedRate = { rateLimit: TIPCRateLimit | undefined } | { problem: string 
 type TParsedTimeout = { timeout: IDuration | undefined } | { problem: string };
 
 const timeoutRule = (opts: { key: string }): string => {
-  return `${opts.key} must be { unit, value } with a known unit and a positive value`;
+  return `${opts.key} must be { unit, value } with a known unit, a positive value and at most ${ForeignDurations.MAX} milliseconds`;
 };
 
 const parseTimeout = (opts: { value: unknown; key: string }): TParsedTimeout => {
@@ -67,9 +68,8 @@ const parseTimeout = (opts: { value: unknown; key: string }): TParsedTimeout => 
   }
 
   const timeout: IDuration = { unit, value: amount };
-  const ms = DurationMultipliers.toMilliseconds(timeout);
 
-  if (ms === null || !Number.isFinite(ms) || ms <= 0) {
+  if (ForeignDurations.usable({ value: timeout }) === undefined) {
     return { problem: rule };
   }
 

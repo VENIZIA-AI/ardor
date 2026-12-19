@@ -76,6 +76,7 @@ const FRAMED_REMOTES = [
   { remote: 'ledger', label: 'Vue' },
   { remote: 'console', label: 'Next' },
   { remote: 'sealed', label: 'sealed' },
+  { remote: 'beat', label: 'beat' },
 ];
 
 const FramedPage = (props: {
@@ -193,7 +194,21 @@ const Shell = () => {
         {isNotesShown ? 'Hide the framed remote' : 'Show the framed remote'}
       </button>
       <p className="shell-text">{count}</p>
-      <ForeignHostProvider identity={{ tenantId: 'demo', userId: 'admin' }}>
+      <ForeignHostProvider
+        identity={{ tenantId: 'demo', userId: 'admin' }}
+        fallback={{
+          error: ({ error, retry }) => {
+            return (
+              <div role="alert">
+                <span>{error instanceof Error ? error.message : String(error)}</span>
+                <button type="button" onClick={retry}>
+                  Retry the frame
+                </button>
+              </div>
+            );
+          },
+        }}
+      >
         {isShown ? (
           <ForeignOutlet remote="inventory" basePath="/inventory" channel={channel} />
         ) : null}

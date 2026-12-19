@@ -1,7 +1,10 @@
-import type { IIPCChannel, TIPCRateLimit } from '../../ipc/common/types.ts';
+import type { IIPCChannel, TIPCCloseReason, TIPCRateLimit } from '../../ipc/common/types.ts';
 import type { IIPCTransport } from '../../ipc/transports/transport.ts';
 import type { ForeignFrameMessageTypes } from './constants/index.ts';
-import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IDuration, TToggle, TValueOrPromise } from '@venizia/ignis-helpers/common';
+
+/** Keep-alive of a framed page: the host pings, the page answers; `{ use: false }` is the default and sends nothing. */
+export type TForeignHeartbeat = TToggle<{ interval?: IDuration; timeout?: IDuration }>;
 
 /** What a remote answers to `CHECK_LEAVE`. */
 export interface IForeignLeaveAnswer {
@@ -38,6 +41,10 @@ export interface IForeignRenderOptions {
   transport?: IIPCTransport;
   /** The limit the host resolved for this remote's channel, given with `transport`. */
   rateLimit?: TIPCRateLimit;
+  /** The app's heartbeat, given with `transport`; the provider's own option beats it. */
+  heartbeat?: TForeignHeartbeat;
+  /** Given with `transport`: the provider calls it once when the remote is lost for good, before it closes `transport`. */
+  onDisconnect?: (opts: { reason: TIPCCloseReason; error?: unknown }) => void;
   /** Aborts when the host no longer wants this render (the outlet unmounted or its remote changed); a provider may stop waiting. */
   signal?: AbortSignal;
   [key: string]: unknown;
