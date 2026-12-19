@@ -1,4 +1,5 @@
 import { ClassRenameTransform } from './class-rename.transform.ts';
+import { DurationTransform } from './duration.transform.ts';
 import { KernelUtilitiesTransform } from './kernel-utilities.transform.ts';
 import { LoggerTransform } from './logger.transform.ts';
 import { NamespaceTransform } from './transform.ts';
@@ -21,15 +22,19 @@ export class Migration {
     const utilities = KernelUtilitiesTransform.run({ ts, fileName, text: classes.text, hooks });
     const loggerOnOriginal = LoggerTransform.run({ ts, fileName, text });
     const logger = LoggerTransform.run({ ts, fileName, text: utilities.text });
+    const durationOnOriginal = DurationTransform.run({ ts, fileName, text, hooks });
+    const duration = DurationTransform.run({ ts, fileName, text: logger.text, hooks });
 
     return {
-      text: logger.text,
-      renamed: names.renamed + classes.renamed + utilities.renamed + logger.renamed,
+      text: duration.text,
+      renamed:
+        names.renamed + classes.renamed + utilities.renamed + logger.renamed + duration.renamed,
       findings: [
         ...names.findings,
         ...classesOnOriginal.findings,
         ...utilitiesOnOriginal.findings,
         ...loggerOnOriginal.findings,
+        ...durationOnOriginal.findings,
       ],
     };
   }

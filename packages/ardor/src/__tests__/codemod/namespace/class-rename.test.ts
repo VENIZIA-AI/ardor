@@ -40,6 +40,60 @@ describe('ClassRenameTransform: a renamed class, in the import and at every use'
   });
 });
 
+describe('ClassRenameTransform: the IGNIS classes ARDOR re-exports', () => {
+  test.each([
+    ['HttpRepository', 'HTTPRepository', '@venizia/ardor/repository'],
+    ['HttpDataSource', 'HTTPDataSource', '@venizia/ardor-kernel/repository'],
+    ['HttpReadShapes', 'HTTPReadShapes', '@venizia/ardor/repository'],
+    ['HttpExtraRequest', 'HTTPExtraRequest', '@venizia/ardor/repository'],
+    ['BindingKeys', 'BindingKey', '@venizia/ardor'],
+    ['ArtifactBindingKeys', 'ArtifactBindingKey', '@venizia/ardor-kernel'],
+  ])('%s becomes %s from %s', (oldName, newName, module) => {
+    const result = run(
+      `import { ${oldName} } from '${module}';\n\nexport const a = ${oldName}.of;\nexport class B extends ${oldName} {}\n`,
+    );
+
+    expect(result.text).toBe(
+      `import { ${newName} } from '${module}';\n\nexport const a = ${newName}.of;\nexport class B extends ${newName} {}\n`,
+    );
+    expect(result.findings).toEqual([]);
+  });
+
+  test('the baseUrl of a subclass of HttpDataSource becomes baseURL, with the class', () => {
+    const result = run(
+      [
+        "import { HttpDataSource } from '@venizia/ardor/repository';",
+        '',
+        'export class Api extends HttpDataSource {',
+        '  constructor() {',
+        "    super({ name: 'api', baseUrl: '/api' });",
+        '  }',
+        '}',
+        '',
+      ].join('\n'),
+    );
+
+    expect(result.text).toBe(
+      [
+        "import { HTTPDataSource } from '@venizia/ardor/repository';",
+        '',
+        'export class Api extends HTTPDataSource {',
+        '  constructor() {',
+        "    super({ name: 'api', baseURL: '/api' });",
+        '  }',
+        '}',
+        '',
+      ].join('\n'),
+    );
+  });
+
+  test('leaves an HttpRepository of another package alone', () => {
+    const text = "import { HttpRepository } from './mine';\nexport const a = HttpRepository.of;\n";
+
+    expect(run(text).text).toBe(text);
+  });
+});
+
 describe('ClassRenameTransform: other spellings', () => {
   test('an aliased import keeps its alias and its uses', () => {
     const text =

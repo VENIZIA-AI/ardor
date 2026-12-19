@@ -340,6 +340,26 @@ describe('NamespaceTransform: types that became plain types', () => {
   });
 });
 
+describe('NamespaceTransform: the IGNIS types ARDOR re-exports', () => {
+  test('renames the IHttp and THttp types at an import from the repository entries', () => {
+    const result = run(
+      [
+        "import { type IHttpDataSourceSettings, type THttpBody } from '@venizia/ardor/repository';",
+        '',
+        'export type A = IHttpDataSourceSettings;',
+        'export type B = THttpBody;',
+        '',
+      ].join('\n'),
+    );
+
+    expect(result.text).toContain('type IHTTPDataSourceSettings');
+    expect(result.text).toContain('type THTTPBody');
+    expect(result.text).toContain('export type A = IHTTPDataSourceSettings;');
+    expect(result.text).toContain('export type B = THTTPBody;');
+    expect(result.text).not.toMatch(/IHttp|THttp/);
+  });
+});
+
 describe('NamespaceTransform: ISendResponse', () => {
   test('renames the import and every use to INetworkResponse, generics and indexes included', () => {
     const result = run(

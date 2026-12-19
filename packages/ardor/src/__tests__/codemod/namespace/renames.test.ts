@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import { dirname, join } from 'node:path';
 
 import * as umbrella from '#src/index';
+import * as repository from '#src/repository/index';
 import { Ardor } from '#src/index';
 import {
   ClassRenames,
@@ -8,9 +10,10 @@ import {
   HookRenames,
   LoggerRenames,
   MemberRenames,
+  TypeExportRenames,
 } from '#src/codemod/namespace/renames';
 
-const exported: Record<string, unknown> = umbrella;
+const exported: Record<string, unknown> = { ...umbrella, ...repository };
 
 const memberOf = (opts: { owner: unknown; member: string }): unknown => {
   const { owner, member } = opts;
@@ -71,6 +74,61 @@ describe('the codemod tables match the packages', () => {
     expect(exported.useSizer).toBeUndefined();
     expect(exported.useInjectableContainer).toBeUndefined();
     expect(exported.ISendResponse).toBeUndefined();
+  });
+});
+
+const SURFACE = join(
+  import.meta.dir,
+  '../../../../../../.agents/knowledge/reference/public-surface.md',
+);
+
+/** The IGNIS rename table of the installed @venizia/dev-configs: the package does not export it, so the file is read. */
+const ignisRows = async (): Promise<Array<{ oldName: string; newName: string }>> => {
+  const file = join(
+    dirname(require.resolve('@venizia/dev-configs/package.json')),
+    'dist/cli/codemod/class-renames.js',
+  );
+  const table: { ClassRenameTable: { ROWS: Array<{ oldName: string; newName: string }> } } =
+    await import(file);
+
+  return table.ClassRenameTable.ROWS;
+};
+
+describe('the IGNIS names ARDOR re-exports', () => {
+  test('every renamed IGNIS name that ARDOR exports has a row, so the codemod rewrites it at an ARDOR import', async () => {
+    const surface = await Bun.file(SURFACE).text();
+    const names = new Set(
+      [...surface.matchAll(/^- `([^`]+)` /gm)].map((match) => {
+        return match[1];
+      }),
+    );
+    const result = await ignisRows();
+    const missing = result
+      .filter((row) => {
+        return names.has(row.newName);
+      })
+      .filter((row) => {
+        const found =
+          ClassRenames.find({ name: row.oldName }) ?? TypeExportRenames.find({ name: row.oldName });
+
+        return found !== row.newName;
+      })
+      .map((row) => {
+        return `${row.oldName} -> ${row.newName}`;
+      });
+
+    expect(missing).toEqual([]);
+  });
+
+  test('every type the codemod renames is exported under its new name and not under the old one', async () => {
+    const surface = await Bun.file(SURFACE).text();
+
+    const entries = Object.entries(TypeExportRenames.TARGETS);
+
+    for (const [name, next] of entries) {
+      expect(surface, next).toContain(`- \`${next}\` `);
+      expect(surface, name).not.toContain(`- \`${name}\` `);
+    }
   });
 });
 
