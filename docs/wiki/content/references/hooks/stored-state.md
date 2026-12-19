@@ -15,7 +15,7 @@ Keeps a value in `localStorage` or `sessionStorage`, synchronized across hooks a
 | `codec` | JSON | An `IStorageCodec`; pass a stable one. |
 | `writeDelay` | none (writes at once) | An `IDuration`: storage is written once, that long after the last `setValue`. `0` or less writes at once. |
 
-Name a key `@app/prefs/<name>` to keep it after a sign-out, and `@app/store/<name>` for the user's data, which sign-out removes. For a key whose data is a bare string, use [`StorageCodec.text()`](../index#a-bare-string-as-the-stored-text) as the `codec`.
+Name a key `@app/prefs/<name>` to keep it after a sign-out, and `@app/store/<name>` for the user's data, which sign-out removes. For a key whose data is a bare string, use [`StorageCodec.text()`](../browser-helpers#a-bare-string-as-the-stored-text) as the `codec`.
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
@@ -55,7 +55,7 @@ export function SidebarWidth() {
 How the value behaves:
 
 - An updater passed to `setValue` runs against the value at the moment you call it, so several updaters in one tick compose like a functional `setState`.
-- Hooks on the same key stay in sync in one tab. A write through [`BrowserStorage`](../index#browser-storage) reaches them, and a change in another tab arrives through the `storage` event.
+- Hooks on the same key stay in sync in one tab. A write through [`BrowserStorage`](../browser-helpers#browser-storage) reaches them, and a change in another tab arrives through the `storage` event.
 - Where storage is missing or throws, `value` is `defaultValue`. On a server the first render is `defaultValue`.
 - A `setValue` or `remove` that the storage refuses (private mode, a full quota) is kept in the hook until the storage next changes: the UI updates, but nothing is stored and other hooks do not see it. An updater builds on that kept value, not on a raw `localStorage.setItem` that fired no event.
 

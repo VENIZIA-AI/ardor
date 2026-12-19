@@ -33,7 +33,7 @@ The `resources` prop registers hash routes: `list` at `#/products`, `create` at 
 
 ## Step 1: Configure Providers
 
-`BaseArdorApplication` binds the data, auth and i18n providers, so the configuration class binds only their options. Create `src/configurations/admin.configuration.ts`:
+`BaseArdorApplication` binds the data, auth and i18n providers, so the configuration class binds only their options. An app from the VULCAN preset already has `src/configurations/admin.configuration.ts` with these two options: keep it, because it also reads the API address from `VITE_API_URL` and its test checks that. Without the preset, create the file:
 
 ```ts
 import {
@@ -95,31 +95,39 @@ export const ProductListView = () => {
       </header>
       <table>
         <thead>
-          <tr><th>ID</th><th>Name</th><th>Price</th><th>Actions</th></tr>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Price</th>
+            <th>Actions</th>
+          </tr>
         </thead>
         <tbody>
-          {(data ?? []).map((product) => (
-            <tr key={product.id}>
-              <td>{product.id}</td>
-              <td>{product.name}</td>
-              <td>${product.price}</td>
-              <td><a href={`#/products/${product.id}`}>Edit</a></td>
-            </tr>
-          ))}
+          {(data ?? []).map((product) => {
+            return (
+              <tr key={product.id}>
+                <td>{product.id}</td>
+                <td>{product.name}</td>
+                <td>${product.price}</td>
+                <td>
+                  <a href={`#/products/${product.id}`}>Edit</a>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </section>
   );
 };
 
-export const ProductListPage = () => (
-  <ListBase<IProduct>
-    resource="products"
-    perPage={10}
-    sort={{ field: 'name', order: 'ASC' }}>
-    <ProductListView />
-  </ListBase>
-);
+export const ProductListPage = () => {
+  return (
+    <ListBase<IProduct> resource="products" perPage={10} sort={{ field: 'name', order: 'ASC' }}>
+      <ProductListView />
+    </ListBase>
+  );
+};
 ```
 
 `ListBase` initializes `ListContext`, requesting 10 records sorted by `name ASC` via `getList`.
@@ -140,10 +148,11 @@ export const ProductCreateForm = () => {
   const [name, setName] = useState('');
   const [price, setPrice] = useState(0);
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
     if (save) {
-      save({ name, price });
+      await save({ name, price });
     }
   };
 
@@ -152,11 +161,25 @@ export const ProductCreateForm = () => {
       <h2>Create Product</h2>
       <label>
         Product Name
-        <input type="text" value={name} onChange={(event) => setName(event.target.value)} required />
+        <input
+          type="text"
+          value={name}
+          onChange={(event) => {
+            return setName(event.target.value);
+          }}
+          required
+        />
       </label>
       <label>
         Price
-        <input type="number" value={price} onChange={(event) => setPrice(Number(event.target.value))} required />
+        <input
+          type="number"
+          value={price}
+          onChange={(event) => {
+            return setPrice(Number(event.target.value));
+          }}
+          required
+        />
       </label>
       <button type="submit" disabled={saving}>
         {saving ? 'Saving...' : 'Save Product'}
@@ -165,11 +188,13 @@ export const ProductCreateForm = () => {
   );
 };
 
-export const ProductCreatePage = () => (
-  <CreateBase resource="products" redirect="list">
-    <ProductCreateForm />
-  </CreateBase>
-);
+export const ProductCreatePage = () => {
+  return (
+    <CreateBase resource="products" redirect="list">
+      <ProductCreateForm />
+    </CreateBase>
+  );
+};
 ```
 
 `CreateBase` initializes `CreateContext`, and `redirect="list"` returns to `#/products` after creation.
@@ -207,10 +232,11 @@ export const ProductEditForm = () => {
     return <p>Loading product...</p>;
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
     if (save) {
-      save({ ...record, name, price });
+      await save({ ...record, name, price });
     }
   };
 
@@ -219,11 +245,25 @@ export const ProductEditForm = () => {
       <h2>Edit Product #{record.id}</h2>
       <label>
         Product Name
-        <input type="text" value={name} onChange={(event) => setName(event.target.value)} required />
+        <input
+          type="text"
+          value={name}
+          onChange={(event) => {
+            return setName(event.target.value);
+          }}
+          required
+        />
       </label>
       <label>
         Price
-        <input type="number" value={price} onChange={(event) => setPrice(Number(event.target.value))} required />
+        <input
+          type="number"
+          value={price}
+          onChange={(event) => {
+            return setPrice(Number(event.target.value));
+          }}
+          required
+        />
       </label>
       <div>
         <button type="submit" disabled={saving}>
@@ -237,11 +277,13 @@ export const ProductEditForm = () => {
   );
 };
 
-export const ProductEditPage = () => (
-  <EditBase resource="products" redirect="list">
-    <ProductEditForm />
-  </EditBase>
-);
+export const ProductEditPage = () => {
+  return (
+    <EditBase resource="products" redirect="list">
+      <ProductEditForm />
+    </EditBase>
+  );
+};
 ```
 
 `EditBase` supplies `EditContext` from `getOne`, and `useDeleteController` handles record removal.

@@ -112,6 +112,8 @@ const referencesSidebar: DefaultTheme.SidebarItem[] = [
           { text: 'useStoredState', link: '/references/hooks/stored-state' },
         ],
       },
+      { text: 'Runtime config', link: '/references/runtime-config' },
+      { text: 'Browser storage and clipboard', link: '/references/browser-helpers' },
       { text: 'Testing', link: '/references/testing' },
     ],
   },

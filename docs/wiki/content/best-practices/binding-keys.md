@@ -5,7 +5,7 @@ description: Which key do I write, and when? Resolve a class by the class, use t
 
 # Binding keys and registration
 
-Every service, repository, provider and option lives in the container under a string key. This page answers one question: which key do you write, and when? Most of the time the answer is none.
+Every service, repository, provider and option lives in the container under a string key. This page has one question: which key do you write, and when? Most of the time the answer is none.
 
 ## A class: resolve it by the class
 
@@ -34,35 +34,17 @@ export class App extends BaseArdorApplication {
 
 A class that needs a key of its own takes `binding: { namespace, key }` on its stereotype and is still resolved by `{ target }`.
 
-## A value with no class: a literal key
+## A value with no class: a typed key
 
 Only a value that is not a class takes a key you write: an option object, a constant, a provider. Keep each such key as a `static readonly` member of a constants class, made with `BindingKey.build<T>` so `useInjectable` returns its type with no generic. See [Module augmentation](./module-augmentation) for typing the keys of values you bind by hand, and [Services](./services#reach-the-data-provider-from-a-service) for a service that injects the data provider.
 
 ## Never hard-code a key CoreBindings already has
 
-`CoreBindings` is a class of static readonly keys, each made by `BindingKey.build<T>` with the type of its value. A few of them:
-
-```ts no-check
-export class CoreBindings {
-  static readonly APPLICATION_INSTANCE = BindingKey.build<AbstractArdorApplication>({
-    key: '@app/application/instance',
-  });
-
-  static readonly FEATURES = BindingKey.build<Array<IFeatureBase>>({
-    key: '@app/application/features',
-  });
-
-  static readonly AUTH_PROVIDER_OPTIONS = BindingKey.build<TAuthProviderOptions>({
-    key: '@app/application/options/auth',
-  });
-}
-```
-
-Write `CoreBindings.DEFAULT_REST_DATA_PROVIDER`, never `'@app/application/data/rest/default'`. The string is an implementation detail; the constant is the contract. The twelve keys are in the [Binding keys reference](../references/binding-keys).
+`CoreBindings` holds the keys of the framework, each made by `BindingKey.build<T>` with the type of its value. For example, write `CoreBindings.DEFAULT_REST_DATA_PROVIDER`, never `'@app/application/data/rest/default'`. The string is an implementation detail; the constant is the contract. The twelve keys are in the [Binding keys reference](../references/binding-keys).
 
 ## Session keys: ask the auth service
 
-An application with an `IApplicationInfo.id` keeps its session under scoped keys. `authService.keys` returns the keys of this application, and `LocalStorageKeys.scoped({ id })` returns them from an `id`. The bare constants (`KEY_AUTH_TOKEN` and the other two) are the keys of an application with no `id`.
+An application with an `IApplicationInfo.id` keeps its session under scoped keys. `authService.keys` returns the keys of this application, and `LocalStorageKeys.scoped({ id })` returns them from an `id`. The bare constants (`KEY_AUTH_TOKEN`, `KEY_AUTH_IDENTITY` and `KEY_AUTH_PERMISSION`, listed in [`LocalStorageKeys`](../references/binding-keys#localstoragekeys)) are the keys of an application with no `id`.
 
 ```ts
 import { LocalStorageKeys } from '@venizia/ardor';

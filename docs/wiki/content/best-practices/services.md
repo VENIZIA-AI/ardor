@@ -1,6 +1,6 @@
 ---
 title: Writing services and repositories
-description: How to write ARDOR services on BaseService and resource repositories on HTTPRepository - options objects, the @api() decorator, error handling, and how components reach them through the container.
+description: How to write ARDOR services on BaseService and resource repositories on HTTPRepository, with options objects, the @api() decorator, error handling, and how components reach them through the container.
 ---
 
 # Writing services and repositories
@@ -9,18 +9,18 @@ A service is a plain class that owns one job and one logger: extend `BaseService
 
 ## Prerequisites
 
-A running ARDOR application with a container - see the [quickstart](../guides/get-started/5-minute-quickstart).
+A running ARDOR application with a container: see the [quickstart](../guides/get-started/5-minute-quickstart).
 
 ## Quick Reference
 
 | Export | Kind | Use it for |
 | --- | --- | --- |
-| `BaseService` | class | Any service. Takes `{ scope }` and sets `this.logger`. |
+| `BaseService` | class | Any service. Takes `{ scope, identifier? }` and gives `this.logger`. |
 | `@service()` | decorator | Marks the class. Once `artifacts()` registers it, components resolve it with `Ardor.useService({ target })`. |
 | `HTTPRepository` | class | Reads and writes one backend resource over an `HTTPDataSource`. From `@venizia/ardor/repository`. |
 | `@repository()` | decorator | Marks the repository and injects its datasource into constructor parameter 0. `artifacts()` registers it. |
 | `api` | function | Method decorator for any `BaseService`. Logs a failure with the method name, then rethrows. |
-| `ISendParams` / `INetworkResponse` | interface | The kernel's transport contract. Enough for a service - no react-admin types needed. |
+| `ISendParams` / `INetworkResponse` | interface | The kernel's transport contract. Enough for a service: no react-admin types needed. |
 | `Ardor.useService` / `Ardor.useRepository` | const | How a component resolves a service or a repository from the container. |
 
 ## BaseService: scope + logger
@@ -31,7 +31,7 @@ A running ARDOR application with a container - see the [quickstart](../guides/ge
 class BaseService {
   scope: string;
   logger: ILogger; // IGNIS's, resolved on first use
-  constructor(opts: { scope: string });
+  constructor(opts: { scope: string; identifier?: string });
 }
 ```
 
@@ -81,8 +81,8 @@ export class ProductRepository extends HTTPRepository<IProduct> {
     super({ dataSource, resource: 'products' });
   }
 
-  countAbove(opts: { price: number }) {
-    return this.count({ where: { price: { gte: opts.price } } });
+  countOver(opts: { price: number }) {
+    return this.count({ where: { price: { gt: opts.price } } });
   }
 
   reprice(opts: { id: number; price: number }) {
@@ -95,7 +95,7 @@ See the [repository reference](../references/repository) for the datasource sett
 
 ### A route beside the CRUD ones
 
-A route that is not a read or a write of the resource, such as `POST products/import`, is called with `this.execute({ paths, body, schema })` inside the repository; `query` adds a query string. It sends through the datasource, with the auth token, and throws as every repository call does. With a zod `schema` it returns the answer, parsed and typed by the schema; an answer the schema refuses throws a `FetchSchemaError` (502). Without a `schema` it returns `void`: the answer is not returned, so there is no type to write.
+A route that is not a read or a write of the resource, such as `POST products/import`, is called with `this.execute({ paths, body, schema })` inside the repository; `query` adds a query string. It sends through the datasource, with the auth token, and throws as every repository call does. With a zod `schema` it returns the response body, parsed and typed by the schema; a body the schema refuses throws a `FetchSchemaError` (502). Without a `schema` it returns `void`: the body is not returned, so there is no type to write. `execute` is `protected`, so call it from inside the repository; `zod` is your own dependency, not a peer of `@venizia/ardor`.
 
 ```ts no-check
 import { HTTP } from '@venizia/ignis-helpers/common';
@@ -173,7 +173,7 @@ export class PricingService extends BaseService {
 
 ## Return `response.data`
 
-When a method goes through the kernel transport, unwrap the response before returning. The caller wants the payload, not the envelope. Keep the envelope handling inside the service. `IDataProvider.send` is the transport call: it takes the resource and an `ISendParams` and answers an `INetworkResponse`.
+When a method goes through the kernel transport, unwrap the response before returning. The caller wants the payload, not the envelope. Keep the envelope handling inside the service. `IDataProvider.send` is the transport call: it takes the resource and an `ISendParams` and returns an `INetworkResponse`.
 
 ```ts
 import { HTTP } from '@venizia/ignis-helpers/common';
@@ -202,11 +202,11 @@ const isQuote = (value: unknown): value is IQuote =>
   'total' in value &&
   typeof value.total === 'number';
 
-// A zod schema would do the same: `parse` answers the checked value and throws what it refuses.
+// A zod schema would do the same: `parse` returns the checked value and throws what it refuses.
 const quoteListSchema: IResponseSchema<Array<IQuote>> = {
   parse: (data) => {
     if (!Array.isArray(data) || !data.every(isQuote)) {
-      throw getError({ message: '[list] the answer is not a list of quotes' });
+      throw getError({ message: '[list] the response is not a list of quotes' });
     }
 
     return data;
@@ -225,7 +225,7 @@ export class QuoteService extends BaseService {
   @api()
   async list(): Promise<Array<IQuote>> {
     const response = await this.dataProvider.send({
-      // Checks the answer and types `data`; a zod schema fits.
+      // Checks the response and types `data`; a zod schema fits.
       schema: quoteListSchema,
       resource: 'quotes',
       params: { method: HTTP.Methods.GET },
@@ -263,10 +263,11 @@ So do not keep per-request state on the class. No `this.currentId`, no `this.las
 
 ## Where a service lives and how a component reaches it
 
-Register the class by stereotype (`@service()`, `@repository()`) with `AutoArtifacts` in `artifacts()`, or by hand (`this.service(PricingService)`, `this.repository(ProductRepository)`); either binds a singleton and records the key on the class. A component does not import the class and `new` it. It asks the container by class, and the hook checks the class is bound under `services.` or `repositories.`.
+A stereotype (`@service()`, `@repository()`) alone registers nothing. List the class with `AutoArtifacts` in `artifacts()` (see [Auto boot](../guides/core-concepts/auto-boot)), in `bindingList()` or a feature, or register it by hand (`this.service(PricingService)`, `this.repository(ProductRepository)`); either binds a singleton and records the key on the class. A component does not import the class and `new` it. It asks the container by class, and the hook checks the class is bound under `services.` or `repositories.`.
 
 ```tsx
-import { Ardor, BaseService, repository, service } from '@venizia/ardor';
+import { Ardor, BaseService, datasource, repository, RepositoryTypes, service } from '@venizia/ardor';
+import { HTTPDataSource, HTTPRepository } from '@venizia/ardor/repository';
 import { useEffect, useState } from 'react';
 
 @service()
@@ -280,10 +281,28 @@ export class PricingService extends BaseService {
   }
 }
 
-@repository()
-export class ProductRepository {
-  countAbove(opts: { price: number }): Promise<number> {
-    return Promise.resolve(opts.price > 100 ? 0 : 7);
+interface IProduct {
+  id: number;
+  price: number;
+}
+
+@datasource()
+export class APIDataSource extends HTTPDataSource {
+  constructor() {
+    super({ baseURL: '/api' });
+  }
+}
+
+@repository({ type: RepositoryTypes.REMOTE, dataSource: APIDataSource })
+export class ProductRepository extends HTTPRepository<IProduct> {
+  constructor(dataSource: APIDataSource) {
+    super({ dataSource, resource: 'products' });
+  }
+
+  async countOver(opts: { price: number }): Promise<number> {
+    const { count } = await this.count({ where: { price: { gt: opts.price } } });
+
+    return count;
   }
 }
 
@@ -295,7 +314,7 @@ export function ProductPrice(props: { id: number }) {
 
   useEffect(() => {
     pricing.getPrice({ id: props.id }).then(setPrice);
-    products.countAbove({ price: 100 }).then(setExpensive);
+    products.countOver({ price: 100 }).then(setExpensive);
   }, [pricing, products, props.id]);
 
   return (
@@ -344,15 +363,15 @@ ARDOR's own APIs take options objects: `bind({ key })`, `inject({ key })`, `supe
 - **Expecting `@api()` to swallow errors.** It logs and rethrows. The caller still gets the error.
 - **Decorating a sync method.** `@api()` replaces the method with an `async` function. The result is always a promise.
 - **Reusing a scope.** Two classes with one scope are indistinguishable in the log.
-- **Hiding debug lines by accident.** Each level is written through the console method of the same name (`console.debug`, `info`, `warn`, `error`). Browsers hide `console.debug` under the default filter, so enable the Verbose level to see debug output.
+- **Hiding debug lines by accident.** `debug` is off in a browser, which has no `process.env.DEBUG`: call `LoggerFactory.use({ level })` to turn it on. Browsers also hide `console.debug` under the default filter, so enable the Verbose level in the developer tools.
 - **Storing request state on the class.** The service is a singleton. State on the instance is shared by every caller.
 - **Leaving out the stereotype.** A class with no `@service()` and no `this.service(X)` has no recorded key, so `Ardor.useService({ target })` throws.
 
 ## Related
 
-- [Binding keys](./binding-keys) - naming and registering services and repositories in the container
-- [Hooks](../references/hooks) - `useService`, `useRepository` and the other React hooks
-- [Network](../references/network) - the transport a service calls
-- [Data provider](../references/data-provider) - where react-admin types belong
-- [Types](../references/types) - `ISendParams`, `INetworkResponse`, and other kernel types
-- [Module augmentation](./module-augmentation) - typing translation keys and the keys of values bound by hand
+- [Binding keys](./binding-keys): naming and registering services and repositories in the container
+- [Hooks](../references/hooks): `useService`, `useRepository` and the other React hooks
+- [Network](../references/network): the transport a service calls
+- [Data provider](../references/data-provider): where react-admin types belong
+- [Types](../references/types): `ISendParams`, `INetworkResponse`, and other kernel types
+- [Module augmentation](./module-augmentation): typing translation keys and the keys of values bound by hand

@@ -44,4 +44,4 @@ export function Panel() {
 - **An app that wrote its own storage helper or its own `ResizeObserver` hook.** You can switch to these. Nothing is removed.
 - **All other apps.** No action needed.
 
-See [Browser storage](../references/#browser-storage) and [Hooks](../references/hooks#usestoredstate).
+See [Browser storage](../references/browser-helpers#browser-storage) and [Hooks](../references/hooks#usestoredstate).

@@ -9,7 +9,7 @@ description: When to declare an endpoint as no-auth, how the one-refresh-one-ret
 
 ## Prerequisites
 
-You have a `DefaultNetworkRequestService` (usually reached through `getNetworkService()` on the data provider) and a `DefaultAuthProvider` in your application - see [Network](../references/network) and [Auth provider](../references/auth-provider).
+You have a `DefaultNetworkRequestService` (usually reached through `getNetworkService()` on the data provider) and a `DefaultAuthProvider` in your application; see [Network](../references/network) and [Auth provider](../references/auth-provider).
 
 ## Quick Reference
 
@@ -19,11 +19,11 @@ You have a `DefaultNetworkRequestService` (usually reached through `getNetworkSe
 | `DefaultRestDataProvider` | class | `createNetworkService()` returns the service; override it to return your subclass |
 | `INoAuthOptions` | interface | The `noAuth` options: `paths`, `regex` |
 | `TNoAuthPathRegex` | type | A string, a `RegExp`, or an array of either |
-| `IAuthRecoveryOptions` | interface | `refreshTokenPath` - data only |
+| `IAuthRecoveryOptions` | interface | `refreshTokenPath`: data only |
 | `DefaultAuthProvider` | class | Owns `login`, `logout`, `checkError`, `refreshToken` |
 | `DefaultAuthService` | class | `saveAuth`, `getAuth`, `getUser`, `cleanUp` |
 | `IAuthProviderOptions` | interface | `paths.signIn`, `paths.checkAuth`, `paths.afterLogin` |
-| `LocalStorageKeys` | class | `KEY_AUTH_TOKEN` - the storage key the request service reads |
+| `LocalStorageKeys` | class | `KEY_AUTH_TOKEN`: the storage key the request service reads |
 
 The protected hooks of `DefaultNetworkRequestService` that you override are `refreshToken`, `onAuthFailure`, `resolveAuthToken` and `isNoAuthPath`.
 
@@ -55,6 +55,8 @@ declare class DefaultNetworkRequestService {
     baseURL?: string;
     headers?: HeadersInit;
     authRecovery?: IAuthRecoveryOptions;
+    authService?: DefaultAuthService;
+    timeout?: TRequestTimeoutOptions;
   });
 
   protected isNoAuthPath(opts: { resource?: string; paths?: string[] }): boolean;
@@ -63,10 +65,10 @@ declare class DefaultNetworkRequestService {
 
 How `isNoAuthPath` decides, in order:
 
-1. `noAuth.paths` - an exact string match against `resource`.
-2. `noAuth.regex` - each pattern is tested against `resource` and against `paths.join('/')`. String patterns are compiled with `new RegExp`; an invalid pattern is logged and skipped. `lastIndex` is reset before each test, so global patterns are safe.
+1. `noAuth.paths`: an exact string match against `resource`.
+2. `noAuth.regex`: each pattern is tested against `resource` and against `paths.join('/')`. String patterns are compiled with `new RegExp`; an invalid pattern is logged and skipped. `lastIndex` is reset before each test, so global patterns are safe.
 
-To send no token at all - a service that talks to an API with no sign-in - set `noAuth: { regex: /./ }`. Every path then matches, the service never attaches a token, and recovery is off with it (`AuthRecoveryHelper.canRecover` checks `isNoAuthPath`).
+To send no token at all (a service that talks to an API with no sign-in), set `noAuth: { regex: /./ }`. Every path then matches, the service never attaches a token, and recovery is off with it (`AuthRecoveryHelper.canRecover` checks `isNoAuthPath`).
 
 Keep the list small and explicit. The sign-in path and the refresh path belong there. Public, unauthenticated reads belong there. Nothing else does.
 
@@ -119,38 +121,12 @@ declare class DefaultNetworkRequestService {
 
 What the service guarantees:
 
-- **Recovery only runs when it can help.** `AuthRecoveryHelper.canRecover({ paths })` returns `false` when the path is a no-auth path, or when the joined path contains `refreshTokenPath`. A `401` from either surfaces immediately. A service with no `refreshTokenPath` (or no auth service) that does not override `refreshToken` refreshes nothing: the hook resolves `false`, nothing is retried, and the `401` stands.
-- **One refresh per burst.** `refresh()` (`AuthRecoveryHelper.refresh`) stores the in-flight promise. Every `401` that arrives while a refresh is running awaits the same promise. The slot is cleared in `finally`, so the next burst starts a new refresh.
+- **Recovery only runs when it can help.** `AuthRecoveryHelper.canRecover({ paths })` returns `false` when the path is a no-auth path, or when the joined path holds `refreshTokenPath` as whole path segments (query and hash stripped). A `401` from either surfaces immediately. A service with no `refreshTokenPath` (or no auth service) that does not override `refreshToken` refreshes nothing: the hook resolves `false`, nothing is retried, and the `401` stands.
+- **One refresh per session.** Every `401` that arrives while a refresh is running awaits the same refresh, and the next burst starts a new one. A failed refresh runs `onAuthFailure` once.
 - **One retry.** When `refresh()` resolves `true`, the original request is sent again once, with the new token. The service does not loop.
 - **Only the same origin.** Recovery runs for a request to the origin of `baseURL`. A `401` from a URL on another origin surfaces as it is: no token is sent there, and none is refreshed for it.
 - **A stream body is not sent twice.** After a refresh, a request whose body is a `ReadableStream` cannot be sent again. It rejects with a message that says so; send the request again from your code, or use a body that can be read again (`FormData`, `Blob`, a string).
-- **Failure is contained.** If `refreshToken` rejects - or throws synchronously, which is why the chain starts with `Promise.resolve().then(...)` - `onAuthFailure` runs once, `refresh()` resolves `false`, and the original `401` is what the caller sees. If `onAuthFailure` itself throws, that is logged and swallowed; it never masks the `401`.
-
-```ts no-check
-class AuthRecoveryHelper {
-  ...
-
-  refresh(): Promise<boolean> {
-    this.refreshing ??= Promise.resolve()
-      .then(() => this.opts.refresh()) // the service's refreshToken hook
-      .catch(async (error) => {
-        this.logger.error('[refresh] refreshToken failed | error: %o', error);
-
-        try {
-          await this.opts.onFailure(); // the service's onAuthFailure hook
-        } catch (failure) {
-          this.logger.error('[refresh] onAuthFailure failed | error: %o', failure);
-        }
-        return false;
-      })
-      .finally(() => {
-        this.refreshing = null;
-      });
-
-    return this.refreshing;
-  }
-}
-```
+- **Failure is contained.** If `refreshToken` rejects or throws synchronously, `onAuthFailure` runs once, `refresh()` resolves `false`, and the original `401` is what the caller sees. If `onAuthFailure` itself throws, that is logged and swallowed; it never masks the `401`.
 
 `refreshTokenPath` and `noAuth.paths` are two separate guards. Setting `refreshTokenPath` stops a `401` from the refresh request from starting another refresh; set it in every case. Putting the refresh path in `noAuth.paths` stops the expired token from being attached to the refresh request; do it only when the endpoint identifies the session by other means, such as a cookie. The default `refreshToken` posts no body, so an endpoint that reads the session from the expired token needs the path left out of `noAuth.paths`.
 
@@ -158,14 +134,17 @@ class AuthRecoveryHelper {
 
 When `authRecovery.refreshTokenPath` is set and the data provider found the auth service in the container (`CoreBindings.DEFAULT_AUTH_SERVICE`), the default `refreshToken` needs no subclass. It POSTs to that path with no body, reads the new token from the answer, and saves it through the auth service. The request carries the expired token only when the path is not in `noAuth.paths`; with the path in `noAuth.paths` the server must identify the session by other means, such as a cookie.
 
-- **The answer.** `{ token: { value, type } }` or `{ token: '<jwt>' }`; nothing else is read, because a refresh keeps the same user. An answer without a token is a failed refresh: `onAuthFailure` runs once and the `401` stands. Override `readRefreshedToken({ data })` for another shape.
-- **The session changed meanwhile.** The refresh is for the session that asked. If the user signed out or another user signed in while the request was in flight, nothing is saved and the `401` stands; a refresh that fails after such a change does not run `onAuthFailure`, since the session it was for is gone. If the same user now holds another token (another tab refreshed, or a new sign-in), that token is kept and the request is retried with it. A `401` that arrives after the user who sent the request has gone starts no refresh and replays nothing: `doRequest` rejects it with a `401` whose `normalized.code` is `SESSION_CHANGED_CODE`, a request of a repository (`getDataSourceAuth`) rejects the same way and is not sent again, and `DefaultAuthProvider.checkError` resolves for that code and leaves the signed-in session alone. An override of `checkError` must do the same for that code. The check is made again after the refresh and after the retry, so a user switch while the refresh is in flight, or inside a `refreshToken` override that answers `true`, ends the same way. The shared refresh is one per session: a `401` of the next user never waits for the first user's refresh.
+- **The response.** `{ token: { value, type } }` or `{ token: '<jwt>' }`; nothing else is read, because a refresh keeps the same user. A response without a token is a failed refresh: `onAuthFailure` runs once and the `401` stands. Override `readRefreshedToken({ data })` for another shape.
+- **The session changed meanwhile.** The refresh is for the session that asked. If the user signed out or another user signed in while the request was in flight, nothing is saved and the `401` stands. A refresh that fails after such a change does not run `onAuthFailure`, since its session is gone.
+- **The same user, another token.** If another tab refreshed or the user signed in again, that token is kept and the request is retried with it.
+- **A `401` after the user has gone.** It starts no refresh and replays nothing: `doRequest` rejects it with a `401` whose `normalized.code` is `SESSION_CHANGED_CODE`, and a repository request (`getDataSourceAuth`) rejects the same way. `DefaultAuthProvider.checkError` resolves for that code and leaves the signed-in session alone; an override of `checkError` must do the same.
+- **A user switch during the refresh.** The check runs again after the refresh and after the retry, so a switch while the refresh is in flight, or inside a `refreshToken` override that returns `true`, ends the same way. The next user's `401` never waits for the first user's refresh.
 - **A refresh that ends the session.** An `onAuthFailure` that signs the user out leaves the `401` as it is: nobody is signed in whom the code would protect, so `checkError` still sends the app to sign-in.
 - **A store of your own.** The default saves through the auth service, which keeps the session in `localStorage`. A subclass whose `resolveAuthToken` reads another store does not see the refreshed token: override `refreshToken` as well.
 - **What is kept.** The stored `username`, `referenceId` and `provider`, and the roles, are not touched: the refresh saves only the token and the user id, so a refresh answer that carries roles in another shape cannot wipe them.
-- **Who hears it.** Subscribers of the auth service (the session hooks) run once after the refresh, as after `login`.
+- **Who is notified.** Subscribers of the auth service (the session hooks) run once after the refresh, as after `login`.
 
-Write the subclass below only for a refresh the default does not cover: a body, another answer than the token, a store that is not the auth service.
+Write the subclass below only for a refresh the default does not cover: a body, another response than the token, a store that is not the auth service.
 
 ## Wiring the refresh
 
@@ -187,7 +166,7 @@ import {
 const refreshAnswer: IResponseSchema<{ token: string }> = {
   parse: (data) => {
     if (typeof data !== 'object' || data === null || !('token' in data) || typeof data.token !== 'string') {
-      throw getError({ message: '[refreshToken] the answer carries no token' });
+      throw getError({ message: '[refreshToken] the response carries no token' });
     }
 
     return { token: data.token };
@@ -227,7 +206,7 @@ export class AppNetworkService extends DefaultNetworkRequestService {
 }
 ```
 
-Second, return it from `DefaultRestDataProvider.createNetworkService()`, which is called once, on first use. The options keep only data, so the subclass takes them straight from `restDataProviderOptions`. The refresh path is in `noAuth.paths`; `refreshTokenPath` adds the second guard:
+Second, return it from `DefaultRestDataProvider.createNetworkService()`, which is called once, on first use. The options keep only data, so the subclass takes them straight from `restDataProviderOptions`. For a cookie-based refresh, list the refresh path in `noAuth.paths` too; `refreshTokenPath` adds the second guard:
 
 ```ts
 import { DefaultNetworkRequestService, DefaultRestDataProvider } from '@venizia/ardor';
@@ -250,7 +229,7 @@ export class AppRestDataProvider extends DefaultRestDataProvider {
 }
 ```
 
-Bind that provider subclass under `CoreBindings.DEFAULT_REST_DATA_PROVIDER`, in place of `DefaultRestDataProvider`:
+Bind that provider subclass under `CoreBindings.DEFAULT_REST_DATA_PROVIDER`, in place of `DefaultRestDataProvider`. List `ProviderConfiguration` in `artifacts()` or the `configurations` of a feature, or bind the provider in `bindContext()` with `.toProvider(AppRestDataProvider).setScope(BindingScopes.SINGLETON)`:
 
 ```ts
 import {
@@ -286,7 +265,7 @@ You do not have to call `cleanUp` in `onAuthFailure` when the request came from 
 
 What the browser stores about the user is not proof of anything. What the roles and the identity may be used for is in [the sign-in contract](../references/auth-provider#the-sign-in-contract).
 
-The request service stores nothing itself. It asks its `resolveAuthToken()` hook, which by default is `DefaultNetworkRequestService.readAuthTokenFromStorage()` (it delegates to `AuthTokenStore.read()`, which `DefaultAuthService.getAuth()` uses too) - `localStorage` under `LocalStorageKeys.KEY_AUTH_TOKEN`, parsed as a JSON object with a `value` and an optional `type` (defaults to `Bearer`) and `provider`. It returns `undefined` where there is no `localStorage` or the stored value does not parse.
+The request service stores nothing itself. It asks its `resolveAuthToken()` hook, which by default is `DefaultNetworkRequestService.readAuthTokenFromStorage()` (it delegates to `AuthTokenStore.read()`, which `DefaultAuthService.getAuth()` uses too): `localStorage` under `LocalStorageKeys.KEY_AUTH_TOKEN`, parsed as a JSON object with a `value` and an optional `type` (defaults to `Bearer`) and `provider`. It returns `undefined` where there is no `localStorage` or the stored value does not parse.
 
 `resolveAuthToken()` is the one way to supply a token from somewhere else. Override it in the service subclass to read another store or to hold the token in memory:
 
@@ -302,12 +281,11 @@ export class MemoryTokenNetworkService extends DefaultNetworkRequestService {
 }
 ```
 
-An HTTP repository should share both the token and the refresh. The data provider's `getDataSourceAuth()` hands an `HTTPDataSource` four settings, read on every send: the session headers and the timezone, the request channel and tracing id, the token on every path but a no-auth one, and an `onUnauthorized` that joins the service's refresh, except on a no-auth path. So a screen reading through `@venizia/ardor/repository` sends what the data provider sends, and a `401` on either side triggers one `refreshToken` call between them:
+An HTTP repository should share both the token and the refresh. The data provider's `getDataSourceAuth()` gives an `HTTPDataSource` three settings, read on every send: `resolvers` (the session headers, timezone, request channel and tracing id, and the token on every path but a no-auth one), an `onUnauthorized` that joins the service's refresh except on a no-auth path, and `errorRootKey`. So a screen reading through `@venizia/ardor/repository` sends what the data provider sends, and a `401` on either side triggers one `refreshToken` call between them:
 
 ```ts
-import { CoreBindings, datasource, type IDataProvider } from '@venizia/ardor';
+import { CoreBindings, datasource, type IDataProvider, inject } from '@venizia/ardor';
 import { HTTPDataSource } from '@venizia/ardor/repository';
-import { inject } from '@venizia/ignis-inversion';
 
 @datasource()
 export class APIDataSource extends HTTPDataSource {
@@ -319,13 +297,13 @@ export class APIDataSource extends HTTPDataSource {
 }
 ```
 
-`getDataSourceAuth()` also sets `errorRootKey: 'error'`, so a repository error keeps the server's `normalized.code`, as the data provider's does. The refresh is shared by every call in flight, so one call's abort never cancels it: the aborted call is just not retried once the refresh settles.
+`errorRootKey: 'error'` keeps the server's `normalized.code` in a repository error, as in the data provider's. List `APIDataSource` in `artifacts()`, or register it with `this.dataSource(APIDataSource)` in `bindContext()`. The refresh is shared by every call in flight, so one call's abort never cancels it: the aborted call is just not retried once the refresh settles.
 
 The data provider follows the same rule. react-admin aborts a read it no longer needs (the provider sets `supportAbortSignal: true`). When that read's `401` started the refresh, the refresh runs on, the other calls waiting on it retry with the new token, and the aborted call rejects with its `AbortError` and sends no retry. An abort is not a `401`: it never starts a refresh, and `checkError` resolves for it, so the session stays. With a `timeout` in the data provider options, the refresh request gets its own timeout too, so a hung refresh endpoint fails the refresh instead of holding every waiting call.
 
-The data provider must be a singleton. Declare it with `@provide` in a `@configuration()` class - `registerArtifacts()` binds it as a singleton. A bare `bind().toProvider()` in `bindContext()` is transient, so the datasource would receive its own data provider, with its own network service, token and refresh. Without a `refreshToken` override, a `401` from the repository stands, as it does for the data provider.
+The data provider must be a singleton. Declare it with `@provide` in a `@configuration()` class that `artifacts()` lists: registering it binds it as a singleton. A bare `bind().toProvider()` in `bindContext()` is transient, so the datasource would receive its own data provider, with its own network service, token and refresh. Without a `refreshToken` override, a `401` from the repository stands, as it does for the data provider.
 
-`DefaultAuthProvider` writes the token in exactly one place - `login`, via `authService.saveAuth` - and clears it in exactly one way - `authService.cleanUp`, called from `logout` and from `checkError` on a `401`. The only other writer is your `refreshToken` hook, which stores the refreshed token under the same key. Keep it that way: do not write the key from components, and do not clear it from anywhere but `cleanUp`.
+`DefaultAuthProvider` writes the token in exactly one place (`login`, via `authService.saveAuth`) and clears it in exactly one way (`authService.cleanUp`), called from `logout` and from `checkError` on a `401` (unless the rejection sets `logoutUser: false`). The only other writer is your `refreshToken` hook, which stores the refreshed token under the same key. Keep it that way: do not write the key from components, and do not clear it from anywhere but `cleanUp`.
 
 ## Common pitfalls
 
@@ -333,7 +311,7 @@ The data provider must be a singleton. Declare it with `@provide` in a `@configu
 - **Forgetting the sign-in path.** `getRequestAuthorizationHeader` throws before the request is sent, so `login` rejects with `Invalid auth token to fetch!` and never reaches the server. `paths.signIn` defaults to `/auth/sign-in`; whatever you configure must also be in `noAuth.paths`.
 - **Forgetting the refresh path.** Without it the service attaches the expired token to the refresh request. Without `refreshTokenPath` a `401` from the refresh request starts another refresh. Declare both.
 - **Expecting recovery with no `refreshTokenPath`.** Without the path the default hook resolves `false`: nothing is refreshed, nothing is retried, and the `401` stands. Set `authRecovery.refreshTokenPath`, or write the subclass, return it from `createNetworkService()`, and bind that provider.
-- **Returning `true` without refreshing.** `true` means "the token is new, retry now". The retry then fails with the same `401`. Resolve `false` when there is nothing to refresh, and throw when the refresh failed - a thrown `refreshToken` is what runs `onAuthFailure`.
+- **Returning `true` without refreshing.** `true` means "the token is new, retry now". The retry then fails with the same `401`. Resolve `false` when there is nothing to refresh, and throw when the refresh failed: a thrown `refreshToken` is what runs `onAuthFailure`.
 - **Overriding `refreshToken` on the auth provider.** `DefaultAuthProvider.refreshToken()` only calls the service's `refresh()`. The refresh itself belongs to the service's hook, so a `401` and `useRefreshToken` make it in one place.
 - **Using `noAuth: { regex: /./ }` to "fix" a `401`.** It turns off the token for every request and turns off recovery with it (`AuthRecoveryHelper.canRecover` checks `isNoAuthPath`, which is always `true` then). It is only for a service that talks to an unauthenticated API.
 - **Using an invalid string in `noAuth.regex`.** The service logs it and drops it. The path stays authenticated and you find out from the `401`, not from a build error. Prefer a `RegExp` literal.
@@ -342,9 +320,9 @@ The data provider must be a singleton. Declare it with `@provide` in a `@configu
 
 ## Related
 
-- [Network](../references/network) - `DefaultNetworkRequestService` and the request helpers
-- [Data provider](../references/data-provider) - `createNetworkService()` and `IRestDataProviderOptions`
-- [Auth provider](../references/auth-provider) - `DefaultAuthProvider` and `IAuthProviderOptions`
-- [Binding keys](../references/binding-keys) - the `CoreBindings` used to resolve the service and the provider
-- [Binding keys best practices](./binding-keys)
-- [Services](./services)
+- [Network](../references/network): `DefaultNetworkRequestService` and the request helpers
+- [Data provider](../references/data-provider): `createNetworkService()` and `IRestDataProviderOptions`
+- [Auth provider](../references/auth-provider): `DefaultAuthProvider` and `IAuthProviderOptions`
+- [Binding keys](../references/binding-keys): the `CoreBindings` used to resolve the service and the provider
+- [Binding keys and registration](./binding-keys)
+- [Services and repositories](./services)

@@ -122,7 +122,7 @@ Returns `{ copy, isCopied }`. `copy({ value })` returns `Promise<boolean>` and n
 - `isCopied` is the result of the last copy. A new copy restarts the reset timer, and a failed copy sets it to `false`.
 - `copy` keeps its identity while `reset` stays the same, and the timer is cleared on unmount.
 - A `copy` still pending when the component unmounts starts a timer that sets nothing visible.
-- Outside React, call [`BrowserClipboard.writeText`](../index#browser-clipboard), which the hook uses.
+- Outside React, call [`BrowserClipboard.writeText`](../browser-helpers#browser-clipboard), which the hook uses.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
