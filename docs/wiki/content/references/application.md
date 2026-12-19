@@ -190,7 +190,7 @@ export class Shape {
 }
 ```
 
-An `IArtifactIndex` groups classes by category (`configurations`, `dataSources`, `components`, `repositories`, `services`, `controllers`, and `custom`, by type name, for the types you declared with `ArtifactTypes.define`). Its field names come from the installed IGNIS. A hand-written index types a component as IGNIS's `BaseComponent`; a configuration, here and in a feature's `configurations`, is a plain `@configuration()` class.
+An `IArtifactIndex` groups classes by category (`configurations`, `dataSources`, `components`, `repositories`, `services`, `controllers`, and `custom`, by type name, for the types you declared with `ArtifactTypes.define`). Its field names come from the installed IGNIS. A hand-written index types a component as IGNIS's `BaseComponent`. A configuration, here and in a feature's `configurations`, is a class decorated with `@configuration()`; it may extend `BaseConfiguration` or be a plain class.
 
 In an app the usual list is `[AutoArtifacts]` (from `@venizia/ignis-boot/auto`). It lists the decorated classes of the package's own `src`, and needs `IgnisArtifactsVitePlugin.create()` in the Vite config (see the [Quickstart](../guides/get-started/5-minute-quickstart)). An artifact group with `isArtifactGroup: true` provides inlined `content` or a `resolve()` function that IGNIS awaits when it registers.
 
