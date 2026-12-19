@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { ForeignFrame } from '../../../foreign/frame/index.ts';
-import { DirectIPCTransport, IPCMessageTypes } from '../../../foreign/ipc/index.ts';
+import { DirectIPCTransport, ForeignEvents, IPCMessageTypes } from '../../../foreign/ipc/index.ts';
 import { PortIPCTransport } from '../../../foreign/ipc/transports/port.transport.ts';
 import {
   ForeignFrameMessageTypes,
@@ -169,6 +169,39 @@ describe('ForeignFrame.remote', () => {
 
     expect(fromHost).toEqual([{ type: IPCMessageTypes.INVOKE, id: '1', command: 'ping' }]);
     expect(fromFrame).toEqual([{ type: IPCMessageTypes.RESULT, id: '9', result: 'pong' }]);
+  });
+
+  test('events of the frame count against the rate limit before the history acts on them', async () => {
+    const { frame, rendered, iframe } = startRender({ contractVersion: '1' });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    const framePort = new PortIPCTransport({ port: portOf({ frame, index: 0 }) });
+
+    const resize = (height: number) => {
+      framePort.send({
+        message: {
+          type: IPCMessageTypes.EMIT,
+          event: ForeignEvents.RESIZE,
+          data: { height },
+        },
+      });
+    };
+
+    for (let sent = 0; sent < 100; sent += 1) {
+      resize(10);
+    }
+
+    await Bun.sleep(30);
+    expect(iframe.style.height).toBe('10px');
+
+    for (let sent = 0; sent < 50; sent += 1) {
+      resize(999);
+    }
+
+    await Bun.sleep(30);
+    expect(iframe.style.height).toBe('10px');
   });
 
   test('drops what does not have the shape of a message', async () => {

@@ -50,6 +50,43 @@ const importedPackages = (opts: { directory: string }): Set<string> => {
   return found;
 };
 
+const rootCatalog = (): Record<string, string> => {
+  const root: { workspaces: { catalog: Record<string, string> } } = JSON.parse(
+    readFileSync(join(ROOT, 'package.json'), 'utf8'),
+  );
+
+  return root.workspaces.catalog;
+};
+
+describe('the peer floors follow the catalog', () => {
+  test('every IGNIS peer of an ARDOR package is the range of the catalog', () => {
+    const catalog = rootCatalog();
+    const stale = manifests.flatMap(({ manifest }) => {
+      const peers = Object.entries(manifest.peerDependencies ?? {}).filter(([name]) => {
+        return name.startsWith('@venizia/ignis-');
+      });
+
+      return peers
+        .filter(([name, range]) => {
+          return catalog[name] !== range;
+        })
+        .map(([name, range]) => {
+          return `${manifest.name} asks ${name} ${range}, the catalog has ${catalog[name]}`;
+        });
+    });
+
+    expect(stale).toEqual([]);
+  });
+
+  test('the app preset asks the dev-configs of the catalog', () => {
+    const preset: { peers: Record<string, string> } = JSON.parse(
+      readFileSync(join(ROOT, 'presets', 'app', 'preset.json'), 'utf8'),
+    );
+
+    expect(preset.peers['@venizia/dev-configs']).toBe(rootCatalog()['@venizia/dev-configs']);
+  });
+});
+
 describe('peer dependencies of the ARDOR packages', () => {
   test('no identity-sensitive package is a dependency', () => {
     const offenders = manifests.flatMap(({ manifest }) => {

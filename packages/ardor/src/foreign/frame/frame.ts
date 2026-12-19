@@ -1,7 +1,8 @@
 import { DurationMultipliers, HTTP, type IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
-import { IPCTimeouts } from '../ipc/common/constants/index.ts';
+import { IPCRateLimits, IPCTimeouts } from '../ipc/common/constants/index.ts';
+import { IPCRateCounter } from '../ipc/channel/rate-limit.ts';
 import { type IIPCTransport } from '../ipc/transports/transport.ts';
 import type { TIPCRateLimit } from '../ipc/common/types.ts';
 import { FrameHistory } from './history.ts';
@@ -42,6 +43,7 @@ interface IConnectionOptions {
   frame: HTMLIFrameElement;
   transport: IIPCTransport;
   basePath: string;
+  rateLimit: TIPCRateLimit | undefined;
 }
 
 /** One framed page wired to the host's transport; a reloaded frame replaces the port. */
@@ -49,6 +51,7 @@ class FrameConnection {
   private port: PortIPCTransport | undefined;
   private readonly unsubscribe: () => void;
   private readonly history: FrameHistory;
+  private readonly rate: IPCRateCounter;
   private readonly logger = LoggerFactory.getLogger([ForeignScopes.FRAME]);
   private readonly listener: (event: MessageEvent) => void;
   private isClosed = false;
@@ -62,6 +65,7 @@ class FrameConnection {
         this.port?.send({ message });
       },
     });
+    this.rate = new IPCRateCounter({ rateLimit: opts.rateLimit ?? IPCRateLimits.DEFAULT });
     this.unsubscribe = opts.transport.subscribe({
       handler: ({ message }) => {
         this.port?.send({ message });
@@ -175,7 +179,10 @@ class FrameConnection {
 
     port.subscribe({
       handler: ({ message }) => {
-        this.history.handle({ message });
+        if (this.rate.take()) {
+          this.history.handle({ message });
+        }
+
         this.opts.transport.send({ message });
       },
     });
@@ -257,6 +264,7 @@ export class ForeignFrame {
             frame: element,
             transport,
             basePath: basename ?? '/',
+            rateLimit,
           });
           dom.append(element);
           element.setAttribute('src', url);
