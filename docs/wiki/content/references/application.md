@@ -369,7 +369,7 @@ export function renderAdmin(application: BaseArdorApplication, reduxStore: Store
 
 `packages/kernel/src/application/abstract.ts` and `Feature.mount()` throw errors during startup and render when configuration constraints or artifact expectations are violated:
 
-The messages of `registerArtifacts()`, `bindingList()` and the artifact groups (`[registerArtifacts]`, `[bindingList]`, `[ArtifactGroup]`, `[artifacts]`) are listed with their cause and fix in [Auto boot: When it does not work](../guides/core-concepts/auto-boot#when-it-does-not-work). The `[features]` messages are in [Features: Mount order and conflict checks](./features#mount-order-and-conflict-checks).
+The messages of `registerArtifacts()`, `bindingList()` and the artifact groups (`[registerArtifacts]`, `[bindingList]`, `[ArtifactGroup]`, `[artifacts]`) are listed with their cause and fix in [Auto boot errors](../guides/core-concepts/auto-boot-errors). The `[features]` messages are in [Features: Mount order and conflict checks](./features#mount-order-and-conflict-checks).
 
 ### `[<caller>] Binding key already registered: '<key>'`
 

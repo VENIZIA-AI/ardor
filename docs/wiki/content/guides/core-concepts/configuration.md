@@ -43,7 +43,7 @@ export class ExampleConfiguration {
 
 ## Options and provider bindings
 
-The kernel defines twelve keys in `CoreBindings` (`packages/kernel/src/common/keys.ts`). An application binds the options keys; the framework binds the rest:
+The kernel defines twelve keys in `CoreBindings`. An application binds the options keys; the framework binds the rest:
 
 | Key | Value / Contract | Bound by | Reference |
 | --- | --- | --- | --- |
@@ -70,7 +70,7 @@ Build one image and run it in every environment: a value such as the API address
 
 - `RuntimeConfig.get({ key, buildTimeEnv, defaultValue, transform })` returns the value in `window.__APP_CONFIG__` (the `config.js` the container writes at start), else the build-time one you pass as `buildTimeEnv` (`import.meta.env`, which is what `vite dev` reads from `.env`), else `defaultValue`. A value that is empty or only spaces counts as unset, and a missing `window.__APP_CONFIG__` is not an error.
 - `RuntimeConfig.getRequired({ key, buildTimeEnv, transform })` is for a value the app cannot run without. It has no default and throws an `ApplicationError` that names the key, never the value, with `normalized.code` equal to `RUNTIME_CONFIG_REQUIRED_CODE`.
-- `transform` turns the string into a number or a boolean. With a `defaultValue`, an unset value answers it and `transform` is not called; without one, `get` hands `transform` `undefined`. For a set value, `defaultValue` applies when `transform` answers `undefined` or `null`. A `transform` that throws, or that answers nothing to `getRequired`, raises an error with `normalized.code` equal to `RUNTIME_CONFIG_INVALID_CODE`.
+- `transform` turns the string into a number or a boolean. With a `defaultValue`, an unset value returns it and `transform` is not called; without one, `get` hands `transform` `undefined`. For a set value, `defaultValue` applies when `transform` answers `undefined` or `null`. A `transform` that throws, or that answers nothing to `getRequired`, raises an error with `normalized.code` equal to `RUNTIME_CONFIG_INVALID_CODE`.
 
 ```ts
 import { RuntimeConfig } from '@venizia/ardor';
@@ -103,7 +103,7 @@ The `version` the preset writes into `getAppInfo()` is the placeholder `'0.0.0'`
 
 ## The bind order
 
-During `application.start()`, `preConfigure()` in `packages/kernel/src/application/abstract.ts` executes in exact order:
+During `application.start()`, `preConfigure()` executes in exact order:
 
 1. `this.bind({ key: CoreBindings.APPLICATION_INSTANCE }).toValue(this)` - Binds the application container instance itself. Bound directly by `preConfigure()`.
 2. `CoreBindings.APPLICATION_INFO` - Calls `getAppInfo()`, waits for it when it returns a promise, checks the result, and binds it: `start()` rejects an empty `name`, a `version` that is not a string and an invalid `id`. Bound directly by `preConfigure()`.
