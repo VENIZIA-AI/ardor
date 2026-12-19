@@ -79,9 +79,9 @@ export type UserLeaf = TFullPaths<UserRecord>;
 | `ISignInSession` | `interface` | Session data extracted on login, used in sign-in lifecycle hooks. | `userId`, `token`, `roles` |
 | `TAuthProviderOptions` | `type` | The value of `CoreBindings.AUTH_PROVIDER_OPTIONS`: `{ use: false }`, or `{ use: true }` with the paths below. | `use`, `paths` |
 | `IAuthProviderOptions` | `interface` | Auth provider endpoint paths, the `use: true` half of `TAuthProviderOptions`. | `paths.signIn`, e.g. `'/auth/sign-in'`; `paths.checkAuth`; `paths.afterLogin` |
-| `IAuthTokenRecord` | `interface` | Auth token payload, returned by `resolveAuthToken()`. | `value`, `type`, `provider` |
+| `IAuthTokenRecord` | `interface` | Auth token payload, returned by `resolveAuthToken()`. | `value`, `type`, `provider`, `userId` |
 | `IStoredAuthUser` | `interface` | The stored identity `getUser()` returns; every field is absent when nothing is stored; it has no index signature. | `userId`, `username`, `referenceId`, `provider` |
-| `IDataSourceRequestContext` | `interface` | Request context supplied to `HTTPDataSource` auth hooks. | `paths` |
+| `IDataSourceRequestContext` | `interface` | Request context supplied to `HTTPDataSource` auth hooks. | `paths`, `url` |
 | `IDataSourceAuth` | `interface` | Bridge settings returned by `getDataSourceAuth()`. | `resolvers` (`authToken`, `headers`), `onUnauthorized`, `errorRootKey` |
 | `IApplicationInfo` | `interface` | Application metadata, bound under `CoreBindings.APPLICATION_INFO`. | `name`, `version`, `description`, `id`, `author`; extends IGNIS's `IApplicationInfo`, so your own keys read as `unknown` |
 | `IFeatureBase` | `interface` | Base feature configuration, bound under `CoreBindings.FEATURES`. | `name`, `configurations`, `artifacts`, `permissions` |
@@ -113,9 +113,9 @@ export type UserLeaf = TFullPaths<UserRecord>;
 |---|---|---|---|
 | `HTTPDataSource` | `class` | Transport class managing HTTP requests for repositories. | - |
 | `HTTPRepository<E, P>` | `class` | Typed CRUD repository reading and writing a backend resource. | - |
-| `IHTTPDataSourceSettings` | `interface` | Constructor options for `HTTPDataSource`. | `baseURL`, headers, auth token, resolvers, retry hook |
-| `IHTTPReadResult<R>` | `interface` | Response from `HTTPDataSource.read` containing rows, range flag, and count. | - |
-| `IHTTPWriteResult<R>` | `interface` | Response from `HTTPDataSource.write` containing affected rows, count, and extras. | - |
+| `IHTTPDataSourceSettings` | `interface` | Constructor options for `HTTPDataSource`. | `baseURL`, `errorRootKey`, `headers`, `authToken`, `resolvers`, `onUnauthorized`, `fetch` |
+| `IHTTPReadResult<R>` | `interface` | Response from `HTTPDataSource.read`: the rows, whether a `Content-Range` came, its total and skip, and the extras. | - |
+| `IHTTPWriteResult<R>` | `interface` | Response from `HTTPDataSource.write`: the rows, the count, the status and the extras. | - |
 | `IHTTPCallOptions` | `interface` | Per-request options accepted by repository calls. | `headers`, `signal` |
 | `IAuthToken` | `interface` | Authentication token shape accepted by `HTTPDataSource`. | `value`, `type`, `provider` |
 | `THTTPHeaders` | `type` | Header inputs accepted by `HTTPDataSource`. | `Headers \| Array<[string, string]> \| Record<string, string>` |

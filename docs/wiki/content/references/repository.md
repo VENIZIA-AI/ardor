@@ -65,6 +65,9 @@ export class SharedSessionDataSource extends HTTPDataSource {
 - Cross-origin requests require the server to expose `Content-Range` in `Access-Control-Expose-Headers`.
 - If `Content-Range` carries an unknown total (`records 0-0/*` or `*/*`), `count` throws an error.
 - When an API exposes a dedicated count endpoint instead of `Content-Range`, pass `paths` to `HTTPRepository` (for example, `paths: { count: 'count' }`). It then queries `GET /{resource}/{paths.count}` with query `{ where }` and reads `{ count: number }` from the response body. If the response does not contain a finite number under `count`, it throws.
+- `findOne` and `findById` return `null` when the server has no such row.
+- An id in a path is one encoded segment, so an id with `/` or `?` reaches the server whole. An empty id, `.` and `..` throw a 400 before any request.
+- Every call takes `options.headers` and `options.signal`, which go with the request. The other shared repository options (`transaction`, `log`) are accepted and have no effect.
 - `search({ input })` posts `input` (`{ mode: 'keyword', query }` and the other modes) and returns `{ found, isFoundExact, hits }`. `found` is the total, and `isFoundExact` is `false` when it is an estimate. A response without `found` and `hits` throws.
 
 ```ts
@@ -120,7 +123,7 @@ export class ArticleRepository extends HTTPRepository<Article> {
 | `deleteById({ id })` | `DELETE /{resource}/{id}` | None (id in path) |
 | `deleteBy({ where })` | `DELETE /{resource}` | `{ where }` |
 
-- Every write method returns `{ data, count }`, where `count` reflects the server `x-response-count` header.
+- Every write method returns `{ data, count }`, where `count` reflects the server `x-response-count` header. With `options: { shouldReturn: false }`, `data` is `null`.
 - Bulk operations (`updateBy`, `deleteBy`) require a non-empty `where` selector. An empty `where` throws immediately before sending any HTTP request. IGNIS's `options.force` (an empty `where` on purpose) does not cross HTTP, so the repository has no way to send one.
 - There is no `createAll`: the REST backend contract does not define a bulk creation endpoint.
 
