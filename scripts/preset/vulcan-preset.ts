@@ -19,7 +19,7 @@ import { join, resolve } from 'node:path';
 const SECTIONS = ['dependencies', 'devDependencies', 'peers', 'peerDependencies'] as const;
 const KINDS = ['app', 'lib'] as const;
 /** What a lib shares with the app: the lint and format configs. A lib's own file of the same path wins. */
-const LIB_SHARED = ['.configs/lints', '.configs/formatters'];
+const LIB_SHARED = ['.configs/linters', '.configs/formatters'];
 const EXACT_SCOPE = '@venizia/';
 const RANGE_PREFIX = /^[\^~]/;
 

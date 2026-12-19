@@ -253,7 +253,7 @@ export class DefaultRestDataProvider<TResource extends string = string> extends 
   private adoptRecords<TResult>(opts: {
     response: Promise<INetworkResponse>;
   }): Promise<INetworkResponse<TResult>> {
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- ra-core's caller picks RecordType, which nothing here can check
+    // oxlint-disable-next-line @typescript-eslint/consistent-type-assertions -- ra-core's caller picks RecordType, which nothing here can check
     return opts.response as Promise<INetworkResponse<TResult>>;
   }
 

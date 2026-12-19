@@ -95,9 +95,9 @@ switch (type) {
 
 ## Strict TypeScript, avoid any
 
-No `any` unless truly unavoidable, and no cast (V-C-10): `consistent-type-assertions` is an error in
-the packages, the wiki scripts and the examples, tests exempt (`scripts/` is not checked). A boundary
-where one cannot be avoided carries `eslint-disable-next-line` with the reason on the same line.
+No `any` unless truly unavoidable, and no cast (V-C-10): `consistent-type-assertions` is a warning that fails lint (every lint
+script runs with `--max-warnings=0`) in the packages, the wiki scripts and the examples, tests exempt (`scripts/` turns it off). A boundary
+where one cannot be avoided carries `oxlint-disable-next-line` with the reason on the same line.
 
 ## State belongs to a class, not to the module
 

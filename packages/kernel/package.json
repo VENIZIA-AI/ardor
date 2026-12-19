@@ -70,6 +70,9 @@
     "access": "public"
   },
   "scripts": {
+    "fmt": "bun --config=../../.configs/formatters/fmt.toml fmt --no-script",
+    "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0",
+    "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix",
     "prepublishOnly": "make rebuild"
   },
   "devDependencies": {
@@ -81,19 +84,16 @@
     "@venizia/ignis-helpers": "catalog:",
     "@venizia/ignis-inversion": "catalog:",
     "@venizia/ignis-kernel": "catalog:",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "reflect-metadata": "catalog:",
     "size-limit": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {
-    "@venizia/ignis-connectors": "^0.5.1-6",
+    "@venizia/ignis-connectors": "^0.5.1-7",
     "@venizia/ignis-filter": "^0.5.1-4",
-    "@venizia/ignis-helpers": "^0.5.1-6",
+    "@venizia/ignis-helpers": "^0.5.1-7",
     "@venizia/ignis-inversion": "^0.5.1-4",
-    "@venizia/ignis-kernel": "^0.5.1-6",
+    "@venizia/ignis-kernel": "^0.5.1-7",
     "reflect-metadata": ">=0.2.2"
   },
   "peerDependenciesMeta": {
