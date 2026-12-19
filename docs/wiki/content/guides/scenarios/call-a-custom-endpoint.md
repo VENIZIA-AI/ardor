@@ -5,7 +5,7 @@ description: Call a route that is not CRUD with dataProvider.send and get a type
 
 # Call a custom endpoint
 
-**Goal:** call a route that is not CRUD, here `POST /api/products/reprice` with the body `{ "percent": 5 }`, which answers `{ "updated": 12 }`, and get a typed answer.
+**Goal:** call a route that is not CRUD, here `POST /api/products/reprice` with the body `{ "percent": 5 }`, which returns `{ "updated": 12 }`, and get a typed answer.
 
 You need an app from the VULCAN preset ([Create a Project](../get-started/create-a-project)) and a backend with that route. There is nothing to install.
 
@@ -55,7 +55,7 @@ export const RepriceButton = () => {
       <button type="button" disabled={reprice.isPending} onClick={() => reprice.mutate()}>
         Raise prices 5%
       </button>
-      {/* send answers { data }, so the parsed answer is in data.data. */}
+      {/* send resolves { data }, so the parsed answer is in data.data. */}
       {reprice.isSuccess && <p>{reprice.data.data.updated} updated</p>}
       {reprice.isError && <p role="alert">{translate(reprice.error.message)}</p>}
     </div>

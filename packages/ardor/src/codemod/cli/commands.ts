@@ -136,7 +136,8 @@ const DEFAULT_PROVIDERS_USAGE = `Usage: ardor codemod default-providers [paths..
 Lists, and never changes, every place that wires a default provider by hand: a @provide
 method that returns <expr>.instantiate(X).value(<expr>) for a default provider class
 (DefaultRestDataProvider, DefaultAuthProvider, DefaultI18nProvider, DefaultAuthService) or under one
-of the keys DEFAULT_REST_DATA_PROVIDER, DEFAULT_AUTH_PROVIDER and DEFAULT_I18N_PROVIDER. Each line is
+of the keys DEFAULT_REST_DATA_PROVIDER, DEFAULT_AUTH_PROVIDER, DEFAULT_I18N_PROVIDER and
+DEFAULT_AUTH_SERVICE. Each line is
 
   path:line  the pattern  what to do
 

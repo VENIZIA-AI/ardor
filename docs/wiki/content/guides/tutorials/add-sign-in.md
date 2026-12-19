@@ -96,7 +96,7 @@ Pass `LoginPage` to the `loginPage` prop of `ArdorApplication` ([Quickstart](../
 
 ## 4. Give roles a meaning
 
-The roles of the signed-in user are the names `login` stored. To decide what each role may see or do, bind a permission provider: `RolePermissionProvider` for a table of roles, or a class of your own. [Permission provider](../../references/permission) has the setup, and says who can open a custom route. The interface only shows or hides: the backend must check every request.
+The roles of the signed-in user are the names `login` stored. To decide what each role may see or do, bind a permission provider: `RolePermissionProvider` for a table of roles, or a class of your own. [Permission provider](../../references/permission) has the setup, and [Features](../../references/features#public-pages-and-pages-outside-the-layout) says who can open a custom route. The interface only shows or hides: the backend must check every request.
 
 ## 5. Recover from an expired token
 

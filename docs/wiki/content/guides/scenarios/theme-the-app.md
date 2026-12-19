@@ -1,17 +1,17 @@
 ---
 title: Theme the preset app
-description: Change the colours of an app from the VULCAN preset and add a light and dark switch.
+description: Change the colors of an app from the VULCAN preset and add a light and dark switch.
 ---
 
 # Theme the preset app
 
-**Goal:** change the colours and add a light and dark switch.
+**Goal:** change the colors and add a light and dark switch.
 
 You need an app from the VULCAN preset ([Create a Project](../get-started/create-a-project)). It uses Tailwind CSS v4, with no `tailwind.config` file.
 
 ## Steps
 
-### 1. Change the colours
+### 1. Change the colors
 
 Every token is a CSS variable in `src/themes/index.css`, such as `--primary`, `--background` and `--radius`. Components read the tokens, so editing them restyles the app.
 
@@ -61,7 +61,7 @@ export const ThemeToggle = () => {
 
 ## What you should see
 
-- The button switches the colours.
+- The button switches the colors.
 - A reload keeps your choice.
 - With no choice yet, the app starts from the system preference.
 
@@ -69,7 +69,7 @@ export const ThemeToggle = () => {
 
 | What you see | Cause and fix |
 | --- | --- |
-| The button works but the colours do not change | The dark tokens are still inside the `@media` block. Move them to `:root[data-theme='dark']` |
+| The button works but the colors do not change | The dark tokens are still inside the `@media` block. Move them to `:root[data-theme='dark']` |
 
 ## Related
 

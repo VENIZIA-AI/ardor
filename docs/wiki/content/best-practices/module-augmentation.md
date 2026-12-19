@@ -24,7 +24,7 @@ export function Total() {
 }
 ```
 
-`@service()` marks the class, and listing it in `artifacts()` registers it when `start()` runs. The hook reads the key that registration recorded on the class, checks the class sits under `services.`, and returns `PricingService`. Pass no generic: one you write is your claim, and nothing checks it. `Ardor.useX` and `useX` are the same function; this page writes `Ardor.useX`.
+`@service()` records the key on the class when its module is imported, and `start()` binds the class when `artifacts()` lists it. The hook reads the key that was recorded on the class, checks the class sits under `services.`, and returns `PricingService`. Pass no generic: one you write is your claim, and nothing checks it. `Ardor.useX` and `useX` are the same function; this page writes `Ardor.useX`.
 
 A value with no class has only its key. A key carries the type of its value: make it with `BindingKey.build<T>`, and `useInjectable({ key })` returns `T` with no generic and no augmentation. The three providers of `CoreBindings` are already typed: `Ardor.useProvider({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })` returns `IDataProvider` with nothing to declare. `useTranslate` does not accept any string either; it takes a union of dotted paths, and you extend it by merging your own paths into an interface that the package leaves empty for you.
 

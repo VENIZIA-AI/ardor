@@ -16,9 +16,9 @@ A running ARDOR application with a container - see the [quickstart](../guides/ge
 | Export | Kind | Use it for |
 | --- | --- | --- |
 | `BaseService` | class | Any service. Takes `{ scope, identifier? }` and gives `this.logger`. |
-| `@service()` | decorator | Marks the class as a service; once `artifacts()` or `this.service()` registers it, components resolve it with `Ardor.useService({ target })`. |
+| `@service()` | decorator | Marks the class. Once `artifacts()` registers it, components resolve it with `Ardor.useService({ target })`. |
 | `HTTPRepository` | class | Reads and writes one backend resource over an `HTTPDataSource`. From `@venizia/ardor/repository`. |
-| `@repository()` | decorator | Marks the repository and injects its datasource into constructor parameter 0. |
+| `@repository()` | decorator | Marks the repository and injects its datasource into constructor parameter 0. `artifacts()` registers it. |
 | `api` | function | Method decorator for any `BaseService`. Logs a failure with the method name, then rethrows. |
 | `ISendParams` / `INetworkResponse` | interface | The kernel's transport contract. Enough for a service - no react-admin types needed. |
 | `Ardor.useService` / `Ardor.useRepository` | const | How a component resolves a service or a repository from the container. |

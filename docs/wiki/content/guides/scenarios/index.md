@@ -1,6 +1,6 @@
 ---
 title: Scenarios
-description: One page per task - goal, steps with code, what you should see, and common errors.
+description: One page per task, each with its goal, steps with code, what you should see, and common errors.
 ---
 
 # Scenarios
@@ -17,6 +17,6 @@ One page for each task you do when you build an admin.
 | Call a route that is not CRUD | [Call a custom endpoint](./call-a-custom-endpoint) |
 | Sign in and guard pages by role | [Add sign-in](../tutorials/add-sign-in) |
 | Add a language | [Add a language](../tutorials/add-a-language) |
-| Change colours, light and dark | [Theme the preset app](./theme-the-app) |
+| Change colors, light and dark | [Theme the preset app](./theme-the-app) |
 | Show an app written in Vue, Svelte, Preact or Next.js | [Load an app written in any framework](./load-an-app-from-any-framework) |
 | Upgrade ARDOR | [Upgrading ARDOR](../migrations/upgrading-ardor) |
