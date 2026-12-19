@@ -48,8 +48,8 @@ export interface IForeignFrameRemoteOptions {
   isFullyIsolated?: boolean;
   /**
    * Notices a frame that stopped answering: the host pings every `interval` (30 seconds) and a frame silent for
-   * `timeout` (90 seconds) is closed with \`PING_TIMEOUT\`, its iframe removed, its calls answered with
-   * \`503 ipc.channel_closed\`, and the outlet shows its error view. The entry beats the app's option. Leave it off for a
+   * `timeout` (three intervals, 90 seconds) is closed with `PING_TIMEOUT`, its iframe removed, its calls answered with
+   * `503 ipc.channel_closed`, and the outlet shows its error view. The entry beats the app's option. Leave it off for a
    * frame that blocks for long (dialogs, a debugger). A hidden tab counts nothing. @default `{ use: false }`
    */
   heartbeat?: TForeignHeartbeat;
@@ -263,9 +263,6 @@ class FrameConnection {
       };
 
       frame.contentWindow?.postMessage(refusal, target);
-      this.failPending();
-      this.port?.close();
-      this.port = undefined;
       this.logger.warn('%s', error.message);
 
       if (this.settle) {
@@ -314,9 +311,11 @@ class FrameConnection {
 
     const port = new PortIPCTransport({
       port: channel.port1,
-      onPong: () => {
-        this.unanswered = 0;
-      },
+      onPong: this.opts.heartbeat
+        ? () => {
+            this.unanswered = 0;
+          }
+        : undefined,
     });
 
     port.subscribe({
@@ -345,15 +344,19 @@ class FrameConnection {
     } catch (error) {
       port.close();
       this.port = undefined;
-      this.settle?.reject(
-        getError({
-          statusCode: HTTP.ResultCodes.RS_5.BadGateway,
-          messageCode: ForeignErrorCodes.FRAME_UNREACHABLE,
-          message: `[ForeignFrame] "${this.opts.name}" could not be given the channel | check that the page stays on ${origin}`,
-          cause: error,
-        }),
-      );
-      this.settle = undefined;
+      const unreachable = getError({
+        statusCode: HTTP.ResultCodes.RS_5.BadGateway,
+        messageCode: ForeignErrorCodes.FRAME_UNREACHABLE,
+        message: `[ForeignFrame] "${this.opts.name}" could not be given the channel | check that the page stays on ${origin}`,
+        cause: error,
+      });
+
+      if (this.settle) {
+        this.settle.reject(unreachable);
+        this.settle = undefined;
+      } else {
+        this.lose({ reason: IPCCloseReasons.TARGET_CLOSED, error: unreachable });
+      }
 
       return;
     }
@@ -373,12 +376,21 @@ class FrameConnection {
       return;
     }
 
+    let lastTick = Date.now();
     const limit = Math.ceil(heartbeat.silenceGap / heartbeat.pingGap);
 
     const tick = (): void => {
       if (frame.ownerDocument.visibilityState === 'hidden') {
         return;
       }
+
+      const now = Date.now();
+
+      if (now - lastTick > heartbeat.pingGap * 1.5) {
+        this.unanswered = 0;
+      }
+
+      lastTick = now;
 
       if (this.unanswered >= limit) {
         this.lose({

@@ -86,6 +86,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
     }
 
     let isCancelled = false;
+    let isLost = false;
     let mounted: IForeignMounted | undefined;
     const controller = new AbortController();
 
@@ -99,20 +100,22 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
       setState({ phase: ForeignOutletPhases.LOADING });
 
       const fail = (error: unknown): void => {
+        const current = latestRef.current;
+
         if (isCancelled) {
           return;
         }
 
         setState({ phase: ForeignOutletPhases.FAILED, error });
 
-        if (latest.onError) {
+        if (current.onError) {
           callHost({
             name: 'onError',
             call: () => {
-              latest.onError?.({ remote, error });
+              current.onError?.({ remote, error });
             },
           });
-        } else if (!latest.hasErrorView) {
+        } else if (!current.hasErrorView) {
           LoggerFactory.getLogger([ForeignScopes.OUTLET]).error(
             'Mount failed | Remote: %s | Error: %o',
             remote,
@@ -133,7 +136,8 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
           leaveTimeout: latest.leaveTimeout,
           heartbeat: latest.heartbeat,
           onLost: ({ error }) => {
-            if (!isCancelled) {
+            if (!isCancelled && !isLost) {
+              isLost = true;
               setLinked(undefined);
               fail(error);
             }
@@ -147,7 +151,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
         return;
       }
 
-      if (!isCancelled) {
+      if (!isCancelled && !isLost) {
         setState({ phase: ForeignOutletPhases.MOUNTED });
         const channel = mounted?.channel;
 

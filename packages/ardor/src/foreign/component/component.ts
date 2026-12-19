@@ -22,7 +22,7 @@ export interface IForeignComponentOptions {
   fallback?: IForeignFallback;
   /** How long a remote has to answer the leave check; the remote's own entry beats it, a call's own beats both. @default 3 seconds */
   leaveTimeout?: IDuration;
-  /** Notices a framed remote that stopped answering, for every frame of the app: `{ use: true, interval?, timeout? }`, 30 and 90 seconds. A remote's own `heartbeat` beats it. @default `{ use: false }` */
+  /** Notices a framed remote that stopped answering, for every frame of the app: `{ use: true, interval?, timeout? }`, 30 seconds and three intervals. A remote's own `heartbeat` beats it. @default `{ use: false }` */
   heartbeat?: TForeignHeartbeat;
   onError?(opts: { remote: string; error: unknown }): void;
 }

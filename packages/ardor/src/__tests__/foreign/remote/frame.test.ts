@@ -203,6 +203,29 @@ describe('ForeignFrame.connect', () => {
     channel.close({ reason: 'HOST_CLOSED' });
   });
 
+  test('a transport answers a PING only when it is told to', async () => {
+    const answers = async (isAnsweringPing: boolean): Promise<unknown[]> => {
+      const pair = new MessageChannel();
+      const transport = new PortIPCTransport({ port: pair.port2, isAnsweringPing });
+      const seen: unknown[] = [];
+
+      pair.port1.onmessage = (event: MessageEvent) => {
+        seen.push(event.data);
+      };
+
+      pair.port1.postMessage({ type: IPCPortMessageTypes.PING });
+      await Bun.sleep(20);
+      transport.close();
+
+      return seen;
+    };
+
+    const result4 = await answers(true);
+    expect(result4).toEqual([{ type: IPCPortMessageTypes.PONG }]);
+    const result5 = await answers(false);
+    expect(result5).toEqual([]);
+  });
+
   test('closes the port when something throws after CONNECTED', async () => {
     framed();
 

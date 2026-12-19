@@ -1063,7 +1063,7 @@ Errors carry a `normalized.code`. They cross the channel with their code and tex
 
 The host validates args and events against the schemas; no side validates a result. The error names the paths that failed and never the data. A remote validates the args of the commands its controllers serve; it does not validate events.
 
-The host opens one channel for each mount, so one remote can have several channels at once (two outlets of the same remote), and a second mount never closes the first. A channel is `CONNECTED` or `CLOSED`. It closes with a reason: `HOST_CLOSED` when this end closed it, `TARGET_CLOSED` when the other end did. When one end closes, the other end closes at once, and every call still waiting gets 503 `ipc.channel_closed`. `DirectIPCTransport`, which moves the messages inside one page, passes them by reference: a mutation of args, a result or event data on one side shows on the other.
+The host opens one channel for each mount, so one remote can have several channels at once (two outlets of the same remote), and a second mount never closes the first. A channel is `CONNECTED` or `CLOSED`. It closes with a reason: `HOST_CLOSED` when this end closed it, `TARGET_CLOSED` when the other end did, `PING_TIMEOUT` when a framed page stopped answering (see [A frame that stops answering](#a-frame-that-stops-answering)). When one end closes, the other end closes at once, and every call still waiting gets 503 `ipc.channel_closed`. `DirectIPCTransport`, which moves the messages inside one page, passes them by reference: a mutation of args, a result or event data on one side shows on the other.
 
 Some errors have no caller to answer, so the channel hands them to an `onError` option, which `IPCComponent` takes and passes to every channel. It is called with `{ remote, error, event?, command? }` for event data that fails its schema, for an event handler that throws, and for a command handler that throws (the caller still gets 500 `ipc.handler_failed`). Without `onError` ARDOR logs them with the IGNIS logger, naming the remote and the event or command and never the data. With `onError`, your function replaces that log. An error inside `onError` is logged and never thrown again.
 
@@ -1105,16 +1105,16 @@ export const ledger = ForeignFrame.remote({
 export const app = ForeignComponent;
 ```
 
-The host sends a `PING` over the frame's port right after the frame connects, then one every `interval` (30 seconds without the option). The framed page answers each one with a `PONG` by itself: it writes no code. After `timeout` (90 seconds) without any `PONG`, counted as `ceil(timeout / interval)` unanswered pings in a row, the frame is lost: the host closes the channel with the reason `PING_TIMEOUT`, so each call still waiting gets `503 ipc.channel_closed`, removes the `<iframe>`, and the outlet shows its error view with `504 foreign.frame_unreachable`, calls `onError` once, and mounts the page again when `retry` is called. A frame that reloads with another contract version after it connected is lost the same way, with the `409`, whether the heartbeat is on or off.
+The host sends a `PING` over the frame's port as soon as the frame connects (not while the tab is hidden), then one every `interval` (30 seconds without the option). The framed page answers each one with a `PONG` by itself: it writes no code, and only the page answers: a `PING` that a page sends to the host gets no reply. After `timeout` without any `PONG`, counted as `ceil(timeout / interval)` unanswered pings in a row, the frame is lost. Without `timeout` it is three intervals, so 90 seconds for the default interval. The frame is lost: the host closes the channel with the reason `PING_TIMEOUT`, so each call still waiting gets `503 ipc.channel_closed`, removes the `<iframe>`, and the outlet shows its error view with `504 foreign.frame_unreachable`, calls `onError` once, and mounts the page again when `retry` is called. A frame that reloads with another contract version after it connected is lost the same way, with the `409` and the close reason `TARGET_CLOSED`, whether the heartbeat is on or off; so is a reload whose channel cannot be handed to the page.
 
 | Rule | What it means |
 |---|---|
-| `interval`, `timeout` | `IDuration`s; a bad value, or a `timeout` shorter than the `interval`, throws `foreign.option_invalid` where you give it |
-| A hidden tab | counts nothing: no ping is sent and no silence is counted; any `PONG` sets the count to zero, so a page that answers late after the tab shows again is kept |
+| `interval`, `timeout` | `IDuration`s; a bad value, or a `timeout` shorter than the `interval`, throws `foreign.option_invalid` when the app starts or the remote is listed. Without `timeout` it is three intervals |
+| A hidden tab, a sleeping laptop | counts nothing: no ping is sent while the tab is hidden. When a tick comes more than one and a half intervals after the last visible one (the tab was hidden, or the machine slept), the count of unanswered pings is set to zero first. Any `PONG` also sets it to zero, so a page that answers late is kept |
 | Rate limit | `PING` and `PONG` never count against it |
 | Off | no `PING` and no timer |
 
-Leave it off for a frame that opens `alert` or `confirm` dialogs, blocks for long, or runs under a debugger: it cannot answer meanwhile. A frame that closes its own channel is not seen by the host: only silence is. A federated remote or a remote of the same build shares the host's page, so it has no heartbeat.
+A `PONG` proves that the page's port is open and that its main thread is not blocked. It does not prove that the app works: a page that shows a blank screen still answers. A page that calls `channel.close()` stops answering, so with the heartbeat on the host sees it as silence; with it off nothing is seen. Leave the heartbeat off for a frame that opens `alert` or `confirm` dialogs, blocks for long, or runs under a debugger: it cannot answer meanwhile. A federated remote or a remote of the same build shares the host's page, so it has no heartbeat.
 
 ### An ARDOR app in a frame
 
@@ -1160,7 +1160,7 @@ Every default below can be changed, and nothing is forced. A duration is a finit
 | History sync of a frame | on, a new entry every 500 ms at most | `history` | `ForeignFrame.remote` |
 | Sandbox | `allow-scripts allow-forms allow-same-origin` | `sandbox`, `isFullyIsolated` | `ForeignFrame.remote` |
 | Frame without an origin | off | `isFullyIsolated` | `ForeignFrame.remote` |
-| Heartbeat of a frame | off; with `use: true` a ping every 30 seconds, lost after 90 seconds | `heartbeat` | `ForeignComponent`, `ForeignFrame.remote` (the entry wins) |
+| Heartbeat of a frame | off; with `use: true` a ping every 30 seconds, lost after three intervals (90 seconds) | `heartbeat` | `ForeignComponent`, `ForeignFrame.remote` (the entry wins) |
 
 Fixed, with the reason:
 

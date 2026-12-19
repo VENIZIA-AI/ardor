@@ -14,9 +14,8 @@ export class ForeignDurations {
   static readonly CONNECT: IDuration = { value: 30, unit: DurationUnits.SECOND };
   /** The time a route waits before it adds an entry to the history. */
   static readonly PUSH: IDuration = { value: 500, unit: DurationUnits.MILLISECOND };
-  /** The wait for a `PONG` of a heartbeat when no option is given. */
+  /** The time between two pings of a heartbeat when no option is given. */
   static readonly HEARTBEAT_INTERVAL: IDuration = { value: 30, unit: DurationUnits.SECOND };
-  static readonly HEARTBEAT_TIMEOUT: IDuration = { value: 90, unit: DurationUnits.SECOND };
   /** The longest delay a platform timer takes; a longer one fires at once. */
   static readonly MAX = 2_147_483_647;
 
@@ -51,12 +50,9 @@ export class ForeignDurations {
       value: heartbeat.interval,
       fallback: ForeignDurations.HEARTBEAT_INTERVAL,
     });
-    const timeout = ForeignDurations.read({
-      name,
-      option: 'the heartbeat timeout',
-      value: heartbeat.timeout,
-      fallback: ForeignDurations.HEARTBEAT_TIMEOUT,
-    });
+    const timeout = heartbeat.timeout
+      ? ForeignDurations.check({ name, option: 'the heartbeat timeout', value: heartbeat.timeout })
+      : interval * 3;
 
     if (timeout < interval) {
       throw getError({

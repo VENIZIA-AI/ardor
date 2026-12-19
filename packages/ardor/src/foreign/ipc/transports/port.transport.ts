@@ -20,8 +20,11 @@ const isMessage = (value: unknown): value is TIPCMessage => {
 export class PortIPCTransport extends AbstractIPCTransport {
   private readonly port: MessagePort;
 
-  /** `onPong` hears every `PONG`; a `PING` is always answered with a `PONG`, by the transport itself. */
-  constructor(opts: { port: MessagePort; onPong?: () => void }) {
+  /**
+   * `onPong` hears every `PONG`. With `isAnsweringPing` a `PING` is answered with a `PONG` by the transport itself:
+   * only the framed page's end does, so the host never answers a page's `PING`.
+   */
+  constructor(opts: { port: MessagePort; onPong?: () => void; isAnsweringPing?: boolean }) {
     super();
     this.port = opts.port;
 
@@ -29,7 +32,7 @@ export class PortIPCTransport extends AbstractIPCTransport {
       const type: unknown = Reflect.get(Object(event.data), 'type');
 
       if (type === IPCPortMessageTypes.PING) {
-        if (!this.isClosed) {
+        if (opts.isAnsweringPing && !this.isClosed) {
           this.port.postMessage({ type: IPCPortMessageTypes.PONG });
         }
 

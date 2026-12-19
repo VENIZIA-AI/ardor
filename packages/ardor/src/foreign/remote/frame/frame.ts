@@ -186,7 +186,7 @@ export class ForeignFrame {
         try {
           const channel = new IPCChannel({
             remote: ForeignScopes.HOST,
-            transport: new PortIPCTransport({ port }),
+            transport: new PortIPCTransport({ port, isAnsweringPing: true }),
             timeout: opts?.timeout,
             rateLimit: opts?.rateLimit,
             onError: opts?.onError,

@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 import {
@@ -23,6 +23,7 @@ import {
   type IForeignRenderOptions,
   type TForeignHeartbeat,
 } from '../../../foreign/wire/index.ts';
+import { ForeignDurations } from '../../../foreign/wire/durations.ts';
 import { flush, rejectionOf } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 
@@ -884,7 +885,10 @@ describe('the heartbeat of a frame', () => {
       },
     });
 
-    new PortIPCTransport({ port: portOf({ frame: started.frame, index: 0 }) });
+    new PortIPCTransport({
+      port: portOf({ frame: started.frame, index: 0 }),
+      isAnsweringPing: true,
+    });
     await Bun.sleep(150);
 
     expect(lost).toEqual([]);
@@ -940,6 +944,108 @@ describe('the heartbeat of a frame', () => {
 
     expect(lost).toEqual([]);
     await started.provider.destroy({ dom: started.dom });
+  });
+
+  test('with timeout equal to interval, a tick right after the tab shows again does not close a frame that has not answered yet', async () => {
+    const lost: unknown[] = [];
+    const started = await connected({
+      heartbeat: fast({ interval: 30, timeout: 30 }),
+      onDisconnect: (event) => {
+        lost.push(event);
+      },
+    });
+    const { answer } = silentPort({ frame: started.frame });
+
+    const hide = (value: string): void => {
+      Object.defineProperty(document, 'visibilityState', { value, configurable: true });
+    };
+
+    hide('hidden');
+    await Bun.sleep(100);
+    hide('visible');
+    await Bun.sleep(35);
+
+    expect(lost).toEqual([]);
+    answer();
+    await started.provider.destroy({ dom: started.dom });
+  });
+
+  test('a frame that sends PING to the host gets no PONG, with the heartbeat off or on', async () => {
+    const beats = [undefined, fast()];
+
+    for (const heartbeat of beats) {
+      const started = await connected({ heartbeat });
+      const port = portOf({ frame: started.frame, index: 0 });
+      const answers: unknown[] = [];
+
+      port.onmessage = (event: MessageEvent) => {
+        if (Reflect.get(Object(event.data), 'type') === IPCPortMessageTypes.PONG) {
+          answers.push(event.data);
+        }
+      };
+
+      port.postMessage({ type: IPCPortMessageTypes.PING });
+      port.postMessage({ type: IPCPortMessageTypes.PING });
+      await Bun.sleep(30);
+
+      expect(answers).toEqual([]);
+      await started.provider.destroy({ dom: started.dom });
+    }
+  });
+
+  test('a laptop that slept (the clock jumped) does not close a frame that has not answered yet', async () => {
+    const lost: unknown[] = [];
+    const started = await connected({
+      heartbeat: fast({ interval: 20, timeout: 60 }),
+      onDisconnect: (event) => {
+        lost.push(event);
+      },
+    });
+
+    silentPort({ frame: started.frame });
+    await Bun.sleep(45);
+
+    const real = Date.now();
+    const clock = spyOn(Date, 'now').mockImplementation(() => {
+      return real + 600_000;
+    });
+
+    await Bun.sleep(30);
+    clock.mockRestore();
+
+    expect(lost).toEqual([]);
+    await started.provider.destroy({ dom: started.dom });
+  });
+
+  test('a reload whose CONNECTED cannot be posted loses the frame', async () => {
+    const lost: unknown[] = [];
+    const started = await connected({
+      onDisconnect: (event) => {
+        lost.push(event);
+      },
+    });
+
+    started.frame.window.postMessage = () => {
+      throw new Error('the window is gone');
+    };
+
+    sendFromFrame({ frame: started.frame, data: CONNECT });
+
+    expect(lost).toHaveLength(1);
+    expect(lost[0]).toMatchObject({ reason: IPCCloseReasons.TARGET_CLOSED });
+  });
+
+  test('a missing timeout is three intervals, so a long interval alone is valid', () => {
+    expect(
+      ForeignDurations.heartbeat({
+        name: 'widgets',
+        heartbeat: { use: true, interval: { value: 2, unit: DurationUnits.MINUTE } },
+      }),
+    ).toEqual({ pingGap: 120_000, silenceGap: 360_000 });
+    expect(ForeignDurations.heartbeat({ name: 'widgets', heartbeat: { use: true } })).toEqual({
+      pingGap: 30_000,
+      silenceGap: 90_000,
+    });
   });
 
   test('a bad interval or a timeout shorter than the interval throws where it is given', () => {
