@@ -193,7 +193,7 @@ Add the name to `authorize.remotes` of every command the remote may call, and sh
 The page is an ordinary page of your app. It needs two calls from `@venizia/ardor/remote`:
 
 1. `ForeignFrame.connect({ contractVersion: '1' })` answers the host's handshake and gives the page its end of the channel.
-2. `ForeignFrame.syncRoute({ channel, router })` keeps the page's route and the host's history in step. Call it straight after the channel resolves, in the same task: the host sends a deep link as soon as the channel opens, and an event with no handler is dropped.
+2. `ForeignFrame.syncRoute({ channel, router })` keeps the page's route and the host's history in step. `syncRoute` sends `READY`, and the host answers `READY` with the deep link, so you may call it after an `await`.
 
 `router` is an object with `state.location.pathname`, `subscribe` and `navigate`. A react-router router fits as it is. Other routers need a small adapter:
 
@@ -214,6 +214,6 @@ List the page in the host with `ForeignFrame.remote({ name, url, contractVersion
 | --- | --- | --- |
 | `503` or `504 foreign.frame_unreachable` | 503: the page runs outside a frame. 504: the host did not answer in time | Open the page from a host that lists it with `ForeignFrame.remote` |
 | `409 foreign.contract_mismatch` | The page and the host name different contract versions | Use the same `contractVersion` |
-| A deep link opens the first page | `syncRoute` ran after an `await` that followed `connect` | Call it straight after the channel resolves |
+| A deep link opens the first page | The page listens for `NAVIGATE` by hand and never sends `READY` | Send `READY` once the page listens, or use `syncRoute` |
 | Back steps through the page's own entries | The framework writes the address bar of the frame | Keep the route in memory, or replace `pushState` as above |
 | The remote's text is the host's size | A `:root` rule in a plain stylesheet outside the Vite plugin | Build with `foreignScope` |

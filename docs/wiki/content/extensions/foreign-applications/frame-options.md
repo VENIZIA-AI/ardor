@@ -28,7 +28,10 @@ An `IDuration` is `{ value, unit }`, such as `{ value: 30, unit: DurationUnits.S
 
 A call over the `rateLimit` is answered `429 ipc.rate_limited`, and an event over it is dropped. The limit is per channel, so one frame never slows another. Set it for every channel on `IPCComponent`, for one remote on its entry, and for one command on its contract entry. The narrowest wins.
 
-Inside `remotes()`, a bad option reaches the host as `502 foreign.list_unreadable` with the reason in `cause`, see [Errors](./host#errors).
+A bad option fails in one of two places:
+
+- `ForeignFrame.remote` throws `foreign.option_invalid` for a bad `connectTimeout`, `pushInterval` or `heartbeat`. Inside `remotes()` the host wraps it as `502 foreign.list_unreadable`, with the first error in `cause`, see [Errors](./host#errors).
+- The host checks a bad `timeout`, `leaveTimeout` or `rateLimit` when it reads the list, and gives `502 foreign.list_unreadable` with the reason in its `message`.
 
 ### iframe
 
@@ -90,7 +93,7 @@ The host sends a `PING` over the frame's port when the frame connects, then one 
 | `interval` | 30 seconds | An `IDuration` between pings. |
 | `timeout` | 90 seconds (three intervals) | An `IDuration` without a `PONG` before the frame is lost. |
 
-A bad value throws `foreign.option_invalid` when the app starts, and so does a `timeout` below the `interval`. Inside `remotes()` the same fault reaches the host as `502 foreign.list_unreadable`, with the reason in `cause`.
+A bad value in the app's heartbeat throws `foreign.option_invalid` when the app starts, and so does a `timeout` below the `interval`. A bad value in a frame's own heartbeat throws from `ForeignFrame.remote`. Inside `remotes()` the same fault reaches the host as `502 foreign.list_unreadable`, with the reason in `cause`.
 
 A frame is lost after `max(2, ceil(timeout / interval))` pings in a row go unanswered, so with the defaults after three. Any `PONG` resets the count. With `timeout` equal to `interval` the limit is two pings, so a frame dead from the start closes after two intervals.
 

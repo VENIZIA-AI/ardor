@@ -39,8 +39,9 @@ The host asks with `checkLeave()` on the channel handle. Only an explicit `false
 | The command is not served (`501`) | `true` |
 | The channel is closed (`503`) or there is none | `true` |
 | Any other failure, such as a handler that throws (`500`) or a `422` | `true` |
+| The wait is not a valid duration | none: the call rejects with `foreign.option_invalid` |
 
-A slow or broken remote never traps the user. A handle whose remote has unmounted, or has not mounted yet, returns `isAllowed: true`. The wait is an `IDuration` and comes from the first of these that is set:
+A slow or broken remote never traps the user. A bad wait is the one exception: it is your mistake, not the remote's, so `checkLeave` rejects. With a valid wait, a handle whose remote has unmounted, or has not mounted yet, returns `isAllowed: true`. The wait is an `IDuration` and comes from the first of these that is set:
 
 1. The `timeout` of `checkLeave({ timeout })`.
 2. The `leaveTimeout` of the list entry.
