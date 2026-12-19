@@ -19,7 +19,7 @@ The plugin does three jobs, all at build time:
 | It serves that index as the module `@venizia/ignis-boot/auto` and imports every class in it | A bundler drops a module that nothing imports; the index imports them all, so the decorators run |
 | It pins the name of each scanned class | A binding key is built from the class name (`services.ClockService`), and a minifier renames classes |
 
-The decorators only record a class on a list shared by the whole page. That list is not what an application registers: a host and a remote on one page are two applications, and each registers only the classes it lists. Without `AutoArtifacts` (or another list) an application registers nothing.
+The decorators only record a class on a list shared by the whole page. That list is not what an application registers: a host (the main application) and a remote (an application loaded into it) on one page are two applications, and each registers only the classes it lists. Without `AutoArtifacts` (or another list) an application registers nothing.
 
 ## Set it up
 
@@ -64,7 +64,7 @@ The scanner reads the source text of every `.ts` and `.tsx` file under the scan 
 
 The scan lists these classes; the application registers them because `artifacts()` returns the list.
 
-`@model()` is scanned but never listed. `@controller()` belongs to an IGNIS server and stays empty in a browser app. There is no `@provider()`: the providers of ARDOR are bound by key (`CoreBindings.DEFAULT_REST_DATA_PROVIDER` and the others) and by the app's `bindContext()`. A class reaches the `providers` namespace only through `binding: { namespace: BindingNamespaces.PROVIDER, key }` on its stereotype.
+`@model()` is scanned but never listed. `@controller()` is for IPC controllers in a browser app, not HTTP routes. There is no `@provider()`: the providers of ARDOR are bound by key (`CoreBindings.DEFAULT_REST_DATA_PROVIDER` and the others) and by the app's `bindContext()`. A class reaches the `providers` namespace only through `binding: { namespace: BindingNamespaces.PROVIDER, key }` on its stereotype.
 
 The scanner finds a decorator imported from `@venizia/ardor` as well as from the IGNIS packages: it follows re-exports.
 
@@ -75,6 +75,7 @@ What it skips:
 | `.d.ts` files, `**/__tests__/**`, `**/*.test.ts(x)`, `**/*.spec.ts(x)`, `**/generated/**` | Silent: a test file with a decorated class registers nothing |
 | An `abstract` class | A warning: `Skipped <Class> in <file> \| abstract` |
 | A class that is not a named export (a default export, or a class with no `export`) | A warning: `Skipped <Class> in <file> \| not a named export` |
+| A class whose decorator comes from an `ArtifactTypes.define` the scanner cannot read | A warning, see [Auto boot errors](./auto-boot-errors) |
 
 Three rules follow from that.
 
@@ -84,28 +85,18 @@ Three rules follow from that.
 
 ## What happens at start
 
-`await application.start()` runs these steps in order (the whole order is in [Application](./application)):
+`await application.start()` runs these steps in order (the lifecycle is in [Application](./application)):
 
-1. `preConfigure()` binds, from the least explicit to the most explicit, so a later bind on the same key replaces the earlier one: the defaults, then the `configurations` of the features, then the classes that `artifacts()` and the `artifacts` of each feature list (through `registerArtifacts`, which resolves a group such as `AutoArtifacts`), then the features, then `bindingList()`, then `bindContext()`.
+1. `preConfigure()` binds the defaults, the listed classes, the features, `bindingList()` and `bindContext()`, in the order of [The bind order](./configuration#the-bind-order). A later bind on the same key replaces an earlier one.
 2. At the end of `preConfigure()` the application lists the decorated classes it did not register: a warning when it registered nothing at all, a debug line otherwise (see [When it does not work](#when-it-does-not-work)).
-3. The IGNIS sweeps run: `registerConfigurations`, `registerDataSources`, `registerComponents` and `registerContributedDataSources`. Each builds the classes under `configurations.`, `datasources.` and `components.` and calls `configure(options)`.
+3. The IGNIS sweeps run: `registerConfigurations`, `registerDataSources`, `registerComponents` and `registerContributedDataSources`. Each resolves the bindings of one namespace and calls `configure(options)` on the classes that have it.
 4. `postConfigure()` runs last.
 
 `registerArtifacts` binds the classes the index lists. The index imports each class module, so the decorators have run; a class that is not in the index, or in a feature, is not bound, whatever its decorator says.
 
 **The key.** A class is bound under `binding: { namespace, key }` when its stereotype gives one, else under `<namespace>.<ClassName>` (the table above). `bindingList()` binds a class under the literal key you write. You rarely write a key for a class: resolve it by the class, and the container finds the key (`useService({ target: ClockService })`).
 
-**Who wins on one key.** The steps run from the least explicit to the most explicit, and a later bind on the same key replaces the earlier one:
-
-| Order | Step |
-|---|---|
-| 1 | The defaults (`BaseArdorApplication` binds its four providers) |
-| 2 | The listed classes and their `@provide` methods |
-| 3 | The features |
-| 4 | `bindingList()` |
-| 5 | `bindContext()` |
-
-**The scope.** A class is a singleton unless its stereotype says otherwise (`@service({ scope: BindingScopes.TRANSIENT })`). A class of a type you declared with `ArtifactTypes.define({ type, namespace, scope })` takes the scope of that definition when its own options give none.
+**The scope.** A class is a singleton unless its stereotype says otherwise (`@service({ scope: BindingScopes.TRANSIENT })`). A class of your own artifact type, declared with `ArtifactTypes.define({ type, namespace, scope })` from IGNIS, takes the scope of that definition when its own options give none.
 
 **`when`.** A stereotype option `when` decides whether the class is bound: `@service({ when: ({ application }) => ... })`. It may return a boolean or a promise; `start()` awaits it. A class whose `when` returns `false` is left out, with its `@provide` methods.
 
@@ -113,7 +104,7 @@ Three rules follow from that.
 
 ## Lazy and eager in the browser
 
-The plugin replaces `@venizia/ignis-boot/auto` with a static import of the generated index: a browser bundle is tree-shaken only when the import is eager. So **every decorated class under the scan root is in the initial bundle**, wherever it is used. A class that only one lazy route needs still loads on the first screen.
+The plugin replaces `@venizia/ignis-boot/auto` with a static import of the generated index, so the bundler cannot drop a class that nothing else imports. **Every decorated class under the scan root is in the initial bundle**, wherever it is used. A class that only one lazy route needs still loads on the first screen.
 
 Keep lazy code lazy by keeping it out of stereotyped classes: a page is a plain component and is imported by its route (`React.lazy`), a service holds the logic the page calls. A class that is first imported after `start()`, such as a module loaded by a lazy route, is never bound: list it before `start()`, or bind it by hand.
 
@@ -121,7 +112,7 @@ Import `AutoArtifacts` only where the application class is defined (`src/applica
 
 ## Kits and features
 
-A shared package has its own classes. Two ways to bring them in. The scan reads workspace packages, those whose real path is outside `node_modules`: a package installed from a registry is not scanned, so its classes are registered by hand in `bindContext()`.
+A shared package has its own classes. Two ways to bring them in. `AutoArtifacts` scans only your own `src`. A workspace package (its real path is outside `node_modules`) comes in through `ArtifactGroup.define({ folder })` or a feature that lists its classes. A package installed from a registry is not scanned: register its classes by hand in `bindContext()`.
 
 **A feature lists its classes.** `Feature.define({ ... })` takes `artifacts`, the classes of the feature by value, in the same shape as the index (`services`, `repositories`, `dataSources`, `components`, `configurations`). The application registers them with its own, and mounts the feature in `features()`. This is the way to ship a feature as its own package; [Features](../../references/features) has the other fields.
 
@@ -184,7 +175,7 @@ Several groups compose in the same array: `[AutoArtifacts, OrdersGroup, BillingG
 - gate it with `when`, reading the application config: `@service({ when: ({ application }) => ... })` leaves it unbound where the config says no; or
 - inject the app-only binding with `@inject({ key, isOptional: true })`, so the class resolves without it.
 
-`assertArdorApplicationBoots` resolves every binding of the five namespaces, so a class that needs an app-only binding and is neither gated nor optional fails that test in an application that lacks the binding.
+`assertArdorApplicationBoots` (from `@venizia/ardor/testing`, see [Testing](../../references/testing)) resolves every binding of the five namespaces, so a class that needs an app-only binding and is neither gated nor optional fails that test in an application that lacks the binding.
 
 ## The rules
 

@@ -51,6 +51,7 @@ React-admin provides headless controller components that run data fetching and e
 - **`ListBase`**: Calls `dataProvider.getList`. Exposes data, pagination, and sorting through `useListContext()`.
 - **`CreateBase`**: Exposes a `save` function to dispatch `dataProvider.create`.
 - **`EditBase`**: Extracts `:id` from the URL, fetches the record via `dataProvider.getOne`, and exposes `record` and `save` (`dataProvider.update`).
+- **`ShowBase`**: Extracts `:id` from the URL, fetches the record via `dataProvider.getOne`, and exposes `record` for display.
 
 ```tsx
 import type { FormEvent } from 'react';
@@ -151,7 +152,7 @@ export const AnalyticsFeature: TFeature = Feature.define({
 });
 ```
 
-A route is open to anyone who types its path, signed in or not, unless `requireAuth` is set. To restrict one, give it `access`: the route then renders only for a signed-in user whom the `canAccess` of the [permission provider](../../references/permission) allows for that resource and action. The application fails at mount, naming the route, when it has an `access` route and sign-in is off or no permission provider is bound: nothing could answer, and the route would be open.
+A route is open to anyone who types its path, signed in or not, unless the `requireAuth` prop of `ArdorApplication` is set (see [CoreAdmin props](#coreadmin-props)). To restrict one, give it `access`: the route then renders only for a signed-in user whom the `canAccess` of the [permission provider](../../references/permission) allows for that resource and action. The application fails at mount, naming the route, when it has an `access` route and sign-in is off or no permission provider is bound: nothing could check access, and the route would be open.
 
 ```tsx
 import { Feature, type TFeature } from '@venizia/ardor';
@@ -200,7 +201,7 @@ When a page requires data or actions outside the data provider's CRUD contract, 
 
 - **`Ardor.useRepository({ target })`**: Resolves a repository instance from the container by its class, to run specialized domain queries.
 - **`Ardor.useTranslate()`**: Translates message keys against the internationalization bundles provided to `CoreBindings.I18N_PROVIDER_OPTIONS`.
-- **`Ardor.useRefreshToken()`**: Manually calls `authProvider.refreshToken()` and invalidates the cached `canAccess` answers (the queries under `['auth', 'canAccess']`) in TanStack Query, so every permission check runs again with the new token.
+- **`Ardor.useRefreshToken()`**: Manually calls `authProvider.refreshToken()` and invalidates the cached `canAccess` results (the queries under `['auth', 'canAccess']`) in TanStack Query, so every permission check runs again with the new token.
 - **`Ardor.useNotifyError()`**: Accepts an `ApplicationError` (from `@venizia/ignis-inversion`) and optional `NotificationOptions`, and shows it as react-admin's notification. Which text a 5xx and an error with no code show, and why react-admin's own notifications need it in a mutation's `onError`, is in [useNotifyError](../../references/hooks#usenotifyerror).
 - **`Ardor.useApplicationLogger()`**: The application logger. Log through it, never through `console`.
 
@@ -294,7 +295,7 @@ export const ProductList = () => {
 
 ## Next steps
 
-- [Application](./application) - Container startup and provider mounting
-- [Providers](./providers) - Default provider contracts and registration
-- [Dependency injection](./dependency-injection) - Resolving repositories and services with hooks
-- [Build an admin](../tutorials/build-an-admin) - End-to-end tutorial building an administrative interface
+- [Application](./application): Container startup and provider mounting
+- [Providers](./providers): Default provider contracts and registration
+- [Dependency injection](./dependency-injection): Resolving repositories and services with hooks
+- [Build an admin](../tutorials/build-an-admin): End-to-end tutorial building an administrative interface

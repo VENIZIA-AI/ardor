@@ -168,7 +168,7 @@ Two mistakes stop the application instead of leaving it open. An application tha
 
 ## Next Steps
 
-- [Configuration](./configuration) - Bind provider options in a configuration class
-- [Application](./application) - Mount providers in `<ArdorApplication />`
-- [REST data provider](../../references/data-provider) - Complete data provider API reference
-- [Auth provider](../../references/auth-provider) - Authentication options and session management
+- [Configuration](./configuration): Bind provider options in a configuration class
+- [Application](./application): Mount providers in `<ArdorApplication />`
+- [REST data provider](../../references/data-provider): Complete data provider API reference
+- [Auth provider](../../references/auth-provider): Authentication options and session management
