@@ -24,8 +24,8 @@ Every ARDOR release is listed in the [changelogs](../../changelogs/) with who is
 | 0.4.5 | 0.4.6 | No changelog entry: no change to the code of the packages (release tooling, devDependencies and the lib preset only) |
 | 0.4.6 | 0.4.7 | [Everything since 0.4.6](../../changelogs/2026-11-02-batch-overview); run `ardor codemod namespace` below |
 | 0.4.7 | 0.4.8 | [ARDOR 0.4.8](../../changelogs/0.4.8); run the 0.4.8 codemods below |
-| 0.4.8 | 0.5.0 | [ARDOR 0.5.0](../../changelogs/0.5.0); run the 0.5.0 codemods below |
-| 0.5.0 | 0.5.1 | [ARDOR 0.5.1](../../changelogs/0.5.1) (in progress); run `ardor codemod namespace` below |
+| 0.4.8 | 0.5.0 | [ARDOR 0.5.0](../../changelogs/0.5.0); needs the IGNIS 0.5 packages. Run `ardor codemod namespace`, `no-auth`, `build-info-options` and `http-methods` below |
+| 0.5.0 | 0.5.1 | [ARDOR 0.5.1](../../changelogs/0.5.1) (in progress); needs Bun 1.5, TypeScript 6 and an `artifacts()` that lists your classes. Run `ardor codemod namespace` first |
 
 ## The codemods
 
@@ -71,7 +71,7 @@ An app with sign-in must say so: the auth options need `use: true`. The codemod 
 
 ### base-application-import
 
-`BaseArdorApplication` lives in `@venizia/ardor-admin`. The codemod moves the name in an import and in a re-export (`export { BaseArdorApplication } from ...`), and keeps `type` modifiers and aliases.
+`BaseArdorApplication` lives in `@venizia/ardor-admin`. The codemod moves the name in an import and in a re-export (`export { BaseArdorApplication } from ...`), and keeps `type` modifiers and aliases. An import statement that also has a default import is listed as `left`.
 
 ```diff
 -import { BaseArdorApplication } from '@venizia/ardor-kernel';
@@ -83,9 +83,18 @@ An app with sign-in must say so: the auth options need `use: true`. The codemod 
 - A namespace import of the kernel that reads `BaseArdorApplication` is listed as `left`. An `export *` from the kernel prints a `note`: it no longer re-exports the class.
 - A package that needs only the kernel extends `AbstractArdorApplication` and imports nothing from the admin package.
 
+### build-info-options
+
+0.5.0 removes `onUnresolved` and `frameworkScope` from `buildInfoFile`. The codemod deletes them from an object literal passed directly to `buildInfoFile({ ... })`, imported from `@venizia/ardor/vite`. Options that are not a plain object literal, such as a wrapper function or a variable, are listed as `left` with their line.
+
+```bash
+bun run ardor codemod build-info-options .configs
+bun run ardor codemod build-info-options .configs --write
+```
+
 ### default-providers
 
-0.4.8 binds `DefaultRestDataProvider`, `DefaultAuthProvider`, `DefaultI18nProvider` and `DefaultAuthService` itself, so a method that builds one by hand can go. This codemod never writes: it prints one line, `path:line  the pattern  what to do`, for each `@provide` method that returns `<expr>.instantiate(X).value(<expr>)` for a default provider class, or under one of the three default provider keys.
+0.4.8 binds `DefaultRestDataProvider`, `DefaultAuthProvider`, `DefaultI18nProvider` and `DefaultAuthService` itself, so a method that builds one by hand can go. This codemod never writes: it prints one line, `path:line  the pattern  what to do`, for each `@provide` method that returns `<expr>.instantiate(X).value(<expr>)` for a default provider class, or under one of the four default provider keys.
 
 ```text
 src/configurations/shop.ts:12  authProvider(): instantiate(DefaultAuthProvider).value()  delete this method and the APPLICATION_INSTANCE it injects if nothing else uses it: ARDOR binds DefaultAuthProvider itself
@@ -130,7 +139,7 @@ bun run ardor codemod no-auth src --write
 - It rewrites an object literal that holds the options as plain values, in a file that imports from ARDOR.
 - It lists as `left`, and does not change: a literal that has a spread or `noAuth`, that is spread or `Object.assign`ed into another object, that is typed `INoAuthOptions`, or that has a comment, a getter, a method or a computed name in what would move. It also lists every literal when the file makes a `noAuth` elsewhere (a literal, an assignment, a class field or a constructor parameter property), and a literal with one option when another literal of the file holds the other one. It lists reads such as `options.noAuthPaths`, destructurings, type and class members, and files that import nothing from ARDOR.
 - It reads `.ts`, `.tsx`, `.mts` and `.cts` files only. Search JavaScript and JSON yourself.
-- A rewritten literal prints a `note` unless a method returns it or it goes straight to `toValue`, `super` or a constructor. **Check each place that merges two options objects**, in any file: a spread keeps only the last `noAuth`, and the codemod cannot see a merge of objects from two files. Merge them yourself: `noAuth: { ...base.noAuth, ...extra.noAuth }`. Nothing throws for a half lost this way, and the request carries the token.
+- A rewritten literal prints a `note` unless a method returns it or it goes straight to `toValue`, `super`, or `new DefaultNetworkRequestService` or `new DefaultRestDataProvider`. **Check each place that merges two options objects**, in any file: a spread keeps only the last `noAuth`, and the codemod cannot see a merge of objects from two files. Merge them yourself: `noAuth: { ...base.noAuth, ...extra.noAuth }`. Nothing throws for a half lost this way, and the request carries the token.
 - The protected members of a `DefaultNetworkRequestService` subclass (`this.noAuthPaths`) keep their names.
 
 ### http-methods
@@ -147,24 +156,38 @@ bun run ardor codemod http-methods src
 bun run ardor codemod http-methods src --write
 ```
 
-- It rewrites the type `TRequestMethod`, and a value only where ARDOR itself sends it: the `method` of the `params` of a data provider's `send`, of a network service's `doRequest` argument, and of a literal declared as `ISendParams`. It reads syntax, so it takes a receiver for ARDOR's only when its declared type is `IDataProvider`, `DefaultRestDataProvider`, `CountRestDataProvider` or `DefaultNetworkRequestService` from ARDOR, when it is `this` in a class that extends one, or `provider.getNetworkService()`. In a file that declares its own `doRequest` it rewrites no `doRequest` call.
+- It rewrites the type `TRequestMethod`, and a value only where ARDOR itself sends it: the `method` of the `params` of a data provider's `send`, of a network service's `doRequest` argument, and of a literal whose declared type is written exactly `ISendParams`. It reads syntax, so it takes a receiver for ARDOR's only when its declared type is `IDataProvider`, `DefaultRestDataProvider`, `CountRestDataProvider` or `DefaultNetworkRequestService` from ARDOR, when it is `this` in a class that extends one, or `provider.getNetworkService()`. In a file that declares its own `doRequest` it rewrites no `doRequest` call.
 - `HTTP.Methods` is lowercase, so it lists every other use and leaves the old import: a comparison, a `case`, a list, a computed key, any other literal, a `fetch` or `this.request` call, a call on a receiver it cannot tell is ARDOR's, `isValid` and `values`, a re-export, and a file that already uses the name `HTTP` or `THTTPMethod`.
 - Where ARDOR makes the call, an override of `request` or `doRequest` gets the uppercase method: compare `method.toLowerCase() === HTTP.Methods.PATCH`. A call your own code makes reaches your override as you wrote it.
 
 ### namespace
 
-`ardor codemod namespace` moves the names that 0.4.7 removed from `@venizia/ardor` to the class members that replace them, in your source files. It also rewrites `NullableType`, `NumberIdType` and `StringIdType` to the plain types, `ISendResponse` to `INetworkResponse`, `IAuthUser` to `IStoredAuthUser`, `IArdorArtifactIndex` to `IArtifactIndex`, `IApplication` to `IArdorApplicationProps`, `IReactAdminDataProvider` to `TReactAdminDataProvider` and `IReactAdminAuthProvider` to `TReactAdminAuthProvider`, renames `SelectorHooks`, `DispatchHooks`, `ApplicationProviders`, `Features` and `StorageCodecs` to `SelectorHook`, `DispatchHook`, `ApplicationProvider`, `Feature` and `StorageCodec`, `BrowserFile.toDataUrl` to `BrowserFile.toDataURL` and the `baseURL` option of `new DefaultNetworkRequestService({ ... })` to `baseURL`, moves the kernel `Logger` stack to `@venizia/ignis-helpers/core`, and lists, without changing them, the removed names that have no replacement (`isEditableTarget`, `TDataCount`, `ISyncFC`, `.offset` of a list filter, `App.DEFAULT_LOCALE`, `HeaderConstants` (use `HTTP.Headers`), the `enableDebug` prop, and the hooks `useSizer` and `useInjectableContainer`). It reads imports from the four ARDOR packages; with no path it reads the current directory, and a path may be one file. The list of old and new names is in [how to update your project](../../changelogs/2026-11-01-class-namespaces#how-to-upgrade). It reads syntax only, so a name that the file also declares itself, a re-export by name and a class name already taken are listed with their line and left for you.
+`ardor codemod namespace` moves the names that releases removed from `@venizia/ardor` to what replaces them, in your source files. It reads imports from the four ARDOR packages and syntax only. `bun run ardor codemod namespace --help` prints each old name and its new one, and the [changelog entry of the class namespaces](../../changelogs/2026-11-01-class-namespaces#how-to-upgrade) explains why. It does these jobs:
+
+- **Removed helpers** (`isDefined`, `toDataUrl`, `getRuntimeConfig`, `createAppDispatch` and the rest) become the class member or plain expression that replaces them.
+- **Renamed types and classes** (`NullableType`, `ValueOf`, `IAuthUser`, `SelectorHooks`, `Features`, `HttpDataSource` and the rest) get their new names.
+- **Acronyms** in a name or option become upper case: `BrowserFile.toDataUrl` to `BrowserFile.toDataURL`, and `baseUrl` to `baseURL`.
+- **Logger** moves from the kernel to `@venizia/ignis-helpers/core`.
+- **Hook durations** (`resetMs`, `writeDelayMs`, a numeric `delay` or `interval`) become an `IDuration`.
+- **Names with no replacement** (`isEditableTarget`, `HeaderConstants`, the `enableDebug` prop and others) are listed and left to you.
+
+A name the file also declares itself, a re-export by name and a class name already taken are listed with their line and left for you.
 
 ```bash
 bun run ardor codemod namespace src
 bun run ardor codemod namespace src --write
 ```
 
-`bun run ardor` is the way to run it: inside a package whose `package.json` depends on `@venizia/ardor`, the dependency links the `ardor` bin into that package, and `bun run` runs that bin. From the root of a monorepo the bin is not linked, so run the command inside the package. Do not run it with `bunx`, `bun x` or `npx`: with the bare name `ardor` they fetch an unrelated package of that name from npm when the bin is not installed, and run its code. `--no-install` only stops the fetch; it still runs a copy that an earlier fetch left in the runner cache (`~/.bun/install/cache/.bunx-*/`), so it is not a safe replacement. `bun run` also runs a program of the same name found on `PATH` when the package has no local bin, so check that `node_modules/.bin/ardor` exists. The `npx` cache (`~/.npm/_npx/*/node_modules/`) can hold a fetched copy too. If an unrelated package of that name ever ran on your machine, assume it ran: check the machine and rotate the tokens and keys it could read. `ardor codemod --list` prints the name of each codemod, one per line, and exits 0.
+Run it with `bun run ardor`, inside a package whose `package.json` depends on `@venizia/ardor`. The dependency links the `ardor` bin into that package. From the root of a monorepo the bin is not linked, so run the command inside the package. Check that `node_modules/.bin/ardor` exists: `bun run` also runs a program of the same name found on `PATH`.
+
+> [!CAUTION]
+> Do not run it with `bunx`, `bun x` or `npx`. With the bare name `ardor`, they fetch an unrelated package of that name from npm when the bin is not installed, and run its code. `--no-install` only stops the fetch: it still runs a copy that an earlier fetch left in the runner cache (`~/.bun/install/cache/.bunx-*/` or `~/.npm/_npx/*/node_modules/`). If an unrelated package of that name ever ran on your machine, assume it ran: check the machine and rotate the tokens and keys it could read.
+
+`ardor codemod --list` prints the name of each codemod, one per line, and exits 0.
 
 ## Flags and exit codes
 
-Every codemod needs `typescript` `>=5.0.0`, an optional peer of `@venizia/ardor`; without it the command exits with code 2. It reads `.ts`, `.tsx`, `.mts` and `.cts` files, not `.d.ts`, and syntax only. With no path it reads the current directory, and a path may be one file.
+Every codemod needs `typescript` `^6.0.0`, an optional peer of `@venizia/ardor`; without it the command exits with code 2. It reads `.ts`, `.tsx`, `.mts` and `.cts` files, not `.d.ts`, and syntax only. With no path it reads the current directory, and a path may be one file.
 
 | Flag | What it does |
 |------|--------------|
@@ -176,6 +199,7 @@ Every codemod needs `typescript` `>=5.0.0`, an optional peer of `@venizia/ardor`
 | `--help`, `-h` | Prints the usage and exits. |
 
 - `--write` reads and rewrites every file in memory first, and nothing is written if one fails. Inside a git repository, a file with local changes (changed, staged or untracked) is refused, so git can undo the codemod. Outside one nothing can undo it, so the command refuses unless you add `--allow-dirty`.
+- `--write` skips symlinks. It writes each file to a temporary `<path>.<pid>.codemod` file first and renames them into place only when all were written. A file that changed while the codemod ran is refused.
 - `--allow-dirty` also writes a file that another codemod just changed, and writes outside a git repository.
 - `--hooks` (only `namespace` takes it) makes `useRepository()` become `Ardor.useRepository()`. A hook imported from `@venizia/ardor-react` or `@venizia/ardor-admin` is never touched.
 
@@ -183,7 +207,7 @@ The command prints one line per finding and a summary:
 
 - `refused <path>`: the file has local changes. Commit or stash it, or add `--allow-dirty`.
 - `failed <path>: <reason>`: the file could not be parsed or rewritten, or it is not valid UTF-8 and would change. Nothing is written until you fix or remove it.
-- `left <path>:<line> <name>`: the codemod could not rewrite it. Change it by hand.
-- `note <path>:<line> <name>`: a change made on purpose that is worth knowing. `--check` ignores it.
+- `left <path>:<line> <name>: <reason>`: the codemod could not rewrite it. Change it by hand.
+- `note <path>:<line> <name>: <reason>`: a change made on purpose that is worth knowing. `--check` ignores it.
 
 The exit code is 0 when the run is done, 1 when a file was refused or failed, when `--write` found no git repository to protect it, or when `--check` found work, and 2 for a path that does not exist, an unknown option, a pair of options that contradict each other (`--write` with `--check`, `--allow-dirty` without `--write`), or when `typescript` is not installed. `default-providers` has no `--write`, so `--write` is an exit 2 there, and a file with local changes is read, never refused.

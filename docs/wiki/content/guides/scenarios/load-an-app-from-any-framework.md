@@ -19,7 +19,7 @@ Only what is in this table has run. Each example has a browser test that runs in
 | Svelte 5 | Module Federation | `examples/foreign-svelte-remote` | yes |
 | Preact | Module Federation | `examples/foreign-preact-remote` | yes |
 | Next.js (App Router) | A frame | `examples/foreign-next-app` | yes, with `next build` and `next start`; not `next dev` |
-| Plain JavaScript | Module Federation | none | no: the snippet below follows the same two calls |
+| Plain JavaScript | Module Federation | none | no: it uses the same two calls |
 | Any other framework | Either way | none | no |
 
 Edge and Safari on a Mac were not run (the test runner can drive Edge).
@@ -39,13 +39,27 @@ Take Module Federation first. Take a frame when the app cannot be built as a fed
 
 ## Steps for Module Federation
 
+### Install what a remote needs
+
+A remote is a Vite project with your framework. Install ARDOR from the `next` tag while `latest` is the older release, the Vite pieces, and the plugin of your framework:
+
+```bash
+bun add @venizia/ardor@next @venizia/ignis-helpers @venizia/ignis-inversion
+bun add -d vite @module-federation/vite postcss @vitejs/plugin-vue
+```
+
+Use `@sveltejs/vite-plugin-svelte` instead of `@vitejs/plugin-vue` for Svelte. Preact needs no plugin. `foreignScope` needs `postcss`, an optional peer of `@venizia/ardor`.
+
 ### 1. Write the application
 
-`AbstractForeignApplication` attaches the stylesheets and makes the mount element. You write two methods: `doMount` renders your app into `opts.mountElement`, and `doUnmount` removes it. Serve the host's commands with `opts.ipc.bind({ command, schema, handler })`, where `schema` is the contract entry, so the args are checked before your handler runs (`handle` has no schema and checks nothing).
+Save it as `src/application.ts`. `AbstractForeignApplication` attaches the stylesheets and makes the mount element. You write two methods: `doMount` renders your app into `opts.mountElement`, and `doUnmount` removes it.
+
+Serve the host's commands with `opts.ipc?.bind({ command, schema, handler })`, where `schema` is the contract entry, so the args are checked before your handler runs (`handle` has no schema and checks nothing). `opts.ipc` is absent when the host opens no channel. `args` arrives as `unknown`: narrow it in the handler.
 
 Vue 3:
 
 ```ts no-check
+// ... './stock.vue' is your Vue component.
 import { AbstractForeignApplication, type IForeignDoMountOptions } from '@venizia/ardor/remote';
 import { type App, createApp } from 'vue';
 
@@ -68,72 +82,49 @@ export class StockApplication extends AbstractForeignApplication {
     return Promise.resolve();
   }
 }
-
-// ... the rest of the file
 ```
 
 Svelte 5 (`mount` and `unmount` come from `svelte`; `unmount` returns a promise):
 
 ```ts no-check
+// ... './tally.svelte' is your Svelte component.
+import { AbstractForeignApplication, type IForeignDoMountOptions } from '@venizia/ardor/remote';
 import { mount, unmount } from 'svelte';
 
 import Tally from '#src/tally.svelte';
 
-// In the class: the same shape as the Vue one, with a field `instance`.
-protected doMount(opts: IForeignDoMountOptions): Promise<void> {
-  this.instance = mount(Tally, { target: opts.mountElement, props: { ipc: opts.ipc } });
+export class TallyApplication extends AbstractForeignApplication {
+  private instance: ReturnType<typeof mount> | undefined;
 
-  return Promise.resolve();
-}
+  protected doMount(opts: IForeignDoMountOptions): Promise<void> {
+    this.instance = mount(Tally, { target: opts.mountElement, props: { ipc: opts.ipc } });
 
-protected async doUnmount(): Promise<void> {
-  const instance = this.instance;
+    return Promise.resolve();
+  }
 
-  this.instance = undefined;
+  protected async doUnmount(): Promise<void> {
+    const instance = this.instance;
 
-  if (instance) {
-    await unmount(instance);
+    this.instance = undefined;
+
+    if (instance) {
+      await unmount(instance);
+    }
   }
 }
-
-// ... the rest of the file
 ```
 
-Plain JavaScript (not tested):
-
-```ts no-check
-private element: HTMLElement | undefined;
-
-protected doMount(opts: IForeignDoMountOptions): Promise<void> {
-  const button = document.createElement('button');
-
-  button.textContent = 'Ask the host';
-  button.addEventListener('click', () => {
-    // Rejects when no channel is open: handle that in real code.
-    opts.ipc?.invoke({ command: 'shell.get_auth_token' });
-  });
-  opts.mountElement.append(button);
-  this.element = opts.mountElement;
-
-  return Promise.resolve();
-}
-
-protected doUnmount(): Promise<void> {
-  this.element?.replaceChildren();
-  this.element = undefined;
-
-  return Promise.resolve();
-}
-
-// ... the rest of the file
-```
-
-For Preact, `render(h(App, { ipc }), element)` mounts and `render(null, element)` unmounts. Remove in `doUnmount` everything the app added outside its own elements: a `window` listener it never removes stays for every show and hide of the remote. The browser tests check this over 100 cycles.
+For Preact, `render(h(App, { ipc }), element)` mounts and `render(null, element)` unmounts. For another framework, call its mount in `doMount` and its unmount in `doUnmount`. Remove in `doUnmount` everything the app added outside its own elements: a `window` listener it never removes stays for every show and hide of the remote. The browser tests check this over 100 cycles.
 
 ### 2. Expose it
 
+Save it as `src/expose.ts`:
+
 ```ts no-check
+// ... StockApplication is the class of step 1.
 import { ForeignApplication } from '@venizia/ardor/remote';
+
+import { StockApplication } from '#src/application';
 
 export default ForeignApplication.from({
   name: 'stock',
@@ -143,17 +134,29 @@ export default ForeignApplication.from({
     return new StockApplication(opts);
   },
 });
-
-// ... the rest of the file
 ```
 
 ### 3. Build it
 
-Add `foreignScope`, your framework's Vite plugin and `federation` with `cssInjection: 'manual'`. The remote's own CSS then lands inside `@scope`, and a `:root` rule becomes `:scope`.
+Save it as `vite.config.ts`. It adds `foreignScope`, your framework's Vite plugin and `federation` with `cssInjection: 'manual'`. The remote's own CSS then lands inside `@scope`, and a `:root` rule becomes `:scope`.
 
 ```ts no-check
+// ... the imports need vite, @module-federation/vite and your framework's plugin installed.
+import { federation } from '@module-federation/vite';
+import { foreignScope } from '@venizia/ardor/vite';
+import vue from '@vitejs/plugin-vue';
+import { defineConfig } from 'vite';
+
+const PORT = 5175;
+
+// Chunks load from the remote's origin, not the host's page: the base is absolute.
+const ORIGIN = `http://localhost:${PORT}`;
+
 export default defineConfig({
-  base: 'http://localhost:5175/',
+  base: `${ORIGIN}/`,
+  server: { port: PORT, strictPort: true, origin: ORIGIN, cors: true },
+  preview: { port: PORT, strictPort: true, cors: true },
+  build: { target: 'esnext' },
   plugins: [
     foreignScope({ name: 'stock' }),
     vue(), // or svelte(); Preact needs no plugin: set oxc.jsx to { runtime: 'automatic', importSource: 'preact' }
@@ -166,41 +169,45 @@ export default defineConfig({
     }),
   ],
 });
-
-// ... the rest of the file
 ```
 
-The `base` is the remote's own origin, so its chunks load from there and not from the host's page.
+`cors: true` lets the host's origin fetch `mf-manifest.json` and the chunks, and `build.target: 'esnext'` is needed by Module Federation.
 
 ### 4. List it in the host
 
-In the host's remotes list (`remotes` in `examples/foreign-host/src/remotes.ts`), with `ForeignFederation` from `@venizia/ardor/federation`:
+The host registers `IPCComponent` and `ForeignComponent` and renders its outlets inside `ForeignHostProvider`: see [Load remotes in a host](../../extensions/foreign-applications/host). Then list the remote, with `ForeignFederation` from `@venizia/ardor/federation`:
 
 ```ts no-check
+// ... one entry of the list the host gives to ForeignComponent.
 ForeignFederation.remote({
   name: 'stock',
   entry: 'http://localhost:5175/mf-manifest.json',
   contractVersion: '1',
 });
-
-// ... the rest of the file
 ```
 
 Add the name to `authorize.remotes` of every command the remote may call, and show it with `ForeignOutlet` from `@venizia/ardor/host`.
 
 ## Steps for a frame
 
-The page is an ordinary page of your app. It needs two calls from `@venizia/ardor/remote`:
+The page is an ordinary page of your app. It needs two calls from `@venizia/ardor/remote`: `ForeignFrame.connect` replies to the host's handshake and gives the page its end of the channel, and `ForeignFrame.syncRoute` keeps the page's route and the host's history in step.
 
-1. `ForeignFrame.connect({ contractVersion: '1' })` replies to the host's handshake and gives the page its end of the channel.
-2. `ForeignFrame.syncRoute({ channel, router })` keeps the page's route and the host's history in step. `syncRoute` sends `READY`, and the host replies to `READY` with the deep link, so you may call it after an `await`.
+```ts no-check
+// ... router is described below.
+import { ForeignFrame } from '@venizia/ardor/remote';
 
-`router` is an object with `state.location.pathname`, `subscribe` and `navigate`. A react-router router fits as it is. Other routers need a small adapter:
+const channel = await ForeignFrame.connect({ contractVersion: '1' });
 
-- Vue Router: `state` reads `router.currentRoute.value.path`, `subscribe` is `router.afterEach` (ignore a navigation that ended with a failure) and `navigate` is `router.push`. See `examples/foreign-vue-remote/src/framed.ts`.
-- Next.js: the App Router has no `subscribe`, so the page feeds an adapter the pathname of `usePathname` and the `push` of `useRouter`. Next also writes its address bar with `pushState`, which in a frame would add entries to the history the host owns: replace `pushState` with `replaceState` while `ForeignFrame.isFramed()`. Call `connect` once per page, not in every run of an effect: React runs effects twice in development, and a second handshake makes the host close the first channel. See `examples/foreign-next-app/app`.
+// Keep the returned function: calling it stops the sync.
+const stopSync = ForeignFrame.syncRoute({ channel, router });
+```
 
-List the page in the host with `ForeignFrame.remote({ name, url, contractVersion: '1' })` (this `ForeignFrame` comes from `@venizia/ardor/frame`; the page's own `ForeignFrame` comes from `@venizia/ardor/remote`) and show it with `ForeignOutlet`, as for a federated remote. The page must be served from another origin than the host: the host refuses a page on its own origin.
+`syncRoute` sends `READY`, and the host replies with `NAVIGATE` when the address bar holds a deep link, so you may call it after an `await`. `router` is an object with `state.location.pathname`, `subscribe` (which returns a function that unsubscribes) and `navigate`. A react-router router fits as it is. Other routers need a small adapter:
+
+- **Vue Router:** Create it with `history: createMemoryHistory()`, because the host owns the address bar. `state` reads `router.currentRoute.value.path`, `subscribe` is `router.afterEach` (ignore a navigation that ended with a failure) and `navigate` is `router.push`. See `examples/foreign-vue-remote/src/framed.ts`.
+- **Next.js:** The App Router has no `subscribe`, so the page feeds an adapter the pathname of `usePathname` and the `push` of `useRouter`. Next also writes its address bar with `pushState`, which in a frame would add entries to the history the host owns: replace `pushState` with `replaceState` while `ForeignFrame.isFramed()`. Call `connect` once per page, not in every run of an effect: React runs effects twice in development, and a second handshake makes the host close the first channel. See `examples/foreign-next-app/app`.
+
+List the page in the host with `ForeignFrame.remote({ name, url, contractVersion: '1' })` (this `ForeignFrame` comes from `@venizia/ardor/frame`; the page's own `ForeignFrame` comes from `@venizia/ardor/remote`) and show it with `ForeignOutlet`, as for a federated remote. The page must be served from another origin than the host: the host refuses a page on its own origin. More is in [Run an app in an iframe](../../extensions/foreign-applications/frames).
 
 ## What you should see
 
@@ -212,7 +219,7 @@ List the page in the host with `ForeignFrame.remote({ name, url, contractVersion
 
 | What you see | Why | What to do |
 | --- | --- | --- |
-| `503` or `504 foreign.frame_unreachable` | 503: the page runs outside a frame. 504: the host did not reply in time | Open the page from a host that lists it with `ForeignFrame.remote` |
+| `503`, `504` or `502 foreign.frame_unreachable` | 503: the page runs outside a frame. 504: the host did not reply in time (a heartbeat timeout or `loading: 'lazy'` also gives 504). 502: the host could not hand the channel to the frame | Open the page from a host that lists it with `ForeignFrame.remote`. All codes are in the [reference](../../extensions/foreign-applications/reference#error-codes) |
 | `409 foreign.contract_mismatch` | The page and the host name different contract versions | Use the same `contractVersion` |
 | A deep link opens the first page | The page listens for `NAVIGATE` by hand and never sends `READY` | Send `READY` once the page listens, or use `syncRoute` |
 | Back steps through the page's own entries | The framework writes the address bar of the frame | Keep the route in memory, or replace `pushState` as above |

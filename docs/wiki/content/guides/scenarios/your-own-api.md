@@ -17,7 +17,7 @@ The preset reads `VITE_API_URL`, which defaults to `/api`. In dev, `API_URL` in 
 
 ### 2. Check what the provider sends
 
-The data provider speaks this contract. An IGNIS backend speaks it already, so nothing more to do.
+The data provider speaks this contract. An IGNIS backend speaks it already, so nothing more to do. The full query and header rules are in [HTTP request and response mapping](../../references/data-provider#http-request-and-response-mapping).
 
 | Action | Request |
 |---|---|

@@ -25,7 +25,7 @@ Create `src/datasources/api.datasource.ts`:
 
 The datasource is the transport for API requests.
 
-- `@datasource()` registers the class with the container.
+- `@datasource()` marks the class. `artifacts()` registers it with the container (see [Auto boot](../core-concepts/auto-boot)).
 - `baseURL: '/api'` is a relative path that Vite proxies to the backend.
 - `DefaultNetworkRequestService.readAuthTokenFromStorage` attaches the stored token to each request.
 
