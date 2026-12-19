@@ -7,19 +7,24 @@ import {
   type IRestDataProviderOptions,
   provide,
   type TAuthProviderOptions,
+  type TFullPaths,
   vietnameseMessages,
 } from '@venizia/ardor';
 
 import { APIPaths, Locales } from '#src/constants/shell';
 
+const shellEnglish = {
+  shell: {
+    home: 'Pick a page in the menu.',
+    roles: 'Roles',
+    language: 'Tiếng Việt',
+    signIn: 'Sign in',
+    signOut: 'Sign out',
+  },
+};
+
 declare module '@venizia/ardor' {
-  interface IUseTranslateKeysOverrides {
-    'shell.home': unknown;
-    'shell.roles': unknown;
-    'shell.language': unknown;
-    'shell.signIn': unknown;
-    'shell.signOut': unknown;
-  }
+  interface IUseTranslateKeysOverrides extends Record<TFullPaths<typeof shellEnglish>, true> {}
 }
 
 @configuration()
@@ -40,13 +45,7 @@ export class ShellConfiguration {
       i18nSources: {
         [Locales.ENGLISH]: {
           ...englishMessages,
-          shell: {
-            home: 'Pick a page in the menu.',
-            roles: 'Roles',
-            language: 'Tiếng Việt',
-            signIn: 'Sign in',
-            signOut: 'Sign out',
-          },
+          ...shellEnglish,
         },
         [Locales.VIETNAMESE]: {
           ...vietnameseMessages,

@@ -9,6 +9,7 @@
     "./constants": "./src/common/constants.ts"
   },
   "dependencies": {
+    "@tanstack/react-query": "catalog:",
     "@venizia/ardor": "workspace:*",
     "ra-core": "catalog:",
     "react": "catalog:"

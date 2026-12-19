@@ -16,6 +16,13 @@ if (!root) {
   throw getError({ message: '[framed] The page has no #root element' });
 }
 
+if (!ForeignFrame.isFramed()) {
+  throw getError({
+    message:
+      '[framed] This page runs inside the host iframe | open it from the host, not on its own',
+  });
+}
+
 const channel = await ForeignFrame.connect({ contractVersion: '1' });
 
 channel.handle({
@@ -55,7 +62,7 @@ const adapt = (opts: { router: Router }): IForeignFrameRouter => {
   };
 };
 
-// In the same task as `connect`: the host sends a deep link as soon as the channel opens.
+// The page says READY once it listens, and the host answers with the deep link.
 ForeignFrame.syncRoute({ channel, router: adapt({ router }) });
 
 createApp(FramedApp).use(router).mount(root);

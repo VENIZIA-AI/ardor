@@ -87,6 +87,7 @@ export class AdminConfiguration {
       body: `import 'reflect-metadata';
 
 import { ArdorApplication } from '@venizia/ardor';
+import { getError } from '@venizia/ignis-inversion';
 import { createRoot } from 'react-dom/client';
 
 import { Application } from '#src/application';
@@ -96,7 +97,13 @@ const application = new Application();
 
 await application.start();
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root');
+
+if (!root) {
+  throw getError({ message: '[main] The page has no #root element' });
+}
+
+createRoot(root).render(
   <ArdorApplication container={application} suspense={<p>Loading</p>} dashboard={Home} />,
 );`,
       note: 'The mount point of the same preset, without its stylesheet import. <a href="/guides/core-concepts/application">Application</a>',

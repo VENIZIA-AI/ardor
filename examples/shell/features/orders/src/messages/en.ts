@@ -1,11 +1,4 @@
-declare module '@venizia/ardor' {
-  interface IUseTranslateKeysOverrides {
-    'orders.list.title': unknown;
-    'orders.summary.title': unknown;
-    'orders.summary.open': unknown;
-    'orders.summary.shipped': unknown;
-  }
-}
+import type { TFullPaths } from '@venizia/ardor';
 
 export const ordersEnglish = {
   orders: {
@@ -14,3 +7,7 @@ export const ordersEnglish = {
     summary: { title: 'Order summary', open: 'Open', shipped: 'Shipped' },
   },
 };
+
+declare module '@venizia/ardor' {
+  interface IUseTranslateKeysOverrides extends Record<TFullPaths<typeof ordersEnglish>, true> {}
+}
