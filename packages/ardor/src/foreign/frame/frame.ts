@@ -1,7 +1,7 @@
 import { DurationMultipliers, HTTP, type IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
-import { IPCRateLimits, IPCTimeouts } from '../ipc/common/constants/index.ts';
+import { IPCMessageTypes, IPCRateLimits, IPCTimeouts } from '../ipc/common/constants/index.ts';
 import { IPCRateCounter } from '../ipc/channel/rate-limit.ts';
 import { type IIPCTransport } from '../ipc/transports/transport.ts';
 import type { TIPCRateLimit } from '../ipc/common/types.ts';
@@ -179,7 +179,7 @@ class FrameConnection {
 
     port.subscribe({
       handler: ({ message }) => {
-        if (this.rate.take()) {
+        if (message.type === IPCMessageTypes.EMIT && this.rate.take()) {
           this.history.handle({ message });
         }
 

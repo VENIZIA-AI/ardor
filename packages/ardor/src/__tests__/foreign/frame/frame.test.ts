@@ -204,6 +204,30 @@ describe('ForeignFrame.remote', () => {
     expect(iframe.style.height).toBe('10px');
   });
 
+  test('only events count against the limit: answers of the frame leave the slots of the history alone', async () => {
+    const { frame, rendered, iframe } = startRender({ contractVersion: '1' });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    const framePort = new PortIPCTransport({ port: portOf({ frame, index: 0 }) });
+
+    for (let sent = 0; sent < 150; sent += 1) {
+      framePort.send({ message: { type: IPCMessageTypes.RESULT, id: String(sent), result: 1 } });
+    }
+
+    framePort.send({
+      message: {
+        type: IPCMessageTypes.EMIT,
+        event: ForeignEvents.RESIZE,
+        data: { height: 321 },
+      },
+    });
+    await Bun.sleep(30);
+
+    expect(iframe.style.height).toBe('321px');
+  });
+
   test('drops what does not have the shape of a message', async () => {
     const { frame, rendered, host } = startRender({ contractVersion: '1' });
 
