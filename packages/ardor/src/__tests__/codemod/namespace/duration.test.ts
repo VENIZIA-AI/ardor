@@ -100,6 +100,82 @@ describe('DurationTransform: what it leaves for the owner', () => {
     expect(result.findings[0]?.line).toBe(2);
   });
 
+  test.each(['cond ? 2000 : undefined', 'value ?? null', 'undefined'])(
+    'a value that may be empty is listed, not rewritten: %s',
+    (value) => {
+      const text = `import { useCopyToClipboard } from '@venizia/ardor';\nexport const a = useCopyToClipboard({ resetMs: ${value} });\n`;
+      const result = run(text);
+
+      expect(result.text).toBe(text);
+      expect(result.findings[0]?.reason).toContain('may be undefined or null');
+      expect(result.renamed).toBe(0);
+    },
+  );
+
+  test('a second run over its own output changes nothing, for each hook', () => {
+    const once = run(
+      [
+        "import { useAutosave, useCopyToClipboard, useDebounce, useStoredState } from '@venizia/ardor';",
+        '',
+        'export const a = useDebounce({ value, delay: 400 });',
+        'export const b = useAutosave({ data, onSave, interval: 2000 });',
+        'export const c = useCopyToClipboard({ resetMs: 2000 });',
+        'export const d = useStoredState({ key, writeDelayMs: 100 });',
+        '',
+      ].join('\n'),
+    );
+    const twice = run(once.text);
+
+    expect(once.renamed).toBe(4);
+    expect(twice.text).toBe(once.text);
+    expect(twice.renamed).toBe(0);
+    expect(twice.findings).toEqual([]);
+    expect(once.text.match(/DurationUnits \}/g)?.length).toBe(1);
+  });
+
+  test('a hook call inside the option of another is not rewritten into broken text', () => {
+    const text =
+      "import { useCopyToClipboard, useDebounce } from '@venizia/ardor';\nexport const a = useCopyToClipboard({ resetMs: useDebounce({ value: 1, delay: 5 }).delay });\n";
+    const result = run(text);
+
+    expect(result.text).toContain(
+      `reset: { value: useDebounce({ value: 1, delay: 5 }).delay, ${MS} }`,
+    );
+    expect(result.findings[0]?.reason).toContain('inside the option of another');
+    expect(run(result.text).text.match(/DurationUnits.MILLISECOND/g)?.length).toBe(2);
+  });
+
+  test('a local that shadows the hook is left alone', () => {
+    const text =
+      "import { useDebounce } from '@venizia/ardor';\nexport const f = (useDebounce: Function) => useDebounce({ value, delay: 5 });\n";
+
+    expect(run(text).text).toBe(text);
+  });
+
+  test('an aliased hook, and a spread in the options that is listed', () => {
+    const result = run(
+      [
+        "import { useDebounce as useWait, useCopyToClipboard } from '@venizia/ardor';",
+        '',
+        'export const a = useWait({ value, delay: 400 });',
+        'export const b = useCopyToClipboard({ ...base });',
+        '',
+      ].join('\n'),
+    );
+
+    expect(result.text).toContain(`delay: { value: 400, ${MS} }`);
+    expect(result.findings[0]?.reason).toContain('spread');
+  });
+
+  test('a unit imported from the root entry of the helpers is the same class', () => {
+    const text =
+      "import { useDebounce } from '@venizia/ardor';\nimport { DurationUnits } from '@venizia/ignis-helpers';\nexport const a = useDebounce({ value, delay: 400 });\n";
+    const result = run(text);
+
+    expect(result.text).toBe(text.replace('delay: 400', `delay: { value: 400, ${MS} }`));
+    expect(result.findings).toEqual([]);
+  });
+
   test('options held in a variable', () => {
     const text =
       "import { useDebounce } from '@venizia/ardor';\nexport const a = useDebounce(options);\n";

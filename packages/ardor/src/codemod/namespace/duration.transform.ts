@@ -7,6 +7,8 @@ import { type IFinding, NamespaceTransform, type TTypeScript } from './transform
 
 const UNITS_MODULE = '@venizia/ignis-helpers/common';
 
+const UNITS_MODULES = new Set([UNITS_MODULE, '@venizia/ignis-helpers']);
+
 const UNITS_NAME = 'DurationUnits';
 
 const NAMESPACE_OWNER = 'Ardor';
@@ -34,7 +36,7 @@ export class DurationTransform {
     for (const entry of imports) {
       if (entry.imported === NAMESPACE_OWNER) {
         namespaces.add(entry.local);
-      } else if (HookDurations.isHook({ name: entry.imported }) && !entry.specifier.propertyName) {
+      } else if (HookDurations.isHook({ name: entry.imported })) {
         hooks.set(entry.local, entry.imported);
       }
     }
@@ -44,9 +46,19 @@ export class DurationTransform {
     }
 
     const bindings = NamespaceTransform.collectBindings({ ts, sourceFile });
+
+    const locals = [...hooks.keys(), ...namespaces];
+
+    for (const local of locals) {
+      if (bindings.declared.has(local)) {
+        hooks.delete(local);
+        namespaces.delete(local);
+      }
+    }
+
     const holder = bindings.imported.get(UNITS_NAME);
     const isUnitsTaken =
-      (holder !== undefined && holder.module !== UNITS_MODULE) ||
+      (holder !== undefined && !UNITS_MODULES.has(holder.module)) ||
       (holder === undefined && bindings.declared.has(UNITS_NAME));
     const edits: ISourceEdit[] = [];
     const findings: IFinding[] = [];
@@ -74,6 +86,31 @@ export class DurationTransform {
 
     visit(sourceFile);
 
+    const outer = edits.filter((edit) => {
+      const container = edits.find((other) => {
+        return (
+          other !== edit &&
+          other.start <= edit.start &&
+          edit.end <= other.end &&
+          (other.start !== edit.start || other.end !== edit.end)
+        );
+      });
+
+      if (container) {
+        findings.push({
+          line: sourceFile.getLineAndCharacterOfPosition(edit.start).line + 1,
+          name: 'duration',
+          reason:
+            'a hook call inside the option of another hook call: run the codemod again for it',
+        });
+      }
+
+      return container === undefined;
+    });
+
+    edits.length = 0;
+    edits.push(...outer);
+
     if (edits.length === 0) {
       return { text, renamed: 0, findings };
     }
@@ -84,7 +121,7 @@ export class DurationTransform {
       ...DurationTransform.importEdits({
         ts,
         sourceFile,
-        hasUnits: holder?.module === UNITS_MODULE,
+        hasUnits: holder !== undefined && UNITS_MODULES.has(holder.module),
       }),
     );
 
@@ -142,6 +179,15 @@ export class DurationTransform {
     const edits: ISourceEdit[] = [];
 
     for (const property of argument.properties) {
+      if (ts.isSpreadAssignment(property)) {
+        findings.push({
+          line: CodemodSource.lineOf({ sourceFile, node: property }),
+          name: option.oldName,
+          reason: `a spread in the options of ${hook} may hold ${option.oldName}: rename it by hand if it does`,
+        });
+        continue;
+      }
+
       const edit = DurationTransform.propertyEdit({ ts, sourceFile, hook, property, findings });
 
       if (edit && isUnitsTaken) {
@@ -182,6 +228,20 @@ export class DurationTransform {
     const value = isAssignment ? property.initializer : property.name;
     const isRenamed = option.oldName !== option.newName;
 
+    if (DurationTransform.mayBeEmpty({ ts, node: value })) {
+      findings.push({
+        line: CodemodSource.lineOf({ sourceFile, node: property }),
+        name: option.oldName,
+        reason: `${hook} ${option.oldName} may be undefined or null here: write ${option.newName} as { value, unit: DurationUnits.MILLISECOND } when it is set, and leave it out when it is not`,
+      });
+
+      return undefined;
+    }
+
+    if (!isRenamed && ts.isObjectLiteralExpression(value)) {
+      return undefined;
+    }
+
     if (!isRenamed && !DurationTransform.isNumber({ ts, node: value })) {
       findings.push({
         line: CodemodSource.lineOf({ sourceFile, node: property }),
@@ -197,6 +257,23 @@ export class DurationTransform {
       end: property.getEnd(),
       text: `${option.newName}: { value: ${value.getText(sourceFile)}, unit: ${UNITS_NAME}.MILLISECOND }`,
     };
+  }
+
+  private static mayBeEmpty(opts: { ts: TTypeScript; node: TS.Node }): boolean {
+    const { ts, node } = opts;
+
+    if (
+      node.kind === ts.SyntaxKind.NullKeyword ||
+      (ts.isIdentifier(node) && node.text === 'undefined')
+    ) {
+      return true;
+    }
+
+    return (
+      ts.forEachChild(node, (child) => {
+        return DurationTransform.mayBeEmpty({ ts, node: child }) || undefined;
+      }) ?? false
+    );
   }
 
   private static isNumber(opts: { ts: TTypeScript; node: TS.Expression }): boolean {
