@@ -156,7 +156,7 @@ import { BaseArdorApplication, type IApplicationInfo, type TArtifactIndexInput }
 
 export const OrdersGroup = ArtifactGroup.define({ folder: 'orders' });
 
-// Not started here: the group reads the folder 'orders' of this package, which needs IgnisArtifactsVitePlugin in the build.
+// Not started here: the group needs an 'orders' folder with a decorated class and IgnisArtifactsVitePlugin in the Vite build, and start() also needs CoreBindings.REST_DATA_PROVIDER_OPTIONS.
 export class Application extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'shop', version: '1.0.0', description: 'The shop' };
