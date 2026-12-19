@@ -1078,7 +1078,7 @@ A framed app and its host share five events, named in `ForeignEvents` (from `@ve
 | `RESIZE` `{ height }` | frame to host | Sets the height of the `<iframe>` in pixels. |
 | `ERROR` `{ message }` | frame to host | Logs the message. |
 
-The host owns the browser history, because a frame cannot write the host's address bar. A link of the host inside the base path (`<Link to="/notes/7">`, `pushState`) reaches an open frame in a browser with the Navigation API (Chrome and Firefox do; WebKit is not tested); a browser without it follows the Back and Forward buttons only. A path from a frame is never trusted: it is a plain path: it starts with one `/`, has no query, fragment, control character, backslash or `.` and `..` segment (also percent-encoded) and is at most 2048 characters long; any other path is dropped. The host writes at most one write in each animation frame and the last path wins. It adds a new entry at most every 500 ms: a route sooner than that replaces the last entry, so a page cannot fill the Back button. `RESIZE` accepts at most 100000 pixels. When the browser refuses a write with a `SecurityError`, the host keeps the path and writes it a second later; nothing is thrown to the frame.
+The host owns the browser history, because a frame cannot write the host's address bar. A link of the host inside the base path (`<Link to="/notes/7">`, `pushState`) reaches an open frame in a browser with the Navigation API (Chrome and Firefox do; WebKit is not tested); a browser without it follows the Back and Forward buttons only. A path from a frame is never trusted: it is a plain path: it starts with one `/`, has no query, fragment, control character, backslash or `.` and `..` segment (also percent-encoded) and is at most 2048 characters long; any other path is dropped. The host writes at most one write in each animation frame and the last path wins. It adds a new entry at most every `pushInterval` (500 ms without the option): a route sooner than that replaces the last entry, so a page cannot fill the Back button. `RESIZE` takes any finite height above zero, because a long list is taller than any number worth fixing; a page you do not trust gets a cap from the host, with `iframe: { style: { maxHeight: '2000px' } }`. When the browser refuses a write with a `SecurityError`, the host keeps the path and writes it a second later; nothing is thrown to the frame.
 
 ### An ARDOR app in a frame
 
@@ -1106,6 +1106,33 @@ if (ForeignFrame.isFramed()) {
 A page that listens for `NAVIGATE` by hand, without `syncRoute`, must send `READY` itself once it listens: the host sends the deep link only after `READY`.
 
 `router` is the router of `react-router-dom` (any object with `state.location.pathname`, `subscribe` and `navigate`). When the page sends `READY` (connect or reload), the host answers with `NAVIGATE` for the page the address bar shows, so a deep link or a reload opens the right page. The `examples/foreign-remote` page `framed.html` is a three-page app that does this; `make e2e-frame` drives it in Chrome, Edge, Firefox and WebKit.
+
+## Defaults of Foreign applications
+
+Every default below can be changed, and nothing is forced. A value that is not in the table is a protocol value or a security rule, and the reason stands beside it.
+
+| What | Default | Set it | At which level |
+|---|---|---|---|
+| Wait for a call | 10 seconds | `timeout` | `IPCComponent`, a list entry, one `invoke`; `ForeignFrame.connect` for the frame's own end |
+| Calls and events of a channel | 100 in each second | `rateLimit` | `IPCComponent`, a list entry, a contract command; `ForeignFrame.connect` for the frame's own end |
+| Wait for a frame to connect | 30 seconds | `connectTimeout` | `ForeignFrame.remote`; `ForeignFrame.connect` for the wait for the host |
+| Wait for the leave check | 3 seconds | `leaveTimeout` | `ForeignComponent`, a list entry (`ForeignFederation.remote`, `ForeignFrame.remote`), `checkLeave({ timeout })` |
+| Module a federated remote exposes | `./application` | `expose` | `ForeignFederation.remote` |
+| Errors without a caller | logged | `onError` | `IPCComponent`, `ForeignComponent`, `ForeignHostProvider`, `ForeignFrame.connect` |
+| `<iframe>` attributes | `title` is the remote's name, `referrerPolicy` is `no-referrer`, `border:0;width:100%;height:100%` | `iframe` | `ForeignFrame.remote` |
+| History sync of a frame | on, a new entry every 500 ms at most | `history` | `ForeignFrame.remote` |
+| Sandbox | `allow-scripts allow-forms allow-same-origin` | `sandbox`, `isFullyIsolated` | `ForeignFrame.remote` |
+| Frame without an origin | off | `isFullyIsolated` | `ForeignFrame.remote` |
+
+Fixed, with the reason:
+
+| What | Value | Why |
+|---|---|---|
+| Length of a route a frame sends | 2048 characters | A longer route is a fault of the page; the host writes it into its address bar. |
+| Top navigation by a frame | never allowed | A frame that moves the host's window undoes the sandbox. |
+| Text of a frame's error in the host's log | 1000 characters, no control characters | A frame cannot forge a log line or fill the log. |
+| Attributes of the stylesheet links | fixed by ARDOR | The scope plugin and the cleanup find the links by them. |
+| The origin of the frame's `url` | never the host's | A page on the host's origin escapes the sandbox. |
 
 ## What is not built
 
