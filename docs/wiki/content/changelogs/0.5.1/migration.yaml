@@ -238,7 +238,7 @@ hook-duration-codemod:
     steps:
       - 'Nothing to do when `bun check` reports no old hook option: the app already follows `hook-duration-options`.'
       - 'Nothing to run again when you already ran `bun run ardor codemod namespace --write` for `ignis-names-codemod`: the same run rewrites the durations.'
-      - 'Otherwise run `bun run ardor codemod namespace --write` inside the package. It rewrites `resetMs`, `writeDelayMs` and a numeric `delay` or `interval` into `{ value, unit: DurationUnits.MILLISECOND }` when the call passes an object literal, and adds the `DurationUnits` import. It lists options held in a variable, a spread and a value that may be `undefined`. It does not read a hook imported as a namespace (`import * as R`): `bun check` finds those calls.'
+      - 'Otherwise run `bun run ardor codemod namespace --write` inside the package. It rewrites `resetMs`, `writeDelayMs` and a numeric `delay` or `interval` into `{ value, unit: DurationUnits.MILLISECOND }` when the call passes an object literal, and adds the `DurationUnits` import. It lists options held in a variable, a spread, any expression that holds `undefined` or `null` (`x ?? undefined` too), and a `delay` or `interval` that is not a number: it never rewrites those. `bun check` is needed only for a `resetMs` or `writeDelayMs` variable whose type allows `undefined`. It does not read a hook imported as a namespace (`import * as R`): `bun check` finds those calls.'
       - 'Run `bun check`, and set by hand what the codemod listed, as `hook-duration-options` says.'
   downgrade:
     steps:
