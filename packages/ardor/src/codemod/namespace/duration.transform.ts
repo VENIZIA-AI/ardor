@@ -60,6 +60,7 @@ export class DurationTransform {
     const isUnitsTaken =
       (holder !== undefined && !UNITS_MODULES.has(holder.module)) ||
       (holder === undefined && bindings.declared.has(UNITS_NAME));
+    const isUnitsTypeOnly = holder !== undefined && UNITS_MODULES.has(holder.module) && holder.typeOnly;
     const edits: ISourceEdit[] = [];
     const findings: IFinding[] = [];
 
@@ -77,6 +78,7 @@ export class DurationTransform {
             call: node,
             findings,
             isUnitsTaken,
+            isUnitsTypeOnly,
           }),
         );
       }
@@ -157,8 +159,9 @@ export class DurationTransform {
     call: TS.CallExpression;
     findings: IFinding[];
     isUnitsTaken: boolean;
+    isUnitsTypeOnly: boolean;
   }): ISourceEdit[] {
-    const { ts, sourceFile, hook, call, findings, isUnitsTaken } = opts;
+    const { ts, sourceFile, hook, call, findings, isUnitsTaken, isUnitsTypeOnly } = opts;
     const argument = call.arguments[0];
     const option = HookDurations.optionOf({ hook });
 
@@ -190,7 +193,13 @@ export class DurationTransform {
 
       const edit = DurationTransform.propertyEdit({ ts, sourceFile, hook, property, findings });
 
-      if (edit && isUnitsTaken) {
+      if (edit && isUnitsTypeOnly) {
+        findings.push({
+          line: CodemodSource.lineOf({ sourceFile, node: property }),
+          name: UNITS_NAME,
+          reason: `"${UNITS_NAME}" is imported type-only in this file: import it as a value from ${UNITS_MODULE} and write ${option.newName} by hand`,
+        });
+      } else if (edit && isUnitsTaken) {
         findings.push({
           line: CodemodSource.lineOf({ sourceFile, node: property }),
           name: UNITS_NAME,
