@@ -5,6 +5,9 @@
  *
  * A dated changelog file is history: it names the API of its day, so its fences are not read.
  *
+ * A fence with `file=contracts.ts` in its info string is written under that name, so a later fence of the
+ * same page can import it as `./contracts`.
+ *
  * Fences opt out with an info string of `ts no-check` (a deliberately partial fragment) and the
  * block is still counted, so the report shows how much of the site is verified.
  *
@@ -12,8 +15,8 @@
  */
 import { Glob } from 'bun';
 import ts from 'typescript';
-import { rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { makeScratch } from '../../../scripts/scratch';
 
 const WIKI = resolve(import.meta.dir, '..');
@@ -63,7 +66,16 @@ const preludeFor = (code: string): string => {
   return `${lines.join('\n')}\nexport {};\n`;
 };
 
-type TSnippet = { file: string; line: number; code: string; lang: string; noCheck: boolean };
+type TSnippet = {
+  file: string;
+  line: number;
+  code: string;
+  lang: string;
+  noCheck: boolean;
+  name: string | undefined;
+};
+
+const unclosed: string[] = [];
 
 const collect = async (): Promise<TSnippet[]> => {
   const snippets: TSnippet[] = [];
@@ -76,6 +88,10 @@ const collect = async (): Promise<TSnippet[]> => {
     }
 
     const text = await Bun.file(join(CONTENT, file)).text();
+
+    if ((text.match(/^```/gm) ?? []).length % 2 !== 0) {
+      unclosed.push(file);
+    }
 
     const matches = text.matchAll(FENCE);
 
@@ -92,6 +108,7 @@ const collect = async (): Promise<TSnippet[]> => {
             ? 'tsx'
             : 'ts',
         noCheck: /\bno-check\b/.test(match[2] ?? ''),
+        name: /\bfile=([\w./-]+)/.exec(match[2] ?? '')?.[1],
         code: match[3]!,
       });
     }
@@ -101,6 +118,13 @@ const collect = async (): Promise<TSnippet[]> => {
 };
 
 const snippets = await collect();
+
+if (unclosed.length > 0) {
+  console.error(
+    `snippet check FAILED - odd number of code fences, so one is never closed:\n  ${unclosed.join('\n  ')}`,
+  );
+  process.exit(1);
+}
 
 /**
  * `no-check` exists for excerpts a reader cannot run: a fragment with `...`, or a declaration body
@@ -206,6 +230,10 @@ const compilerOptions: ts.CompilerOptions = {
     '@venizia/ardor/testing': [join(REPO, 'packages/ardor/dist/testing/index.d.ts')],
     '@venizia/ardor/vite': [join(REPO, 'packages/ardor/dist/vite/index.d.ts')],
     vite: [join(REPO, 'packages/ardor/node_modules/vite/dist/node/index.d.ts')],
+    zod: [join(REPO, 'docs/wiki/node_modules/zod')],
+    'bun:test': [
+      join(realpathSync(join(REPO, 'node_modules/@types/bun')), '../../bun-types/test.d.ts'),
+    ],
     '@venizia/ardor-kernel': [join(REPO, 'packages/kernel/dist/index.d.ts')],
     '@venizia/ardor-kernel/repository': [join(REPO, 'packages/kernel/dist/repository/index.d.ts')],
     '@venizia/ardor-react': [join(REPO, 'packages/react/dist/index.d.ts')],
@@ -228,7 +256,12 @@ let previous: ts.Program | undefined;
 
 for (const [page, pageSnippets] of byPage) {
   const files = pageSnippets.map((snippet, index) => {
-    const name = join(dir, `${page.replace(/[/.]/g, '_')}-${index}.${snippet.lang}`);
+    const name = join(
+      dir,
+      page.replace(/[/.]/g, '_'),
+      snippet.name ?? `snippet-${index}.${snippet.lang}`,
+    );
+    mkdirSync(dirname(name), { recursive: true });
     writeFileSync(name, `${preludeFor(snippet.code)}\n${snippet.code}`);
 
     return { name, snippet };
