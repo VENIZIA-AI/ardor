@@ -12,8 +12,9 @@
     "server:dev": "sh scripts/server-dev.sh",
     "compile": "sh scripts/compile.sh",
     "typecheck": "bun check --no-pretty -p tsconfig.json",
-    "lint": "devz lint",
-    "lint:fix": "devz lint --fix",
+    "lint": "bun --config=.configs/linters/lint.toml lint --no-script",
+    "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix",
+    "fmt": "bun --config=../../.configs/formatters/fmt.toml fmt --no-script",
     "test": "NODE_ENV=test bun test --max-concurrency=10 --isolate --preload ./src/__tests__/setup.ts",
     "clean": "sh scripts/clean.sh"
   },
