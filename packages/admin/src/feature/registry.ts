@@ -22,7 +22,8 @@ export type TArdorRoute = RouteProps & {
   /** The route renders only for a signed-in user whom `canAccess` allows. Implies sign-in. */
   access?: IRouteAccess;
   /**
-   * `{ use: true }`: the route renders only for a signed-in user, with no permission check.
+   * `{ use: true }`: the route renders only for a signed-in user, with no permission check. With sign-in
+   * off it is refused at mount, as a route with `access` is: nobody could be asked to sign in.
    * `{ use: false }`: the route is public; with `access` it is refused at mount. Under react-admin
    * `requireAuth`, only a route outside the layout is reachable signed out.
    */

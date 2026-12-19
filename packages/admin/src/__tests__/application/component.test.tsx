@@ -1166,6 +1166,77 @@ describe('ArdorApplication route access', () => {
     }).toThrow(/'\/admin-only'.*sign-in/);
   });
 
+  test('a route with auth use true fails at mount when sign-in is off, naming the route', () => {
+    expect(() => {
+      return renderRoute({
+        container: createContainer({
+          load: () => {
+            return Promise.resolve({});
+          },
+          withAuthProvider: false,
+        }),
+        path: '/members',
+        routes: [{ path: '/members', element: <AdminPage />, auth: { use: true } }],
+      });
+    }).toThrow(/'\/members'.*auth.*sign-in/);
+  });
+
+  test('a route outside the layout and a route of a feature with auth use true fail the same way', () => {
+    const container = () => {
+      return createContainer({
+        load: () => {
+          return Promise.resolve({});
+        },
+        withAuthProvider: false,
+      });
+    };
+
+    expect(() => {
+      return renderRoute({
+        container: container(),
+        path: '/kiosk',
+        routes: [
+          { path: '/kiosk', element: <AdminPage />, auth: { use: true }, layout: { use: false } },
+        ],
+      });
+    }).toThrow(/'\/kiosk'.*sign-in/);
+
+    const feature = Feature.define({
+      name: 'members',
+      routes: [{ path: '/feature-members', element: <AdminPage />, auth: { use: true } }],
+    });
+    const withFeature = container();
+    withFeature
+      .bind({ key: BindingKey.build<unknown>({ key: CoreBindings.FEATURES }) })
+      .toValue([feature]);
+
+    expect(() => {
+      return renderRoute({ container: withFeature, path: '/feature-members' });
+    }).toThrow(/'\/feature-members'.*sign-in/);
+  });
+
+  test('routes with no auth option, or auth use false, mount with sign-in off and are open', async () => {
+    renderRoute({
+      container: createContainer({
+        load: () => {
+          return Promise.resolve({});
+        },
+        withAuthProvider: false,
+      }),
+      path: '/public-b',
+      routes: [
+        { path: '/public-a', element: <AdminPage /> },
+        { path: '/public-b', element: <AdminPage />, auth: { use: false } },
+        { path: '/public-c', element: <AdminPage />, layout: { use: false }, auth: { use: false } },
+      ],
+    });
+
+    await ActScreen.until(() => {
+      return screen.queryByText('Admin only') !== null;
+    });
+    expect(screen.getByText('Admin only')).toBeTruthy();
+  });
+
   test('a route with access fails at mount when no permission provider is bound, naming the route', () => {
     expect(() => {
       return renderRoute({
@@ -1227,6 +1298,25 @@ describe('ArdorApplication route access', () => {
         routes: guardedRoutes,
       });
     }).toThrow(/'\/admin-only'.*PERMISSION_PROVIDER/);
+  });
+
+  test('a route with auth use true needs no permission provider when sign-in is on', async () => {
+    renderRoute({
+      container: createGuardedContainer({
+        checkAuth: () => {
+          return Promise.resolve();
+        },
+        canAccess: allowed,
+      }),
+      authProvider: propProvider({}),
+      path: '/members',
+      routes: [{ path: '/members', element: <AdminPage />, auth: { use: true } }],
+    });
+
+    await ActScreen.until(() => {
+      return screen.queryByText('Admin only') !== null;
+    });
+    expect(screen.getByText('Admin only')).toBeTruthy();
   });
 
   test('the check reads the authProvider prop of the shell: a prop with canAccess mounts although sign-in is off in the container, and is asked', async () => {
@@ -1439,6 +1529,43 @@ describe('ArdorApplication route toggles', () => {
 
     const result = await ActScreen.findByText('Invoice');
     expect(result).toBeDefined();
+  });
+
+  test('under requireAuth a route inside the layout that says nothing about auth redirects a signed-out user', async () => {
+    renderAt({
+      path: '/reports',
+      container: createToggleContainer({
+        checkAuth: () => {
+          return Promise.reject(new Error('signed out'));
+        },
+      }),
+      requireAuth: true,
+      routes: [{ path: '/reports', element: <Page text="Reports" /> }, loginRoute],
+    });
+
+    const result = await ActScreen.findByText('Login page');
+    expect(result).toBeDefined();
+    expect(screen.queryByText('Reports')).toBeNull();
+  });
+
+  test('under requireAuth a route inside the layout with auth: { use: false } redirects a signed-out user too', async () => {
+    renderAt({
+      path: '/reports',
+      container: createToggleContainer({
+        checkAuth: () => {
+          return Promise.reject(new Error('signed out'));
+        },
+      }),
+      requireAuth: true,
+      routes: [
+        { path: '/reports', element: <Page text="Reports" />, auth: { use: false } },
+        loginRoute,
+      ],
+    });
+
+    const result = await ActScreen.findByText('Login page');
+    expect(result).toBeDefined();
+    expect(screen.queryByText('Reports')).toBeNull();
   });
 
   test('a route inside the layout renders inside it', async () => {

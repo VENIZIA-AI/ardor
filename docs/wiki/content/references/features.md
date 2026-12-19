@@ -141,7 +141,7 @@ export const SettingsFeature: TFeature = Feature.define({
 });
 ```
 
-- An app with an `access` route fails at mount, naming the route, when sign-in is off or no permission provider is bound: nothing could answer, and the route would be open.
+- An app with an `access` route fails at mount, naming the route, when sign-in is off or no permission provider is bound: nothing could answer, and the route would be open. A route with `auth: { use: true }` fails the same way when sign-in is off.
 - A user who is not allowed is sent to the default access-denied page, as for a denied resource. The `show` and `edit` pages of a resource are mounted only after their own access check, so a denied user sends no `getOne`.
 - `access` works the same in the `routes` prop of `ArdorApplication`, and with a route that gives `Component` instead of `element`.
 - Hiding a page is not protection: the backend must check every request.
@@ -153,7 +153,7 @@ Two more fields sit next to `access` on a route:
 | Field | Effect |
 | --- | --- |
 | None | Inside the layout. Signed in only when the application sets `requireAuth`. |
-| `auth: { use: true }` | Renders only for a signed-in user, with no permission check. A signed-out user goes to sign-in. |
+| `auth: { use: true }` | Renders only for a signed-in user, with no permission check. A signed-out user goes to sign-in. With sign-in off, the app fails at mount and names the route, as for `access`. |
 | `auth: { use: false }` | Marks the route public. With `access` as well, `Feature.mount()` throws. |
 | `layout: { use: false }` | Renders in `<CustomRoutes noLayout>`; under `requireAuth` it waits for sign-in. |
 
