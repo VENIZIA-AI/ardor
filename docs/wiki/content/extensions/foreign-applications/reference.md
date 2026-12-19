@@ -7,50 +7,56 @@ description: Defaults, fixed values, error codes and what is not built for forei
 
 ## Defaults
 
-Every default can be changed. A duration is a finite value above zero (zero or more for `pushInterval`) and at most 2147483647 milliseconds, about 24 days: that is the longest delay a browser timer takes, and a longer one would fire at once, so it is refused with `foreign.option_invalid`.
+Use this page to look up defaults, fixed limits, error codes and what is not built. You can change every default below. A duration option is an `IDuration` (`{ value, unit }`) that is finite, above zero (zero or more for `pushInterval`) and at most 2147483647 milliseconds, about 24 days. That is the longest delay a browser timer takes, and a longer one would fire at once, so ARDOR refuses it with `foreign.option_invalid`.
 
 | What | Default | Option | Set at |
 |---|---|---|---|
-| Wait for a call | 10 seconds | `timeout` | `IPCComponent`, a list entry, one `invoke`; `ForeignFrame.connect` for the page's end |
+| Wait for a call | 10 seconds | `timeout` | `IPCComponent`, a list entry, one `invoke`, `ForeignFrame.connect` |
 | Calls and events of a channel | 100 a second | `rateLimit` | `IPCComponent`, a list entry, a contract command; `ForeignFrame.connect` for the page's end |
 | Wait for a frame to connect | 30 seconds | `connectTimeout` | `ForeignFrame.remote`; `ForeignFrame.connect` for the wait for the host |
 | Wait for the leave check | 3 seconds | `leaveTimeout` | `ForeignComponent`, a list entry, `checkLeave({ timeout })` |
 | Tries to load a remote | 1 (no retry) | `retry` | `ForeignComponent` |
 | Module a federated remote exposes | `./application` | `expose` | `ForeignFederation.remote` |
 | Errors without a caller | logged | `onError` | `IPCComponent`, `ForeignComponent`, `ForeignHostProvider`, `ForeignFrame.connect` |
-| `<iframe>` attributes | `title` is the remote's name, `referrerPolicy` is `no-referrer`, style `border:0;width:100%;height:100%` | `iframe` | `ForeignFrame.remote` |
+| `<iframe>` title | The remote's name | `iframe.title` | `ForeignFrame.remote` |
+| `<iframe>` referrer policy | `no-referrer` | `iframe.referrerPolicy` | `ForeignFrame.remote` |
+| `<iframe>` style | `border:0;width:100%;height:100%` | `iframe.style` | `ForeignFrame.remote` |
 | History sync of a frame | on, a new entry every 500 ms at most | `history` | `ForeignFrame.remote` |
-| Sandbox | `allow-scripts allow-forms allow-same-origin` | `sandbox`, `isFullyIsolated` | `ForeignFrame.remote` |
-| Heartbeat of a frame | off; with `use: true`, a ping every 30 seconds and lost after three intervals | `heartbeat` | `ForeignComponent`, `ForeignFrame.remote` (the entry wins) |
+| Sandbox tokens | `allow-scripts allow-forms allow-same-origin` | `sandbox` | `ForeignFrame.remote` |
+| Frame without an origin | `false` (off) | `isFullyIsolated` | `ForeignFrame.remote` |
+| Heartbeat of a frame | off | `heartbeat` | `ForeignComponent`, `ForeignFrame.remote` (the entry wins) |
+| Heartbeat interval | 30 seconds | `heartbeat.interval` | as `heartbeat` |
+| Heartbeat timeout | 90 seconds (three intervals) | `heartbeat.timeout` | as `heartbeat` |
 
 ## Fixed values
 
 | What | Value | Why |
 |---|---|---|
 | Length of a route a frame sends | 2048 characters | A longer route is a fault of the page; the host writes it into its address bar. |
-| Sandbox tokens a frame always has | `allow-scripts allow-forms` | The frame is a page that runs; `allow-same-origin` is the one `isFullyIsolated` removes. |
-| Wait before a refused history write is tried again | 1 second | The browser refuses writes in a loop (`SecurityError`); a fixed pause keeps the host from retrying hard. |
+| Sandbox tokens a frame always has | `allow-scripts allow-forms` | The page needs scripts and forms. `allow-same-origin` is added unless `isFullyIsolated` is set. |
+| Wait before a refused history write is tried again | 1 second | A fixed pause keeps the host from retrying a write the browser refuses with `SecurityError`. |
 | Module type of a federated remote | `module` | ARDOR loads the exposed module as an ES module. |
-| Name of a remote | A lower-case letter, then lower-case letters, digits, `_` and `-` | The name builds scope and attribute names. |
+| Name of a remote | A lowercase letter, then lowercase letters, digits, `_` and `-` | The name builds scope and attribute names. |
 | Top navigation by a frame | Never allowed | A frame that moves the host's window undoes the sandbox. |
 | Text of a frame's error in the host's log | 1000 characters, no control characters | A frame cannot forge a log line or fill the log. |
-| Attributes of the stylesheet links | Fixed by ARDOR | The scope plugin and the cleanup find the links by them. |
 | The origin of a frame's `url` | Never the host's | A page on the host's origin escapes the sandbox. |
 
 ## Error codes
 
-Errors carry a `normalized.code`. They cross the channel with their code and text.
+Errors carry a `normalized.code`. They cross the [channel](./ipc) with their code and text.
 
 | Code | Status | When |
 |---|---|---|
 | `foreign.remote_unknown` | 404 | The name is not in the list |
-| `foreign.list_unreadable` | 502 | The list cannot be read, or an entry breaks a rule |
+| `foreign.list_unreadable` | 502 | The list function throws or returns a bad entry; `cause` holds the first error |
 | `foreign.load_failed` | 502 | Every try to load the remote failed; `cause` holds the last error |
 | `foreign.provider_invalid` | 502 | The module exports no function, or the function returns no `{ render, destroy }` |
 | `foreign.contract_mismatch` | 409 | The remote states another `contractVersion` than its list entry |
 | `foreign.stylesheet_unreadable` | 502 | A stylesheet of the remote cannot load; no `<link>` is left |
 | `foreign.container_taken` | 409 | The host rendered the remote into a container that already holds it |
-| `foreign.frame_unreachable` | 504 | A frame did not connect in time or stopped answering; 503 when the page is not in a frame |
+| `foreign.frame_unreachable` | 504 | A frame did not connect in time or stopped answering |
+| `foreign.frame_unreachable` | 503 | A page called `ForeignFrame.connect` outside an `<iframe>` |
+| `foreign.frame_unreachable` | 502 | The host could not hand the channel to the page |
 | `foreign.option_invalid` | 500 | An option is not a usable value, such as a duration out of range |
 | `foreign.component_unconfigured` | 500 | `ForeignHostProvider` without a configured `ForeignComponent` |
 | `foreign.host_missing` | 500 | A `ForeignOutlet` outside `ForeignHostProvider`, or a frame whose host has no channel server |
@@ -59,16 +65,16 @@ Errors carry a `normalized.code`. They cross the channel with their code and tex
 | `ipc.channel_closed` | 503 | The channel is closed, or closes while a call waits |
 | `ipc.command_unknown` | 501 | No handler serves the command |
 | `ipc.command_forbidden` | 403 | The remote is not in `authorize.remotes` of the command |
-| `ipc.handler_failed` | 500 | The handler threw. The text is fixed, never the handler's |
+| `ipc.handler_failed` | 500 | The handler threw. The caller gets a fixed text, never the handler's |
 | `ipc.timeout` | 504 | No answer in time |
 | `ipc.cancelled` | 499 | The `signal` of the call aborted |
-| `ipc.invalid` | 422 | Args or an event do not match their schema |
-| `ipc.rate_limited` | 429 | A call went over the channel limit; an event over it is dropped |
+| `ipc.invalid` | 422 | Args or event data do not match their schema. A remote checks args only. |
+| `ipc.rate_limited` | 429 | A call went over the channel limit. An event over it is dropped. |
 | `ipc.command_duplicate` | 500 | A command is bound twice |
 | `ipc.controller_invalid` | 500 | A controller is not a `BaseIPCController` |
-| `ipc.provider_missing` | 500 | A channel hook outside `IPCChannelProvider` |
+| `ipc.provider_missing` | 500 | A remote's channel hook ran outside `IPCChannelProvider` |
 
 ## Not built
 
-- `ForeignApplication.fromBridge`.
-- A plain CSS set for browsers without `@scope`.
+- `ForeignApplication.fromBridge`, a helper for the Module Federation bridge.
+- A fallback stylesheet for browsers without `@scope`.

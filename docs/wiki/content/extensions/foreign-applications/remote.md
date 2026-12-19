@@ -5,16 +5,19 @@ description: Build an app that a host can load, with its Vite build, scoped CSS 
 
 # Build a remote
 
-A remote exposes one module. Its default export is a provider that the host calls to render and destroy the app. `ForeignApplication.fromArdor` builds that provider for an ARDOR app, and `ForeignApplication.from` for any other app. A remote built with the Module Federation bridge works too.
+A remote exposes one module whose default export is a factory returning `{ render, destroy }`. `ForeignApplication.fromArdor` builds it for an ARDOR app, and `ForeignApplication.from` builds it for any other app. Remotes built with the Module Federation bridge work too.
 
 ## The smallest remote
 
-`fromArdor` starts your application, calls `render`, and stops the application when the host destroys the remote:
+Save this entry as `src/expose.ts`. `fromArdor` starts your application, calls `render`, and stops the application when the host destroys the remote. `expose` must equal the key under `exposes` in the Vite config below.
+
+
 
 ```ts
 import type { AbstractArdorApplication } from '@venizia/ardor';
 import { ForeignApplication } from '@venizia/ardor/remote';
 
+// Your own factory, such as `() => new MyApplication()`.
 declare function createApplication(): AbstractArdorApplication;
 
 export default ForeignApplication.fromArdor({
@@ -32,9 +35,19 @@ export default ForeignApplication.fromArdor({
 });
 ```
 
-`render` receives `container`, `portalContainer`, `basePath`, `props` and `ipc`, the remote's end of the [channel](./ipc) (absent when the host opens none). It answers the function that removes what it rendered. A `destroy` that runs while the remote is still rendering waits for the render, then unmounts. The `contractVersion` must match the one of the host's list entry.
+`render` receives `container`, `portalContainer`, `basePath`, `props` and `ipc`, the remote's end of the [channel](./ipc) (absent when the host opens none). It returns a function that removes what it rendered. If the host destroys the remote while `render` still runs, the removal waits for `render` to finish. If `render` failed, there is nothing to remove. The `contractVersion` must match the one of the host's list entry.
 
-Each application is its own DI container, and host and remote share one page. An application registers only what its `artifacts()` and `features()` list, so neither binds the other's classes. Both return `[AutoArtifacts]` from `artifacts()` and add `IgnisArtifactsVitePlugin.create()` to their own Vite config.
+| Option | Default | Meaning |
+|---|---|---|
+| `name` | required | The federation name of this remote, as in its Vite config. It also names the CSS scope. |
+| `expose` | required | The key of this module under `exposes` in the Vite config. |
+| `contractVersion` | none | The contract version this remote was built for. |
+| `canLeave` | none | Returns whether the user may leave, see [the leave check](./ipc#ask-before-the-user-leaves). |
+| `createApplication` | required | `fromArdor` only: makes the ARDOR application. |
+| `render` | required | `fromArdor` only: renders into `container` and returns the function that removes it. |
+| `create` | required | `from` only: makes the application object, see [A remote in another framework](#a-remote-in-another-framework). |
+
+Host and remote share one page, so each application keeps its own dependency-injection container and neither overwrites the other's bindings. An application registers only what its `artifacts()` and `features()` return. If you use `AutoArtifacts`, add `IgnisArtifactsVitePlugin.create()` to the Vite config of both host and remote.
 
 ## Build it with Vite
 
@@ -74,7 +87,7 @@ Leave `filename` out. `@module-federation/vite` then names the entry `remoteEntr
 
 ## Scope the remote's CSS
 
-A remote's CSS must not leak into the host. `foreignScope` wraps each stylesheet in native `@scope ([data-foreign-scope="inventory"])` at build time, in dev and in the build. This keeps styles apart; it is not a security boundary. `name` follows the rule for list names. The plugin needs `postcss`, a peer you install.
+A remote's CSS must not leak into the host. `foreignScope` wraps each stylesheet in native `@scope ([data-foreign-scope="inventory"])` at build time, in dev and in the build. This keeps styles apart; it is not a security boundary. `name` follows the [list name rules](./host#list-the-remotes). The plugin needs `postcss`, a peer dependency you install.
 
 | It does | Detail |
 |---|---|
@@ -90,20 +103,21 @@ What to plan for:
 - The host's CSS still reaches the remote for any property the remote does not set. `@scope` fences only the remote's own rules.
 - Every build of a remote with one name uses the same scope attribute. A new build restyles older instances that are still alive.
 - The remote's own page, opened without a host, needs `data-foreign-scope="inventory"` on `<html>` or its root element to be styled.
-- `@scope` needs a browser that supports it.
+- A browser without CSS `@scope` support gets no scoping, and there is no fallback yet, see [Limits](#limits).
 
 ## Stylesheets and portals
 
 `ForeignApplication` attaches the stylesheets when the remote mounts. You write no code for it.
 
-- It adds one `<link>` per stylesheet of the build. Every mount of the same remote shares it, and the last unmount removes it. The `<link>` that Vite's preload helper adds is never removed, and it does not grow over mounts. In `vite dev` the CSS arrives as scoped `<style>` tags that ARDOR does not manage.
-- It creates a mount element inside `container` and a portal container at the end of `<body>`, gives both `data-foreign-scope`, and copies the `class` and `data-*` attributes of `<html>` onto them, so `:root.dark`, `html.dark` and `.dark` rules keep matching.
+- It adds one `<link>` per stylesheet of the build. Mounts of the same remote and expose share it, and the last unmount removes it. A `<link>` that Vite's preload helper adds stays in the DOM, but remounts do not duplicate it. In `vite dev` the CSS arrives as scoped `<style>` tags that ARDOR does not manage.
+- It creates a mount element inside `container` and a portal container at the end of `<body>`, and gives both `data-foreign-scope`.
+- It copies the `class` and `data-*` attributes of `<html>` onto both, and keeps them in step, so `:root.dark`, `html.dark` and `.dark` rules keep matching.
 - Render menus, dialogs and tooltips into `portalContainer`.
 - A stylesheet that cannot load rejects the mount with `foreign.stylesheet_unreadable` and leaves no `<link>`.
 
 ## A remote in another framework
 
-A remote needs no React. `ForeignApplication.from` takes a `create` function that answers an application. Extend `AbstractForeignApplication` and write two methods: `doMount` renders your framework into `mountElement`, and `doUnmount` calls its own unmount.
+A remote needs no React. `ForeignApplication.from` takes a `create` function that returns an application. Extend `AbstractForeignApplication` and write two methods: `doMount` renders your framework into `mountElement`, and `doUnmount` removes what it rendered.
 
 ```ts
 import {
@@ -112,7 +126,7 @@ import {
   type IForeignDoMountOptions,
 } from '@venizia/ardor/remote';
 
-// Stands for your framework: it renders into an element and answers the function that removes it.
+// Stands for your framework: it renders into an element and returns an object that removes it.
 const startApp = (element: HTMLElement): { unmount(): void } => {
   element.textContent = 'Widget';
 
@@ -150,9 +164,13 @@ export default ForeignApplication.from({
 });
 ```
 
-The build is the same as above, plus your framework's Vite plugin. `doUnmount` must remove everything the app added outside its elements: a `window` listener that is never removed stays for every mount. `ipc` gives `invoke`, `listen`, `emit`, `bind` and `handle` with no hook or provider, see [Channel](./ipc#serve-commands-in-the-remote). The examples `foreign-vue-remote`, `foreign-svelte-remote` and `foreign-preact-remote` do this. A framework that cannot be federated, such as the Next.js App Router, goes in a [frame](./frames): see `examples/foreign-next-app`.
+- The build is the same as above, plus your framework's Vite plugin.
+- `doUnmount` must remove everything the app added outside its elements. A `window` listener that is never removed stays for every mount.
+- `opts.ipc` in `doMount` gives `invoke`, `listen`, `emit`, `bind` and `handle` with no hook or provider, see [Channel](./ipc#serve-commands-in-the-remote).
+- A framework that cannot be federated, such as the Next.js App Router, goes in a [frame](./frames).
+- Runnable examples in the repository: `foreign-vue-remote`, `foreign-svelte-remote`, `foreign-preact-remote` and `foreign-next-app`.
 
 ## Limits
 
 - `ForeignApplication.fromBridge` is not built.
-- A plain CSS set for browsers without `@scope` is not built.
+- A fallback stylesheet for browsers without `@scope` is not built.
