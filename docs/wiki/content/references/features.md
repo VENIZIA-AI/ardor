@@ -14,6 +14,7 @@ import {
   BaseService,
   BindingKey,
   configuration,
+  CoreBindings,
   Feature,
   provide,
   service,
@@ -74,7 +75,9 @@ export class CommerceApplication extends BaseArdorApplication {
     return [ordersFeature];
   }
 
-  bindContext() {}
+  bindContext(): void {
+    this.bind({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }).toValue({ url: '/api' });
+  }
 }
 ```
 
@@ -91,15 +94,22 @@ export class CommerceApplication extends BaseArdorApplication {
 | `IRouteAccess` | interface | The `resource` and `action` a route with `access` asks the permission provider |
 | `useFeatures` | hook | The features `ArdorApplication` mounts, within React components |
 | `useMenuEntries` | hook | The menu entries of the mounted features that the user may open |
-| `CoreBindings.FEATURES` | binding key | Key `'@app/application/features'`, where `preConfigure()` binds the mounted feature array |
+| `CoreBindings.FEATURES` | binding key | Key `'@app/application/features'`, where `preConfigure()` binds the array that `features()` returns |
 
-The `Feature` helpers: `define()` types a feature, `read()` resolves bound features, `mount()` merges resources and routes, `hasPendingMessages()` and `loadMessages()` read and load the lazy i18n sources, and `verifyMessages({ features, locales })` loads and merges the features' messages of each locale, without changing a provider's locale, and rejects on the first failure (`assertArdorApplicationBoots` uses it). `IFeatureBase` is declared in `packages/kernel/src/common/types.ts`.
+The `Feature` helpers:
+
+- **`define()`** types a feature.
+- **`read()`** resolves the bound features.
+- **`mount()`** merges resources and routes.
+- **`hasPendingMessages()`** returns whether a lazy i18n source of the current locale is still to load.
+- **`loadMessages()`** loads the lazy i18n sources.
+- **`verifyMessages({ features, locales })`** loads and merges the features' messages of each locale, without changing a provider's locale, and rejects on the first failure. `assertArdorApplicationBoots` uses it.
 
 ## Options
 
 | Field | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `name` | `string` | None (required) | Unique identifier for the feature within an application. |
+| `name` | `string` | required | Unique identifier for the feature within an application. |
 | `configurations` | `Array<TClass<unknown>>` | `undefined` | Stereotyped `@configuration()` classes of the feature. |
 | `artifacts` | `IArtifactIndex` | `undefined` | The feature's own stereotyped classes, by value, per group (`services`, `repositories`, ...). |
 | `resources` | `Array<ResourceProps>` | `undefined` | React-admin `<Resource>` definitions mounted into the view tree. |
@@ -107,21 +117,21 @@ The `Feature` helpers: `define()` types a feature, `read()` resolves bound featu
 | `messages` | `TFeatureMessages` | `undefined` | Locale codes mapped to message objects or lazy loaders. |
 | `menu` | `Array<IMenuEntry>` | `undefined` | Menu links, in order. `useMenuEntries()` lists those the user may open. |
 | `permissions` | `Array<string>` | `undefined` | Permission names the feature's pages use. Metadata only: it enforces nothing. |
-| `[extension]` | `TExtension` | None | Custom shell metadata, such as the industries a feature serves. |
+| Fields of `TExtension` | `TExtension` | `undefined` | Custom shell metadata you add to the feature, such as the industries it serves. |
 
 - **`name`:** Used in resource ownership checks and diagnostic errors.
-- **`configurations`:** Listing them by value prevents bundlers from dropping unreferenced modules under `sideEffects: false`, and the application registers them. Handled as `feature.configurations ?? []` in `packages/kernel/src/application/abstract.ts`.
+- **`configurations`:** Listing them by value prevents bundlers from dropping unreferenced modules under `sideEffects: false`, and the application registers them. A class that is not a `@configuration()` class makes `start()` throw.
 - **`artifacts`:** One index, the shape of an entry of the application's `artifacts()`. A feature package that lists its own classes carries them: the application registers what the index lists, with the application's own.
 - **`menu`:** Each entry is `{ label, to, access?, icon? }`. `label` is a translation key; `icon` is a name your shell maps to an icon, since ARDOR renders no menu. See [Menu entries](#menu-entries).
-- **`resources`:** Handled as `feature.resources ?? []` in `packages/admin/src/feature/registry.ts`.
-- **`routes`:** Handled as `feature.routes ?? []` in `packages/admin/src/feature/registry.ts`. A route without `access` or `auth: { use: true }` is open to anyone who types its path, signed in or not, unless the application sets `requireAuth`. See [A route that needs permission](#a-route-that-needs-permission) and [Public pages and pages outside the layout](#public-pages-and-pages-outside-the-layout).
-- **`messages`:** A dictionary mapping locale codes to message objects or lazy loader functions returning `Promise<object>`. Handled as `feature.messages?.[locale]` in `packages/admin/src/feature/messages.helper.ts`.
+- **`resources`:** Mounted after the application's own resources, in the order of the features that `ArdorApplication` mounts (see [Mount order and conflict checks](#mount-order-and-conflict-checks)).
+- **`routes`:** A route without `access` or `auth: { use: true }` is open to anyone who types its path, signed in or not, unless the application sets `requireAuth`. See [A route that needs permission](#a-route-that-needs-permission) and [Public pages and pages outside the layout](#public-pages-and-pages-outside-the-layout).
+- **`messages`:** A dictionary mapping locale codes to message objects or lazy loader functions returning `Promise<object>`.
 - **`permissions`:** Descriptive metadata: the permission names the feature's pages use, for a role editor to list. ARDOR enforces nothing with it. A permission is enforced only by `access`, on a route or on a menu entry. See [Permission](./permission).
-- **`[extension]`:** Preserved by `Feature.define<TExtension>()`. ARDOR carries the extension and never reads it. An extension must not declare a field ARDOR declares, such as `menu`.
+- **Fields of `TExtension`:** Preserved by `Feature.define<TExtension>()`. ARDOR carries the extension and never reads it. An extension must not declare a field ARDOR declares, such as `menu`.
 
 ## A route that needs permission
 
-react-admin checks neither sign-in nor `canAccess` on a custom route. A route with `access: { resource, action }` is rendered inside react-admin's `Authenticated` and `CanAccess`: a signed-out user is sent to the sign-in page, and a signed-in user is asked of the `canAccess` of the [permission provider](./permission) for that `resource` and `action`.
+react-admin checks neither sign-in nor `canAccess` on a custom route. A route with `access: { resource, action }` is rendered inside react-admin's `Authenticated` and `CanAccess`: a signed-out user is sent to the sign-in page, and a signed-in user is checked with `canAccess` on the [permission provider](./permission) for that `resource` and `action`.
 
 ```tsx
 import React from 'react';
@@ -141,7 +151,7 @@ export const SettingsFeature: TFeature = Feature.define({
 });
 ```
 
-- An app with an `access` route fails at mount, naming the route, when sign-in is off or no permission provider is bound: nothing could answer, and the route would be open. A route with `auth: { use: true }` fails the same way when sign-in is off.
+- An app with an `access` route fails at mount, naming the route, when sign-in is off or no permission provider is bound: nothing could check it, and the route would be open. A route with `auth: { use: true }` fails the same way when sign-in is off.
 - A user who is not allowed is sent to the default access-denied page, as for a denied resource. The `show` and `edit` pages of a resource are mounted only after their own access check, so a denied user sends no `getOne`.
 - `access` works the same in the `routes` prop of `ArdorApplication`, and with a route that gives `Component` instead of `element`.
 - Hiding a page is not protection: the backend must check every request.
@@ -185,9 +195,18 @@ export const AccountFeature: TFeature = Feature.define({
 
 ## Mixing public and signed-in pages
 
-With sign-in on and `requireAuth`, a public custom route needs both `layout: { use: false }` and `auth: { use: false }`. Every other page needs sign-in.
+Whether a custom route asks for sign-in depends on its options. `requireAuth` is the prop of `ArdorApplication`.
 
-With sign-in on and no `requireAuth`, each custom route chooses for itself. Set `auth: { use: true }` or `access` on a signed-in route. Leave `auth` off, or set `auth: { use: false }`, on a public route, which can stay inside the layout.
+| Route | Sign-in on | Sign-in on, with `requireAuth` |
+|---|---|---|
+| No option, inside the layout | Open | Signed-in users only (react-admin guards the layout) |
+| `access` | Signed-in users that `canAccess` allows | Same |
+| `auth: { use: true }` | Signed-in users only | Same |
+| `auth: { use: false }`, inside the layout | Open | Signed-in users only (react-admin guards the layout) |
+| No option, with `layout: { use: false }` | Open | Signed-in users only |
+| `auth: { use: false }`, with `layout: { use: false }` | Open | Open |
+
+A public page under `requireAuth` needs both `layout: { use: false }` and `auth: { use: false }`. Without `requireAuth`, a public page can stay inside the layout.
 
 ## Mount order and conflict checks
 
@@ -198,14 +217,14 @@ With sign-in on and no `requireAuth`, each custom route chooses for itself. Set 
 
 ARDOR enforces isolation during startup and mount:
 
-- **Duplicate feature name (`start`):** If two features share a name, `registerFeatures()` in `packages/kernel/src/application/abstract.ts` throws:
+- **Duplicate feature name (`start`):** If two features share a name, `start()` throws:
   `[features] Two features are named '${feature.name}' | A feature name is unique within an application`
-- **Duplicate resource name (`mount`):** If a resource name is mounted more than once, `Feature.mount()` in `packages/admin/src/feature/registry.ts` throws:
+- **Duplicate resource name (`mount`):** If a resource name is mounted more than once, `Feature.mount()` throws:
   `[features] Resource '${resource.name}' is mounted by both '${owner}' and '${entry.owner}' | A resource name is unique within an application`
-- **Duplicate route path (`mount`):** Two routes with one path, or a route whose path is `/<resource name>`, throw and name both owners; `orders` and `/orders` are one path:
+- **Duplicate route path (`mount`):** Two routes with one path, or a route whose path is `/<resource name>`, throw and name both owners. Paths compare without leading and trailing slashes and in lower case unless the route sets `caseSensitive`, so `orders`, `/orders` and `/Orders/` are one path:
   `[features] Route '/orders' is mounted by both 'commerce' (resource 'orders') and 'shadow' | A route path is unique within an application and is not the path of a resource`
-- **Route with no key (`mount`):** The React key of a route is `id ?? path`. A route with neither throws `[features] A route of '<owner>' has neither an id nor a path`.
-- **Public route with access (`mount`):** A route with `access` and `auth: { use: false }` throws and names its path.
+- **Route with no key (`mount`):** The React key of a route is its `id`, else its `path`. A route with neither throws `[features] A route of '<owner>' has neither an id nor a path`.
+- **Public route with access (`mount`):** A route with `access` and `auth: { use: false }` throws and names its `path`, or its `id` when it has no path.
 
 ## Mount a filtered list
 
@@ -251,23 +270,18 @@ export const IndustryShell: React.FC<{
 
 - **The rule is yours.** ARDOR reads no context and has no predicate. `industries` is the shell's own extension, declared with `Feature.define<IIndustryExtension>`; ARDOR carries it and never reads it.
 - **The list is read as given.** Pass the same array until the rule's input changes. ARDOR does not re-read it for a new workspace: remount the application with a `key` when the industry, plan or merchant changes. That remount is the app's job.
-- **Left out is not unbound.** A feature missing from `features` mounts no resource and no route, but the container still holds its configurations, and the i18n provider still holds its messages. A message key two features define still throws when the i18n provider is built, even if one of them is not mounted.
+- **Left out is not unbound.** A feature missing from `features` mounts no resource and no route, but the container still holds its configurations, and the i18n provider still holds its messages. A key two features define is still checked and reported (see [Feature-contributed messages](./i18n#feature-contributed-messages)).
 
 ## Message loading and suspense
 
-Feature messages are merged per locale by `FeatureMessagesHelper` in `packages/admin/src/feature/messages.helper.ts`. Message keys remain flat without an artificial prefix.
-
-- **Duplicate message keys:** If two features define the same leaf key for a locale, the i18n provider throws when it is built, checking every locale in `languages` and the fallback locale, never when a user switches language:
-  `[features] Message '${key}' (${locale}) is defined by both '${owner}' and '${feature}' | Give each feature its own keys, or relabel it in the application's own i18nSources`
-- **Application overrides:** Application dictionaries in `i18nSources` override feature messages. See [Internationalization](./i18n).
-- **Lazy loading and suspense:** A feature can provide messages synchronously as an object or asynchronously through a loader function returning `Promise<object>`. A loader may resolve to the messages or to an ES module whose default export is the messages, so `vi: () => import('./vi')` works and the keys are read unprefixed. For the initial locale, `ArdorApplication` displays the configured `suspense` fallback until the loader resolves. A loader that fails (or a key that two lazy bundles both define) is logged, the locale shows the fallback messages, and the next `changeLocale()` tries the loader again.
+Feature messages are merged per locale, with no prefix added, and a lazy loader shows the `suspense` fallback until it resolves. The merge rules, the duplicate-key error, the retry of a failed loader and the override by the application's `i18nSources` are in [Feature-contributed messages](./i18n#feature-contributed-messages).
 
 ## Menu entries
 
 `useMenuEntries()` returns the `menu` entries of the mounted features; which entries it lists and where it can be called are in [useMenuEntries](./hooks#usemenuentries).
 
 - **Link with `Link`, not `<a href>`**: a plain anchor reloads the page. `label` is a translation key, so read it with `useUntypedTranslate`.
-- **The answers share react-admin's cache** under `['auth', 'canAccess', { resource, action }]`, so a sign-in of another user or `useRefreshToken` renews them.
+- **The results share react-admin's cache** under `['auth', 'canAccess', { resource, action }]`, so a sign-in of another user or `useRefreshToken` renews them.
 - **Hiding a link is not protection.** Give the route the same `access`, and let the backend check every request.
 
 ## Reading features with useFeatures
@@ -295,7 +309,7 @@ export const RoleEditorPermissions: React.FC = () => {
 
 ## Related
 
-- [Application](./application) - Application lifecycle, container setup, and `preConfigure()` binding order
-- [Binding keys](./binding-keys) - Container keys in `CoreBindings`, including `CoreBindings.FEATURES`
-- [Permission](./permission) - Permission vocabulary declared on features
-- [Internationalization](./i18n) - Layering application dictionaries over feature messages
+- [Application](./application): Application lifecycle, container setup, and `preConfigure()` binding order
+- [Binding keys](./binding-keys): Container keys in `CoreBindings`, including `CoreBindings.FEATURES`
+- [Permission](./permission): Permission vocabulary declared on features
+- [Internationalization](./i18n): Layering application dictionaries over feature messages

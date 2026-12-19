@@ -301,7 +301,7 @@ Sends the active locale with every request of the REST data provider. It returns
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `key` | `'x-locale'` (`HTTP.Headers.LOCALE`) | The header the locale is sent in. |
+| `key` | `'x-locale'` (`HTTP.Headers.LOCALE`) | The header the locale is sent in. An empty `key` falls back to the default. |
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
