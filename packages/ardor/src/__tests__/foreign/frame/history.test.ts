@@ -292,6 +292,60 @@ describe('FrameHistory', () => {
     history.close();
   });
 
+  describe('where the browser has the Navigation API', () => {
+    let entry = new EventTarget();
+
+    beforeEach(() => {
+      entry = new window.EventTarget();
+      Object.defineProperty(globalThis, 'navigation', { value: entry, configurable: true });
+    });
+
+    afterEach(() => {
+      Reflect.deleteProperty(globalThis, 'navigation');
+    });
+
+    test('a link of the host inside the base path sends NAVIGATE', () => {
+      const { history, sent } = open();
+
+      globalThis.history.pushState(null, '', '/notes/7');
+      entry.dispatchEvent(new Event('currententrychange'));
+
+      expect(sent).toEqual([
+        { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/7' } },
+      ]);
+      history.close();
+    });
+
+    test('the write of the host for a ROUTE of the frame sends nothing back', async () => {
+      const real = globalThis.history.pushState.bind(globalThis.history);
+
+      spyOn(globalThis.history, 'pushState').mockImplementation((...args) => {
+        real(...args);
+        entry.dispatchEvent(new Event('currententrychange'));
+      });
+
+      const { history, sent } = open();
+
+      history.handle({ message: route('/two') });
+      await settle();
+
+      expect(globalThis.location.pathname).toBe('/notes/two');
+      expect(sent).toEqual([]);
+      history.close();
+    });
+
+    test('a popstate says nothing and a close stops the listening', () => {
+      const { history, sent } = open();
+
+      globalThis.history.pushState(null, '', '/notes/two');
+      globalThis.dispatchEvent(new PopStateEvent('popstate'));
+      history.close();
+      entry.dispatchEvent(new Event('currententrychange'));
+
+      expect(sent).toEqual([]);
+    });
+  });
+
   test('announce tells a frame that connects which page the address bar shows', () => {
     globalThis.history.replaceState(null, '', '/notes/deep');
 

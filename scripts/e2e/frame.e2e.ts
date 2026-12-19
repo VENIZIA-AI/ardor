@@ -238,6 +238,25 @@ for (const app of APPS) {
         await navigated;
         await inFrame.getByRole('heading', { name: app.about }).waitFor();
         expect(path()).toBe(`${app.base}/about`);
+
+        // A link of the host inside the base path (a router's `<Link>` calls `pushState`) moves the open frame, and the
+        // host's own write for the frame's answering route adds no second entry and sends nothing back.
+        const before = await page.evaluate(() => {
+          return history.length;
+        });
+
+        await page.evaluate((target) => {
+          history.pushState(null, '', target);
+        }, `${app.base}/orders`);
+        await inFrame.getByRole('heading', { name: app.orders }).waitFor();
+        await Bun.sleep(600);
+
+        const after = await page.evaluate(() => {
+          return history.length;
+        });
+
+        expect(after - before).toBe(1);
+        expect(path()).toBe(`${app.base}/orders`);
       },
       TEST_TIMEOUT,
     );

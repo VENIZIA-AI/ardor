@@ -26,7 +26,8 @@ export interface IFrameHistoryOptions {
 /**
  * The host's side of the framework events of a frame: the host owns the browser history. It writes at most one
  * entry for each animation frame, the last path winning, and keeps a path the browser refused for the next try,
- * so a frame that sends routes in a loop never makes the host throw.
+ * so a frame that sends routes in a loop never makes the host throw. It follows the address bar with the Navigation
+ * API where the browser has it (a link of the host inside the base path counts), and with `popstate` elsewhere.
  */
 export class FrameHistory {
   private readonly base: string;
@@ -42,14 +43,28 @@ export class FrameHistory {
   private lastPush = 0;
   private retry: ReturnType<typeof setTimeout> | undefined;
   private isClosed = false;
+  private readonly navigation = globalThis.navigation;
   private readonly onPop = (): void => {
     this.navigate();
+  };
+
+  private readonly onEntry = (): void => {
+    const path = this.read();
+
+    if (path !== undefined && path !== this.current) {
+      this.navigate();
+    }
   };
 
   constructor(private readonly opts: IFrameHistoryOptions) {
     this.base = `/${opts.basePath.replace(/^\/+|\/+$/g, '')}`.replace(/^\/$/, '');
     this.current = this.read();
-    globalThis.addEventListener('popstate', this.onPop);
+
+    if (this.navigation) {
+      this.navigation.addEventListener('currententrychange', this.onEntry);
+    } else {
+      globalThis.addEventListener('popstate', this.onPop);
+    }
   }
 
   /** Acts on a message the frame sent; every other message is none of its business. */
@@ -102,6 +117,7 @@ export class FrameHistory {
 
   close(): void {
     this.isClosed = true;
+    this.navigation?.removeEventListener('currententrychange', this.onEntry);
     globalThis.removeEventListener('popstate', this.onPop);
     clearTimeout(this.retry);
   }
@@ -178,6 +194,9 @@ export class FrameHistory {
     const now = Date.now();
     const isReplace = now - Math.max(this.lastPush, this.lastNavigate) < FrameHistoryLimits.PUSH_MS;
     const url = `${this.base}${pending}`;
+    const previous = this.current;
+
+    this.current = pending;
 
     try {
       if (isReplace) {
@@ -187,6 +206,8 @@ export class FrameHistory {
         this.lastPush = now;
       }
     } catch (error) {
+      this.current = previous;
+
       if (error instanceof DOMException && error.name === 'SecurityError') {
         this.retry = setTimeout(() => {
           this.retry = undefined;
@@ -202,7 +223,6 @@ export class FrameHistory {
       return;
     }
 
-    this.current = pending;
     this.pending = undefined;
   }
 }

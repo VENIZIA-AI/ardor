@@ -1,6 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 
-import { ForeignFrame } from '../../../foreign/remote/index.ts';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { ForeignCommands, ForeignFrame } from '../../../foreign/remote/index.ts';
+import { IPCChannel } from '../../../foreign/ipc/channel/channel.ts';
+import { PortIPCTransport } from '../../../foreign/ipc/transports/port.transport.ts';
 import { IPCChannelStatuses } from '../../../foreign/ipc/index.ts';
 import { ForeignFrameMessageTypes } from '../../../foreign/wire/index.ts';
 import { rejectionOf } from '../ipc/ipc.helper.ts';
@@ -123,6 +126,57 @@ describe('ForeignFrame.connect', () => {
     expect(result2).toMatchObject({
       statusCode: 409,
       normalized: { code: 'foreign.contract_mismatch' },
+    });
+  });
+
+  test('answers the leave check of the host when canLeave is given', async () => {
+    framed();
+
+    const connecting = ForeignFrame.connect({
+      canLeave: () => {
+        return false;
+      },
+    });
+    const pair = new MessageChannel();
+
+    deliver({
+      data: { type: ForeignFrameMessageTypes.CONNECTED },
+      source: fakeParent,
+      ports: [pair.port2],
+    });
+
+    const channel = await connecting;
+    const host = new IPCChannel({
+      remote: 'frame',
+      transport: new PortIPCTransport({ port: pair.port1 }),
+    });
+
+    const answer = await host.invoke({ command: ForeignCommands.CHECK_LEAVE });
+
+    expect(answer).toEqual({ isAllowed: false });
+    channel.close({ reason: 'HOST_CLOSED' });
+    host.close({ reason: 'HOST_CLOSED' });
+  });
+
+  test('refuses a timeout of zero or less', () => {
+    framed();
+    expect(() => {
+      return ForeignFrame.connect({ timeout: { value: 0, unit: DurationUnits.SECOND } });
+    }).toThrow();
+  });
+
+  test('waits as long as the timeout option says, and says 504 after it', async () => {
+    framed();
+
+    const started = performance.now();
+    const result = await rejectionOf({
+      task: ForeignFrame.connect({ timeout: { value: 30, unit: DurationUnits.MILLISECOND } }),
+    });
+
+    expect(performance.now() - started).toBeLessThan(2000);
+    expect(result).toMatchObject({
+      statusCode: 504,
+      normalized: { code: 'foreign.frame_unreachable' },
     });
   });
 });

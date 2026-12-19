@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 import { DurationUnits } from '@venizia/ignis-helpers/common';
-import { ForeignFrame } from '../../../foreign/frame/index.ts';
+import { ForeignFrame, ForeignFrameSandboxes } from '../../../foreign/frame/index.ts';
 import { DirectIPCTransport, ForeignEvents, IPCMessageTypes } from '../../../foreign/ipc/index.ts';
 import type { TIPCRateLimit } from '../../../foreign/ipc/index.ts';
 import { PortIPCTransport } from '../../../foreign/ipc/transports/port.transport.ts';
@@ -72,8 +72,10 @@ const portOf = (opts: { frame: IFakeFrame; index: number }): MessagePort => {
 };
 
 const startRender = (opts: {
+  isFullyIsolated?: boolean;
   url?: string;
   contractVersion?: string;
+  connectTimeout?: number;
   timeout?: number;
   rateLimit?: TIPCRateLimit;
   signal?: AbortSignal;
@@ -88,7 +90,12 @@ const startRender = (opts: {
   const remote = ForeignFrame.remote({
     name: 'widgets',
     url: opts.url ?? URL_OF_FRAME,
+    isFullyIsolated: opts.isFullyIsolated,
     contractVersion: opts.contractVersion,
+    connectTimeout:
+      opts.connectTimeout === undefined
+        ? undefined
+        : { value: opts.connectTimeout, unit: DurationUnits.MILLISECOND },
     timeout:
       opts.timeout === undefined
         ? undefined
@@ -324,7 +331,7 @@ describe('ForeignFrame.remote', () => {
   });
 
   test('ignores a CONNECT from another origin or another window, then times out', async () => {
-    const { frame, rendered, iframe } = startRender({ contractVersion: '1', timeout: 40 });
+    const { frame, rendered, iframe } = startRender({ contractVersion: '1', connectTimeout: 40 });
     const failure = rejectionOf({ task: rendered });
 
     sendFromFrame({ frame, origin: 'https://evil.example', data: CONNECT });
@@ -509,7 +516,7 @@ describe('ForeignFrame.remote', () => {
     const controller = new AbortController();
     const { rendered, dom } = startRender({
       contractVersion: '1',
-      timeout: 5000,
+      connectTimeout: 5000,
       signal: controller.signal,
     });
     const started = Date.now();
@@ -524,7 +531,7 @@ describe('ForeignFrame.remote', () => {
   });
 
   test('destroy while the frame has not connected settles the render at once', async () => {
-    const { rendered, provider, dom } = startRender({ contractVersion: '1', timeout: 5000 });
+    const { rendered, provider, dom } = startRender({ contractVersion: '1', connectTimeout: 5000 });
     const started = Date.now();
 
     await provider.destroy({ dom });
@@ -553,12 +560,119 @@ describe('ForeignFrame.remote', () => {
     }
   });
 
+  test('the timeout of the calls does not set how long the frame has to connect', async () => {
+    const { rendered, provider, dom } = startRender({ contractVersion: '1', timeout: 20 });
+
+    const state = await Promise.race([
+      rendered.then(
+        () => {
+          return 'settled';
+        },
+        () => {
+          return 'settled';
+        },
+      ),
+      Bun.sleep(150).then(() => {
+        return 'waiting';
+      }),
+    ]);
+
+    expect(state).toBe('waiting');
+    await provider.destroy({ dom });
+    await rejectionOf({ task: rendered });
+  });
+
+  test('refuses a connect timeout of zero or less', () => {
+    for (const value of [0, -5]) {
+      expect(() => {
+        return ForeignFrame.remote({
+          name: 'widgets',
+          url: URL_OF_FRAME,
+          connectTimeout: { value, unit: DurationUnits.SECOND },
+        });
+      }).toThrow();
+    }
+  });
+
+  describe('isFullyIsolated', () => {
+    test('leaves allow-same-origin out of the sandbox', () => {
+      const { iframe } = startRender({ isFullyIsolated: true });
+
+      expect(iframe.getAttribute('sandbox')).toBe('allow-scripts allow-forms');
+    });
+
+    test('accepts the null origin of its own window and answers to any origin', async () => {
+      const { frame, rendered } = startRender({ isFullyIsolated: true, contractVersion: '1' });
+
+      sendFromFrame({ frame, origin: 'null', data: CONNECT });
+      await rendered;
+
+      expect(frame.posted[0]?.origin).toBe('*');
+      expect(frame.posted[0]?.ports).toHaveLength(1);
+    });
+
+    test('refuses the null origin of another window', async () => {
+      const { frame, rendered, provider, dom } = startRender({ isFullyIsolated: true });
+
+      sendFromFrame({ frame, origin: 'null', source: makeFakeFrame().window, data: CONNECT });
+      await flush();
+
+      expect(frame.posted).toHaveLength(0);
+      await provider.destroy({ dom });
+      await rejectionOf({ task: rendered });
+    });
+
+    test('without the option the null origin is refused', async () => {
+      const { frame, rendered, provider, dom } = startRender({});
+
+      sendFromFrame({ frame, origin: 'null', data: CONNECT });
+      await flush();
+
+      expect(frame.posted).toHaveLength(0);
+      await provider.destroy({ dom });
+      await rejectionOf({ task: rendered });
+    });
+
+    test('still refuses a url on the origin of the host', () => {
+      expect(() => {
+        return ForeignFrame.remote({
+          name: 'widgets',
+          url: globalThis.location.origin,
+          isFullyIsolated: true,
+        });
+      }).toThrow();
+    });
+
+    test('a refused contract goes to any origin too', async () => {
+      const { frame, rendered, provider, dom } = startRender({
+        isFullyIsolated: true,
+        contractVersion: '1',
+      });
+      const failure = rejectionOf({ task: rendered });
+
+      sendFromFrame({
+        frame,
+        origin: 'null',
+        data: { type: ForeignFrameMessageTypes.CONNECT, contractVersion: '2' },
+      });
+      await failure;
+
+      expect(frame.posted[0]?.origin).toBe('*');
+      expect(frame.posted[0]?.data).toMatchObject({ type: ForeignFrameMessageTypes.CONNECT_ERROR });
+      await provider.destroy({ dom });
+    });
+  });
+
+  test('lets the frame open a popup that escapes the sandbox, when asked', () => {
+    expect(ForeignFrameSandboxes.POPUPS_TO_ESCAPE_SANDBOX).toBe('allow-popups-to-escape-sandbox');
+  });
+
   test('adds the permissions the app lists and drops values that are not permissions', async () => {
     const remote: IForeignRemote = Reflect.apply(ForeignFrame.remote, ForeignFrame, [
       {
         name: 'widgets',
         url: URL_OF_FRAME,
-        timeout: { value: 20, unit: DurationUnits.MILLISECOND },
+        connectTimeout: { value: 20, unit: DurationUnits.MILLISECOND },
         sandbox: ['allow-popups', 'allow-top-navigation'],
       },
     ]);

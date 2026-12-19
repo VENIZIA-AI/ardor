@@ -1,21 +1,27 @@
 import { IPCChannel } from '../../ipc/channel/channel.ts';
-import { ForeignEvents, IPCTimeouts } from '../../ipc/common/constants/index.ts';
+import { ForeignEvents } from '../../ipc/common/constants/index.ts';
 import type { IIPCChannel } from '../../ipc/common/types.ts';
 import { ForeignContract } from '../../ipc/contracts/foreign.contract.ts';
 import { ForeignEventData } from '../../ipc/contracts/foreign.event.ts';
 import { PortIPCTransport } from '../../ipc/transports/port.transport.ts';
 import {
+  ForeignCommands,
   ForeignErrorCodes,
   ForeignFrameMessageTypes,
   ForeignScopes,
 } from '../../wire/common/constants/index.ts';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { ForeignConnectTimeout } from '../../wire/wire.ts';
+import { HTTP, type IDuration, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 
 /** What `ForeignFrame.connect` takes. */
 export interface IForeignFrameConnectOptions {
   /** The version of the contract this page was built against; the host compares it with its list entry. */
   contractVersion?: string;
+  /** Answers the host's leave check (`ForeignCommands.CHECK_LEAVE`); without it the host is told the page may be left. */
+  canLeave?: () => TValueOrPromise<boolean>;
+  /** How long the host has to answer the handshake. @default 30 seconds */
+  timeout?: IDuration;
 }
 
 /** The part of a react-router data router (`createMemoryRouter`, `createBrowserRouter`) that `syncRoute` uses. */
@@ -105,6 +111,8 @@ export class ForeignFrame {
       );
     }
 
+    const milliseconds = ForeignConnectTimeout.read({ name: 'this page', value: opts?.timeout });
+
     return new Promise<IIPCChannel>((resolve, reject) => {
       const controller = new AbortController();
       const timer = setTimeout(() => {
@@ -117,7 +125,7 @@ export class ForeignFrame {
               '[ForeignFrame] the host did not answer in time | check that the host lists this page with ForeignFrame.remote',
           }),
         );
-      }, IPCTimeouts.DEFAULT_MS);
+      }, milliseconds);
 
       const listener = (event: MessageEvent): void => {
         if (event.source !== host) {
@@ -154,12 +162,25 @@ export class ForeignFrame {
 
         clearTimeout(timer);
         controller.abort();
-        resolve(
-          new IPCChannel({
-            remote: ForeignScopes.HOST,
-            transport: new PortIPCTransport({ port }),
-          }),
-        );
+
+        const channel = new IPCChannel({
+          remote: ForeignScopes.HOST,
+          transport: new PortIPCTransport({ port }),
+        });
+        const { canLeave } = opts ?? {};
+
+        if (canLeave) {
+          channel.handle({
+            command: ForeignCommands.CHECK_LEAVE,
+            handler: async () => {
+              const result = await canLeave();
+
+              return { isAllowed: result };
+            },
+          });
+        }
+
+        resolve(channel);
       };
 
       globalThis.addEventListener('message', listener, { signal: controller.signal });
