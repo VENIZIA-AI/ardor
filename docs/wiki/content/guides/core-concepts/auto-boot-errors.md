@@ -233,7 +233,7 @@ Skipped <Class> in <file> | @injectable type is not a literal or ArtifactTypes.<
 [<caller>] Binding key already registered: '<key>' | 'allowOverride: false' was set and this key collides with an existing binding | Use a distinct 'opts.binding' key, or drop 'allowOverride: false' if overriding is intentional
 ```
 
-- **Cause:** `this.service()`, `this.repository()`, `this.dataSource()` or `this.component()` was called with `allowOverride: false` (or the stereotype set it), and the key is already bound. With `bootChecks.binding.allowOverride` set to `false`, the message gives that reason instead.
+- **Cause:** `this.service()`, `this.repository()`, `this.dataSource()` or `this.component()` was called with `allowOverride: false` (or the stereotype set it), and the key is already bound. With `bootChecks.binding.allowOverride` set to `false`, the message gives that reason instead. When an earlier registration locked the key with `allowOverride: false`, "A key is held with allowOverride false (registration)" applies instead. Registering the same class declaration again does not throw.
 - **Fix:** Use a distinct key with `binding`, or drop `allowOverride: false` when replacing the binding is on purpose.
 
 ### The application info is wrong
@@ -248,8 +248,8 @@ Skipped <Class> in <file> | @injectable type is not a literal or ArtifactTypes.<
 [LocalStorageKeys.scoped] IApplicationInfo.id is letters, digits, '.', '_' and '-', and not dots only
 ```
 
-- **Cause:** `getAppInfo()` returned something `start()` rejects before it binds anything else.
-- **Fix:** Return `{ name, version, description }` with a non-blank `name`, a string `version` and, when there is an `id`, letters, digits, `.`, `_` and `-`.
+- **Cause:** `getAppInfo()` returned something `start()` rejects. Only `APPLICATION_INSTANCE` is bound by then: the defaults, artifacts, features, `bindingList()` and `bindContext()` are not.
+- **Fix:** Return `{ name, version, description }` with a non-blank `name`, a string `version` and, when there is an `id`, letters, digits, `.`, `_` and `-`, and not dots only.
 
 ### A provider could not be built
 
@@ -260,8 +260,66 @@ Skipped <Class> in <file> | @injectable type is not a literal or ArtifactTypes.<
 [ApplicationProvider.assertConfigured] The providers could not be built: <reason> | Fix the binding the message names
 ```
 
-- **Cause:** `postConfigure()` of `BaseArdorApplication` resolves the data, auth and i18n providers, and an options binding is missing or wrong.
+- **Cause:** `postConfigure()` of `BaseArdorApplication` resolves the data, auth and i18n providers, and a provider or options binding is missing, lacks its `use` toggle or threw while it was built. `ArdorApplication` resolves them again when it mounts.
 - **Fix:** Bind the key the message names, as it says.
+### The auth options have no use toggle
+
+**Start error**
+
+```text
+[ApplicationProvider.resolve] @app/application/options/auth has no use toggle | Bind { use: true, ...paths } to sign in, or { use: false } for an app with no sign-in
+```
+
+- **Cause:** `AUTH_PROVIDER_OPTIONS` is bound without the `use` toggle, as an application written before it does.
+- **Fix:** Bind `{ use: true, ...paths }` to sign in, or `{ use: false }` for an application with no sign-in.
+
+### A custom auth provider has no auth options
+
+**Start error**
+
+```text
+[ApplicationProvider.resolve] @app/application/auth/default holds an auth provider of the application, but @app/application/options/auth is not bound, so sign-in would be off and the provider ignored | Bind { use: true, ...paths } to use it, or { use: false } for an app with no sign-in
+```
+
+- **Cause:** Your own auth provider is bound under `DEFAULT_AUTH_PROVIDER`, and `AUTH_PROVIDER_OPTIONS` is unbound, so sign-in would be off and the provider dropped.
+- **Fix:** Bind `{ use: true, ...paths }` to use it, or `{ use: false }` for an application with no sign-in.
+
+### Sign-in is required but off
+
+**Start error**
+
+```text
+[ApplicationProvider.resolve] isAuthRequired is true but sign-in is off | Bind CoreBindings.AUTH_PROVIDER_OPTIONS to { use: true }
+```
+
+- **Cause:** `ApplicationProvider.assertConfigured` was called with `isAuthRequired: true`, and sign-in is unbound or `{ use: false }`.
+- **Fix:** Bind `CoreBindings.AUTH_PROVIDER_OPTIONS` to `{ use: true }`.
+
+## Mount
+
+`ArdorApplication` reports these when it mounts, before the first page renders. The `[features]` messages are in [Features](../../references/features#mount-order-and-conflict-checks).
+
+### A route with access cannot be checked
+
+**Mount error**
+
+```text
+[ArdorApplication] The route '<path>' has access, but sign-in is off, so nobody is asked who may open it | Turn sign-in on, or remove access from the route
+```
+
+- **Cause:** `ArdorApplication` mounts a route with `access`, but `AUTH_PROVIDER_OPTIONS` is unbound or `{ use: false }`, so no auth provider exists to ask.
+- **Fix:** Turn sign-in on, or remove `access` from the route.
+
+### A route with access has no permission provider
+
+**Mount error**
+
+```text
+[ArdorApplication] The route '<path>' has access, but no permission provider is bound, so every signed-in user would pass | Bind CoreBindings.PERMISSION_PROVIDER (RolePermissionProvider, or your own), or remove access from the route
+```
+
+- **Cause:** Sign-in is on, but nothing is bound under `CoreBindings.PERMISSION_PROVIDER`, so the auth provider has no `canAccess`.
+- **Fix:** Bind a permission provider, or remove `access` from the route.
 
 ## Hooks
 

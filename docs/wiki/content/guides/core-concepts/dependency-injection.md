@@ -80,6 +80,7 @@ import {
   BindingKey,
   service,
   type IApplicationInfo,
+  type TArtifactIndexInput,
 } from '@venizia/ardor';
 import { BindingScopes } from '@venizia/ignis-inversion';
 
@@ -91,6 +92,10 @@ class FakeEmail extends EmailService {}
 class ShopApplication extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'shop', version: '1.0.0', description: 'a shop' };
+  }
+
+  override artifacts(): TArtifactIndexInput {
+    return [{ services: [EmailService] }];
   }
 
   bindContext(): void {

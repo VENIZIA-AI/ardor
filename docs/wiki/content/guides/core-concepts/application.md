@@ -39,20 +39,7 @@ The `start()` method awaits three steps in order:
 
 ## ArdorApplication on Render
 
-`ArdorApplication` connects the IGNIS container to React. When rendered, it executes the following steps:
-
-1. **Reads features**: When the `features` prop is absent, calls `Feature.read({ container })` to retrieve features bound under `CoreBindings.FEATURES`. The prop replaces that read.
-2. **Mounts resources and routes**: Calls `Feature.mount({ features, resources, routes })`. Application resources and routes mount first, then each feature's in order. Duplicate resource names throw `[features] Resource '<name>' is mounted by both ... | A resource name is unique within an application`.
-3. **Resolves default providers**: Resolves framework providers from the container via `container.get()`:
-   - `CoreBindings.DEFAULT_REST_DATA_PROVIDER`: Required `IDataProvider`.
-   - `CoreBindings.DEFAULT_AUTH_PROVIDER`: `IAuthProvider`, resolved only when `CoreBindings.AUTH_PROVIDER_OPTIONS` is `{ use: true }`. With `{ use: false }`, or no auth options, `ArdorApplication` omits `authProvider`, running react-admin without sign-in so every page is public.
-   - `CoreBindings.DEFAULT_I18N_PROVIDER`: Required `I18nProvider`.
-4. **Verifies internationalization readiness**: Calls `useFeatureMessagesReady`. If a feature supplies lazy translation loaders for the active locale, triggers `i18nProvider.changeLocale()` and renders the `suspense` fallback until ready.
-5. **Wraps the component hierarchy**:
-   - `ApplicationContext.Provider` with `{ container, logger }` (the `logger` prop, else a console logger named `ArdorApplication`).
-   - `ReduxProvider` with `reduxStore`, only when the prop is passed.
-   - `React.Suspense` with `suspense`.
-6. **Renders CoreAdmin**: Passes providers and forwarded props, mounting resources as `<Resource key={resource.name} {...resource} />` and routes inside `<CustomRoutes>` as `<Route key={route.id ?? route.path} {...route} />`. Pages with `access` sit behind a permission check, and a route with `layout: { use: false }` renders outside the layout. It also mounts a default access-denied page at `/access-denied`, or the component you pass as `accessDenied`.
+`ArdorApplication` connects the started container to react-admin. When it renders, it mounts the application's resources and routes and then each feature's, resolves the data, auth and i18n providers from the container, and waits for lazy messages. Then it renders react-admin inside the application context. The steps in order, and what throws at mount, are in [Render Lifecycle](../../references/application#render-lifecycle).
 
 ## Application Props
 

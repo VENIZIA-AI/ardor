@@ -229,6 +229,9 @@ const compilerOptions: ts.CompilerOptions = {
     '@venizia/ardor/repository': [join(REPO, 'packages/ardor/dist/repository/index.d.ts')],
     '@venizia/ardor/testing': [join(REPO, 'packages/ardor/dist/testing/index.d.ts')],
     '@venizia/ardor/vite': [join(REPO, 'packages/ardor/dist/vite/index.d.ts')],
+    '@venizia/ignis-boot/auto': [
+      join(REPO, 'examples/5-mins-qs/node_modules/@venizia/ignis-boot/dist/esm/bun/auto.d.ts'),
+    ],
     vite: [join(REPO, 'packages/ardor/node_modules/vite/dist/node/index.d.ts')],
     zod: [join(REPO, 'docs/wiki/node_modules/zod')],
     'bun:test': [
