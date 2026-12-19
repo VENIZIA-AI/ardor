@@ -325,6 +325,18 @@ export const ArdorApplication: React.FC<IArdorApplicationProps> = (
     i18nProvider: providers.i18nProvider,
   });
 
+  const renderRoutes = (opts: { isInLayout: boolean }) => {
+    return mounted.routes
+      .filter((route) => {
+        return (route.layout?.use !== false) === opts.isInLayout;
+      })
+      .map((route) => {
+        return renderRoute({ route, suspense, isRequireAuth: adminProps.requireAuth === true });
+      });
+  };
+
+  const routesOutsideLayout = renderRoutes({ isInLayout: false });
+
   const content = (
     <React.Suspense fallback={suspense}>
       {isMessagesReady ? (
@@ -341,37 +353,11 @@ export const ArdorApplication: React.FC<IArdorApplicationProps> = (
               );
             })}
 
-            <CustomRoutes>
-              {mounted.routes
-                .filter((route) => {
-                  return route.layout?.use !== false;
-                })
-                .map((route) => {
-                  return renderRoute({
-                    route,
-                    suspense,
-                    isRequireAuth: adminProps.requireAuth === true,
-                  });
-                })}
-            </CustomRoutes>
+            <CustomRoutes>{renderRoutes({ isInLayout: true })}</CustomRoutes>
 
             {/* react-admin renders a route outside the layout whatever the sign-in status: a public page. */}
-            {mounted.routes.some((route) => {
-              return route.layout?.use === false;
-            }) ? (
-              <CustomRoutes noLayout>
-                {mounted.routes
-                  .filter((route) => {
-                    return route.layout?.use === false;
-                  })
-                  .map((route) => {
-                    return renderRoute({
-                      route,
-                      suspense,
-                      isRequireAuth: adminProps.requireAuth === true,
-                    });
-                  })}
-              </CustomRoutes>
+            {routesOutsideLayout.length > 0 ? (
+              <CustomRoutes noLayout>{routesOutsideLayout}</CustomRoutes>
             ) : null}
           </CoreAdmin>
         </MountedFeaturesContext.Provider>
