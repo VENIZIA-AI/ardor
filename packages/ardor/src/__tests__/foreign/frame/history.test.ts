@@ -334,6 +334,29 @@ describe('FrameHistory', () => {
       history.close();
     });
 
+    test('a path with letters outside ASCII is written without an echo and a host link to it is understood', async () => {
+      const real = globalThis.history.pushState.bind(globalThis.history);
+
+      spyOn(globalThis.history, 'pushState').mockImplementation((...args) => {
+        real(...args);
+        entry.dispatchEvent(new Event('currententrychange'));
+      });
+
+      const { history, sent } = open();
+
+      history.handle({ message: route('/ghi-chú') });
+      await settle();
+
+      expect(sent).toEqual([]);
+
+      globalThis.history.pushState(null, '', '/notes/tạo-mới');
+
+      expect(sent).toEqual([
+        { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/tạo-mới' } },
+      ]);
+      history.close();
+    });
+
     test('a popstate says nothing and a close stops the listening', () => {
       const { history, sent } = open();
 

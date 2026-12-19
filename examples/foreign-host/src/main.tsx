@@ -75,6 +75,7 @@ const FrameworkRemote = (props: {
 const FRAMED_REMOTES = [
   { remote: 'ledger', label: 'Vue' },
   { remote: 'console', label: 'Next' },
+  { remote: 'sealed', label: 'sealed' },
 ];
 
 const FramedPage = (props: {

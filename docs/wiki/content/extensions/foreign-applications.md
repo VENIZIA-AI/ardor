@@ -987,6 +987,7 @@ The framed page of `examples/foreign-remote` (`framed.html`) is a React app with
 
 Set `isFullyIsolated: true` for content you do not trust at all. The sandbox is then `allow-scripts allow-forms`, and the page has an opaque origin. What changes:
 
+- What was seen (Chrome 159 and Firefox 162, in a real frame; WebKit is not tested): the page connects and answers a command, reading `localStorage` throws `SecurityError`, and `history.pushState` with another path on the same URL still works, so the page may keep a normal router. `examples/foreign-vue-remote/sealed.html` is that page, and `make e2e-frame` checks it.
 - The page sends messages with the origin `null`. The host accepts `null` only from this frame's own window, and posts to `'*'`, because a page without an origin cannot be addressed. The host cannot check the address of the page.
 - A login inside the page does not work: it has no cookies and no storage, and reading its own `localStorage` throws.
 - Its module scripts, fonts and other fetches need CORS (`Access-Control-Allow-Origin`), because the origin is `null`.

@@ -43,12 +43,17 @@ export class FrameHistory {
   private lastPush = 0;
   private retry: ReturnType<typeof setTimeout> | undefined;
   private isClosed = false;
+  private isWriting = false;
   private readonly navigation = globalThis.navigation;
   private readonly onPop = (): void => {
     this.navigate();
   };
 
   private readonly onEntry = (): void => {
+    if (this.isWriting) {
+      return;
+    }
+
     const path = this.read();
 
     if (path !== undefined && path !== this.current) {
@@ -139,7 +144,13 @@ export class FrameHistory {
       return undefined;
     }
 
-    return pathname.slice(base.length) || '/';
+    const path = pathname.slice(base.length) || '/';
+
+    try {
+      return decodeURI(path);
+    } catch {
+      return path;
+    }
   }
 
   private navigate(): void {
@@ -194,9 +205,7 @@ export class FrameHistory {
     const now = Date.now();
     const isReplace = now - Math.max(this.lastPush, this.lastNavigate) < FrameHistoryLimits.PUSH_MS;
     const url = `${this.base}${pending}`;
-    const previous = this.current;
-
-    this.current = pending;
+    this.isWriting = true;
 
     try {
       if (isReplace) {
@@ -206,8 +215,6 @@ export class FrameHistory {
         this.lastPush = now;
       }
     } catch (error) {
-      this.current = previous;
-
       if (error instanceof DOMException && error.name === 'SecurityError') {
         this.retry = setTimeout(() => {
           this.retry = undefined;
@@ -221,8 +228,11 @@ export class FrameHistory {
       this.logger.warn('The history write failed | Error: %o', error);
 
       return;
+    } finally {
+      this.isWriting = false;
     }
 
+    this.current = pending;
     this.pending = undefined;
   }
 }

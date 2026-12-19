@@ -18,6 +18,9 @@ const COUNTER_ENTRY = 'http://localhost:5177/mf-manifest.json';
 /** A page of the Vue remote's server, in an iframe: its origin differs from the host's. */
 const LEDGER_URL = 'http://localhost:5175/framed.html';
 
+/** A page of the Vue remote's server with no origin of its own (`isFullyIsolated`). */
+const SEALED_URL = 'http://localhost:5175/sealed.html';
+
 /** A standalone Next.js app, in an iframe: its origin differs from the host's. */
 const CONSOLE_URL = 'http://localhost:5178/';
 
@@ -55,6 +58,12 @@ export const remotes = (): IForeignRemote[] => {
       name: 'ledger',
       url: LEDGER_URL,
       contractVersion: InventoryContract.version,
+    }),
+    ForeignFrame.remote({
+      name: 'sealed',
+      url: SEALED_URL,
+      contractVersion: InventoryContract.version,
+      isFullyIsolated: true,
     }),
     ForeignFrame.remote({
       name: 'notes',
