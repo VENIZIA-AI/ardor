@@ -1,0 +1,17 @@
+[lint]
+config = "../../node_modules/@venizia/dev-configs/linters/react/oxlint.config.ts"
+ignorePatterns = ["**/*.d.ts", "dist/**"]
+
+# A type check file calls hooks outside a component on purpose: the compiler is what reads it.
+[[lint.overrides]]
+files = ["**/*.check.ts"]
+
+[lint.overrides.rules]
+"react/rules-of-hooks" = "off"
+
+# The stub API is a local server that prints the address it listens on.
+[[lint.overrides]]
+files = ["api/server.ts"]
+
+[lint.overrides.rules]
+"no-console" = "off"

@@ -58,7 +58,7 @@ describe('Ardor', () => {
 });
 
 /**
- * The React Rules of Hooks recognise a call through a PascalCase identifier. The same oxlint rule
+ * The React Rules of Hooks recognise a call through a PascalCase identifier. The same lint rule
  * ARDOR enforces on react code (`react/rules-of-hooks`) is run on two fixtures: `Ardor.useX()` in a
  * component and in a custom hook passes, and the same call under a condition is reported, so the
  * rule does treat it as a hook.
@@ -79,10 +79,11 @@ describe('Ardor and the Rules of Hooks', () => {
   const lint = async (opts: { file: string }) => {
     const processHandle = Bun.spawn({
       cmd: [
-        join(REACT_PACKAGE, 'node_modules', '.bin', 'oxlint'),
-        '-c',
-        '.configs/lints/oxlint.config.mts',
-        '--deny-warnings',
+        'bun',
+        '--config=.configs/linters/lint.toml',
+        'lint',
+        '--no-script',
+        '--max-warnings=0',
         join(scratch, opts.file),
       ],
       cwd: REACT_PACKAGE,
@@ -111,7 +112,9 @@ describe('Ardor and the Rules of Hooks', () => {
           '  return <div>{String(repository)}</div>;',
           '};',
           '',
-          "export const useOrders = () => Ardor.useRepository({ key: 'repositories.Orders' });",
+          'export const useOrders = () => {',
+          "  return Ardor.useRepository({ key: 'repositories.Orders' });",
+          '};',
           '',
         ].join('\n'),
         'conditional.tsx': [

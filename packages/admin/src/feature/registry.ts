@@ -124,10 +124,19 @@ export class Feature {
       }
     };
 
-    claim({ owner: 'the application', resources });
+    const sources = [
+      { owner: 'the application', resources, routes },
+      ...features.map((feature) => {
+        return {
+          owner: feature.name,
+          resources: feature.resources ?? [],
+          routes: feature.routes ?? [],
+        };
+      }),
+    ];
 
-    for (const feature of features) {
-      claim({ owner: feature.name, resources: feature.resources ?? [] });
+    for (const source of sources) {
+      claim(source);
     }
 
     const paths = new Map<string, string>();
@@ -160,25 +169,17 @@ export class Feature {
       }
     };
 
-    claimRoutes({ owner: 'the application', routes });
-
-    for (const feature of features) {
-      claimRoutes({ owner: feature.name, routes: feature.routes ?? [] });
+    for (const source of sources) {
+      claimRoutes(source);
     }
 
     return {
-      resources: [
-        ...resources,
-        ...features.flatMap((feature) => {
-          return feature.resources ?? [];
-        }),
-      ],
-      routes: [
-        ...routes,
-        ...features.flatMap((feature) => {
-          return feature.routes ?? [];
-        }),
-      ],
+      resources: sources.flatMap((source) => {
+        return source.resources;
+      }),
+      routes: sources.flatMap((source) => {
+        return source.routes;
+      }),
     };
   }
 

@@ -41,7 +41,7 @@ demo/
   .agents/rules/  .agents/knowledge/{index.md,packages/admin.md}
   apps/admin/
     package.json  tsconfig.json  .env.example
-    .configs/lints/{oxlint.config.mts,eslint.config.mjs,.ignore}  .configs/formatters/.ignore
+    .configs/linters/{lint.toml,oxlint.config.ts}  .configs/formatters/fmt.toml
     .configs/builders/{vite.config.mts,Dockerfile,nginx.conf.template}
     .configs/builders/nginx-snippets/{security-headers.conf,api-proxy.conf}
     .configs/builders/docker-entrypoint.d/{40-runtime-config.sh,45-api-proxy.sh}
@@ -62,10 +62,10 @@ demo/
 - `src/themes/index.css` is the whole Tailwind CSS v4 setup: `@import 'tailwindcss'`, the colour tokens of ARDOR's palette in a light and a dark set, and `@theme`. The theme follows the system's light or dark preference; there is no `tailwind.config` file.
 - `src/application.test.ts` has three tests: the container binds the REST data provider options (the API is `/api` by default), the API url is the one `config.js` wrote when the container started, and sign-in is off, so the admin has no sign-in page.
 - `src/boot.test.ts` calls `assertArdorApplicationBoots` on the real `Application`: every binding resolves, the providers the first render needs are bound and the messages load, with no browser and no network. See [Testing](../../references/testing).
-- `package.json` has the script names every ARDOR and IGNIS app has: `server:dev` and `compile` (`vite` and `vite build`, with `--config .configs/builders/vite.config.mts`; `compile` writes `dist/`), `typecheck` (`bun check`), `lint` and `lint:fix` (`devz lint`, the `devz` bin of `@venizia/dev-configs`), `test` (`bun test`) and `clean` (`devz clean`, which removes `dist/` and the tool caches). There is no `dev` and no `build`.
+- `package.json` has the script names every ARDOR and IGNIS app has: `server:dev` and `compile` (`vite` and `vite build`, with `--config .configs/builders/vite.config.mts`; `compile` writes `dist/`), `typecheck` (`bun check`), `lint` and `lint:fix` (`bun lint`, with `--max-warnings=0` for `lint`), `fmt` (`bun fmt`), `test` (`bun test`) and `clean` (`devz clean`, which removes `dist/` and the tool caches). There is no `dev` and no `build`.
 - `.env.example` lists the variables the app reads: `PORT` (default 5173) and `API_URL`, the backend that the dev server forwards `/api` to, and `VITE_API_URL`, the API the app calls (see [One image for every environment](#one-image-for-every-environment)). An empty value keeps the default, which for `API_URL` is the backend chosen when the app was added and for `VITE_API_URL` is `/api`. Copy the file to `.env` to change them on your machine; `.env` stays out of git and out of the image.
-- `bunfig.toml` at the root of the monorepo holds the format of every file: its `[fmt]` section sets the print width, single quotes and arrow parentheses, and `devz lint` formats with `bun fmt`, which reads it from the app's folder up. There is no formatter config in the app.
-- `.configs/lints/.ignore` and `.configs/formatters/.ignore` hold only comments. `devz lint` skips the files whose patterns you add (one gitignore-style pattern per line, relative to the app): `lints/.ignore` for oxlint and ESLint, `formatters/.ignore` for `bun fmt`, which is where shadcn's `src/components/shadcn/**` goes if it must keep its own format.
+- `.configs/formatters/fmt.toml` holds the format of every file: the print width, single quotes and arrow parentheses. `bun run fmt` formats with it, and `lint` reads `.configs/linters/lint.toml`, which names the lint preset of `@venizia/dev-configs`.
+- `.configs/linters/lint.toml` lists the paths `bun lint` skips (`ignorePatterns`, one gitignore-style pattern per entry, relative to the app) and the rules you switch off for some files (`[[lint.overrides]]`); `oxlint.config.ts` beside it is the place to extend a rule list in code. `fmt.toml` has `ignorePatterns` too, which is where shadcn's `src/components/shadcn/**` goes if it must keep its own format.
 - `.configs/builders/vite.config.mts` has the dev port and the `/api` proxy, from those variables, and `IgnisArtifactsVitePlugin`, which finds the decorated classes under `src/` ([Auto boot](../core-concepts/auto-boot)). Vite's root is `src/` (that is where `index.html` is), so the app root holds nothing but `.configs/`, `src/`, `package.json`, `tsconfig.json` and `.env.example`.
 - `.configs/builders/Dockerfile` and `nginx.conf.template` build and serve the app: see [An image of the app](#an-image-of-the-app).
 
@@ -153,7 +153,7 @@ bun x @venizia/vulcan package add --preset ardor --app web --frontend-dir apps -
 
 `--api` names the backend app to proxy `/api` to (here `api`, one of the monorepo's backend apps). For an admin that talks to some other backend, pass `--no-api` instead. Without `--api <app>` or `--no-api`, and without a terminal, the command stops with `vulcan package add: missing --api <app> or --no-api`. In a terminal, `add` asks for what you leave out: the frontend folder (once chosen it is offered as the answer next time), the app name and the backend app. `--scope @acme` names the package `@acme/web` and leaves the folder `apps/web`. The dev server port is 5173, or the next free one when another app already uses it. The proxy target is `http://localhost:<port of that backend app>`, read from the backend's `.env.example`.
 
-The monorepo's catalog keeps its versions of the IGNIS packages and of `@venizia/dev-configs` (the admin's lint config needs 0.4.0 or newer): a version already in the catalog wins, so every app shares one copy. If the catalog pins an IGNIS version outside the range ARDOR supports, `add` stops before writing anything and names both versions, for example `the monorepo pins @venizia/ignis-kernel 0.1.0, but the preset needs <the range ARDOR supports> - move the catalog first`.
+The monorepo's catalog keeps its versions of the IGNIS packages and of `@venizia/dev-configs` (the admin's lint config needs 0.5.1-7 or newer): a version already in the catalog wins, so every app shares one copy. If the catalog pins an IGNIS version outside the range ARDOR supports, `add` stops before writing anything and names both versions, for example `the monorepo pins @venizia/ignis-kernel 0.1.0, but the preset needs <the range ARDOR supports> - move the catalog first`.
 
 ## Add a Feature Library
 
@@ -171,13 +171,13 @@ It creates `libs/merchant` as the package `@acme/merchant`:
 libs/merchant/
   package.json     name, exports ".", imports #src/*, the scripts, catalog: versions
   tsconfig.json
-  .configs/lints/{oxlint.config.mts,eslint.config.mjs}  .configs/formatters/.ignore
+  .configs/linters/{lint.toml,oxlint.config.ts}  .configs/formatters/fmt.toml
   src/index.ts  src/feature.ts  src/feature.test.ts
 ```
 
 - `src/feature.ts` is `Feature.define({ name: 'merchant' })`, empty until you add routes, resources and messages to it.
 - `src/feature.test.ts` mounts it in a small application and reads it back, so the test runs from the first day.
-- The scripts are `typecheck`, `lint`, `lint:fix`, `test` and `clean`. There is no bundler and no dev server: an app that imports the package compiles its source.
+- The scripts are `typecheck`, `lint`, `lint:fix`, `fmt`, `test` and `clean`. There is no bundler and no dev server: an app that imports the package compiles its source.
 - `@venizia/ardor`, `react`, `react-dom`, `react-router-dom` and `reflect-metadata` are peer dependencies, so the app decides the versions.
 
 An app mounts the feature by listing it in `features()`: `import { feature } from '@acme/merchant'`.

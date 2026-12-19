@@ -63,18 +63,14 @@ export abstract class AbstractArdorApplication extends ArtifactApplication {
   preConfigure(): TValueOrPromise<void> {
     this.bind({ key: CoreBindings.APPLICATION_INSTANCE }).toValue(this);
 
-    return this.bindAll();
+    return this.bindInfoAndArtifacts();
   }
 
-  private async bindAll(): Promise<void> {
+  private async bindInfoAndArtifacts(): Promise<void> {
     const info = await this.getAppInfo();
 
-    await this.bindInfoAndArtifacts({ info });
-  }
-
-  private async bindInfoAndArtifacts(opts: { info: IApplicationInfo }): Promise<void> {
-    ApplicationInfoGuard.assert({ info: opts.info });
-    this.bind({ key: CoreBindings.APPLICATION_INFO }).toValue(opts.info);
+    ApplicationInfoGuard.assert({ info });
+    this.bind({ key: CoreBindings.APPLICATION_INFO }).toValue(info);
 
     // Least explicit first, so the most explicit wins: defaults, the listed classes and @provide,
     // features, bindingList(), bindContext().

@@ -1,9 +1,9 @@
 import type { IIPCChannel, ILooseIPCContract } from '../../ipc/common/types.ts';
 import type { IIPCContract } from '../../ipc/contracts/contract.ts';
 import { ForeignScopes } from '../../wire/common/constants/index.ts';
+import { preferDefined } from '../common/prefer-defined.ts';
 import { ForeignChannelLinks } from '../channel/channel.hook.ts';
 import type { IForeignOutletProps } from '../common/types.ts';
-import { preferDefined } from '../common/prefer-defined.ts';
 import { useForeignHost } from '../contexts/host.context.tsx';
 import { ForeignMount } from '../mount/mount.ts';
 import type { IForeignMounted } from '../mount/mount.ts';
@@ -54,7 +54,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
   const hasErrorView = fallback.error !== undefined;
   const [linked, setLinked] = useState<{ channel: IIPCChannel; leaveTimeout?: IDuration }>();
   const link = ForeignChannelLinks.of({ handle: props.channel });
-  const latestRef = useRef({
+  const snapshot = {
     remotes: host.remotes,
     ipc,
     remoteProps,
@@ -63,19 +63,11 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
     onError: host.onError,
     onMounted: props.onMounted,
     hasErrorView,
-  });
+  };
+  const latestRef = useRef(snapshot);
 
   useEffect(() => {
-    latestRef.current = {
-      remotes: host.remotes,
-      ipc,
-      remoteProps,
-      leaveTimeout: host.leaveTimeout,
-      heartbeat: host.heartbeat,
-      onError: host.onError,
-      onMounted: props.onMounted,
-      hasErrorView,
-    };
+    latestRef.current = snapshot;
   });
 
   useEffect(() => {

@@ -51,22 +51,22 @@ generated:
 | `make layout-check` | - | Gate: no source folder mixes files and folders; a long file is a warning. |
 | `make links-check` | - | Gate: every ARDOR sibling resolves to the workspace, not to the registry. |
 | `make lint` | `lint-packages lint-scripts` | lint-<pkg> for every package. |
-| `make lint-admin` | - | oxlint + ESLint (naming-convention) + bun fmt check of one package. |
+| `make lint-admin` | - | bun lint and bun fmt --check of one package. |
 | `make lint-all` | `lint-packages lint-wiki lint-examples lint-scripts lint-files changelog-check` | lint-packages, lint-wiki, lint-examples, lint-scripts, lint-files and changelog-check. |
-| `make lint-ardor` | - | oxlint + ESLint (naming-convention) + bun fmt check of one package. |
+| `make lint-ardor` | - | bun lint and bun fmt --check of one package. |
 | `make lint-examples` | - | Lint the examples and check their format (needs a build). |
 | `make lint-files` | - | Format check of the files outside the projects: the root package.json, workflows, .agents, .configs, the presets, the examples. |
 | `make lint-fix` | `lint-fix-packages lint-fix-wiki lint-fix-examples fmt-files fmt-scripts` | lint-fix-<pkg> for every package (lint-fix also runs wiki, examples, files, scripts). |
-| `make lint-fix-admin` | - | Apply oxlint --fix, ESLint --fix and bun fmt to one package. |
-| `make lint-fix-ardor` | - | Apply oxlint --fix, ESLint --fix and bun fmt to one package. |
+| `make lint-fix-admin` | - | Apply bun lint --fix and bun fmt to one package. |
+| `make lint-fix-ardor` | - | Apply bun lint --fix and bun fmt to one package. |
 | `make lint-fix-examples` | - | Apply the lint fixes and bun fmt to every example. |
-| `make lint-fix-kernel` | - | Apply oxlint --fix, ESLint --fix and bun fmt to one package. |
+| `make lint-fix-kernel` | - | Apply bun lint --fix and bun fmt to one package. |
 | `make lint-fix-packages` | `lint-fix-kernel lint-fix-react lint-fix-admin lint-fix-ardor` | lint-fix-<pkg> for every package (lint-fix also runs wiki, examples, files, scripts). |
-| `make lint-fix-react` | - | Apply oxlint --fix, ESLint --fix and bun fmt to one package. |
+| `make lint-fix-react` | - | Apply bun lint --fix and bun fmt to one package. |
 | `make lint-fix-wiki` | - | Apply the lint fixes and bun fmt to docs/wiki. |
-| `make lint-kernel` | - | oxlint + ESLint (naming-convention) + bun fmt check of one package. |
+| `make lint-kernel` | - | bun lint and bun fmt --check of one package. |
 | `make lint-packages` | `lint-kernel lint-react lint-admin lint-ardor` | lint-<pkg> for every package. |
-| `make lint-react` | - | oxlint + ESLint (naming-convention) + bun fmt check of one package. |
+| `make lint-react` | - | bun lint and bun fmt --check of one package. |
 | `make lint-scripts` | - | Format check + bun check type-check of scripts/. |
 | `make lint-wiki` | - | Lint docs/wiki, check its format and type-check its scripts. |
 | `make okf-check` | - | Check the knowledge bundle against OKF v0.2. |

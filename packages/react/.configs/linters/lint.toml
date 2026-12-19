@@ -1,0 +1,6 @@
+[lint]
+config = "../../node_modules/@venizia/dev-configs/linters/react/oxlint.config.ts"
+ignorePatterns = ["**/*.d.ts", "dist/**"]
+
+[lint.rules]
+"typescript/no-deprecated" = "error"

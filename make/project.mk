@@ -51,12 +51,14 @@ clean:
 rebuild: typecheck clean
 	@$(MAKE) --no-print-directory build
 
-# oxlint, ESLint and bun fmt, from this package's .configs/lints/ and the [fmt] section of the root bunfig.toml.
+# bun lint from this package's .configs/linters/lint.toml, and bun fmt from the root .configs/formatters/fmt.toml.
 lint:
-	@$(BIN)/devz lint
+	@bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0
+	@bun --config=../../.configs/formatters/fmt.toml fmt --no-script --check
 
 lint-fix:
-	@$(BIN)/devz lint --fix
+	@bun --config=.configs/linters/lint.toml lint --no-script --fix
+	@bun --config=../../.configs/formatters/fmt.toml fmt --no-script
 
 # The test-only settings (B-08) are set here, in the test command, and the preload installs the package's DOM or
 # storage stub: a bare `bun test` inside a package skips both and may fail.
