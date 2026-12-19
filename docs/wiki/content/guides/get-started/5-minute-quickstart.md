@@ -131,7 +131,7 @@ With your own IGNIS API, skip the stub and point the proxy in `vite.config.ts` a
 ## Your API is not this one
 
 - **No sign-in.** Bind `{ use: false }` for `AUTH_PROVIDER_OPTIONS` (or bind nothing: unbound means the same), omit `loginPage` on `ArdorApplication`, and set `noAuth: { regex: /./ }` on `REST_DATA_PROVIDER_OPTIONS`. Every page is then public.
-- **A different sign-in path.** Set `paths.signIn` in the auth options (`{ use: true, paths: { signIn } }`) and add the route to `noAuth.paths` in `REST_DATA_PROVIDER_OPTIONS`. For a different request body, subclass `DefaultAuthProvider` and override `buildSignInBody`: see [Add sign-in](../tutorials/add-sign-in#_7-custom-sign-in-route-and-body).
+- **A different sign-in path.** Set `paths.signIn` in the auth options (`{ use: true, paths: { signIn } }`) and add the route to `noAuth.paths` in `REST_DATA_PROVIDER_OPTIONS`. For a different request body, subclass `DefaultAuthProvider` and override `buildSignInBody`: see [Add sign-in](../tutorials/add-sign-in#another-sign-in-body).
 
 For complete authentication options and contracts, see [Auth provider](../../references/auth-provider).
 
