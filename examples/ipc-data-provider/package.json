@@ -30,9 +30,6 @@
     "@types/bun": "catalog:",
     "@types/react": "catalog:",
     "@venizia/dev-configs": "catalog:",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "typescript": "catalog:"
   },
   "engines": {

@@ -32,9 +32,6 @@
     "@types/bun": "catalog:",
     "@venizia/dev-configs": "catalog:",
     "@vitejs/plugin-vue": "catalog:",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "postcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"

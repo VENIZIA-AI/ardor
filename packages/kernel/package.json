@@ -81,9 +81,6 @@
     "@venizia/ignis-helpers": "catalog:",
     "@venizia/ignis-inversion": "catalog:",
     "@venizia/ignis-kernel": "catalog:",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "reflect-metadata": "catalog:",
     "size-limit": "catalog:",
     "typescript": "catalog:"

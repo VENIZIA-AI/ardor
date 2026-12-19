@@ -29,9 +29,6 @@
     "@module-federation/vite": "catalog:",
     "@types/bun": "catalog:",
     "@venizia/dev-configs": "catalog:",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "postcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"

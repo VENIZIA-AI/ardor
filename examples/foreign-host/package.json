@@ -38,9 +38,6 @@
     "@venizia/dev-configs": "catalog:",
     "@venizia/ignis-boot": "catalog:",
     "@vitejs/plugin-react": "catalog:",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"
   },
