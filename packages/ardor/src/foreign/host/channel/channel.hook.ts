@@ -74,7 +74,11 @@ export class ForeignChannelLinks {
     return opts.handle ? links.get(opts.handle) : undefined;
   }
 
-  static attach(opts: { link: IChannelLink; channel: IIPCChannel }): void {
+  static attach(opts: {
+    link: IChannelLink;
+    channel: IIPCChannel;
+    leaveTimeout?: IDuration;
+  }): void {
     const target = opts.link;
     const { channel } = opts;
 
@@ -91,6 +95,7 @@ export class ForeignChannelLinks {
     }
 
     target.owner = channel;
+    target.leaveTimeout = opts.leaveTimeout;
     target.set(() => {
       return channel;
     });
@@ -102,6 +107,7 @@ export class ForeignChannelLinks {
 
     if (target.owner === channel) {
       target.owner = undefined;
+      target.leaveTimeout = undefined;
     }
 
     target.set((current) => {

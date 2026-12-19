@@ -1,6 +1,7 @@
 import type { IIPCChannel } from '../../ipc/common/types.ts';
 import { ForeignCommands, ForeignScopes } from '../../wire/common/constants/index.ts';
 import type { IForeignLeaveAnswer } from '../../wire/common/types.ts';
+import { ForeignDurations } from '../../wire/durations.ts';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 import type { IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
@@ -17,6 +18,13 @@ export const checkLeave = async (opts: {
   signal?: AbortSignal;
 }): Promise<IForeignLeaveAnswer> => {
   const { channel, timeout, signal } = opts;
+  const wait = timeout ?? LEAVE_TIMEOUT;
+
+  ForeignDurations.check({
+    name: channel?.remote ?? 'the remote',
+    option: 'the leave timeout',
+    value: wait,
+  });
 
   if (!channel) {
     return { isAllowed: true };
@@ -25,7 +33,7 @@ export const checkLeave = async (opts: {
   try {
     const answer: unknown = await channel.invoke({
       command: ForeignCommands.CHECK_LEAVE,
-      timeout: timeout ?? LEAVE_TIMEOUT,
+      timeout: wait,
       signal,
     });
     const isBlocked =

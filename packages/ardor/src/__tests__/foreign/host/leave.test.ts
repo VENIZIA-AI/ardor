@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 
-import { DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
+import { DurationUnits, HTTP, type IDuration } from '@venizia/ignis-helpers/common';
 
 import { BaseIPCController } from '../../../foreign/controller/index.ts';
 import { checkLeave } from '../../../foreign/host/channel/leave.ts';
@@ -14,7 +14,7 @@ import {
   IPCErrorCodes,
   IPCServer,
 } from '../../../foreign/ipc/index.ts';
-import { expectIPCError } from '../ipc/ipc.helper.ts';
+import { expectIPCError, rejectionOf } from '../ipc/ipc.helper.ts';
 import { ForeignCommands, ForeignScopes } from '../../../foreign/wire/index.ts';
 
 const opened: IIPCChannel[] = [];
@@ -35,6 +35,24 @@ const open = (
 
   return { host, remote };
 };
+
+describe('checkLeave with a bad timeout', () => {
+  test('zero, negative, not a number and above the timer limit reject instead of letting the user leave', async () => {
+    const { host: channel } = open();
+    const bad: IDuration[] = [
+      { value: 0, unit: DurationUnits.SECOND },
+      { value: -1, unit: DurationUnits.SECOND },
+      { value: Number.NaN, unit: DurationUnits.SECOND },
+      { value: 30, unit: DurationUnits.DAY },
+    ];
+
+    for (const timeout of bad) {
+      const failure = await rejectionOf({ task: checkLeave({ channel, timeout }) });
+
+      expect(String(failure)).toContain('leave timeout');
+    }
+  });
+});
 
 const LeaveCommand = {
   command: ForeignCommands.CHECK_LEAVE,

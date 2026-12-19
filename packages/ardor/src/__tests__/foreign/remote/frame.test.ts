@@ -158,6 +158,46 @@ describe('ForeignFrame.connect', () => {
     host.close({ reason: 'HOST_CLOSED' });
   });
 
+  test('a bad rateLimit or timeout throws before anything is sent', () => {
+    framed();
+
+    const badLimit = {
+      use: true,
+      limit: 0,
+      window: { value: 1, unit: DurationUnits.SECOND },
+    } as const;
+
+    expect(() => {
+      return ForeignFrame.connect({ rateLimit: badLimit });
+    }).toThrow('rate limit');
+    expect(() => {
+      return ForeignFrame.connect({ timeout: { value: 0, unit: DurationUnits.SECOND } });
+    }).toThrow('above zero');
+    expect(posted).toEqual([]);
+  });
+
+  test('whatever throws after CONNECTED rejects the promise', async () => {
+    framed();
+
+    const connecting = ForeignFrame.connect();
+    const rejected = rejectionOf({ task: connecting });
+    const brokenPort = Object.freeze({});
+
+    deliver({
+      data: { type: ForeignFrameMessageTypes.CONNECTED },
+      source: fakeParent,
+      ports: [brokenPort as unknown as MessagePort],
+    });
+
+    const result3 = await Promise.race([
+      rejected,
+      Bun.sleep(200).then(() => {
+        return 'hangs';
+      }),
+    ]);
+    expect(result3).not.toBe('hangs');
+  });
+
   test('rateLimit and onError of connect apply to the channel', async () => {
     framed();
 

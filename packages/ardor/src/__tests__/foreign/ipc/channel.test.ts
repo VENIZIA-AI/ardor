@@ -31,6 +31,32 @@ import {
 
 const opened: IIPCChannel[] = [];
 
+describe('IPCChannel timeouts', () => {
+  test('a timeout that is zero, negative, not a number or above the timer limit is refused', async () => {
+    const { parent } = DirectIPCTransport.pair();
+    const bad: IDuration[] = [
+      { value: 0, unit: DurationUnits.SECOND },
+      { value: -1, unit: DurationUnits.SECOND },
+      { value: Number.NaN, unit: DurationUnits.SECOND },
+      { value: 30, unit: DurationUnits.DAY },
+    ];
+
+    for (const timeout of bad) {
+      expect(() => {
+        return new IPCChannel({ remote: 'x', transport: parent, timeout });
+      }).toThrow('timeout');
+    }
+
+    const channel = new IPCChannel({ remote: 'x', transport: parent });
+    opened.push(channel);
+
+    const failure = await rejectionOf({
+      task: channel.invoke({ command: 'any', timeout: { value: -1, unit: DurationUnits.SECOND } }),
+    });
+    expect(String(failure)).toContain('timeout');
+  });
+});
+
 const THEME_CHANGED = TestContract.events.THEME_CHANGED;
 
 /** The host validates, the remote validates nothing; `errors` collects what the host's `onError` hears. */

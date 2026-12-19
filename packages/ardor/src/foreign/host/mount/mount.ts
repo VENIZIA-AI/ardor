@@ -99,7 +99,6 @@ export class ForeignMount {
         ...(provider.isRelay === true && ends
           ? {
               transport: ends.transport,
-              timeout: entry.timeout ?? ipc?.timeout,
               rateLimit: entry.rateLimit ?? ipc?.rateLimit,
             }
           : {}),

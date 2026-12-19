@@ -5,9 +5,19 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import { act, type ReactElement, StrictMode, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { ForeignHostContextProvider } from '../../../foreign/host/contexts/host.context.tsx';
-import { ForeignChannelHook } from '../../../foreign/host/channel/channel.hook.ts';
+import {
+  ForeignChannelHook,
+  ForeignChannelLinks,
+  type IChannelLink,
+} from '../../../foreign/host/channel/channel.hook.ts';
 import { ForeignOutlet } from '../../../foreign/host/outlet/outlet.component.tsx';
-import { type IIPCChannel, IPCErrorCodes, IPCServer } from '../../../foreign/ipc/index.ts';
+import {
+  DirectIPCTransport,
+  type IIPCChannel,
+  IPCChannel,
+  IPCErrorCodes,
+  IPCServer,
+} from '../../../foreign/ipc/index.ts';
 import { ForeignCommands } from '../../../foreign/wire/index.ts';
 import { TestCommands, TestContract, TestEvents } from '../ipc/ipc.fixture.ts';
 import { expectIPCError, RecordingLogger, rejectionOf } from '../ipc/ipc.helper.ts';
@@ -550,6 +560,42 @@ describe('ForeignChannelHook misuse and identity', () => {
         return line.includes('not a handle');
       }),
     ).toBe(true);
+  });
+});
+
+describe('ForeignChannelLinks leaveTimeout', () => {
+  const link = (): IChannelLink => {
+    return { set: () => {}, owner: undefined };
+  };
+
+  const live = (): IIPCChannel => {
+    const { parent } = DirectIPCTransport.pair();
+
+    return new IPCChannel({ remote: 'shop', transport: parent });
+  };
+
+  test('is set with the channel, kept when a second outlet is refused, and cleared on detach', () => {
+    const target = link();
+    const first = live();
+    const second = live();
+    const wait: IDuration = { value: 5, unit: 'second' };
+
+    ForeignChannelLinks.attach({ link: target, channel: first, leaveTimeout: wait });
+    ForeignChannelLinks.attach({
+      link: target,
+      channel: second,
+      leaveTimeout: { value: 9, unit: 'second' },
+    });
+
+    expect(target.leaveTimeout).toEqual(wait);
+
+    ForeignChannelLinks.detach({ link: target, channel: second });
+
+    expect(target.leaveTimeout).toEqual(wait);
+
+    ForeignChannelLinks.detach({ link: target, channel: first });
+
+    expect(target.leaveTimeout).toBeUndefined();
   });
 });
 

@@ -7,7 +7,7 @@ import { preferDefined } from '../common/prefer-defined.ts';
 import { useForeignHost } from '../contexts/host.context.tsx';
 import { ForeignMount } from '../mount/mount.ts';
 import type { IForeignMounted } from '../mount/mount.ts';
-import { ConstClass } from '@venizia/ignis-helpers/common';
+import { ConstClass, type IDuration } from '@venizia/ignis-helpers/common';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { useEffect, useRef, useState } from 'react';
@@ -52,7 +52,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
   const containerRef = useRef<HTMLDivElement>(null);
   const queueRef = useRef<Promise<void>>(Promise.resolve());
   const hasErrorView = fallback.error !== undefined;
-  const [linked, setLinked] = useState<IIPCChannel>();
+  const [linked, setLinked] = useState<{ channel: IIPCChannel; leaveTimeout?: IDuration }>();
   const link = ForeignChannelLinks.of({ handle: props.channel });
   const latestRef = useRef({
     remotes: host.remotes,
@@ -138,11 +138,9 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
         setState({ phase: ForeignOutletPhases.MOUNTED });
         const channel = mounted?.channel;
 
-        if (link) {
-          link.leaveTimeout = mounted?.leaveTimeout;
-        }
-
-        setLinked(mounted?.raw);
+        setLinked(
+          mounted?.raw ? { channel: mounted.raw, leaveTimeout: mounted.leaveTimeout } : undefined,
+        );
 
         callHost({
           name: 'onMounted',
@@ -189,10 +187,14 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
       return undefined;
     }
 
-    ForeignChannelLinks.attach({ link, channel: linked });
+    ForeignChannelLinks.attach({
+      link,
+      channel: linked.channel,
+      leaveTimeout: linked.leaveTimeout,
+    });
 
     return () => {
-      ForeignChannelLinks.detach({ link, channel: linked });
+      ForeignChannelLinks.detach({ link, channel: linked.channel });
     };
   }, [link, linked]);
 

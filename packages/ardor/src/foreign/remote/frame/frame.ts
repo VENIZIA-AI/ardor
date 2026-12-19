@@ -3,6 +3,7 @@ import { ForeignEvents } from '../../ipc/common/constants/index.ts';
 import type { IIPCChannel, TIPCErrorHandler, TIPCRateLimit } from '../../ipc/common/types.ts';
 import { ForeignContract } from '../../ipc/contracts/foreign.contract.ts';
 import { ForeignEventData } from '../../ipc/contracts/foreign.event.ts';
+import { IPCRateCounter } from '../../ipc/channel/rate-limit.ts';
 import { PortIPCTransport } from '../../ipc/transports/port.transport.ts';
 import {
   ForeignCommands,
@@ -110,6 +111,15 @@ export class ForeignFrame {
       value: opts?.connectTimeout,
       fallback: ForeignDurations.CONNECT,
     });
+
+    if (opts?.timeout) {
+      ForeignDurations.check({ name: 'this page', option: 'the timeout', value: opts.timeout });
+    }
+
+    if (opts?.rateLimit) {
+      new IPCRateCounter({ rateLimit: opts.rateLimit });
+    }
+
     const host = globalThis.parent;
 
     if (!ForeignFrame.isFramed()) {
@@ -173,27 +183,31 @@ export class ForeignFrame {
         clearTimeout(timer);
         controller.abort();
 
-        const channel = new IPCChannel({
-          remote: ForeignScopes.HOST,
-          transport: new PortIPCTransport({ port }),
-          timeout: opts?.timeout,
-          rateLimit: opts?.rateLimit,
-          onError: opts?.onError,
-        });
-        const { canLeave } = opts ?? {};
-
-        if (canLeave) {
-          channel.handle({
-            command: ForeignCommands.CHECK_LEAVE,
-            handler: async () => {
-              const result = await canLeave();
-
-              return { isAllowed: result };
-            },
+        try {
+          const channel = new IPCChannel({
+            remote: ForeignScopes.HOST,
+            transport: new PortIPCTransport({ port }),
+            timeout: opts?.timeout,
+            rateLimit: opts?.rateLimit,
+            onError: opts?.onError,
           });
-        }
+          const { canLeave } = opts ?? {};
 
-        resolve(channel);
+          if (canLeave) {
+            channel.handle({
+              command: ForeignCommands.CHECK_LEAVE,
+              handler: async () => {
+                const result = await canLeave();
+
+                return { isAllowed: result };
+              },
+            });
+          }
+
+          resolve(channel);
+        } catch (error) {
+          reject(error);
+        }
       };
 
       globalThis.addEventListener('message', listener, { signal: controller.signal });

@@ -36,8 +36,6 @@ export interface IForeignRenderOptions {
   ipc?: IIPCChannel;
   /** The raw end of the wire to the host, given instead of `ipc` to a provider that sets `isRelay`. */
   transport?: IIPCTransport;
-  /** The connect and call timeout the host resolved for this remote, given with `transport`. */
-  timeout?: IDuration;
   /** The limit the host resolved for this remote's channel, given with `transport`. */
   rateLimit?: TIPCRateLimit;
   /** Aborts when the host no longer wants this render (the outlet unmounted or its remote changed); a provider may stop waiting. */

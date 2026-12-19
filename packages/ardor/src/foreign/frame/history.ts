@@ -5,11 +5,8 @@ import { IPCMessageTypes } from '../ipc/common/constants/index.ts';
 import { type TIPCMessage } from '../ipc/common/types.ts';
 import { ForeignScopes } from '../wire/common/constants/index.ts';
 
-/** The history writes of a frame are limited by time: a page must not fill the Back button. */
-class FrameHistoryLimits {
-  /** How long a refused history write waits before it is tried again, in milliseconds. */
-  static readonly RETRY_MS = 1000;
-}
+/** How long a refused history write waits before it is tried again, in milliseconds. */
+const RETRY_MS = 1000;
 
 /** Options of `FrameHistory`. */
 export interface IFrameHistoryOptions {
@@ -243,7 +240,7 @@ export class FrameHistory {
         this.retry = setTimeout(() => {
           this.retry = undefined;
           this.flush();
-        }, FrameHistoryLimits.RETRY_MS);
+        }, RETRY_MS);
 
         return;
       }

@@ -51,7 +51,7 @@ Every entry the function returns is checked when the list is read, and a bad ent
 | `rateLimit` | When present, `{ use: false }` or `{ use: true, limit, window }`; the limit of this remote's channel |
 | `leaveTimeout` | When present, an `IDuration` like `timeout`; how long this remote has to answer the leave check |
 
-`timeout` sets how long a call on this remote's channel waits for an answer, in both directions: `{ name: 'inventory', load, timeout: { unit: 'second', value: 30 } }`. A `timeout` passed to one `invoke` beats it, and it beats the `timeout` of `IPCComponent`. Without any of them a call waits 10 seconds. The app's `timeout` applies to the calls of both ends of the mount.
+`timeout` sets how long a call on this remote's channel waits for an answer, in both directions for a remote of the same build or a federated one (a framed remote sets only the host's calls here; the page's own calls use `ForeignFrame.connect({ timeout })`): `{ name: 'inventory', load, timeout: { unit: 'second', value: 30 } }`. A `timeout` passed to one `invoke` beats it, and it beats the `timeout` of `IPCComponent`. Without any of them a call waits 10 seconds.
 
 Serve each `mf-manifest.json` with `cache-control: no-cache`. A cached manifest keeps pointing the host at the old build after a deploy. The host calls the function once and keeps the result: a remote removed from the list stays loadable until the page is reloaded.
 
@@ -118,6 +118,7 @@ export class Application extends AbstractArdorApplication {
 |---|---|
 | `remotes` | The function above; required |
 | `retry` | The IGNIS retry setting for loading; `maxAttempts` counts the first try, no `retry` is one try |
+| `leaveTimeout` | How long a remote has to answer the leave check, unless its list entry says otherwise. Without it, 3 seconds |
 | `identity` | `tenantId` and `userId`, shared by every outlet |
 | `fallback` | `loading` and `error({ error, retry })`, shown by every outlet |
 | `onError` | `({ remote, error })`, called for every failure of an outlet |
@@ -821,7 +822,7 @@ The host asks with `checkLeave()` on the channel handle of the outlet. It answer
 |---|---|
 | The remote answers `{ isAllowed: false }` | `false`: stay |
 | The remote answers `{ isAllowed: true }`, or anything else | `true` |
-| No answer within the timeout (`504 ipc.timeout`); 3 seconds unless you pass `timeout` | `true` |
+| No answer within the timeout (`504 ipc.timeout`); 3 seconds unless a `leaveTimeout` or a `timeout` of the call says otherwise | `true` |
 | The remote does not serve the command (`501 ipc.command_unknown`) | `true` |
 | The channel is closed (`503 ipc.channel_closed`), or there is none | `true` |
 | Any other failure: a handler that throws (`500`), an answer that is not `{ isAllowed }` | `true` |
@@ -929,7 +930,7 @@ export const App = () => {
 | `url` | The framed page: `http:` or `https:`, on another origin than the host (the host's own is refused). |
 | `contractVersion` | The version the page must state in `connect`; a different one rejects with `409 foreign.contract_mismatch`. |
 | `connectTimeout` | How long the frame has to connect, as an `IDuration`. Zero or less throws. Without it, 30 seconds. |
-| `timeout` | The default timeout of the frame's calls. Without it, 10 seconds. It does not set the connect time. |
+| `timeout` | The default timeout of the host's calls to the frame. Without it, 10 seconds. The page's own calls use `timeout` of `ForeignFrame.connect`. It does not set the connect time. |
 | `leaveTimeout` | How long the frame has to answer the leave check. Without it, the app's, else 3 seconds. |
 | `iframe` | The attributes of the `<iframe>`: `allow`, `className`, `id`, `loading`, `title`, `referrerPolicy` and `style`. `loading: 'lazy'` keeps a frame below the visible part unloaded; it then sends no `CONNECT`, and the connect timer, which starts when `src` is set, ends in `504 foreign.frame_unreachable` after `connectTimeout`. Raise `connectTimeout` or leave `loading` out. (From the code; not run in a browser.) A value given here wins over ARDOR's own (`title` is the remote's name, `referrerPolicy` is `no-referrer`); `style` is merged over `border:0;width:100%;height:100%`, so `{ height: '600px' }` keeps the border and the width. `src` and `sandbox` have their own options. |
 | `history` | `{ use: false }` leaves the host's address bar alone: no route is written and no `NAVIGATE` is sent, while `RESIZE` and `ERROR` still work. `{ use: true, pushInterval }` sets how long a route waits before it adds an entry instead of replacing the last: 500 milliseconds without it, and 0 makes every route add one. A negative or not finite value throws. |
@@ -1109,7 +1110,7 @@ A page that listens for `NAVIGATE` by hand, without `syncRoute`, must send `READ
 
 ## Defaults of Foreign applications
 
-Every default below can be changed, and nothing is forced. A value that is not in the table is a protocol value or a security rule, and the reason stands beside it.
+Every default below can be changed, and nothing is forced. A duration is a finite value above zero (zero or more for `pushInterval`) and at most 2147483647 milliseconds, about 24 days: that is the longest delay a browser timer takes, and a longer one would fire at once, so it is refused with `foreign.option_invalid`. A value that is not in the table is a protocol value or a security rule, and the reason stands beside it.
 
 | What | Default | Set it | At which level |
 |---|---|---|---|
@@ -1117,6 +1118,7 @@ Every default below can be changed, and nothing is forced. A value that is not i
 | Calls and events of a channel | 100 in each second | `rateLimit` | `IPCComponent`, a list entry, a contract command; `ForeignFrame.connect` for the frame's own end |
 | Wait for a frame to connect | 30 seconds | `connectTimeout` | `ForeignFrame.remote`; `ForeignFrame.connect` for the wait for the host |
 | Wait for the leave check | 3 seconds | `leaveTimeout` | `ForeignComponent`, a list entry (`ForeignFederation.remote`, `ForeignFrame.remote`), `checkLeave({ timeout })` |
+| Tries to load a remote | 1 (no retry) | `retry` | `ForeignComponent` |
 | Module a federated remote exposes | `./application` | `expose` | `ForeignFederation.remote` |
 | Errors without a caller | logged | `onError` | `IPCComponent`, `ForeignComponent`, `ForeignHostProvider`, `ForeignFrame.connect` |
 | `<iframe>` attributes | `title` is the remote's name, `referrerPolicy` is `no-referrer`, `border:0;width:100%;height:100%` | `iframe` | `ForeignFrame.remote` |
@@ -1129,6 +1131,10 @@ Fixed, with the reason:
 | What | Value | Why |
 |---|---|---|
 | Length of a route a frame sends | 2048 characters | A longer route is a fault of the page; the host writes it into its address bar. |
+| Sandbox tokens a frame always has | `allow-scripts allow-forms` | The frame is a page that runs; `allow-same-origin` is the one `isFullyIsolated` takes away. |
+| Wait before a refused history write is tried again | 1 second | The browser refuses writes in a loop (`SecurityError`); a fixed pause keeps the host from retrying hard. |
+| Module type of a federated remote | `module` | ARDOR loads the remote's exposed module as an ES module; build the remote as one. |
+| Name of a remote | a lower-case letter, then lower-case letters, digits, `_` and `-` | The name builds scope and attribute names. |
 | Top navigation by a frame | never allowed | A frame that moves the host's window undoes the sandbox. |
 | Text of a frame's error in the host's log | 1000 characters, no control characters | A frame cannot forge a log line or fill the log. |
 | Attributes of the stylesheet links | fixed by ARDOR | The scope plugin and the cleanup find the links by them. |

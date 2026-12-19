@@ -67,7 +67,7 @@ export interface IForeignFrameIframeOptions {
   /** @default `no-referrer` */
   referrerPolicy?: ReferrerPolicy;
   /** @default `border:0;width:100%;height:100%` */
-  style?: Partial<CSSStyleDeclaration>;
+  style?: Partial<Omit<CSSStyleDeclaration, 'cssText'>>;
 }
 
 /** The history sync of a frame. */
