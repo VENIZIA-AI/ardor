@@ -183,7 +183,6 @@ ForeignFrame.syncRoute({ channel, router });
 // Render it with `createRoot(root).render(page)`: the checker of these snippets has no types for `react-dom`.
 export const page = <RouterProvider router={router} />;
 ```
-```
 
 The example has no sign-in: the page trusts the host that framed it, and the framework does not hand the host's user to the shell's auth provider. The page has no cookies or storage shared with the host, so it asks the host for a token with a command of its own.
 

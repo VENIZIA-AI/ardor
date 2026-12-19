@@ -65,6 +65,8 @@ const preludeFor = (code: string): string => {
 
 type TSnippet = { file: string; line: number; code: string; lang: string; noCheck: boolean };
 
+const unclosed: string[] = [];
+
 const collect = async (): Promise<TSnippet[]> => {
   const snippets: TSnippet[] = [];
 
@@ -76,6 +78,10 @@ const collect = async (): Promise<TSnippet[]> => {
     }
 
     const text = await Bun.file(join(CONTENT, file)).text();
+
+    if ((text.match(/^```/gm) ?? []).length % 2 !== 0) {
+      unclosed.push(file);
+    }
 
     const matches = text.matchAll(FENCE);
 
@@ -101,6 +107,13 @@ const collect = async (): Promise<TSnippet[]> => {
 };
 
 const snippets = await collect();
+
+if (unclosed.length > 0) {
+  console.error(
+    `snippet check FAILED - odd number of code fences, so one is never closed:\n  ${unclosed.join('\n  ')}`,
+  );
+  process.exit(1);
+}
 
 /**
  * `no-check` exists for excerpts a reader cannot run: a fragment with `...`, or a declaration body
