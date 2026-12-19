@@ -205,7 +205,7 @@ When a page requires data or actions outside the data provider's CRUD contract, 
 - **`Ardor.useNotifyError()`**: Accepts an `ApplicationError` (from `@venizia/ignis-inversion`) and optional `NotificationOptions`, and shows it as react-admin's notification. Which text a 5xx and an error with no code show, and why react-admin's own notifications need it in a mutation's `onError`, is in [useNotifyError](../../references/hooks#usenotifyerror).
 - **`Ardor.useApplicationLogger()`**: The application logger. Log through it, never through `console`.
 
-Decorated repository and datasource classes must be bound into the container before `useRepository` resolves them: the stereotype and the build do that (see [Dependency Injection](./dependency-injection)). The datasource below spreads `dataProvider.getDataSourceAuth()`, so its repository sends the same token and session headers as the data provider and joins its 401 refresh:
+Decorated repository and datasource classes must be bound into the container before `useRepository` resolves them: `AutoArtifacts` in `artifacts()` does that for decorated classes (see [Dependency Injection](./dependency-injection)). The datasource below spreads `dataProvider.getDataSourceAuth()`, so its repository sends the same token and session headers as the data provider and joins its 401 refresh:
 
 ```tsx
 import {

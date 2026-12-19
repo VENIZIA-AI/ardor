@@ -1,6 +1,6 @@
 ---
 title: Network service
-description: DefaultNetworkRequestService - HTTP transport, headers, abort and timeout, 401 token recovery, and repository data source authentication.
+description: DefaultNetworkRequestService (HTTP transport, headers, abort and timeout, 401 token recovery, and repository data source authentication).
 ---
 
 # Network service
@@ -28,7 +28,7 @@ export interface AuditReport {
   recordCount: number;
 }
 
-// Any object with `parse` is a schema: it answers the checked value and throws what it refuses.
+// Any object with `parse` is a schema: it returns the checked value and throws what it refuses.
 const auditReportSchema: IResponseSchema<AuditReport> = {
   parse: (data) => {
     if (
@@ -43,7 +43,7 @@ const auditReportSchema: IResponseSchema<AuditReport> = {
       !('recordCount' in data) ||
       typeof data.recordCount !== 'number'
     ) {
-      throw getError({ message: '[exportAuditLog] the answer is not a report' });
+      throw getError({ message: '[exportAuditLog] the response is not a report' });
     }
 
     const { id, filename, generatedAt, recordCount } = data;
@@ -119,12 +119,12 @@ The data provider constructs the service using options injected from `CoreBindin
 - `headers` becomes base headers
 - `noAuth.paths` and `noAuth.regex` configure unauthenticated endpoints
 - `authRecovery` configures token refresh exclusion paths
-- `timeout` aborts a request that has not answered in time
+- `timeout` aborts a request that has not responded in time
 
-To supply custom network behavior - such as handling token refresh or in-memory credentials - subclass `DefaultNetworkRequestService` and override `createNetworkService()` on a `DefaultRestDataProvider` subclass (see [Auth recovery](../best-practices/auth-recovery) and [Data provider](./data-provider)).
+To supply custom network behavior, such as handling token refresh or in-memory credentials, subclass `DefaultNetworkRequestService` and override `createNetworkService()` on a `DefaultRestDataProvider` subclass (see [Auth recovery](../best-practices/auth-recovery) and [Data provider](./data-provider)).
 
 The configuration relies on the following defaults and container keys:
-- Default class: `DefaultNetworkRequestService`, instantiated by `DefaultRestDataProvider` in `packages/admin/src/data/rest.provider.ts`.
+- Default class: `DefaultNetworkRequestService`, instantiated by `DefaultRestDataProvider`.
 - Options key: `CoreBindings.REST_DATA_PROVIDER_OPTIONS` (`@app/application/options/rest/data`).
 - Provider key: `CoreBindings.DEFAULT_REST_DATA_PROVIDER` (`@app/application/data/rest/default`).
 
@@ -139,27 +139,23 @@ The configuration relies on the following defaults and container keys:
 | `headers` | `HeadersInit` | `{}` | Base headers included in every HTTP request. |
 | `noAuth.paths` | `string[]` | `undefined` | Exact resource paths that bypass the `Authorization` header. |
 | `noAuth.regex` | `string \| RegExp \| Array<string \| RegExp>` | `undefined` | Patterns tested against `resource` or joined paths to bypass authorization. |
-| `authRecovery.refreshTokenPath` | `string` | `undefined` | Path substring excluded from 401 recovery retries. |
+| `authRecovery.refreshTokenPath` | `string` | `undefined` | Path segments excluded from 401 recovery retries. |
 | `authService` | `DefaultAuthService` | `undefined` | The auth service the default `refreshToken` saves the new token through. |
-| `requestTracingChannel` | `string` | `RequestChannel.WEB` (`'100_WEB'`) | Channel sent in the `x-request-channel` header. |
 | `timeout` | `TRequestTimeoutOptions` | `{ use: false }` | Aborts each request after `milliseconds`; see [Abort and timeout](#abort-and-timeout). |
 
 - **`name`:** Used for logger tagging and the underlying `NativeFetchNetworkRequest` transport instance. In `DefaultRestDataProvider`, this defaults to `'default-application-network-service'`.
 - **`baseURL` / `url`:** Trailing slashes are automatically stripped. In `IRestDataProviderOptions`, this is specified as `url`.
 - **`headers`:** Keys are converted to lowercase and merged with runtime headers.
-- **`noAuth.paths`:** Entries are compared as written, matching the leading slash of paths like `'/auth/sign-in'`.
-- **`noAuth.regex`:** A regular expression pattern or patterns. String patterns are compiled via `new RegExp`. Set to `/./` to bypass authorization on all endpoints.
-- **`authRecovery.refreshTokenPath`:** Excluded from 401 recovery retries to prevent recursive refresh loops. It is also the path the default `refreshToken` posts to.
+- **`noAuth`, `authRecovery` and `timeout`:** Mean the same as in the [data provider options](./data-provider#options).
 - **`authService`:** `DefaultRestDataProvider.value(container)` gives it the optional `CoreBindings.DEFAULT_AUTH_SERVICE` binding; without it the default `refreshToken` makes no request.
-- **Your own `refreshToken`:** with no `authService`, an override that saves a new token itself must keep the identity of the session it refreshed, or return the new token, so the transport can tell a refresh from another user's sign-in in another tab during it; the default path does.
-- **`requestTracingChannel`:** Sent when `getRequestProps` prepares request options from `IRestDataProviderOptions`.
+- **Your own `refreshToken`:** returns `true` once the new token is saved, so the request is retried with it, and `false` or a throw otherwise. With no `authService` the service cannot tell who is signed in, so another request that was in flight when the token changed reads it as another user's sign-in and fails with `ardor.network.session_changed`. Give the service an `authService`, as the default does, to avoid that.
 
 ## Fetch transport
 
-ARDOR uses standard platform `fetch` through the IGNIS `NativeFetchNetworkRequest` (`@venizia/ignis-helpers/core`); it keeps no copy of it. `DefaultNetworkRequestService` holds one (`protected networkRequest`, constructed in its constructor at `packages/kernel/src/network/request.service.ts`) with `queryString: { nullish: 'skip', nested: 'json' }`, so a filter object is sent as one JSON parameter and a `null` is left out. A path that leaves the base (a dot segment, a backslash, a control character) is refused by IGNIS with a 400 that starts `A request path must stay under the base path`, and a relative base URL needs a page or worker location to resolve against. `doRequest` accepts every status and reads the `Response` itself, so a 4xx or 5xx reaches `HTTPResponseReader.toApplicationError`, and a call that carries headers sends those alone.
+ARDOR uses standard platform `fetch` through the IGNIS `NativeFetchNetworkRequest` (`@venizia/ignis-helpers/core`); it keeps no copy of it. `DefaultNetworkRequestService` holds one (`protected networkRequest`) with `queryString: { nullish: 'skip', nested: 'json' }`, so a filter object is sent as one JSON parameter and a `null` is left out. A path that leaves the base (a dot segment, a backslash, a control character) is refused by IGNIS with a 400 that starts `A request path must stay under the base path`, and a relative base URL needs a page or worker location to resolve against. `doRequest` accepts every status and reads the `Response` itself, so a 4xx or 5xx reaches `HTTPResponseReader.toApplicationError`, and a call that carries headers sends those alone.
 
-- `getNetworkService()` returns the fetcher, whose `send` resolves a `Response`.
-- `getWorker()` returns the global `fetch` function.
+- `this.networkRequest.getNetworkService()` returns the fetcher, whose `send` resolves a `Response`.
+- `this.networkRequest.getWorker()` returns the global `fetch` function.
 
 For non-HTTP transports such as WebSockets or custom protocols, see [Custom transport](../extensions/custom-transport).
 
@@ -281,7 +277,7 @@ import {
 const file: IResponseSchema<Blob> = {
   parse: (data) => {
     if (!(data instanceof Blob)) {
-      throw getError({ message: '[saveDownload] the answer is not a file' });
+      throw getError({ message: '[saveDownload] the response is not a file' });
     }
 
     return data;
@@ -310,11 +306,12 @@ When a response returns a non-2xx HTTP status, `DefaultNetworkRequestService.doR
 
 When a request receives a 401 Unauthorized status, `doRequest` triggers token recovery if `AuthRecoveryHelper.canRecover({ paths })` returns `true`:
 - The resource must not match `noAuth.paths` or `noAuth.regex`.
-- The path must not contain `authRecovery.refreshTokenPath`.
+- The path must not hold `authRecovery.refreshTokenPath` as whole path segments.
+- The request goes to the origin of `baseURL`. A 401 from another origin is thrown as it is.
 
 Recovery calls `refresh()`, which delegates to the protected `refreshToken()` hook:
-- Concurrent requests share a single in-flight promise (`AuthRecoveryHelper.refresh`), preventing duplicate refresh calls.
-- If `refreshToken()` resolves `true`, `doRequest` retrieves updated authorization headers and retries the original request once.
+- Concurrent requests of one session share a single in-flight refresh, preventing duplicate refresh calls. The next user's 401 never waits for the first user's refresh.
+- If `refreshToken()` resolves `true`, `doRequest` retrieves updated authorization headers and retries the original request once. A request whose body is a `ReadableStream` is not retried: it rejects with a message that says so.
 - If `refreshToken()` resolves `false` (the default without a `refreshTokenPath` or an auth service), no retry is attempted and the 401 error is thrown. With a path, the default posts to it and saves the new token.
 - If `refreshToken()` throws, `onAuthFailure()` runs, and the original 401 error is thrown.
 
@@ -324,7 +321,7 @@ The data provider and the repositories use two HTTP clients: `doRequest` sends w
 
 `DefaultNetworkRequestService.prototype.getDataSourceAuth(opts)` provides an `IDataSourceAuth` configuration object. `DefaultRestDataProvider.prototype.getDataSourceAuth()` forwards this to repository data sources (`HTTPDataSource` in `@venizia/ardor/repository`), ensuring repository queries share the exact authentication, headers, and refresh handling of the data provider.
 
-The hand-off implements four properties defined in `packages/kernel/src/network/request.service.ts`:
+The hand-off implements four properties of the request service:
 - `resolvers.authToken`: Resolves the authentication token via `resolveAuthToken()`, or returns `undefined` for paths matching `isNoAuthPath`.
 - `resolvers.headers`: Merges session headers (`timezone`, `timezone-offset`, dynamic headers) with tracing headers (`x-request-channel`, `x-request-id`).
 - `onUnauthorized`: Coordinates 401 recovery using the same shared `refresh()` method so data provider calls and repository requests share a single refresh attempt.
