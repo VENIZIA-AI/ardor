@@ -54,7 +54,7 @@ export class I18nConfiguration {
 
 `DefaultI18nProvider` wraps `polyglotI18nProvider` from `ra-i18n-polyglot`. It resolves `II18nProviderOptions`, bound under `CoreBindings.I18N_PROVIDER_OPTIONS`:
 
-- `i18nSources`: A dictionary mapping locale codes to translation objects, or to loaders (`vi: () => import('./vi')`) that keep a catalogue out of the boot bundle until its locale is used. Defaults to `{ en: englishMessages }`. See [Lazy sources](../../references/i18n#lazy-sources).
+- `i18nSources`: A dictionary mapping locale codes to translation objects, or to loaders (`vi: () => import('./vi')`) that keep a catalogue out of the boot bundle until its locale is used. Defaults to `{}`: `englishMessages` is always the bottom layer. See [Lazy sources](../../references/i18n#lazy-sources).
 - `languages`: An array of available locales and their display labels. Defaults to `[{ locale: 'en', name: 'English' }]`.
 - `fallback`: The locale whose messages sit under every other locale. Defaults to `{ locale: 'en' }`.
 
@@ -150,9 +150,11 @@ export const LanguageSwitcher = () => {
 
 Three hooks synchronize locale changes across the application:
 
-- `useRequestHeaderLocale(options?)`: Updates HTTP headers on the network service of `DefaultRestDataProvider` (`CoreBindings.DEFAULT_REST_DATA_PROVIDER`). By default, it sets the `x-locale` header (`HTTP.Headers.LOCALE`). Pass `{ key: 'accept-language' }` to use a different header.
-- `useHtmlLang()`: Sets `document.documentElement.lang` to the active locale string for screen readers.
-- `useDocumentTitle(options)`: Sets `document.title` by joining `title` segments with `appTitle` using `separator` (default `' · '`). Options include `title`, `appTitle`, `separator`, and `enabled` (default `true`). On unmount, it restores the previous title unless a newer title was set.
+- `useRequestHeaderLocale`: sends the active locale in a request header of the REST data provider.
+- `useHtmlLang`: keeps `<html lang>` equal to the active locale.
+- `useDocumentTitle`: sets `document.title` and restores it on unmount.
+
+The options of each are in [Admin hooks](../../references/hooks/admin#userequestheaderlocale).
 
 Place `useHtmlLang` and `useRequestHeaderLocale` in a root layout component, and use `useDocumentTitle` in screen components. The `app.*` keys of this step are the ones registered in step 2. Pass the layout component to the `layout` prop of `ArdorApplication` (see [Application](../core-concepts/application)):
 
