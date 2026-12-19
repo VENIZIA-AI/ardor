@@ -89,11 +89,11 @@
     "typescript": "catalog:"
   },
   "peerDependencies": {
-    "@venizia/ignis-connectors": "^0.5.1-6",
+    "@venizia/ignis-connectors": "^0.5.1-7",
     "@venizia/ignis-filter": "^0.5.1-4",
-    "@venizia/ignis-helpers": "^0.5.1-6",
+    "@venizia/ignis-helpers": "^0.5.1-7",
     "@venizia/ignis-inversion": "^0.5.1-4",
-    "@venizia/ignis-kernel": "^0.5.1-6",
+    "@venizia/ignis-kernel": "^0.5.1-7",
     "reflect-metadata": ">=0.2.2"
   },
   "peerDependenciesMeta": {
