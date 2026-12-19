@@ -20,7 +20,7 @@ export interface IIPCHandleListenOptions<T extends IIPCContract, N extends TIPCE
 
 /** Options of `IPCChannelHandle`. */
 export interface IIPCChannelHandleOptions {
-  /** The remote's end of the channel; absent when the host opened none. */
+  /** This side's end of the channel; absent when there is none. */
   channel?: IIPCChannel;
   /** The text of the rejection of `invoke` without a channel; it names what the side can do about it. */
   closedMessage?: string;
@@ -29,8 +29,9 @@ export interface IIPCChannelHandleOptions {
 const NO_OP = (): void => {};
 
 /**
- * The channel to the host, typed by two contracts: `target` is the host's, whose commands this side calls and
- * whose events it listens to; `source` is this remote's own, whose events it emits.
+ * The channel to the other side, typed by two contracts: `target` is the other side's, whose commands this side
+ * calls and whose events it listens to; `source` is this side's own, whose events it emits. A remote's hook and a
+ * host's hook both answer it.
  */
 export interface IIPCChannelHandle<S extends IIPCContract, T extends IIPCContract> {
   /** Calls a command of the target contract; the result is typed by it. */
@@ -44,9 +45,8 @@ export interface IIPCChannelHandle<S extends IIPCContract, T extends IIPCContrac
 }
 
 /**
- * The channel to the host, typed by two contracts: `target` is the host's, whose commands this side calls and
- * whose events it listens to; `source` is this remote's own, whose events it emits. Without a channel (a plain
- * Module Federation host, or the remote's own page) `invoke` rejects with `503 ipc.channel_closed`, `emit`
+ * The channel to the other side, typed by two contracts as `IIPCChannelHandle`. Without a channel (a plain
+ * Module Federation host, the remote's own page, or a host whose remote is not mounted) `invoke` rejects with `503 ipc.channel_closed`, `emit`
  * drops the event and `listen` does nothing.
  */
 export class IPCChannelHandle<
