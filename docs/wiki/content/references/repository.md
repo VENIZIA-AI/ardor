@@ -11,7 +11,7 @@ description: Using HTTPRepository and HTTPDataSource in ARDOR, bridging credenti
 
 <<< @/../../../examples/5-mins-qs/src/repositories/product.repository.ts{ts}
 
-`@datasource()` and `@repository()` register the classes when `start()` runs, and `@repository` injects the datasource into constructor parameter 0. A component reads the repository with `Ardor.useRepository({ target: ProductRepository })` (`Ardor.useX` is the same function as the bare `useX` export). To register by hand instead, call `this.dataSource(APIDataSource)` and `this.repository(ProductRepository)` in `bindContext()` (see [Application](./application)).
+`@datasource()` and `@repository()` mark the classes. `start()` registers them because `artifacts()` returns `AutoArtifacts`, which lists every decorated class under `src/` (see [Auto boot](../guides/core-concepts/auto-boot)). `@repository` injects the datasource into constructor parameter 0. A component reads the repository with `Ardor.useRepository({ target: ProductRepository })` (`Ardor.useX` is the same function as the bare `useX` export). To register by hand instead, call `this.dataSource(APIDataSource)` and `this.repository(ProductRepository)` in `bindContext()` (see [Application](./application)).
 
 > [!NOTE]
 > `HTTPRepository` and `HTTPDataSource` come from `@venizia/ardor/repository`, which re-exports `@venizia/ignis-connectors/http`. That package is an optional peer: run `bun add @venizia/ignis-connectors` before you import the sub-path.
@@ -60,7 +60,7 @@ export class SharedSessionDataSource extends HTTPDataSource {
 | `search({ input })` | `POST /{resource}/{paths.search}` | No |
 
 - `count({ where })` executes `GET /{resource}?filter={"where":...,"limit":1}` and reads the total count from the `Content-Range` response header.
-- The `Content-Range` header format must be `<unit> <start>-<end>/<total>` (for example, `records 0-0/42`) or `records */<total>` for an empty page.
+- The `Content-Range` header format must be `<unit> <start>-<end>/<total>` (for example, `records 0-0/42`) or `<unit> */<total>` for an empty page, with any unit.
 - The repository refuses to guess: if `Content-Range` is missing, `count` throws an error rather than falling back to the page size (which would report 1 for tables of any size).
 - Cross-origin requests require the server to expose `Content-Range` in `Access-Control-Expose-Headers`.
 - If `Content-Range` carries an unknown total (`records 0-0/*` or `*/*`), `count` throws an error.
@@ -123,7 +123,8 @@ export class ArticleRepository extends HTTPRepository<Article> {
 | `deleteById({ id })` | `DELETE /{resource}/{id}` | None (id in path) |
 | `deleteBy({ where })` | `DELETE /{resource}` | `{ where }` |
 
-- Every write method returns `{ data, count }`, where `count` reflects the server `x-response-count` header. With `options: { shouldReturn: false }`, `data` is `null`.
+- Every write method returns `{ data, count }`, where `count` reflects the server `x-response-count` header. When the header is missing or not a number, `count` is the length of an array `data`, `0` for `null`, and `1` for anything else.
+- On `updateById`, `updateBy`, `deleteById` and `deleteBy`, `options: { shouldReturn: false }` makes `data` `null`. `create` always returns the row.
 - Bulk operations (`updateBy`, `deleteBy`) require a non-empty `where` selector. An empty `where` throws immediately before sending any HTTP request. IGNIS's `options.force` (an empty `where` on purpose) does not cross HTTP, so the repository has no way to send one.
 - There is no `createAll`: the REST backend contract does not define a bulk creation endpoint.
 

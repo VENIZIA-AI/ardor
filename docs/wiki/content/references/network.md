@@ -1,6 +1,6 @@
 ---
 title: Network service
-description: DefaultNetworkRequestService - HTTP transport, headers, abort and timeout, 401 token recovery, and repository data source authentication.
+description: DefaultNetworkRequestService (HTTP transport, headers, abort and timeout, 401 token recovery, and repository data source authentication).
 ---
 
 # Network service
@@ -139,27 +139,23 @@ The configuration relies on the following defaults and container keys:
 | `headers` | `HeadersInit` | `{}` | Base headers included in every HTTP request. |
 | `noAuth.paths` | `string[]` | `undefined` | Exact resource paths that bypass the `Authorization` header. |
 | `noAuth.regex` | `string \| RegExp \| Array<string \| RegExp>` | `undefined` | Patterns tested against `resource` or joined paths to bypass authorization. |
-| `authRecovery.refreshTokenPath` | `string` | `undefined` | Path substring excluded from 401 recovery retries. |
+| `authRecovery.refreshTokenPath` | `string` | `undefined` | Path segments excluded from 401 recovery retries. |
 | `authService` | `DefaultAuthService` | `undefined` | The auth service the default `refreshToken` saves the new token through. |
-| `requestTracingChannel` | `string` | `RequestChannel.WEB` (`'100_WEB'`) | Channel sent in the `x-request-channel` header. |
 | `timeout` | `TRequestTimeoutOptions` | `{ use: false }` | Aborts each request after `milliseconds`; see [Abort and timeout](#abort-and-timeout). |
 
 - **`name`:** Used for logger tagging and the underlying `NativeFetchNetworkRequest` transport instance. In `DefaultRestDataProvider`, this defaults to `'default-application-network-service'`.
 - **`baseURL` / `url`:** Trailing slashes are automatically stripped. In `IRestDataProviderOptions`, this is specified as `url`.
 - **`headers`:** Keys are converted to lowercase and merged with runtime headers.
-- **`noAuth.paths`:** Entries are compared as written, matching the leading slash of paths like `'/auth/sign-in'`.
-- **`noAuth.regex`:** A regular expression pattern or patterns. String patterns are compiled via `new RegExp`. Set to `/./` to bypass authorization on all endpoints.
-- **`authRecovery.refreshTokenPath`:** Excluded from 401 recovery retries to prevent recursive refresh loops. It is also the path the default `refreshToken` posts to.
+- **`noAuth`, `authRecovery` and `timeout`:** Mean the same as in the [data provider options](./data-provider#options).
 - **`authService`:** `DefaultRestDataProvider.value(container)` gives it the optional `CoreBindings.DEFAULT_AUTH_SERVICE` binding; without it the default `refreshToken` makes no request.
-- **Your own `refreshToken`:** with no `authService`, an override that saves a new token itself must keep the identity of the session it refreshed, or return the new token, so the transport can tell a refresh from another user's sign-in in another tab during it; the default path does.
-- **`requestTracingChannel`:** Sent when `getRequestProps` prepares request options from `IRestDataProviderOptions`.
+- **Your own `refreshToken`:** returns `true` once the new token is saved, so the request is retried with it, and `false` or a throw otherwise. With no `authService` the service cannot tell who is signed in, so another request that was in flight when the token changed reads it as another user's sign-in and fails with `ardor.network.session_changed`. Give the service an `authService`, as the default does, to avoid that.
 
 ## Fetch transport
 
-ARDOR uses standard platform `fetch` through the IGNIS `NativeFetchNetworkRequest` (`@venizia/ignis-helpers/core`); it keeps no copy of it. `DefaultNetworkRequestService` holds one (`protected networkRequest`, constructed in its constructor at `packages/kernel/src/network/request.service.ts`) with `queryString: { nullish: 'skip', nested: 'json' }`, so a filter object is sent as one JSON parameter and a `null` is left out. A path that leaves the base (a dot segment, a backslash, a control character) is refused by IGNIS with a 400 that starts `A request path must stay under the base path`, and a relative base URL needs a page or worker location to resolve against. `doRequest` accepts every status and reads the `Response` itself, so a 4xx or 5xx reaches `HTTPResponseReader.toApplicationError`, and a call that carries headers sends those alone.
+ARDOR uses standard platform `fetch` through the IGNIS `NativeFetchNetworkRequest` (`@venizia/ignis-helpers/core`); it keeps no copy of it. `DefaultNetworkRequestService` holds one (`protected networkRequest`) with `queryString: { nullish: 'skip', nested: 'json' }`, so a filter object is sent as one JSON parameter and a `null` is left out. A path that leaves the base (a dot segment, a backslash, a control character) is refused by IGNIS with a 400 that starts `A request path must stay under the base path`, and a relative base URL needs a page or worker location to resolve against. `doRequest` accepts every status and reads the `Response` itself, so a 4xx or 5xx reaches `HTTPResponseReader.toApplicationError`, and a call that carries headers sends those alone.
 
-- `getNetworkService()` returns the fetcher, whose `send` resolves a `Response`.
-- `getWorker()` returns the global `fetch` function.
+- `this.networkRequest.getNetworkService()` returns the fetcher, whose `send` resolves a `Response`.
+- `this.networkRequest.getWorker()` returns the global `fetch` function.
 
 For non-HTTP transports such as WebSockets or custom protocols, see [Custom transport](../extensions/custom-transport).
 
@@ -310,7 +306,7 @@ When a response returns a non-2xx HTTP status, `DefaultNetworkRequestService.doR
 
 When a request receives a 401 Unauthorized status, `doRequest` triggers token recovery if `AuthRecoveryHelper.canRecover({ paths })` returns `true`:
 - The resource must not match `noAuth.paths` or `noAuth.regex`.
-- The path must not contain `authRecovery.refreshTokenPath`.
+- The path must not hold `authRecovery.refreshTokenPath` as whole path segments.
 - The request goes to the origin of `baseURL`. A 401 from another origin is thrown as it is.
 
 Recovery calls `refresh()`, which delegates to the protected `refreshToken()` hook:

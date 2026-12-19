@@ -44,7 +44,7 @@ To replace the provider with a subclass, bind the subclass class under the key i
 | `TReactAdminDataProvider<TResource>` | type | The standard nine-method react-admin data provider interface. |
 | `ISendParams` | interface | Parameters accepted by `IDataProvider.send()`. |
 | `INetworkResponse<T>` | interface | Response object returned by `IDataProvider.send()`. |
-| `ICustomParams` | interface | Custom parameter dictionary supported on read operations via `params.params`. |
+| `ICustomParams` | interface | Extra keys on the params of `getList` and `getManyReference`, which become filter keys; `params.params` goes to the query. |
 | `CoreBindings` | class | Container keys: `REST_DATA_PROVIDER_OPTIONS` and `DEFAULT_REST_DATA_PROVIDER`. |
 | `RequestBodyTypes` | class | Body serialization constants (`json`, `form-data`, `x-www-form-urlencoded`, `binary`, `none`). |
 | `RequestCountData` | class | Count request constants (`DATA_ONLY`, `DATA_WITH_COUNT`). |
@@ -129,7 +129,9 @@ Each react-admin method maps to one HTTP call:
 ### `getMany`
 
 - HTTP: `GET /{resource}`
-- Request: always a GET with the ids in `filter.where.id.inq`. The query `filter` JSON string contains `{ ...meta.filter, where: { ...meta.filter.where, id: { inq: ids } } }` without `params`, plus query keys from `meta.filter.params`. A very long id list can fail with 414 or 431. No body. Nothing in `meta.filter` is moved or dropped: IGNIS returns `422` for a key its filter does not have (it takes `where`, `fields`, `include`, `order`, `limit`, `offset` and `skip`).
+- Request: always a GET with the ids in `filter.where.id.inq`, merged into `params.meta.filter`. The query `filter` JSON string holds `{ ...meta.filter, where: { ...meta.filter.where, id: { inq: ids } } }` without `params`, plus query keys from `meta.filter.params`. No body.
+- A very long id list can fail with 414 or 431.
+- Nothing in `meta.filter` is moved or dropped: IGNIS returns `422` for a key its filter does not have (it takes `where`, `fields`, `include`, `order`, `limit`, `offset` and `skip`).
 - Result: `{ data: RecordType[] }` from the JSON response array.
 
 ### `getManyReference`
@@ -172,7 +174,7 @@ Each react-admin method maps to one HTTP call:
 > `updateMany` and `deleteMany` send row selectors in the request body rather than the URL query string to avoid HTTP 414 and 431 errors on long ID lists. Backend endpoints handling bulk operations must support body-based selectors.
 
 > [!NOTE]
-> The `{id}` of `getOne`, `update` and `delete` is one path segment: the provider percent-encodes it, so an id with `/`, `?` or `#` reaches the server whole. The ids `.` and `..` cannot be a segment, and the call rejects before any request.
+> The `{id}` of `getOne`, `update` and `delete` is one path segment: the provider percent-encodes it, so an id with `/`, `?` or `#` reaches the server whole. An empty id, `.`, `..` and an id that cannot be encoded (a lone surrogate) cannot be a segment, and the call rejects before any request.
 
 ## Filter and pagination encoding
 
@@ -181,7 +183,11 @@ Each react-admin method maps to one HTTP call:
 - **Sorting**: `params.sort.field` is serialized to `order: ["<field> <order>"]` (for example, `["price DESC"]`).
 - **Pagination**: By default, `limit` is set to `perPage` and `skip` to `(page - 1) * perPage`; the page defaults to 1, and a page below 1 reads as page 1. Without a `perPage` (or with 0) neither is sent. If `params.filter.noLimit` is truthy, `limit`, `skip` and `offset` are set to `undefined`, disabling pagination. `noLimit` itself is never sent.
 - **Top-level query parameters**: Parameters in `params.filter.params` and `params.meta` (excluding `meta.extra`) are moved out of the JSON filter payload and appended directly as top-level query parameters.
-- **Extra parameters**: In `buildListFilter`, every other defined key of `params` (everything except `pagination`, `sort`, `filter`, `meta` and `signal`) goes into the filter: one named like a filter key (`include`, `limit`) sets that key, and any other becomes a `where` entry. An entry `where` already has wins over a moved key. A list param replaces a key of the same name that the filter had beside `where`, `where` included, as before. For `getManyReference`, `target` and `id` are taken out first and become `where[target] = id`. IGNIS refuses a filter key it does not have, and the server refuses a `where` key that is not a column of the model.
+- **Extra parameters**: In `buildListFilter`, every other defined key of `params` (everything except `pagination`, `sort`, `filter`, `meta` and `signal`) goes into the filter.
+  - A key named like a filter key (`include`, `limit`) sets that key, and any other becomes a `where` entry.
+  - An entry `where` already has wins over a moved key. A list param replaces a key of the same name that the filter had beside `where`, `where` included.
+  - For `getManyReference`, `target` and `id` are taken out first and become `where[target] = id`.
+  - IGNIS refuses a filter key it does not have, and the server refuses a `where` key that is not a column of the model.
 - **Totals**: The provider parses collection totals from the HTTP `Content-Range` header formatted as `<unit> <range-start>-<range-end>/<total>` (for example, `records 0-19/120`). The list route of an IGNIS CRUD controller sends it, so the default needs nothing more. If the header is absent or non-numeric (such as `records 0-19/*`), `total` defaults to the page row count (`data.length`); from another origin, the browser reads the header only when the server lists it in `Access-Control-Expose-Headers`. Only a backend that cannot send `Content-Range` and has a count route needs [CountRestDataProvider](../extensions/count-provider).
 
 ## Abort a request
@@ -210,12 +216,16 @@ export async function buildReport(opts: {
 }
 ```
 
-An aborted request rejects with the signal's reason (an `AbortError`). It is not a 401: it starts no refresh, and `checkError` resolves for it. The `signal` is never sent as a filter key.
+An aborted request rejects with the signal's reason and starts no refresh; see [Abort and timeout](./network#abort-and-timeout). The `signal` is never sent as a filter key.
 
 ## Extended provider methods
 
 `IDataProvider` extends react-admin's nine data methods with three more methods, `send`, `getNetworkService` and `getDataSourceAuth`, and the optional `supportAbortSignal` flag:
-1. `send({ resource, params, schema? })`: Issues arbitrary HTTP requests through the configured network transport with automatic authorization, tracing, and 401 refresh. A call without `params.method` rejects before any request. The response's `data` is `unknown`; with a `schema` (an object whose `parse` checks the value, a zod schema included) it is what the schema checked and typed, and what the schema refuses throws a `FetchSchemaError` (502) that names paths and rules, never the data. A schema sees the data as read: the rows of a list, the `Blob` of a file. A textual body is read as JSON whatever its type says. A request that carries a schema rejects, with issue `invalid_json` and without calling the schema, a textual body that is no JSON, a 204, and an empty body with no content type that is no attachment. Whatever `parse` throws is read as a refusal, so a bug inside it gives the same 502. To tell a refusal apart, compare `error.normalized.code` with `core.fetch.schema_mismatch`.
+1. `send({ resource, params, schema? })`: Issues arbitrary HTTP requests through the configured network transport with automatic authorization, tracing, and 401 refresh. A call without `params.method` rejects before any request. The response's `data` is `unknown`, unless you pass a `schema`.
+   - A `schema` is an object whose `parse` checks the value (a zod schema included). `data` is then what it checked and typed, and what it refuses throws a `FetchSchemaError` (502) that names paths and rules, never the data.
+   - A schema sees the data as read: the rows of a list, the `Blob` of a file. A textual body is read as JSON whatever its type says.
+   - A request that carries a schema rejects, with issue `invalid_json` and without calling the schema, a textual body that is no JSON, a 204, and an empty body with no content type that is no attachment.
+   - Whatever `parse` throws is read as a refusal, so a bug inside it gives the same 502. To tell a refusal apart, compare `error.normalized.code` with `core.fetch.schema_mismatch`.
 2. `getNetworkService(): DefaultNetworkRequestService`: Returns the underlying `DefaultNetworkRequestService` to configure dynamic headers, inspect the base URL, or execute direct network requests.
 3. `getDataSourceAuth(): IDataSourceAuth`: Returns authentication resolvers (`resolvers.authToken`, `resolvers.headers`, `onUnauthorized`, `errorRootKey`) to configure an `HTTPDataSource` in a repository so it shares headers, token, and 401 refresh with the data provider.
 
@@ -274,16 +284,21 @@ export function configureNetwork(dataProvider: IDataProvider): void {
 
 ## Error handling
 
-When the backend responds with an HTTP status outside the 200-299 range:
-1. `DefaultNetworkRequestService` hands the response to IGNIS's `HTTPResponseReader.toApplicationError` (`@venizia/ignis-helpers/core`), which unwraps the payload using the `'error'` root key.
-2. `HTTPResponseReader.toApplicationError` creates an application error with:
-   - `statusCode`: HTTP status code from `response.status` (for example, 400, 401, 403, 404, 500).
-   - `message`: `server.normalized?.text ?? server.message ?? \`HTTP ${response.status}\``. The data provider then changes it before it rejects (step 3).
-   - `messageCode`: Server error code from `server.normalized?.code` (for example, `ERR_NOT_FOUND`).
-   - `messageArgs`: Localization arguments from `server.normalized?.args`.
-   - `extra`: Dictionary containing `extra.requestId` (assigned from `server.requestId`, preserving any upstream request ID in `extra.upstreamRequestIds`), or `undefined` if empty.
-   - `cause`: Underlying server cause details from `server.details?.cause`.
-3. `DefaultRestDataProvider.request` changes the error before it rejects. Below 500 it rejects with the same error, whose `message` has the arguments filled in (`Order 7 invalid`) when it still equals the template; react-admin's notifications show it. `normalized.text` keeps the template (`Order %{orderId} invalid`). A placeholder with no argument stays as written, a `null` argument is written as `null` and an object as `[object Object]`, and plural forms separated by `||||` are not picked. Because `message` can hold argument values, code that logs it logs those values, and the first line of `error.stack` can hold them too. Masking by argument name does not cover text: where a log must not hold them, leave out `message` and `stack` and log `normalized.code`. For a status of 500 or higher it rejects with a new `ApplicationError` instead: its `message` is `ra.notification.http_error`, which react-admin's notifications translate, and it keeps `statusCode`, `normalized.code`, `normalized.args` and `extra`. The error of step 2, with the server's text, is its `cause` (so the cause of step 2 is `cause.cause`), and `normalized.text` is the key too. A response schema mismatch (`core.fetch.schema_mismatch`) rejects as it is. Show `error.message` through `translate`, or call `useNotifyError`, which also shows your catalogue's own sentence for the code when it is complete; react-admin's own notifications do not, so call it in a mutation's `onError` for that. A repository that sends through `getDataSourceAuth()`, a direct `doRequest`, and a `request` override that does not call `super` get the error of step 2 unchanged.
-   A request that gets no response (server down, CORS refused, offline, a connection lost) rejects with a `TypeError` in the network layer. `request()` turns it into an `ApplicationError` with `statusCode` 500, `message` and `normalized.text` `ra.notification.http_error`, `normalized.code` `core.system_error`, and the `TypeError` as `cause`. Every `TypeError` the request rejects with while it is sent or read is treated so, a wrong URL, a JSON payload that holds a `BigInt` or a programming bug on that path included: read `cause`. A value refused before the request is sent, such as an invalid header name, still throws its own `TypeError`. A `TypeError` that arrives after the caller's `signal` aborted is kept, and the `timeout` of the provider stays a 504.
+When the backend responds outside the 200-299 range:
+
+1. The network service throws an `ApplicationError` with the server's status, text, code and arguments. [Error handling and 401 recovery](./network#error-handling-and-401-recovery) lists its fields.
+2. `DefaultRestDataProvider.request` changes the error before it rejects.
+   - Below 500 it rejects with the same error. Its `message` has the arguments filled in (`Order 7 invalid`) when it still equals the template, and `normalized.text` keeps the template (`Order %{orderId} invalid`).
+   - A placeholder with no argument stays as written, a `null` argument is written as `null` and an object as `[object Object]`, and plural forms separated by `||||` are not picked.
+   - `message` and the first line of `error.stack` can hold argument values. Where a log must not hold them, leave both out and log `normalized.code`.
+   - For a status of 500 or higher it rejects with a new `ApplicationError` instead. Its `message` and `normalized.text` are `ra.notification.http_error`, which react-admin's notifications translate, and it keeps `statusCode`, `normalized.code`, `normalized.args` and `extra`.
+   - The error of step 1, with the server's text, is its `cause`, so the cause of step 1 is `cause.cause`.
+   - A response schema mismatch (`core.fetch.schema_mismatch`) rejects as it is.
+   - Show `error.message` through `translate`, or call `useNotifyError`, which also shows your catalogue's own sentence for the code when it is complete. React-admin's own notifications do not, so call it in a mutation's `onError` for that.
+   - A repository that sends through `getDataSourceAuth()`, a direct `doRequest`, and a `request` override that does not call `super` get the error of step 1 unchanged.
+3. A request that gets no response (server down, CORS refused, offline, a connection lost) rejects with a `TypeError` in the network layer. `request()` turns it into an `ApplicationError` with `statusCode` 500, `message` and `normalized.text` `ra.notification.http_error`, `normalized.code` `core.system_error`, and the `TypeError` as `cause`.
+   - Every `TypeError` the request rejects with while it is sent or read is treated so, a wrong URL, a JSON payload that holds a `BigInt` or a programming bug on that path included: read `cause`.
+   - A value refused before the request is sent, such as an invalid header name, still throws its own `TypeError`.
+   - A `TypeError` that arrives after the caller's `signal` aborted is kept, and the `timeout` of the provider stays a 504.
 4. React-admin catches the thrown error and forwards it to `authProvider.checkError(error)`.
 5. `DefaultAuthProvider.checkError` decides what happens to the session; see [`checkError`](./auth-provider#checkerror-params).

@@ -1,6 +1,6 @@
 ---
 title: CountRestDataProvider
-description: For a backend that sends no Content-Range - a data provider that reads the list and the total in two requests, GET resource and GET resource/count.
+description: For a backend that sends no Content-Range (a data provider that reads the list and the total in two requests, GET resource and GET resource/count).
 ---
 
 # CountRestDataProvider
@@ -13,7 +13,7 @@ If your backend sends the header and the total still equals the page size, the b
 
 ## Prerequisites
 
-You have an ARDOR application with `REST_DATA_PROVIDER_OPTIONS` and `APPLICATION_INFO` bound - see [Application](../references/application) and [Binding keys](../references/binding-keys).
+You have an ARDOR application with `REST_DATA_PROVIDER_OPTIONS` and `APPLICATION_INFO` bound; see [Application](../references/application) and [Binding keys](../references/binding-keys).
 
 ## Quick Reference
 
@@ -30,7 +30,7 @@ You have an ARDOR application with `REST_DATA_PROVIDER_OPTIONS` and `APPLICATION
 
 ## What it overrides
 
-`CountRestDataProvider` extends `DefaultRestDataProvider` and overrides only the protected `requestList`. Everything else - the constructor, `getOne`, `getMany`, filter building in `getList`, `getNetworkService()` - is inherited unchanged.
+`CountRestDataProvider` extends `DefaultRestDataProvider` and overrides only the protected `requestList`. Everything else is inherited unchanged: the constructor, `getOne`, `getMany`, filter building in `getList` and `getNetworkService()`.
 
 ```ts no-check
 class CountRestDataProvider<TResource extends string = string>
@@ -42,6 +42,7 @@ class CountRestDataProvider<TResource extends string = string>
     queryKey: Record<string, unknown>;
     filter: IListFilter;
     extra?: TExtraRequest;
+    signal?: AbortSignal;
   }): Promise<{ data: RecordType[]; total: number; meta?: { extra: ... } }>;
   // ...
 }
@@ -107,7 +108,7 @@ const result = {
 
 ## Binding it
 
-`BaseArdorApplication` binds `DefaultRestDataProvider` under `CoreBindings.DEFAULT_REST_DATA_PROVIDER`. Replace it with one line in `bindContext()`: the class, as a provider with the singleton scope. The constructor is inherited, so the container still injects `CoreBindings.REST_DATA_PROVIDER_OPTIONS` and `CoreBindings.APPLICATION_INFO`. Bind the options in a `@configuration()` class.
+Bind the class under `CoreBindings.DEFAULT_REST_DATA_PROVIDER` in `bindContext()`, as [Data provider](../references/data-provider) shows. The constructor is inherited, so the container still injects the options and the application info.
 
 ```ts
 import AutoArtifacts from '@venizia/ignis-boot/auto';
@@ -169,13 +170,13 @@ export class AppDataProvider extends CountRestDataProvider<'products' | 'categor
 - The count call uses `RequestTypes.SEND`, not `RequestTypes.GET_LIST`. Any logic that branches on request type sees `SEND` for the second call.
 - The count request is made without the list extras, so a route that returns extras by default returns them on the list only.
 - The two requests run in parallel and the result waits for both. If the count endpoint is slow, the list is slow.
-- Do not instantiate the class yourself - it depends on constructor injection of `REST_DATA_PROVIDER_OPTIONS` and `APPLICATION_INFO`, and only the container attaches the auth service to the provider it builds.
+- Do not instantiate the class yourself: it depends on constructor injection of `REST_DATA_PROVIDER_OPTIONS` and `APPLICATION_INFO`, and only the container attaches the auth service to the provider it builds.
 
 ## Related
 
 - [Data provider](../references/data-provider): `DefaultRestDataProvider`, `getList` filter building, `IDataProvider`
 - [Binding keys](../references/binding-keys): `CoreBindings.DEFAULT_REST_DATA_PROVIDER`
-- [Binding keys - best practices](../best-practices/binding-keys)
+- [Binding keys: best practices](../best-practices/binding-keys)
 - [Network](../references/network): `DefaultNetworkRequestService`, `RequestTypes`, `RequestCountData`
 - [Custom transport](./custom-transport): replacing the network layer instead of the provider
 - [Application](../references/application)
