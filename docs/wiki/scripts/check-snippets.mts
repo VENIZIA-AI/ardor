@@ -15,7 +15,7 @@
  */
 import { Glob } from 'bun';
 import ts from 'typescript';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { makeScratch } from '../../../scripts/scratch';
 
@@ -231,6 +231,9 @@ const compilerOptions: ts.CompilerOptions = {
     '@venizia/ardor/vite': [join(REPO, 'packages/ardor/dist/vite/index.d.ts')],
     vite: [join(REPO, 'packages/ardor/node_modules/vite/dist/node/index.d.ts')],
     zod: [join(REPO, 'docs/wiki/node_modules/zod')],
+    'bun:test': [
+      join(realpathSync(join(REPO, 'node_modules/@types/bun')), '../../bun-types/test.d.ts'),
+    ],
     '@venizia/ardor-kernel': [join(REPO, 'packages/kernel/dist/index.d.ts')],
     '@venizia/ardor-kernel/repository': [join(REPO, 'packages/kernel/dist/repository/index.d.ts')],
     '@venizia/ardor-react': [join(REPO, 'packages/react/dist/index.d.ts')],

@@ -45,7 +45,7 @@ export default ForeignApplication.fromArdor({
 | `render` | required | `fromArdor` only: renders into `container` and returns the function that removes it. |
 | `create` | required | `from` only: makes the application object, see [A remote in another framework](#a-remote-in-another-framework). |
 
-Host and remote share one page, so each application keeps its own dependency-injection container and neither overwrites the other's bindings. An application registers only what its `artifacts()` and `features()` return. If you use `AutoArtifacts`, add `IgnisArtifactsVitePlugin.create()` to the Vite config of both host and remote.
+Host and remote share one page, so each application keeps its own dependency-injection container and neither overwrites the other's bindings. An application registers only what its `artifacts()` and `features()` methods return. If it lists `AutoArtifacts` (from `@venizia/ignis-boot/auto`, which finds the decorated classes of its own `src`), add `IgnisArtifactsVitePlugin.create()` to the Vite config of both host and remote.
 
 ## Build it with Vite
 

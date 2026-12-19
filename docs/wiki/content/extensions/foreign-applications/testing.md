@@ -14,15 +14,16 @@ Test at two levels. Run `bun test` without a browser for boot and unit checks. R
 ```ts
 import { type AbstractArdorApplication, IPCBindingKeys } from '@venizia/ardor';
 import { assertArdorApplicationBoots } from '@venizia/ardor/testing';
+import { expect, test } from 'bun:test';
 
 declare function createApplication(): AbstractArdorApplication;
 
-// Call this from a `test(...)` of `bun:test`.
-export const checkBoot = async (): Promise<void> => {
+test('the host binds the IPC server', async () => {
   const application = await assertArdorApplicationBoots(createApplication);
+  const server = application.get({ key: IPCBindingKeys.SERVER });
 
-  application.get({ key: IPCBindingKeys.SERVER });
-};
+  expect(server).toBeDefined();
+});
 ```
 
 The [`application.test.ts`](https://github.com/VENIZIA-AI/ardor/blob/develop/examples/foreign-host/src/__tests__/application.test.ts) of `foreign-host` does this for the example host. The browser run below checks the channel itself: the token command and the theme broadcast.

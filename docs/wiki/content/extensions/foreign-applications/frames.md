@@ -77,11 +77,13 @@ const channel = await ForeignFrame.connect({
 });
 ```
 
-A framed page that does not use React needs nothing from `@venizia/ardor/host`. `@venizia/ardor/remote` also exports `ForeignContract`, `ForeignCommands`, `ForeignEvents`, `IPCContract` and `IPCChannelHandle`. The package still lists React as a peer, so a package manager installs it for a Vue, Svelte or Preact page too. In a React page in development, an effect runs twice. Connect once for the page, because a second `connect` makes the host close the first channel.
+A framed page that does not use React needs nothing from `@venizia/ardor/host`. `@venizia/ardor/remote` also exports `ForeignContract`, `ForeignCommands`, `ForeignEvents`, `IPCContract` and `IPCChannelHandle`. The package still lists React as a peer, so a package manager installs it for a Vue, Svelte or Preact page too.
+
+In a React page in development, an effect runs twice. Call `connect` once per page, because a second call makes the host close the first channel.
 
 ## Routes and history
 
-A framed page owns no address bar. The host does, because a frame cannot write it. They share five events, named in `ForeignEvents` (from `@venizia/ardor/host` and `@venizia/ardor/remote`) and described by `ForeignContract` (from `@venizia/ardor/host`):
+A framed page owns no address bar. The host does, because a frame cannot write it. They share five events, named in `ForeignEvents` and described by `ForeignContract` (both exported from `@venizia/ardor/host` and `@venizia/ardor/remote`):
 
 | Event | Direction | What the host does |
 |---|---|---|
@@ -121,14 +123,19 @@ Rules the host applies:
 
 ## The ARDOR shell in a frame
 
-`ArdorApplication` is the react-admin shell. react-admin 5 has no `history` prop. It makes its own router only when it finds none above it. So the page makes the memory router itself, puts the shell inside it, and gives the same router to `syncRoute`. Start the application before the shell renders. It needs the REST and i18n options bound, as in [`admin-application.ts`](https://github.com/VENIZIA-AI/ardor/blob/develop/examples/foreign-remote/src/admin-application.ts) and [`admin-configuration.ts`](https://github.com/VENIZIA-AI/ardor/blob/develop/examples/foreign-remote/src/admin-configuration.ts):
+`ArdorApplication` is the react-admin shell. react-admin 5 has no `history` prop and makes its own router only when none exists above it. Create the memory router yourself, put the shell inside it, and give the same router to `syncRoute`.
+
+Start the application before the shell renders. It needs the REST and i18n options bound, as in [`admin-application.ts`](https://github.com/VENIZIA-AI/ardor/blob/develop/examples/foreign-remote/src/admin-application.ts) and [`admin-configuration.ts`](https://github.com/VENIZIA-AI/ardor/blob/develop/examples/foreign-remote/src/admin-configuration.ts):
 
 ```tsx
 import 'reflect-metadata';
 
-import { ArdorApplication } from '@venizia/ardor';
+import { type AbstractArdorApplication, ArdorApplication } from '@venizia/ardor';
 import { ForeignFrame } from '@venizia/ardor/remote';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+
+// Your own application class.
+declare const Application: new () => AbstractArdorApplication;
 
 const application = new Application();
 

@@ -24,6 +24,8 @@ The host lists a frame with `ForeignFrame.remote`. The framed page connects with
 | `isFullyIsolated` | `false` | `true` gives the page no origin, see [A page with no origin](#a-page-with-no-origin). |
 | `heartbeat` | off | Notices a frame that stops answering, see [Heartbeat](#heartbeat). |
 
+An `IDuration` is `{ value, unit }`, such as `{ value: 30, unit: DurationUnits.SECOND }`. Limits are in the [reference](./reference#defaults).
+
 A call over the `rateLimit` is answered `429 ipc.rate_limited`, and an event over it is dropped. The limit is per channel, so one frame never slows another. Set it for every channel on `IPCComponent`, for one remote on its entry, and for one command on its contract entry. The narrowest wins.
 
 Inside `remotes()`, a bad option reaches the host as `502 foreign.list_unreadable` with the reason in `cause`, see [Errors](./host#errors).
@@ -59,7 +61,7 @@ A login or payment page that the frame opens in a new tab inherits the sandbox, 
 
 | Option | Default | Meaning |
 |---|---|---|
-| `contractVersion` | required | The version this page was built for. Pass `InventoryContract.version`. |
+| `contractVersion` | required | The version this page was built for. Pass your contract's `version`, such as `InventoryContract.version`. |
 | `canLeave` | none | Returns whether the user may leave, see [the leave check](./leave-check). |
 | `connectTimeout` | 30 seconds | An `IDuration`: how long the host has to answer the handshake. Zero or less throws. |
 | `timeout` | 10 seconds | The wait for the page's own calls. |
@@ -90,7 +92,7 @@ The host sends a `PING` over the frame's port when the frame connects, then one 
 
 A bad value throws `foreign.option_invalid` when the app starts, and so does a `timeout` below the `interval`. Inside `remotes()` the same fault reaches the host as `502 foreign.list_unreadable`, with the reason in `cause`.
 
-A frame is lost after `max(2, ceil(timeout / interval))` pings in a row go unanswered, so with the defaults after three. Any `PONG` resets the count. With `timeout` equal to `interval`, a frame dead from the start closes one interval later.
+A frame is lost after `max(2, ceil(timeout / interval))` pings in a row go unanswered, so with the defaults after three. Any `PONG` resets the count. With `timeout` equal to `interval` the limit is two pings, so a frame dead from the start closes after two intervals.
 
 When a frame is lost:
 

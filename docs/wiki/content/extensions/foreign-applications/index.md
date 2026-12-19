@@ -28,7 +28,7 @@ Every kind talks to the host over one typed [channel](./ipc) of commands and eve
 | `@venizia/ardor/host` | The app that loads others: `ForeignOutlet`, contract helpers, channel types. No ARDOR core | `react` |
 | `@venizia/ardor/federation` | The host's list of federated remotes: `ForeignFederation.remote` | `@module-federation/runtime` |
 | `@venizia/ardor/frame` | The host's list of frames: `ForeignFrame.remote` | none |
-| `@venizia/ardor/remote` | The app that is loaded: `ForeignApplication`, `ForeignFrame.connect`, `ForeignFrame.syncRoute`. Needs no React | none |
+| `@venizia/ardor/remote` | The app that is loaded: `ForeignApplication`, `ForeignFrame.connect`, `ForeignFrame.syncRoute`. No React at runtime | `react` peer, unused |
 | `@venizia/ardor/remote/react` | The channel hooks of a React remote | `react` |
 | `@venizia/ardor/vite` | The remote's build: `foreignScope`, `foreignScopeCss` | `vite`; `postcss` for `foreignScope` |
 

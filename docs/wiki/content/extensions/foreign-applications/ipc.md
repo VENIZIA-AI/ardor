@@ -79,6 +79,7 @@ The other examples on this page import from this file. Any Standard Schema libra
 | `request.args` | The schema of the args. |
 | `response.schema` | The schema of the result. |
 | `authorize.remotes` | The remotes that may call it. Any other remote gets `403 ipc.command_forbidden`. Absent: every remote may call it. |
+| `rateLimit` | Optional limit for this command: `{ use: false }` or `{ use: true, limit, window }`. |
 
 An event entry has `event` (the name) and `schema`. Put each event in the contract of the side that sends it.
 
@@ -92,6 +93,7 @@ Extend `BaseIPCController` and mark the class with `@controller({ transport: Con
 
 ```ts
 import {
+  type AbstractArdorApplication,
   BaseIPCController,
   controller,
   ControllerTransports,
@@ -122,7 +124,9 @@ class ShellController extends BaseIPCController {
   }
 }
 
-// `Application` is your own application class, see [Host](./host#the-smallest-host).
+// Your own application class, see the smallest host.
+declare const Application: new () => AbstractArdorApplication;
+
 const application = new Application();
 
 application.controller(ShellController);
@@ -140,7 +144,7 @@ await application.start();
 export const server = application.get({ key: IPCBindingKeys.SERVER });
 ```
 
-`IPCComponent` finds every controller that names the IPC transport, builds one `IPCServer`, binds it under `IPCBindingKeys.SERVER` and gives it each controller. Its `timeout` is the default for calls on every channel, and a [list entry](./host#list-the-remotes) `timeout` replaces it. A framed page sets its own default in `ForeignFrame.connect`. The schemas come from `bindRoute` and `bindEvent`. The `contract` of `@controller` is not read by `IPCComponent`.
+`IPCComponent` finds every controller that names the IPC transport, builds one `IPCServer`, binds it under `IPCBindingKeys.SERVER` and gives it each controller. Its `timeout` is the default for calls on every channel, and a [list entry](./host#list-the-remotes) `timeout` replaces it. A framed page sets its own default in `ForeignFrame.connect`. `IPCComponent` also takes `rateLimit`, the default for every channel (100 a second). A list entry narrows it, and a command entry narrows it further. The schemas come from `bindRoute` and `bindEvent`. The `contract` of `@controller` is not read by `IPCComponent`.
 
 | Rule | Detail |
 |---|---|
@@ -340,6 +344,6 @@ Without `onError`, ARDOR logs these errors with the remote and the event or comm
 
 - A timeout or an abort only stops the caller from waiting. The handler on the other side keeps running, and no cancel message is sent.
 - In a remote, `remote` is `'host'`. In the host, it is the remote's name from the list.
-- `DirectIPCTransport` moves messages inside one page and passes args, results and event data by reference, so a mutation on one side shows on the other.
+- In-page remotes (federated and from the host's own build) use `DirectIPCTransport`, which passes args, results and event data by reference. A mutation on one side shows on the other. Frames use a `MessagePort` instead.
 
 The codes of the channel are in the [reference](./reference#error-codes).
