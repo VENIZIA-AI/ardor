@@ -122,6 +122,8 @@ What the service guarantees:
 - **Recovery only runs when it can help.** `AuthRecoveryHelper.canRecover({ paths })` returns `false` when the path is a no-auth path, or when the joined path contains `refreshTokenPath`. A `401` from either surfaces immediately. A service with no `refreshTokenPath` (or no auth service) that does not override `refreshToken` refreshes nothing: the hook resolves `false`, nothing is retried, and the `401` stands.
 - **One refresh per burst.** `refresh()` (`AuthRecoveryHelper.refresh`) stores the in-flight promise. Every `401` that arrives while a refresh is running awaits the same promise. The slot is cleared in `finally`, so the next burst starts a new refresh.
 - **One retry.** When `refresh()` resolves `true`, the original request is sent again once, with the new token. The service does not loop.
+- **Only the same origin.** Recovery runs for a request to the origin of `baseURL`. A `401` from a URL on another origin surfaces as it is: no token is sent there, and none is refreshed for it.
+- **A stream body is not sent twice.** After a refresh, a request whose body is a `ReadableStream` cannot be sent again. It rejects with a message that says so; send the request again from your code, or use a body that can be read again (`FormData`, `Blob`, a string).
 - **Failure is contained.** If `refreshToken` rejects - or throws synchronously, which is why the chain starts with `Promise.resolve().then(...)` - `onAuthFailure` runs once, `refresh()` resolves `false`, and the original `401` is what the caller sees. If `onAuthFailure` itself throws, that is logged and swallowed; it never masks the `401`.
 
 ```ts no-check
