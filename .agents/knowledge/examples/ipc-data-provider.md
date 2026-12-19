@@ -14,7 +14,7 @@ This example replaces HTTP under `request()` with an in-memory command table, th
 
 ## Step 1: model the transport
 
-`src/transport.ts` holds a `COMMANDS` map keyed by resource path and `memoryTransport`, a `TTransport`: it takes `{ command, query, data }` and answers an `INetworkResponse` (its `data` is `unknown`). An unknown command rejects with `getError({ statusCode: 404, ... })`, so `ApplicationError.isApplicationError` and `useNotifyError` read it like any other error, per [Error flow](/architecture/error-flow.md). `TransportBindings.TRANSPORT` is a `BindingKey.build<TTransport>` key: the transport is a function with no class, so the key carries its type.
+`src/transport.ts` holds `memoryTransport`, a `TTransport`: it takes the contract of the custom-transport page (`{ type, method, paths, query, headers, body, signal }`), tells a list from one record and a login by method and path, rejects an aborted call, and answers an `INetworkResponse` (its `data` is `unknown`). An unknown command rejects with `getError({ statusCode: 404, ... })`, so `ApplicationError.isApplicationError` and `useNotifyError` read it like any other error, per [Error flow](/architecture/error-flow.md). `TransportBindings.TRANSPORT` is a `BindingKey.build<TTransport>` key: the transport is a function with no class, so the key carries its type.
 
 ## Step 2: subclass the provider
 
@@ -22,11 +22,13 @@ This example replaces HTTP under `request()` with an in-memory command table, th
 
 ```ts
 protected override request(opts: IRestRequestOptions<TResource> & { schema?: IResponseSchema }) {
-  const { schema, resource, paths = [resource], query, payload } = opts;
+  const { schema, resource, type, method, paths = [resource], query, payload, extra, headers, requestCountData, signal } = opts;
 
   RequestBodyEncoder.assertPayload({ options: opts, owner: this.constructor.name });
 
-  const answered = this.transport({ command: paths.join('/'), query, data: payload?.data });
+  const props = this.networkService.getRequestProps({ resource, payload, extra, requestCountData, restDataProviderOptions: this.restDataProviderOptions, applicationInfo: this.applicationInfo });
+
+  const answered = this.transport({ type, method, paths, query, headers: props.headers, body: props.body, signal });
 
   return schema
     ? answered.then((response) => NetworkResponseReader.checkData({ response, schema }))
@@ -59,7 +61,9 @@ cd examples/ipc-data-provider
 bun run server:dev
 ```
 
-`src/index.ts` starts the application only when it is the entry (`import.meta.main`), pulls the provider out of the container with `application.get()` and calls `send({ resource, params })`: a `products` list, one `products` by id and an `auth/login` POST. Each answer has the shape it would have over HTTP. An unknown command rejects with a 404 `ApplicationError`.
+`src/index.ts` starts the application only when it is the entry (`import.meta.main`), pulls the provider out of the container with `application.get()` and calls `getList` (a react-admin method), `getOne` and `send({ resource, params })`: the `products` list, one product, an `auth/login` POST. Each answer has the shape it would have over HTTP. An unknown command rejects with a 404 `ApplicationError`.
+
+The built file `bun run compile` writes needs the `IgnisArtifactsPlugin` of `@venizia/ignis-boot/bun`, which `scripts/build.ts` passes to `Bun.build`; the example's test builds it and runs `dist/index.js`.
 
 ## Takeaway
 

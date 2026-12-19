@@ -19,7 +19,7 @@ Open <http://localhost:5173> and sign in as one of the two users:
 | `viewer` | `viewer` | `viewer` | Orders, Products |
 
 The viewer may list orders and products, and nothing else. Opening an order sends the viewer to the
-access-denied page; opening `#/orders/summary` shows the layout and no page. Anyone, signed in or not,
+access-denied page; opening `#/orders/summary` shows the access-denied page inside the layout. Anyone, signed in or not,
 can open `#/catalog/share`. The language button switches to Vietnamese, and the orders feature loads its
 Vietnamese messages the first time.
 

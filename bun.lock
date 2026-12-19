@@ -233,6 +233,7 @@
       "dependencies": {
         "@shell-example/catalog": "workspace:*",
         "@shell-example/orders": "workspace:*",
+        "@tanstack/react-query": "catalog:",
         "@venizia/ardor": "workspace:*",
         "@venizia/ignis-helpers": "catalog:",
         "@venizia/ignis-inversion": "catalog:",
@@ -261,28 +262,35 @@
     "examples/shell/features/catalog": {
       "name": "@shell-example/catalog",
       "version": "0.0.0",
-      "dependencies": {
+      "devDependencies": {
+        "@types/react": "catalog:",
         "@venizia/ardor": "workspace:*",
+        "@venizia/dev-configs": "catalog:",
         "ra-core": "catalog:",
         "react": "catalog:",
       },
-      "devDependencies": {
-        "@types/react": "catalog:",
-        "@venizia/dev-configs": "catalog:",
+      "peerDependencies": {
+        "@venizia/ardor": "workspace:^",
+        "ra-core": "catalog:",
+        "react": "catalog:",
       },
     },
     "examples/shell/features/orders": {
       "name": "@shell-example/orders",
       "version": "0.0.0",
-      "dependencies": {
+      "devDependencies": {
         "@tanstack/react-query": "catalog:",
+        "@types/react": "catalog:",
         "@venizia/ardor": "workspace:*",
+        "@venizia/dev-configs": "catalog:",
         "ra-core": "catalog:",
         "react": "catalog:",
       },
-      "devDependencies": {
-        "@types/react": "catalog:",
-        "@venizia/dev-configs": "catalog:",
+      "peerDependencies": {
+        "@tanstack/react-query": "catalog:",
+        "@venizia/ardor": "workspace:^",
+        "ra-core": "catalog:",
+        "react": "catalog:",
       },
     },
     "packages/admin": {

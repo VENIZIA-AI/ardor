@@ -8,14 +8,18 @@
     ".": "./src/index.ts",
     "./constants": "./src/common/constants.ts"
   },
-  "dependencies": {
+  "devDependencies": {
     "@tanstack/react-query": "catalog:",
+    "@types/react": "catalog:",
     "@venizia/ardor": "workspace:*",
+    "@venizia/dev-configs": "catalog:",
     "ra-core": "catalog:",
     "react": "catalog:"
   },
-  "devDependencies": {
-    "@types/react": "catalog:",
-    "@venizia/dev-configs": "catalog:"
+  "peerDependencies": {
+    "@tanstack/react-query": "catalog:",
+    "@venizia/ardor": "workspace:^",
+    "ra-core": "catalog:",
+    "react": "catalog:"
   }
 }

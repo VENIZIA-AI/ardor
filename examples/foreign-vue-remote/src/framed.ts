@@ -1,6 +1,6 @@
 import { ForeignFrame, type IForeignFrameRouter } from '@venizia/ardor/remote';
 import { getError } from '@venizia/ignis-inversion';
-import { InventoryCommands } from 'foreign-host/contract';
+import { InventoryCommands, InventoryContract } from 'foreign-host/contract';
 import { createApp } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
 
@@ -25,8 +25,9 @@ if (!ForeignFrame.isFramed()) {
 
 const channel = await ForeignFrame.connect({ contractVersion: '1' });
 
-channel.handle({
+channel.bind({
   command: InventoryCommands.COUNT_ITEMS,
+  schema: InventoryContract.commands.COUNT_ITEMS,
   handler: () => {
     return { sku: 'LEDGER-1', count: 4 };
   },

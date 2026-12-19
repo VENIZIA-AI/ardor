@@ -1,4 +1,6 @@
 import { AbstractForeignApplication, type IForeignDoMountOptions } from '@venizia/ardor/remote';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-inversion';
 import { InventoryCommands, InventoryContract, isCountArgs } from 'foreign-host/contract';
 import { mount, unmount } from 'svelte';
 
@@ -16,7 +18,10 @@ export class TallyApplication extends AbstractForeignApplication {
       schema: InventoryContract.commands.COUNT_ITEMS,
       handler: ({ args }) => {
         if (!isCountArgs(args)) {
-          return { sku: '', count: 0 };
+          throw getError({
+            statusCode: HTTP.ResultCodes.RS_4.UnprocessableEntity,
+            message: '[TallyApplication] COUNT_ITEMS needs a sku',
+          });
         }
 
         return { sku: args.sku, count: TALLY[args.sku] ?? 0 };

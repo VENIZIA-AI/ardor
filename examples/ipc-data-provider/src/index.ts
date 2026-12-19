@@ -86,17 +86,19 @@ const run = async (): Promise<void> => {
     key: CoreBindings.DEFAULT_REST_DATA_PROVIDER,
   });
 
-  const [list, one, login] = await Promise.all([
+  const [page, list, one, login] = await Promise.all([
+    // The reason to override `request()`: a react-admin method reaches the transport too.
+    dataProvider.getList('products', {
+      pagination: { page: 1, perPage: 10 },
+      sort: { field: 'id', order: 'ASC' },
+      filter: {},
+    }),
     dataProvider.send({
       resource: 'products',
       params: { method: HTTP.Methods.GET },
       schema: schemaOf({ name: 'drink list', isValid: isDrinkList }),
     }),
-    dataProvider.send({
-      resource: 'products',
-      params: { method: HTTP.Methods.GET, query: { id: 2 } },
-      schema: schemaOf({ name: 'drink', isValid: isDrink }),
-    }),
+    dataProvider.getOne<IDrink>('products', { id: 2 }),
     dataProvider.send({
       resource: 'auth/login',
       params: { method: HTTP.Methods.POST, payload: { data: { username: 'barista' } } },
@@ -105,7 +107,7 @@ const run = async (): Promise<void> => {
   ]);
 
   console.log(
-    `[ipc] ${list.data.length} products over IPC; product #2 is ${one.data.name}; login -> userId ${login.data.userId}`,
+    `[ipc] ${list.data.length} products over IPC; product #2 is ${one.data.name}; login -> userId ${login.data.userId}; getList total ${page.total}`,
   );
 
   try {
@@ -114,7 +116,12 @@ const run = async (): Promise<void> => {
     console.log(`[ipc] unknown command rejected as expected: ${JSON.stringify(error)}`);
   }
 
-  if (list.data.length !== 3 || one.data.name !== 'Latte' || login.data.userId !== 7) {
+  if (
+    list.data.length !== 3 ||
+    one.data.name !== 'Latte' ||
+    login.data.userId !== 7 ||
+    page.total !== 3
+  ) {
     console.error('[ipc] FAILED - unexpected data');
     process.exit(1);
   }

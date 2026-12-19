@@ -2,13 +2,11 @@ import { OrdersPaths } from '@shell-example/orders';
 import {
   configuration,
   CoreBindings,
-  englishMessages,
   type II18nProviderOptions,
   type IRestDataProviderOptions,
   provide,
   type TAuthProviderOptions,
   type TFullPaths,
-  vietnameseMessages,
 } from '@venizia/ardor';
 
 import { APIPaths, Locales } from '#src/constants/shell';
@@ -44,11 +42,9 @@ export class ShellConfiguration {
     return {
       i18nSources: {
         [Locales.ENGLISH]: {
-          ...englishMessages,
           ...shellEnglish,
         },
         [Locales.VIETNAMESE]: {
-          ...vietnameseMessages,
           shell: {
             home: 'Chọn một trang trong menu.',
             roles: 'Vai trò',
