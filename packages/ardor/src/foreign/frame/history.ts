@@ -87,7 +87,7 @@ export class FrameHistory {
         const path = ForeignEventData.path({ data: message.data });
 
         if (path !== undefined) {
-          this.pending = path;
+          this.pending = this.encode({ path });
           this.schedule();
         }
 
@@ -138,6 +138,13 @@ export class FrameHistory {
     }
   }
 
+  /** The path as the address bar writes it, so a raw and an encoded form of one page compare equal. */
+  private encode(opts: { path: string }): string {
+    const { pathname } = new URL(`${this.base}${opts.path}`, globalThis.location.origin);
+
+    return pathname.slice(this.base.length) || '/';
+  }
+
   private read(): string | undefined {
     const { pathname } = globalThis.location;
     const { base } = this;
@@ -146,13 +153,7 @@ export class FrameHistory {
       return undefined;
     }
 
-    const path = pathname.slice(base.length) || '/';
-
-    try {
-      return decodeURI(path);
-    } catch {
-      return path;
-    }
+    return pathname.slice(base.length) || '/';
   }
 
   private navigate(): void {

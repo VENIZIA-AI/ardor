@@ -965,7 +965,7 @@ const channel = await ForeignFrame.connect({
 | `connectTimeout` | How long the host has to answer the handshake, as on `ForeignFrame.remote`. Without it, 30 seconds; zero or less throws. |
 | `timeout` | The default timeout of the channel's calls. Without it, 10 seconds. |
 
-A framed page that does not use React needs nothing from `@venizia/ardor/host`: `@venizia/ardor/remote` also exports `ForeignContract`, `ForeignCommands`, `IPCContract` and `IPCChannelHandle`, which hold no React. The package still lists React as a peer, so a package manager installs it for a Vue, Svelte or Preact remote too; none of it is bundled into the remote.
+A framed page that does not use React needs nothing from `@venizia/ardor/host`: `@venizia/ardor/remote` also exports `ForeignContract`, `ForeignCommands`, `IPCContract` and `IPCChannelHandle`, which hold no React. The package still lists React as a peer, so a package manager installs it for a Vue, Svelte or Preact remote too.
 
 ### Serve a federated remote from its own origin
 
@@ -989,7 +989,6 @@ The framed page of `examples/foreign-remote` (`framed.html`) is a React app with
 Set `isFullyIsolated: true` for content you do not trust at all. The sandbox is then `allow-scripts allow-forms`, and the page has an opaque origin. What changes:
 
 - What was seen (Chrome 159 and Firefox 162, in a real frame; WebKit is not tested): the page connects and answers a command, reading `localStorage` throws `SecurityError`, and `history.pushState` with another path on the same URL still works, so the page may keep a normal router. `examples/foreign-vue-remote/sealed.html` is that page, and `make e2e-frame` checks it.
-- A browser without the Navigation API follows the Back and Forward buttons only; a link of the host inside the base path reaches an open frame in a browser that has it (Chrome and Firefox do).
 - The page sends messages with the origin `null`. The host accepts `null` only from this frame's own window, and posts to `'*'`, because a page without an origin cannot be addressed. The host cannot check the address of the page.
 - A login inside the page does not work: it has no cookies and no storage, and reading its own `localStorage` throws.
 - Its module scripts, fonts and other fetches need CORS (`Access-Control-Allow-Origin`), because the origin is `null`.
@@ -1073,7 +1072,7 @@ A framed app and its host share five events, named in `ForeignEvents` (from `@ve
 | `RESIZE` `{ height }` | frame to host | Sets the height of the `<iframe>` in pixels. |
 | `ERROR` `{ message }` | frame to host | Logs the message. |
 
-The host owns the browser history, because a frame cannot write the host's address bar. A path from a frame is never trusted: it is a plain path: it starts with one `/`, has no query, fragment, control character, backslash or `.` and `..` segment (also percent-encoded) and is at most 2048 characters long; any other path is dropped. The host writes at most one write in each animation frame and the last path wins. It adds a new entry at most every 500 ms: a route sooner than that replaces the last entry, so a page cannot fill the Back button. `RESIZE` accepts at most 100000 pixels. When the browser refuses a write with a `SecurityError`, the host keeps the path and writes it a second later; nothing is thrown to the frame.
+The host owns the browser history, because a frame cannot write the host's address bar. A link of the host inside the base path (`<Link to="/notes/7">`, `pushState`) reaches an open frame in a browser with the Navigation API (Chrome and Firefox do; WebKit is not tested); a browser without it follows the Back and Forward buttons only. A path from a frame is never trusted: it is a plain path: it starts with one `/`, has no query, fragment, control character, backslash or `.` and `..` segment (also percent-encoded) and is at most 2048 characters long; any other path is dropped. The host writes at most one write in each animation frame and the last path wins. It adds a new entry at most every 500 ms: a route sooner than that replaces the last entry, so a page cannot fill the Back button. `RESIZE` accepts at most 100000 pixels. When the browser refuses a write with a `SecurityError`, the host keeps the path and writes it a second later; nothing is thrown to the frame.
 
 ### An ARDOR app in a frame
 

@@ -352,7 +352,11 @@ describe('FrameHistory', () => {
       globalThis.history.pushState(null, '', '/notes/tạo-mới');
 
       expect(sent).toEqual([
-        { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/tạo-mới' } },
+        {
+          type: IPCMessageTypes.EMIT,
+          event: ForeignEvents.NAVIGATE,
+          data: { path: '/t%E1%BA%A1o-m%E1%BB%9Bi' },
+        },
       ]);
       history.close();
     });
@@ -373,6 +377,33 @@ describe('FrameHistory', () => {
       entry.dispatchEvent(event('traverse'));
 
       expect(sent).toHaveLength(2);
+      history.close();
+    });
+
+    test('a path in raw and in encoded form is the same page: a late answer pushes nothing', async () => {
+      const push = spyOn(globalThis.history, 'pushState');
+      const { history } = open();
+
+      history.handle({ message: route('/ghi-chú') });
+      await settle();
+      await Bun.sleep(600);
+      history.handle({ message: route('/ghi-ch%C3%BA') });
+      await settle();
+
+      expect(push).toHaveBeenCalledTimes(1);
+      history.close();
+    });
+
+    test('a page with an encoded percent reaches the frame unchanged', () => {
+      globalThis.history.replaceState(null, '', '/notes/100%25');
+
+      const { history, sent } = open();
+
+      history.announce();
+
+      expect(sent).toEqual([
+        { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/100%25' } },
+      ]);
       history.close();
     });
 
