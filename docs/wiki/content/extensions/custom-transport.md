@@ -9,7 +9,7 @@ description: Subclass DefaultRestDataProvider so the react-admin calls route thr
 
 ## Prerequisites
 
-You have an application whose container class extends `BaseArdorApplication` (`ArdorApplication` is the React shell that mounts it) and know how a binding key is resolved - see [Binding keys](../references/binding-keys) and [Data provider](../references/data-provider).
+You have an application whose container class extends `BaseArdorApplication` (`ArdorApplication` is the React shell that mounts it) and know how a binding key is resolved; see [Binding keys](../references/binding-keys) and [Data provider](../references/data-provider).
 
 ## Quick Reference
 
@@ -17,7 +17,7 @@ You have an application whose container class extends `BaseArdorApplication` (`A
 | --- | --- | --- |
 | `DefaultRestDataProvider` | class | The base you subclass. Extends `BaseProvider<IDataProvider<TResource>>`. |
 | `IRestRequestOptions` | interface | The argument of the protected `request()`, the one seam you override. |
-| `INetworkResponse` | interface | `{ data, total?, count?, extra?, ... }` - the shape your transport returns. |
+| `INetworkResponse` | interface | `{ data, total?, count?, extra?, ... }`: the shape your transport returns. |
 | `IDataProvider` | interface | The shape the container hands to react-admin. Unchanged by the subclass. |
 | `IRestDataProviderOptions` | interface | Injected under `CoreBindings.REST_DATA_PROVIDER_OPTIONS`. `url` is required. |
 | `IApplicationInfo` | interface | Injected under `CoreBindings.APPLICATION_INFO`. |
@@ -43,7 +43,7 @@ declare class DefaultRestDataProvider<TResource extends string = string> {
 }
 ```
 
-`request()` asks `this.networkService.getRequestProps(...)` for the headers and the body, then calls `this.networkService.doRequest(...)`. The list methods reach it through `requestList()`, which only adds the filter to the query and turns the extras a route answered into `meta.extra`.
+`request()` asks `this.networkService.getRequestProps(...)` for the headers and the body, then calls `this.networkService.doRequest(...)`. The list methods reach it through `requestList()`, which only adds the filter to the query and turns the extras a route returned into `meta.extra`.
 
 So there is one seam: override `request()` and every method moves to your transport, `send()` and the list methods included.
 
@@ -53,10 +53,10 @@ The react-admin methods and `send()` hand `request()` the method in uppercase (`
 
 This is the part you keep. Your transport receives a `query` whose `filter` is already in the shape the base builds:
 
-- `filter.where` - the react-admin filter with `include`, `params`, `noLimit` and `fields` removed. If the incoming filter already has a `where`, its other filter keys stay beside it. Any other key, of the filter or of the list params, is a `where` entry; a `null` or `undefined` one beside `where` is dropped.
-- `filter.include`, `filter.fields` - copied from the react-admin filter.
-- `filter.order` - `[\`${sort.field} ${sort.order}\`]` when `sort.field` is set.
-- `filter.limit`, `filter.skip` - from `pagination`: `limit` is `perPage` and `skip` is `(page - 1) * perPage`, with the page defaulting to 1. No `perPage` (or 0) sends neither. When `filter.noLimit` is truthy, both are cleared.
+- `filter.where`: the react-admin filter with `include`, `params`, `noLimit` and `fields` removed. If the incoming filter already has a `where`, its other filter keys stay beside it. Any other key, of the filter or of the list params, is a `where` entry; a `null` or `undefined` one beside `where` is dropped.
+- `filter.include`, `filter.fields`: copied from the react-admin filter.
+- `filter.order`: `[\`${sort.field} ${sort.order}\`]` when `sort.field` is set.
+- `filter.limit`, `filter.skip`: from `pagination`: `limit` is `perPage` and `skip` is `(page - 1) * perPage`, with the page defaulting to 1. No `perPage` (or 0) sends neither. When `filter.noLimit` is truthy, both are cleared, and `offset` with them.
 - `getMany` adds `where.id = { inq: params.ids }`.
 - `getManyReference` adds `where[target] = id`.
 
@@ -83,7 +83,7 @@ export interface ITransportRequest {
 
 export type TTransport = (req: ITransportRequest) => Promise<INetworkResponse>;
 
-// A transport answers parsed JSON, as a server does; its `data` is `unknown` until a schema checks it.
+// A transport returns parsed JSON, as a server does; its `data` is `unknown` until a schema checks it.
 const reply = async (opts: { data: unknown; total?: number }): Promise<INetworkResponse> => {
   return { data: opts.data, total: opts.total };
 };
@@ -203,7 +203,7 @@ export class TransportDataProvider<
       applicationInfo: this.applicationInfo,
     });
 
-    const answered = this.transport({
+    const responded = this.transport({
       type,
       method,
       paths,
@@ -218,12 +218,12 @@ export class TransportDataProvider<
       signal,
     });
 
-    // The transport answers unchecked data; a schema checks and types it. `checkData` sees the data only: refuse an empty answer in the transport.
+    // The transport returns unchecked data; a schema checks and types it. `checkData` sees the data only: refuse an empty response in the transport.
     if (!schema) {
-      return answered;
+      return responded;
     }
 
-    return answered.then((response) => NetworkResponseReader.checkData({ response, schema }));
+    return responded.then((response) => NetworkResponseReader.checkData({ response, schema }));
   }
 }
 ```
@@ -235,11 +235,11 @@ export class TransportDataProvider<
 What still comes from the base:
 
 - The `BaseProvider<IDataProvider<TResource>>` contract. The container resolves your subclass exactly as it resolves `DefaultRestDataProvider`; you override nothing on the provider side.
-- The protected `createNetworkService()`, called once on first use, which reads `url`, `noAuth.paths`, `noAuth.regex`, `headers`, and `authRecovery` from the options and builds the `DefaultNetworkRequestService`. `getNetworkService()` still returns it.
+- The protected `createNetworkService()`, called once on first use, which reads `url`, `noAuth`, `headers`, `authRecovery` and `timeout` from the options, takes the auth service the container attached, and builds the `DefaultNetworkRequestService`. `getNetworkService()` still returns it.
 - `getRequestProps`, reached through `this.networkService`, which produces the `headers` and `body` for a request.
 - Not the abort and the timeout: the `signal` of a call reaches your transport in `ITransportRequest.signal`, and the `timeout` option applies to `doRequest`, which a transport replaces. Pass the signal on to what sends the request, and put your own time limit in the transport.
-- The filter mapping: the protected `buildListFilter({ params })` (a delegate of `ListFilterBuilder.build`) is shared by `getList` and `getManyReference`, and `getMany` builds its own with `ListFilterBuilder.extractQueryParams`. Keep it when you override a method, or re-use the same mapping.
-- `updateMany` and `deleteMany` read the affected ids from `result.data` (`toAffectedIds`), so a transport answers the affected rows, as the server does.
+- The filter mapping: the protected `buildListFilter({ params })` (a delegate of `ListFilterBuilder.build`) is shared by `getList` and `getManyReference`, and `getMany` takes `params.meta.filter` apart inline, as `getOne` does. Keep it when you override a method, or re-use the same mapping.
+- `updateMany` and `deleteMany` read the affected ids from `result.data` (`toAffectedIds`), so a transport returns the affected rows, as the server does.
 
 ## Binding the subclass
 
@@ -247,6 +247,7 @@ Two of the three injections are options you bind: `CoreBindings.REST_DATA_PROVID
 
 ```ts
 import { type THTTPMethod } from '@venizia/ignis-helpers/common';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { BindingScopes, type TBindingKey } from '@venizia/ignis-inversion';
 
 import {
@@ -258,10 +259,11 @@ import {
   type INetworkResponse,
   type IRestDataProviderOptions,
   provide,
+  type TArtifactIndexInput,
   type TRequestType,
 } from '@venizia/ardor';
 
-// Declared in the sections above.
+// Not started here: the declarations below stand for the classes of the sections above.
 interface ITransportRequest {
   type: TRequestType;
   method: THTTPMethod;
@@ -293,6 +295,10 @@ export class Application extends BaseArdorApplication {
     return { name: 'desktop', version: '1.0.0', description: 'Desktop shell' };
   }
 
+  override artifacts(): TArtifactIndexInput {
+    return [AutoArtifacts];
+  }
+
   bindContext(): void {
     this.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })
       .toProvider(TransportDataProvider)
@@ -308,14 +314,14 @@ The `IDataProvider` react-admin receives from the container is unchanged: positi
 - **`url` is still required.** `createNetworkService()` passes `restDataProviderOptions.url` to `DefaultNetworkRequestService`. `IRestDataProviderOptions.url` is a required string, so bind options with a `url` even when no HTTP request is ever made.
 - **Override `request()`, not the methods.** Each method builds its params and calls `request()`; overriding `getOne` alone leaves the other nine on HTTP.
 - **`getMany` and `getManyReference` mutate `where`.** `getMany` sets `where.id = { inq: params.ids }`; `getManyReference` sets `where[target] = id`. Your transport has to understand a LoopBack-style filter (`where`, `include`, `fields`, `order`, `limit`, `skip`, `offset`), or you translate it inside the transport.
-- **`noLimit` clears pagination.** When `filter.noLimit` is truthy, `limit` and `skip` are set to `undefined`. Do not fall back to a default page size in the transport unless you mean to.
+- **`noLimit` clears pagination.** When `filter.noLimit` is truthy, `limit`, `skip` and `offset` are set to `undefined`. Do not fall back to a default page size in the transport unless you mean to.
 - **`meta` and `filter.params` are not inside `filter`.** Their keys are spread onto the top level of `query`. Read them from `req.query`, not from `req.query.filter`.
 - **Only `skip` is sent.** IGNIS reads `offset` as an alias of `skip`; a transport that wants `offset` maps it itself.
 
 ## Related
 
-- [Data provider](../references/data-provider) - the `IDataProvider` shape and how `DefaultRestDataProvider` maps each react-admin method.
-- [Binding keys](../references/binding-keys) and [Binding keys best practices](../best-practices/binding-keys) - where `CoreBindings.REST_DATA_PROVIDER_OPTIONS` and `CoreBindings.APPLICATION_INFO` come from, and how to add your own key.
-- [Network](../references/network) - `DefaultNetworkRequestService`, the transport you are replacing.
-- [Count provider](./count-provider) - another `DefaultRestDataProvider` subclass, for comparison.
-- [Application](../references/application) - where providers are registered.
+- [Data provider](../references/data-provider): the `IDataProvider` shape and how `DefaultRestDataProvider` maps each react-admin method.
+- [Binding keys](../references/binding-keys) and [Binding keys best practices](../best-practices/binding-keys): where `CoreBindings.REST_DATA_PROVIDER_OPTIONS` and `CoreBindings.APPLICATION_INFO` come from, and how to add your own key.
+- [Network](../references/network): `DefaultNetworkRequestService`, the transport you are replacing.
+- [Count provider](./count-provider): another `DefaultRestDataProvider` subclass, for comparison.
+- [Application](../references/application): where providers are registered.

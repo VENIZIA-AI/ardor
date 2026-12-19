@@ -263,7 +263,7 @@ So do not keep per-request state on the class. No `this.currentId`, no `this.las
 
 ## Where a service lives and how a component reaches it
 
-Register the class by stereotype (`@service()`, `@repository()`) or by hand (`this.service(PricingService)`, `this.repository(ProductRepository)`); either binds a singleton and records the key on the class. A component does not import the class and `new` it. It asks the container by class, and the hook checks the class is bound under `services.` or `repositories.`.
+Register the class by stereotype (`@service()`, `@repository()`) with `AutoArtifacts` in `artifacts()`, or by hand (`this.service(PricingService)`, `this.repository(ProductRepository)`); either binds a singleton and records the key on the class. A component does not import the class and `new` it. It asks the container by class, and the hook checks the class is bound under `services.` or `repositories.`.
 
 ```tsx
 import { Ardor, BaseService, repository, service } from '@venizia/ardor';

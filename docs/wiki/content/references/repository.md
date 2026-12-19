@@ -11,7 +11,7 @@ description: Using HTTPRepository and HTTPDataSource in ARDOR, bridging credenti
 
 <<< @/../../../examples/5-mins-qs/src/repositories/product.repository.ts{ts}
 
-`@datasource()` and `@repository()` register the classes when `start()` runs, and `@repository` injects the datasource into constructor parameter 0. A component reads the repository with `Ardor.useRepository({ target: ProductRepository })` (`Ardor.useX` is the same function as the bare `useX` export). To register by hand instead, call `this.dataSource(APIDataSource)` and `this.repository(ProductRepository)` in `bindContext()` (see [Application](./application)).
+`@datasource()` and `@repository()` mark the classes. `start()` registers them because `artifacts()` returns `AutoArtifacts`, which lists every decorated class under `src/` (see [Auto boot](../guides/core-concepts/auto-boot)). `@repository` injects the datasource into constructor parameter 0. A component reads the repository with `Ardor.useRepository({ target: ProductRepository })` (`Ardor.useX` is the same function as the bare `useX` export). To register by hand instead, call `this.dataSource(APIDataSource)` and `this.repository(ProductRepository)` in `bindContext()` (see [Application](./application)).
 
 > [!NOTE]
 > `HTTPRepository` and `HTTPDataSource` come from `@venizia/ardor/repository`, which re-exports `@venizia/ignis-connectors/http`. That package is an optional peer: run `bun add @venizia/ignis-connectors` before you import the sub-path.
@@ -20,12 +20,12 @@ description: Using HTTPRepository and HTTPDataSource in ARDOR, bridging credenti
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `dataSource` | `HTTPDataSource` | - | The datasource the requests go through |
-| `resource` | `string` | - | The first path segment, such as `products` |
-| `paths.count` | `string` | none | A count route: `count` reads the total from `GET /{resource}/{paths.count}` and not from `Content-Range` |
-| `paths.findOne` | `string` | none | A find-one route: `findOne` asks `GET /{resource}/{paths.findOne}`; without it, it asks the list route with `limit: 1` |
+| `dataSource` | `HTTPDataSource` | required | The datasource the requests go through |
+| `resource` | `string` | required | The first path segment, such as `products` |
+| `paths.count` | `string` | `undefined` | A count route: `count` reads the total from `GET /{resource}/{paths.count}` and not from `Content-Range` |
+| `paths.findOne` | `string` | `undefined` | A find-one route: `findOne` asks `GET /{resource}/{paths.findOne}`; without it, it asks the list route with `limit: 1` |
 | `paths.search` | `string` | `'search'` | The segment of the search route: `POST /{resource}/{paths.search}` |
-| `defaultLimit` | `number` | none | The page size `find` asks for when its filter names no limit. A positive integer, else the constructor throws |
+| `defaultLimit` | `number` | `undefined` | The page size `find` asks for when its filter names no limit. A positive integer, else the constructor throws |
 
 Pass them to `super({ ... })` from the repository's constructor.
 
@@ -60,12 +60,15 @@ export class SharedSessionDataSource extends HTTPDataSource {
 | `search({ input })` | `POST /{resource}/{paths.search}` | No |
 
 - `count({ where })` executes `GET /{resource}?filter={"where":...,"limit":1}` and reads the total count from the `Content-Range` response header.
-- The `Content-Range` header format must be `<unit> <start>-<end>/<total>` (for example, `records 0-0/42`) or `records */<total>` for an empty page.
+- The `Content-Range` header format must be `<unit> <start>-<end>/<total>` (for example, `records 0-0/42`) or `<unit> */<total>` for an empty page, with any unit.
 - The repository refuses to guess: if `Content-Range` is missing, `count` throws an error rather than falling back to the page size (which would report 1 for tables of any size).
 - Cross-origin requests require the server to expose `Content-Range` in `Access-Control-Expose-Headers`.
 - If `Content-Range` carries an unknown total (`records 0-0/*` or `*/*`), `count` throws an error.
 - When an API exposes a dedicated count endpoint instead of `Content-Range`, pass `paths` to `HTTPRepository` (for example, `paths: { count: 'count' }`). It then queries `GET /{resource}/{paths.count}` with query `{ where }` and reads `{ count: number }` from the response body. If the response does not contain a finite number under `count`, it throws.
-- `search({ input })` posts `input` (`{ mode: 'keyword', query }` and the other modes) and answers `{ found, isFoundExact, hits }`. `found` is the total, and `isFoundExact` is `false` when it is an estimate. An answer without `found` and `hits` throws.
+- `findOne` and `findById` return `null` when the server has no such row.
+- An id in a path is one encoded segment, so an id with `/` or `?` reaches the server whole. An empty id, `.` and `..` throw a 400 before any request.
+- Every call takes `options.headers` and `options.signal`, which go with the request. The other shared repository options (`transaction`, `log`) are accepted and have no effect.
+- `search({ input })` posts `input` (`{ mode: 'keyword', query }` and the other modes) and returns `{ found, isFoundExact, hits }`. `found` is the total, and `isFoundExact` is `false` when it is an estimate. A response without `found` and `hits` throws.
 
 ```ts
 import { datasource, repository, RepositoryTypes } from '@venizia/ardor';
@@ -120,7 +123,8 @@ export class ArticleRepository extends HTTPRepository<Article> {
 | `deleteById({ id })` | `DELETE /{resource}/{id}` | None (id in path) |
 | `deleteBy({ where })` | `DELETE /{resource}` | `{ where }` |
 
-- Every write method returns `{ data, count }`, where `count` reflects the server `x-response-count` header.
+- Every write method returns `{ data, count }`, where `count` reflects the server `x-response-count` header. When the header is missing or not a number, `count` is the length of an array `data`, `0` for `null`, and `1` for anything else.
+- On `updateById`, `updateBy`, `deleteById` and `deleteBy`, `options: { shouldReturn: false }` makes `data` `null`. `create` always returns the row.
 - Bulk operations (`updateBy`, `deleteBy`) require a non-empty `where` selector. An empty `where` throws immediately before sending any HTTP request. IGNIS's `options.force` (an empty `where` on purpose) does not cross HTTP, so the repository has no way to send one.
 - There is no `createAll`: the REST backend contract does not define a bulk creation endpoint.
 
@@ -170,7 +174,7 @@ export class TaskRepository extends HTTPRepository<TaskRecord> {
 
 ## Related
 
-- [Build an admin](../guides/tutorials/build-an-admin) - step by step tutorial creating resources and repositories
-- [Data provider](data-provider) - data provider contract and options
-- [Hooks](hooks) - `useRepository` reference
-- [Services and repositories](../best-practices/services) - design patterns for repositories and services
+- [Build an admin](../guides/tutorials/build-an-admin): step by step tutorial creating resources and repositories
+- [Data provider](data-provider): data provider contract and options
+- [Hooks](hooks): `useRepository` reference
+- [Services and repositories](../best-practices/services): design patterns for repositories and services
