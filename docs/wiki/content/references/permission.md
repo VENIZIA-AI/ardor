@@ -203,22 +203,13 @@ A feature's `menu` entries take the same `access`: `useMenuEntries()` lists an e
 
 ### Who can open a custom route
 
-Whether a custom route asks for sign-in depends on its options. `requireAuth` is the prop of `ArdorApplication`.
+### Who can open a custom route
 
-| Route | Sign-in on | Sign-in on, with `requireAuth` |
-|---|---|---|
-| No option, inside the layout | Open | Signed-in users only (react-admin guards the layout) |
-| `access` | Signed-in users that `canAccess` allows | Same |
-| `auth: { use: true }` | Signed-in users only | Same |
-| `auth: { use: false }`, inside the layout | Open | Signed-in users only (react-admin guards the layout) |
-| No option, with `layout: { use: false }` | Open | Signed-in users only |
-| `auth: { use: false }`, with `layout: { use: false }` | Open | Open |
-
-With sign-in off, a route with `access` fails at mount and names the route. A route with `auth: { use: true }` fails the same way, because nobody could ask for sign-in.
+A custom route asks for sign-in or for `canAccess` only through its own options: `access`, `auth` and `layout`, and the `requireAuth` prop of `ArdorApplication`. The table of who can open which route is in [Mixing public and signed-in pages](./features#mixing-public-and-signed-in-pages), and the route fields are in [Public pages and pages outside the layout](./features#public-pages-and-pages-outside-the-layout).
 
 `IFeatureBase.permissions` enforces nothing. It is descriptive metadata: the permission names a feature's pages use, for a role editor to list. Only `access` on a route or a menu entry asks `canAccess`.
 
-ra-core's `useCanAccess` queries the auth provider with `queryKey: ['auth', 'canAccess', { ...restParams, recordId: record?.id, resource }]`.
+The checks share the `['auth', 'canAccess']` prefix of react-admin's cache but not the whole key. ra-core's `useCanAccess` uses `['auth', 'canAccess', { ...restParams, recordId: record?.id, resource }]`, and `useMenuEntries` uses `['auth', 'canAccess', { action, resource }]`.
 
 When switching tenant, account, or workspace, call `invalidateQueries({ queryKey: ['auth'] })` to clear cached authorization results:
 
