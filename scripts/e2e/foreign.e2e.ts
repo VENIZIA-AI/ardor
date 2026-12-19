@@ -24,6 +24,8 @@ import { type Browser, type CDPSession, chromium, type Page } from 'playwright-c
 const { HOST_DIR, REMOTE_DIR, HOST_URL, MANIFEST_URL, SERVER_TIMEOUT } = E2EServers;
 const TOKEN = 'demo-token-for-inventory';
 const CYCLES = 100;
+const MEASURE_TRIES = 10;
+const MEASURE_WAIT_MS = 200;
 const TEST_TIMEOUT = 60_000;
 
 const pageErrors: string[] = [];
@@ -122,7 +124,7 @@ const readCardColors = async (): Promise<{ background: string; color: string }> 
 };
 
 /** After a garbage collection: live listeners and nodes (Chrome's own counters), links and scope roots. */
-const measure = async () => {
+const measureOnce = async () => {
   await cdp.send('HeapProfiler.collectGarbage');
 
   const { metrics } = await cdp.send('Performance.getMetrics');
@@ -141,6 +143,25 @@ const measure = async () => {
   });
 
   return { listeners: metric('JSEventListeners'), nodes: metric('Nodes'), ...dom };
+};
+
+/** The reading once it stops changing: Chrome frees a last listener a little after the garbage collection. */
+const measure = async () => {
+  let previous = await measureOnce();
+
+  for (let attempt = 0; attempt < MEASURE_TRIES; attempt += 1) {
+    await page.waitForTimeout(MEASURE_WAIT_MS);
+
+    const current = await measureOnce();
+
+    if (JSON.stringify(current) === JSON.stringify(previous)) {
+      return current;
+    }
+
+    previous = current;
+  }
+
+  return previous;
 };
 
 const toggleRemote = async (opts: { isShown: boolean }): Promise<void> => {
