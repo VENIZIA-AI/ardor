@@ -13,7 +13,8 @@ This page prepares a project for an ARDOR admin that you write by hand: Bun, a V
 |---|---|---|
 | **Bun** | 1.5 or newer | Installs dependencies and runs builds and type checks. |
 | **Vite** | 8.3.7 or newer | Builds the app. The `react-ts` template installs it. |
-| **TypeScript** | 6 | The ARDOR packages need it (`^6.0.0`). |
+| **TypeScript** | 6 | Type-checks the app. `@venizia/ardor` declares `^6.0.0`. |
+| **Browser** | current | The packages target ES2025. |
 | **REST API** | any | Serves data and sign-in: an IGNIS backend, or the stub API of the [Quickstart](./5-minute-quickstart). |
 
 ## Step 1: Install Bun
@@ -39,14 +40,24 @@ cd my-admin
 
 ## Step 3: Install ARDOR and its peers
 
+> [!WARNING]
+> 0.5.1 is a prerelease. Until it is the stable release, `bun add @venizia/ardor` installs 0.5.0, and so do the IGNIS packages. To get 0.5.1, add `@next` to ARDOR and to each IGNIS package, then run the commands below for the other packages:
+>
+> ```bash
+> bun add @venizia/ardor@next @venizia/ignis-inversion@next @venizia/ignis-filter@next @venizia/ignis-kernel@next @venizia/ignis-helpers@next @venizia/ignis-connectors@next
+> bun add -d @venizia/ignis-boot@next
+> ```
+
 ```bash
 bun add @venizia/ardor @venizia/ignis-inversion @venizia/ignis-filter @venizia/ignis-kernel @venizia/ignis-helpers @venizia/ignis-connectors ra-core ra-i18n-polyglot react react-dom react-redux @reduxjs/toolkit react-router-dom @tanstack/react-query reflect-metadata
-bun add -d @venizia/ignis-boot
+bun add -d @venizia/ignis-boot typescript@^6
 ```
 
 Everything after `@venizia/ardor` is a peer dependency, so your application decides the version of each. Two copies of React, `ra-core`, TanStack Query or an IGNIS package break React context and container resolution.
 
-Two peers are optional:
+The `react-ts` template installs TypeScript 7, and `@venizia/ardor` declares 6: the last command pins `typescript@^6`.
+
+Two of the peers you just installed are optional:
 
 - `@venizia/ignis-connectors` is needed only for `@venizia/ardor/repository`.
 - `@venizia/ignis-boot` is the build tool of [Auto boot](../core-concepts/auto-boot). It finds the decorated classes of your app, so you keep no list of them. Install it as a dev dependency.
@@ -55,7 +66,7 @@ Two peers are optional:
 
 ### Declare every IGNIS package yourself
 
-Declare each IGNIS package in every workspace package that uses ARDOR. Do not rely on the peer alone: a peer range never matches a prerelease, so a package with no IGNIS dependency gets the stable copy next to the prerelease the rest of the repository uses. Two copies of `@venizia/ignis-inversion` are two sets of types, and the build fails with `Type 'Application' is not assignable to type 'IContainer'`.
+Declare each IGNIS package in every workspace package that uses ARDOR. Do not rely on the peer alone. A range such as `^0.5.0` never matches a prerelease such as `0.5.1-8`, so a package with no IGNIS dependency of its own can get a stable copy next to the prerelease the rest of the repository uses. Two copies of `@venizia/ignis-inversion` are two sets of types, and the build fails with `Type 'Application' is not assignable to type 'IContainer'`.
 
 In a monorepo, put the versions in the root `workspaces.catalog` and write `"catalog:"` in each package.
 

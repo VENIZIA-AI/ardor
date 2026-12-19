@@ -78,7 +78,7 @@ demo/
 
 ### An image of the app
 
-The Dockerfile builds the app and serves it with nginx. Build it from the monorepo root, so the workspace packages and the lockfile are in the context. `init` leaves the repository without a commit, and the build refuses the word `HEAD` that `git rev-parse HEAD` prints until you make one. Commit first:
+The Dockerfile builds the app and serves it with nginx. Build it from the monorepo root, so the workspace packages and the lockfile are in the context. `init` makes no commit. Until you commit, `git rev-parse HEAD` prints the word `HEAD`, and the build refuses it. Commit first:
 
 ```bash
 git add . && git commit -m "First commit"
@@ -90,10 +90,10 @@ docker run --rm --network host -e API_UPSTREAM=http://127.0.0.1:3000 admin
 
 Open `http://localhost:8080`.
 
-- On Linux, `--network host` lets the container reach a backend on port 3000 of your machine, so there is no `-p`. An IGNIS app added to the monorepo serves there; `make dev` of this project starts only the admin.
+- On Linux, `--network host` lets the container reach a backend on port 3000 of your machine, so there is no `-p`. An IGNIS app added to the monorepo serves there. `make dev` starts only the admin.
 - In compose or a cluster, `API_UPSTREAM` is the service name (`http://api:3000`) and the container needs no special flag.
 - nginx resolves the name with DNS, not with `/etc/hosts`, so a name added with `--add-host` does not work. An IP address does.
-- A host that does not resolve does not stop the container: the page answers, and `/api` answers 502 until the name resolves.
+- A host that does not resolve does not stop the container. The page still loads, and `/api` returns 502 until the name resolves.
 
 What the image does:
 

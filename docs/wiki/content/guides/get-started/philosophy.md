@@ -21,7 +21,7 @@ The whole application of the [Quickstart](./5-minute-quickstart) is this:
 
 ## The application is the container
 
-The application class inherits from the IGNIS `ArtifactApplication`, which extends the IGNIS `Container`. It does not wrap one. `AbstractArdorApplication` manages the lifecycle and the resolution of every service.
+The application class inherits from the IGNIS `ArtifactApplication`, which extends the IGNIS `Container`. It does not wrap one. Its base class, `AbstractArdorApplication`, manages the lifecycle and the resolution of every service.
 
 `start()` runs in this order:
 
@@ -54,14 +54,14 @@ See [Auto boot](../core-concepts/auto-boot) for the setup, what is skipped, kits
 
 ## Same IGNIS packages on browser and server
 
-ARDOR shares four IGNIS packages between the browser and the server: inversion, filter, kernel and connectors. The container, the stereotypes and the filter vocabulary run in both places.
+ARDOR runs the same IGNIS packages in the browser as on the server, such as inversion, filter, kernel and connectors. The container, the stereotypes and the filter vocabulary run in both places.
 
 The repository is IGNIS's own HTTP repository, which ARDOR re-exports on `@venizia/ardor/repository`. A browser repository reads the server's list route with the same filter the server understands. `ListFilterBuilder` in `@venizia/ardor-admin` turns react-admin's list parameters into that filter.
 
 ## What ARDOR does not do
 
 - **It is not a UI kit.** ARDOR ships no visual components, form controls or CSS themes. Your component library does the presentation.
-- **It does not replace ra-core.** ARDOR relies on `ra-core` for CRUD, controller hooks and page lifecycles. `@venizia/ardor-admin` is the adapter between the container and `ra-core`.
+- **It does not replace ra-core.** ARDOR relies on `ra-core` for CRUD, controller hooks and page lifecycles. Only `@venizia/ardor-admin` uses `ra-core`: it is the adapter between the container and `ra-core`.
 - **It does not write your REST API.** ARDOR sends requests with the browser `fetch` API (`DefaultNetworkRequestService`). It generates no endpoints, schemas or server routes.
 
 ## Is ARDOR for you?
@@ -81,7 +81,7 @@ What ARDOR adds to ra-core:
 
 ## Packages
 
-- **`@venizia/ardor`**: the umbrella. It re-exports the three packages below, and adds the `/repository`, `/vite` and `/testing` sub-paths, the `ardor` bin (the codemods) and the VULCAN presets `app` and `lib`.
+- **`@venizia/ardor`**: the umbrella. It re-exports the three packages below, and adds sub-paths such as `/repository`, `/vite`, `/testing` and `/remote`, the `ardor` bin (the codemods) and the VULCAN presets `app` and `lib`.
 - **`@venizia/ardor-kernel`**: the container and the service foundation, with no UI. It holds the application base classes, the decorators, `CoreBindings`, the network request service and `RuntimeConfig`.
 - **`@venizia/ardor-react`**: React bindings: the application context, the injection hooks, UI helper hooks and the Redux hook factories. See [Hooks](../../references/hooks).
 - **`@venizia/ardor-admin`**: the ra-core adapter. It holds `ArdorApplication`, `DefaultRestDataProvider`, the auth, i18n and permission providers, features, and their hooks.

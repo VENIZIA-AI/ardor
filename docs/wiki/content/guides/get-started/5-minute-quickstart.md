@@ -13,6 +13,8 @@ Build a small ARDOR admin by hand: a datasource, a repository, a configuration c
 > [!NOTE]
 > Start from the Vite `react-ts` project of [Setup](setup): ARDOR installed, TypeScript set up for decorators, and the `#src` imports declared. Step 7 changes how the project builds, so do it first if you want the files to compile as you add them.
 >
+> The template's own `src/App.tsx`, `src/App.css`, `src/index.css` and `src/assets` stay unused. You can delete them.
+>
 > You also need a REST API for the data provider. Step 8 downloads a stub API to run against.
 
 ## 1. The datasource
@@ -96,7 +98,7 @@ Create `src/main.tsx`:
 
 ## 7. Configure Vite
 
-Replace the template's `vite.config.ts` at the project root with this one. Vite reads only that file, so a config kept anywhere else never runs, and Vite cannot resolve the decorated classes.
+Replace the template's `vite.config.ts` at the project root with this one. The template's `bun run dev` and `bun run build` read only that file. A config kept anywhere else never runs, and Vite cannot resolve the decorated classes.
 
 <<< @/../../../examples/5-mins-qs/.configs/builders/vite.config.ts{ts}
 
@@ -104,7 +106,7 @@ The config does three things:
 
 - `IgnisArtifactsVitePlugin` lists the decorated classes under `src/` at build time. See [Auto boot](../core-concepts/auto-boot).
 - It forwards `/api` to the stub API on port 3100. Point the proxy at your own backend when you have one.
-- It sets what the preset sets for the build: `strictExecutionOrder: true` and a chunk of its own for React. See [Vite setup](./vite-setup).
+- It sets what the preset sets for the build. `strictExecutionOrder: true` keeps a production build from failing with `Reflect.getMetadata is not a function`, and React gets a chunk of its own. See [Vite setup](./vite-setup).
 
 ## 8. Run it
 
@@ -122,7 +124,7 @@ Start the Vite development server in another terminal:
 bun run dev
 ```
 
-Open `http://localhost:5173`. Sign in with `admin` and `admin` to see the product list with its total and the count of expensive products.
+Open `http://localhost:5173` and sign in as `admin` with the password `admin`. The product list shows its total and the count of expensive products.
 
 With your own IGNIS API, skip the stub and point the proxy in `vite.config.ts` at it.
 

@@ -1,6 +1,6 @@
 ---
 title: Vite setup
-description: What an ARDOR app needs in its Vite 8 config, the chunk order flag the preset sets, and buildInfoFile, which writes build-info.json for an About page.
+description: What an ARDOR app needs in its Vite 8 config (the chunk order flag the preset sets, and buildInfoFile, which writes build-info.json for an About page).
 ---
 
 # Vite setup
@@ -30,15 +30,15 @@ export default defineConfig({
 
 ### What the flag costs
 
-The flag wraps modules in runtime helpers and can duplicate shared code, so the bundle grows, and the growth grows with the number of chunks.
+The flag wraps modules in runtime helpers and can duplicate shared code, The bundle grows, and the more chunks the app has, the more it grows.
 
 | App | Size cost of the flag |
 |---|---|
-| The [Quickstart](./5-minute-quickstart) app, 4 chunks | about 3% more JavaScript, gzipped |
+| The Quickstart app with a `react` and a `vendor` group, 4 chunks | about 3% more JavaScript, gzipped |
 | Six admin apps, 33 to 2,000 chunks | 3% to 13% more JavaScript, gzipped |
-| The same six apps, first screen | 3% to 5% more gzip for four of them, about 20% for the two with about 2,000 chunks |
+| The same six apps, first screen | 3% to 5% more gzip for four of them |
 
-All six apps booted without a module-order error with the flag off, so for them it is a guard that costs size, not a fix.
+Measured once per app: a development-mode build, loaded once in headless Chromium. The two apps with about 2,000 chunks paid about 20% more on the first screen. All six apps booted without a module-order error with the flag off, so for them it is a guard that costs size, not a fix.
 
 ### Decide for your app
 
@@ -48,7 +48,7 @@ The preset keeps the flag on, because a new app cannot tell why a production-onl
 2. Open the built app (`vite preview`, not `vite dev`) in a browser and read the console.
 3. Turn the flag off only if the built app boots clean and a check of the built app runs in CI. A later import can change how chunks are shared and bring the failure back.
 
-To avoid the size cost, make sure `reflect-metadata` loads before each module that needs it, for example with a Vite `transform` hook that adds `import 'reflect-metadata'` at the top of the files of the DI package. You measure that on your app.
+To avoid the size cost, make sure `reflect-metadata` loads before each module that needs it, for example with a Vite `transform` hook that adds `import 'reflect-metadata'` at the top of the files of the DI package. ARDOR has not tested this. Measure it on your app.
 
 ## The preset has no `vendor` group
 
@@ -63,7 +63,7 @@ Measured on the six admin apps above:
 | `minShareCount: 2, entriesAware: true` | +5% on the two largest apps | about 1.9 MB |
 | none, the `react` group only | +4.3% on the two largest apps | 2.1 to 2.6 MB |
 
-With a catch-all group, the two apps that use `vite-plugin-pwa` failed to build: the chunk was over the 5 MB precache limit. Each cell is one run, and only the two largest apps were measured for the last three rows.
+With a catch-all group, the two apps that use `vite-plugin-pwa` failed to build: the chunk was over the 5 MB precache limit. Production builds, the login page only, one run per cell. The last two rows cover the two largest apps only; on the other four apps, `minShareCount: 2` added 7% to 18% to the first screen. Boot was not checked again for the last two rows. Raising `workbox.maximumFileSizeToCacheInBytes` lets the build pass but leaves the chunk as large.
 
 To cache vendor code across a deploy, add a group after `react` in your own config:
 
@@ -79,7 +79,7 @@ export const output = {
 };
 ```
 
-Without the group, the third-party modules that the entry imports sit in the entry chunk with your code, so a deploy that changes your code makes the browser fetch them again. The cost of that lost cache was not measured. The opt-in above costs 16 to 20 more requests on the first screen.
+Without the group, the third-party modules that the entry imports sit in the entry chunk with your code, so a deploy that changes your code makes the browser fetch them again. The cost of that lost cache was not measured. On the two largest apps, the opt-in above cost 16 to 20 more requests on the first screen.
 
 The flag and the groups are separate choices: the flag orders modules, and the groups decide the chunk shapes. Measure what the first screen loads in a real browser, with `vite preview`.
 
