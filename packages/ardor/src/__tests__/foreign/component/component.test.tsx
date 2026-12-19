@@ -222,6 +222,23 @@ describe('ForeignComponent', () => {
     expect(String(failure)).toContain('leave timeout');
   });
 
+  test('a heartbeat with a timeout shorter than its interval is refused when the application starts', async () => {
+    const failure = await rejectionOf({
+      task: boot({
+        options: {
+          remotes: LIST,
+          heartbeat: {
+            use: true,
+            interval: { value: 60, unit: DurationUnits.SECOND },
+            timeout: { value: 10, unit: DurationUnits.SECOND },
+          },
+        },
+      }),
+    });
+
+    expect(String(failure)).toContain('heartbeat');
+  });
+
   test('a prop of the host provider beats the option', async () => {
     const application = await boot({ options: { remotes: LIST, identity: { tenantId: 'a' } } });
     let seen: string | undefined;

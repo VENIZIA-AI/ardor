@@ -382,6 +382,14 @@ describe('ForeignRemotes', () => {
     expect(result[0]?.timeout).toEqual({ unit: 'second', value: 5 });
   });
 
+  test('refuses a leaveTimeout above the timer limit when the list is read', async () => {
+    const failure = await listFailure([
+      { ...BILLING_REMOTE, leaveTimeout: { unit: 'day', value: 30 } },
+    ]);
+
+    expect(failure instanceof Error ? failure.message : '').toContain('2147483647');
+  });
+
   test('keeps a leaveTimeout and refuses a bad one', async () => {
     const timed = { ...BILLING_REMOTE, leaveTimeout: { unit: 'second', value: 8 } };
     const foreignRemotes = new ForeignRemotes({ remotes: remotesOf(unchecked([timed])) });

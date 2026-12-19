@@ -7,13 +7,21 @@ import {
   type IForeignFrameIframeOptions,
   type TForeignFrameHistory,
 } from '../../../foreign/frame/index.ts';
-import { DirectIPCTransport, ForeignEvents, IPCMessageTypes } from '../../../foreign/ipc/index.ts';
+import {
+  DirectIPCTransport,
+  ForeignEvents,
+  IPCCloseReasons,
+  IPCMessageTypes,
+  IPCPortMessageTypes,
+} from '../../../foreign/ipc/index.ts';
 import type { TIPCRateLimit } from '../../../foreign/ipc/index.ts';
 import { PortIPCTransport } from '../../../foreign/ipc/transports/port.transport.ts';
 import {
   ForeignFrameMessageTypes,
   type IForeignProvider,
   type IForeignRemote,
+  type IForeignRenderOptions,
+  type TForeignHeartbeat,
 } from '../../../foreign/wire/index.ts';
 import { flush, rejectionOf } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
@@ -80,6 +88,9 @@ const startRender = (opts: {
   iframe?: IForeignFrameIframeOptions;
   history?: TForeignFrameHistory;
   isFullyIsolated?: boolean;
+  heartbeat?: TForeignHeartbeat;
+  appHeartbeat?: TForeignHeartbeat;
+  onDisconnect?: IForeignRenderOptions['onDisconnect'];
   url?: string;
   contractVersion?: string;
   connectTimeout?: number;
@@ -98,6 +109,7 @@ const startRender = (opts: {
     name: 'widgets',
     url: opts.url ?? URL_OF_FRAME,
     isFullyIsolated: opts.isFullyIsolated,
+    heartbeat: opts.heartbeat,
     iframe: opts.iframe,
     history: opts.history,
     contractVersion: opts.contractVersion,
@@ -114,7 +126,14 @@ const startRender = (opts: {
   const dom = document.createElement('div');
   const host = DirectIPCTransport.pair();
   const rendered = Promise.resolve(
-    provider.render({ dom, transport: host.child, rateLimit: opts.rateLimit, signal: opts.signal }),
+    provider.render({
+      dom,
+      transport: host.child,
+      rateLimit: opts.rateLimit,
+      heartbeat: opts.appHeartbeat,
+      onDisconnect: opts.onDisconnect,
+      signal: opts.signal,
+    }),
   );
   const iframe = dom.querySelector('iframe');
 
@@ -442,7 +461,7 @@ describe('ForeignFrame.remote', () => {
     ]);
   });
 
-  test('a reload into another contract version fails the calls in flight at once', async () => {
+  test('a reload into another contract version closes the host end, so calls in flight end at once', async () => {
     const { frame, rendered, host } = startRender({ contractVersion: '1' });
 
     sendFromFrame({ frame, data: CONNECT });
@@ -463,9 +482,8 @@ describe('ForeignFrame.remote', () => {
     });
     await Bun.sleep(10);
 
-    expect(seen).toMatchObject([
-      { type: IPCMessageTypes.ERROR, id: 'call-3', error: { code: 'ipc.channel_closed' } },
-    ]);
+    expect(seen).toEqual([]);
+    expect(host.parent.isClosed).toBe(true);
   });
 
   test('connecting does not send the deep link, READY does', async () => {
@@ -783,5 +801,221 @@ describe('ForeignFrame.remote', () => {
       'allow-scripts allow-forms allow-same-origin allow-popups',
     );
     await pending;
+  });
+});
+
+const fast = (opts?: { interval?: number; timeout?: number }): TForeignHeartbeat => {
+  return {
+    use: true,
+    interval: { value: opts?.interval ?? 20, unit: DurationUnits.MILLISECOND },
+    timeout: { value: opts?.timeout ?? 60, unit: DurationUnits.MILLISECOND },
+  };
+};
+
+/** A frame that sees every PING and answers none; `answer()` sends one PONG by hand. */
+const silentPort = (opts: { frame: IFakeFrame }) => {
+  const port = portOf({ frame: opts.frame, index: opts.frame.posted.length - 1 });
+  const pings: unknown[] = [];
+
+  port.onmessage = (event: MessageEvent) => {
+    pings.push(event.data);
+  };
+
+  return {
+    pings,
+    answer: () => {
+      port.postMessage({ type: IPCPortMessageTypes.PONG });
+    },
+  };
+};
+
+const connected = async (opts: Parameters<typeof startRender>[0]) => {
+  const started = startRender({ contractVersion: '1', ...opts });
+
+  sendFromFrame({ frame: started.frame, data: CONNECT });
+  await started.rendered;
+
+  return started;
+};
+
+describe('the heartbeat of a frame', () => {
+  test('is off without the option and with use false: no PING at all', async () => {
+    for (const heartbeat of [undefined, { use: false } as const]) {
+      const started = await connected({ heartbeat, appHeartbeat: heartbeat ?? undefined });
+      const { pings } = silentPort({ frame: started.frame });
+
+      await Bun.sleep(120);
+
+      expect(pings).toEqual([]);
+      await started.provider.destroy({ dom: started.dom });
+    }
+  });
+
+  test('a silent frame is closed with PING_TIMEOUT after three pings and its iframe is removed', async () => {
+    const lost: unknown[] = [];
+    const started = await connected({
+      heartbeat: fast(),
+      onDisconnect: (event) => {
+        lost.push(event);
+      },
+    });
+    const { pings } = silentPort({ frame: started.frame });
+
+    await Bun.sleep(200);
+
+    expect(pings).toEqual([
+      { type: IPCPortMessageTypes.PING },
+      { type: IPCPortMessageTypes.PING },
+      { type: IPCPortMessageTypes.PING },
+    ]);
+    expect(lost).toHaveLength(1);
+    expect(lost[0]).toMatchObject({ reason: IPCCloseReasons.PING_TIMEOUT });
+    expect(started.dom.querySelector('iframe')).toBeNull();
+    expect(started.host.child.isClosed).toBe(true);
+  });
+
+  test('a frame that answers stays connected for ten intervals, rate limit or not', async () => {
+    const lost: unknown[] = [];
+    const started = await connected({
+      heartbeat: fast({ interval: 10, timeout: 30 }),
+      rateLimit: { use: true, limit: 1, window: { value: 10, unit: DurationUnits.SECOND } },
+      onDisconnect: (event) => {
+        lost.push(event);
+      },
+    });
+
+    new PortIPCTransport({ port: portOf({ frame: started.frame, index: 0 }) });
+    await Bun.sleep(150);
+
+    expect(lost).toEqual([]);
+    expect(started.dom.querySelector('iframe')).not.toBeNull();
+    await started.provider.destroy({ dom: started.dom });
+  });
+
+  test('a reload starts the count again', async () => {
+    const lost: unknown[] = [];
+    const started = await connected({
+      heartbeat: fast(),
+      onDisconnect: (event) => {
+        lost.push(event);
+      },
+    });
+
+    silentPort({ frame: started.frame });
+    await Bun.sleep(50);
+    sendFromFrame({ frame: started.frame, data: CONNECT });
+    silentPort({ frame: started.frame });
+    await Bun.sleep(40);
+
+    expect(lost).toEqual([]);
+
+    await Bun.sleep(150);
+
+    expect(lost).toHaveLength(1);
+  });
+
+  test('a hidden tab counts nothing, and a late PONG after it keeps the frame', async () => {
+    const lost: unknown[] = [];
+    const started = await connected({
+      heartbeat: fast({ interval: 30, timeout: 90 }),
+      onDisconnect: (event) => {
+        lost.push(event);
+      },
+    });
+    const { pings, answer } = silentPort({ frame: started.frame });
+
+    const hide = (value: string): void => {
+      Object.defineProperty(document, 'visibilityState', { value, configurable: true });
+    };
+
+    hide('hidden');
+    await Bun.sleep(200);
+
+    expect(lost).toEqual([]);
+    expect(pings.length).toBeLessThanOrEqual(1);
+
+    hide('visible');
+    answer();
+    await Bun.sleep(40);
+
+    expect(lost).toEqual([]);
+    await started.provider.destroy({ dom: started.dom });
+  });
+
+  test('a bad interval or a timeout shorter than the interval throws where it is given', () => {
+    const make = (heartbeat: TForeignHeartbeat) => {
+      return () => {
+        return ForeignFrame.remote({ name: 'widgets', url: URL_OF_FRAME, heartbeat });
+      };
+    };
+
+    expect(make({ use: true, interval: { value: 0, unit: DurationUnits.SECOND } })).toThrow();
+    expect(make(fast({ interval: 50, timeout: 20 }))).toThrow('timeout');
+    expect(make({ use: true })).not.toThrow();
+  });
+
+  test('the entry beats the app, both ways', async () => {
+    const onEntry = await connected({ heartbeat: { use: false }, appHeartbeat: fast() });
+    const quiet = silentPort({ frame: onEntry.frame });
+
+    await Bun.sleep(100);
+    expect(quiet.pings).toEqual([]);
+    await onEntry.provider.destroy({ dom: onEntry.dom });
+
+    const lost: unknown[] = [];
+    const onApp = await connected({
+      appHeartbeat: fast(),
+      onDisconnect: (event) => {
+        lost.push(event);
+      },
+    });
+
+    silentPort({ frame: onApp.frame });
+    await Bun.sleep(200);
+    expect(lost).toHaveLength(1);
+
+    const entryOn = await connected({
+      heartbeat: fast(),
+      appHeartbeat: { use: false },
+      onDisconnect: (event) => {
+        lost.push(event);
+      },
+    });
+
+    silentPort({ frame: entryOn.frame });
+    await Bun.sleep(200);
+    expect(lost).toHaveLength(2);
+  });
+
+  test('destroy leaves no timer: no PING after it', async () => {
+    const started = await connected({ heartbeat: fast() });
+    const { pings } = silentPort({ frame: started.frame });
+
+    await started.provider.destroy({ dom: started.dom });
+
+    await Bun.sleep(30);
+
+    const seen = pings.length;
+
+    await Bun.sleep(120);
+
+    expect(pings).toHaveLength(seen);
+  });
+
+  test('a reload into another contract version after the first connect is a lost frame', async () => {
+    const lost: unknown[] = [];
+    const started = await connected({
+      onDisconnect: (event) => {
+        lost.push(event);
+      },
+    });
+
+    sendFromFrame({
+      frame: started.frame,
+      data: { type: ForeignFrameMessageTypes.CONNECT, contractVersion: '2' },
+    });
+
+    expect(lost).toHaveLength(1);
+    expect(lost[0]).toMatchObject({ error: { normalized: { code: 'foreign.contract_mismatch' } } });
   });
 });

@@ -2,6 +2,8 @@ import { ForeignFederation } from '@venizia/ardor/federation';
 import { ForeignFrame } from '@venizia/ardor/frame';
 import type { IForeignRemote } from '@venizia/ardor/host';
 
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+
 import { InventoryContract } from '#src/contract';
 
 /** The remote's dev server or preview; see the remote's README. */
@@ -20,6 +22,9 @@ const LEDGER_URL = 'http://localhost:5175/framed.html';
 
 /** A page of the Vue remote's server with no origin of its own (`isFullyIsolated`). */
 const SEALED_URL = 'http://localhost:5175/sealed.html';
+
+/** A page of the Vue remote's server that the host pings: it is lost when the page moves to one without a connection. */
+const BEAT_URL = 'http://localhost:5175/beat.html';
 
 /** A standalone Next.js app, in an iframe: its origin differs from the host's. */
 const CONSOLE_URL = 'http://localhost:5178/';
@@ -64,6 +69,16 @@ export const remotes = (): IForeignRemote[] => {
       url: SEALED_URL,
       contractVersion: InventoryContract.version,
       isFullyIsolated: true,
+    }),
+    ForeignFrame.remote({
+      name: 'beat',
+      url: BEAT_URL,
+      contractVersion: InventoryContract.version,
+      heartbeat: {
+        use: true,
+        interval: { value: 200, unit: DurationUnits.MILLISECOND },
+        timeout: { value: 600, unit: DurationUnits.MILLISECOND },
+      },
     }),
     ForeignFrame.remote({
       name: 'notes',

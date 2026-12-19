@@ -1,7 +1,11 @@
 import type { IIPCTypedChannel, ILooseIPCContract } from '../../ipc/common/types.ts';
 import type { IIPCContract } from '../../ipc/contracts/contract.ts';
 import type { IIPCServer } from '../../ipc/server/server.ts';
-import type { IForeignRemote, TForeignProvider } from '../../wire/common/types.ts';
+import type {
+  IForeignRemote,
+  TForeignHeartbeat,
+  TForeignProvider,
+} from '../../wire/common/types.ts';
 import type { IForeignChannelHandle } from '../channel/channel.hook.ts';
 import type { IForeignGetOptions, IForeignLoadOptions } from '../remotes/remotes.ts';
 import type { IDuration } from '@venizia/ignis-helpers/common';
@@ -40,6 +44,8 @@ export interface IForeignHostContextValue {
   fallback?: IForeignFallback;
   /** How long a remote has to answer the leave check; the remote's own entry beats it. @default 3 seconds */
   leaveTimeout?: IDuration;
+  /** Notices a framed remote that stopped answering; off unless `use` is true. A remote's own `heartbeat` beats it. */
+  heartbeat?: TForeignHeartbeat;
   onError?(opts: { remote: string; error: unknown }): void;
 }
 

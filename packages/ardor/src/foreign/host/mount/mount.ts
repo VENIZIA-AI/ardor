@@ -11,7 +11,7 @@ import type { IIPCServer } from '../../ipc/server/server.ts';
 import { DirectIPCTransport } from '../../ipc/transports/direct.transport.ts';
 import type { IIPCTransport } from '../../ipc/transports/transport.ts';
 import { ForeignErrorCodes, ForeignScopes } from '../../wire/common/constants/index.ts';
-import type { IForeignProvider } from '../../wire/common/types.ts';
+import type { IForeignProvider, TForeignHeartbeat } from '../../wire/common/types.ts';
 import type { IForeignRemotesLike } from '../common/types.ts';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { IDuration } from '@venizia/ignis-helpers/common';
@@ -44,6 +44,10 @@ export interface IForeignHostMountOptions {
   signal?: AbortSignal;
   /** The app's wait for the leave check; the list entry's `leaveTimeout` beats it. */
   leaveTimeout?: IDuration;
+  /** The app's heartbeat, given to a relay provider, whose own option beats it. */
+  heartbeat?: TForeignHeartbeat;
+  /** Called once when a relay provider reports that its remote is lost for good; the channel is closed by then. */
+  onLost?: (opts: { error?: unknown }) => void;
 }
 
 /** A remote shown in a container. */
@@ -100,6 +104,12 @@ export class ForeignMount {
           ? {
               transport: ends.transport,
               rateLimit: entry.rateLimit ?? ipc?.rateLimit,
+              heartbeat: opts.heartbeat,
+              onDisconnect: ({ reason, error }) => {
+                ends.parent.close({ reason });
+                ForeignMount.close({ remote, ends, server: ipc });
+                opts.onLost?.({ error });
+              },
             }
           : {}),
       });

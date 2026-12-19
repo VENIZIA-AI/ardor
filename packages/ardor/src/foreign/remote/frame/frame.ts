@@ -206,6 +206,7 @@ export class ForeignFrame {
 
           resolve(channel);
         } catch (error) {
+          port.close();
           reject(error);
         }
       };

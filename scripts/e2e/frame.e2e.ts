@@ -290,6 +290,24 @@ describe(`an isolated page in ${ENGINE}`, () => {
   );
 });
 
+describe(`a frame that stops answering in ${ENGINE}`, () => {
+  test(
+    'the host shows the error view, and retry brings the page back',
+    async () => {
+      const inFrame = page.frameLocator('iframe[title="beat"]');
+
+      await page.goto(HOST_URL);
+      await page.getByRole('button', { name: 'Show the beat frame' }).click();
+      await inFrame.getByRole('heading', { name: 'Beat page' }).waitFor();
+      await inFrame.locator('#leave').click();
+      await page.getByRole('alert').getByText('stopped answering').waitFor({ timeout: 10_000 });
+      await page.getByRole('button', { name: 'Retry the frame' }).click();
+      await inFrame.getByRole('heading', { name: 'Beat page' }).waitFor();
+    },
+    TEST_TIMEOUT,
+  );
+});
+
 test('no error reached the page', () => {
   expect(pageErrors).toEqual([]);
 });

@@ -59,6 +59,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
     ipc,
     remoteProps,
     leaveTimeout: host.leaveTimeout,
+    heartbeat: host.heartbeat,
     onError: host.onError,
     onMounted: props.onMounted,
     hasErrorView,
@@ -70,6 +71,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
       ipc,
       remoteProps,
       leaveTimeout: host.leaveTimeout,
+      heartbeat: host.heartbeat,
       onError: host.onError,
       onMounted: props.onMounted,
       hasErrorView,
@@ -96,20 +98,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
 
       setState({ phase: ForeignOutletPhases.LOADING });
 
-      try {
-        const result = await ForeignMount.mount({
-          remotes: latest.remotes,
-          remote,
-          container,
-          basePath,
-          isFresh: attempt > 0,
-          props: latest.remoteProps,
-          ipc: latest.ipc,
-          leaveTimeout: latest.leaveTimeout,
-          signal: controller.signal,
-        });
-        mounted = result;
-      } catch (error) {
+      const fail = (error: unknown): void => {
         if (isCancelled) {
           return;
         }
@@ -130,6 +119,30 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
             error,
           );
         }
+      };
+
+      try {
+        const result = await ForeignMount.mount({
+          remotes: latest.remotes,
+          remote,
+          container,
+          basePath,
+          isFresh: attempt > 0,
+          props: latest.remoteProps,
+          ipc: latest.ipc,
+          leaveTimeout: latest.leaveTimeout,
+          heartbeat: latest.heartbeat,
+          onLost: ({ error }) => {
+            if (!isCancelled) {
+              setLinked(undefined);
+              fail(error);
+            }
+          },
+          signal: controller.signal,
+        });
+        mounted = result;
+      } catch (error) {
+        fail(error);
 
         return;
       }
