@@ -156,6 +156,40 @@ describe('FrameHistory', () => {
     history.close();
   });
 
+  test('a route that arrives after the user left the base path writes nothing', async () => {
+    globalThis.history.replaceState(null, '', '/notes');
+
+    const push = spyOn(globalThis.history, 'pushState');
+    const replace = spyOn(globalThis.history, 'replaceState');
+    const { history } = open();
+
+    history.handle({ message: route('/late') });
+    globalThis.history.replaceState(null, '', '/elsewhere');
+    replace.mockClear();
+    await settle();
+
+    expect(push).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
+    expect(globalThis.location.pathname).toBe('/elsewhere');
+    history.close();
+  });
+
+  test('a replace keeps the history state of the host router', async () => {
+    globalThis.history.replaceState(null, '', '/notes');
+
+    const { history } = open();
+
+    history.handle({ message: route('/first') });
+    await settle();
+    globalThis.history.replaceState({ key: 'router-1' }, '', '/notes/first');
+    history.handle({ message: route('/second') });
+    await settle();
+
+    expect(globalThis.location.pathname).toBe('/notes/second');
+    expect(globalThis.history.state).toEqual({ key: 'router-1' });
+    history.close();
+  });
+
   test('a route equal to the address already shown writes nothing', async () => {
     globalThis.history.replaceState(null, '', '/notes/same');
 
@@ -212,6 +246,19 @@ describe('FrameHistory', () => {
     const { history, sent } = open();
 
     history.announce();
+
+    expect(sent).toEqual([
+      { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/deep' } },
+    ]);
+    history.close();
+  });
+
+  test('READY from the frame is answered with the page the address bar shows', () => {
+    globalThis.history.replaceState(null, '', '/notes/deep');
+
+    const { history, sent } = open();
+
+    history.handle({ message: { type: IPCMessageTypes.EMIT, event: ForeignEvents.READY } });
 
     expect(sent).toEqual([
       { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/deep' } },

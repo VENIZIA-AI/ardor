@@ -83,6 +83,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
 
     let isCancelled = false;
     let mounted: IForeignMounted | undefined;
+    const controller = new AbortController();
 
     const run = async (): Promise<void> => {
       if (isCancelled) {
@@ -102,6 +103,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
           isFresh: attempt > 0,
           props: latest.remoteProps,
           ipc: latest.ipc,
+          signal: controller.signal,
         });
         mounted = result;
       } catch (error) {
@@ -158,6 +160,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
 
     return () => {
       isCancelled = true;
+      controller.abort();
       setLinked(undefined);
       queueRef.current = queueRef.current.then(stop);
     };

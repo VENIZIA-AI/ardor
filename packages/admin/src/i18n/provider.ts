@@ -58,7 +58,7 @@ export class DefaultI18nProvider extends BaseProvider<I18nProvider> {
   ) {
     super({ scope: DefaultI18nProvider.name });
     this.localeSources = new LocaleSourcesHelper({
-      sources: i18nProviderOptions.i18nSources ?? { en: englishMessages },
+      sources: i18nProviderOptions.i18nSources ?? {},
       logger: this.logger,
     });
   }

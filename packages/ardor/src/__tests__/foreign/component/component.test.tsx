@@ -239,7 +239,9 @@ describe('ForeignComponent', () => {
     const application = await boot({
       options: { remotes: LIST, identity: { tenantId: 'a', userId: 'u' }, fallback: { loading } },
     });
-    let seen: { tenantId?: string; userId?: string; hasLoading: boolean; hasError: boolean } | undefined;
+    let seen:
+      | { tenantId?: string; userId?: string; hasLoading: boolean; hasError: boolean }
+      | undefined;
 
     const Probe = (): ReactElement => {
       const host = useForeignHost();

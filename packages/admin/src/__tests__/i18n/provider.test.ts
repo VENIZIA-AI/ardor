@@ -23,6 +23,16 @@ describe('DefaultI18nProvider', () => {
     expect(i18n.translate('ra.action.add')).toBe('Add');
   });
 
+  test('a feature that translates a ra message wins when the app sets no i18nSources', () => {
+    const feature = Feature.define({
+      name: 'reports',
+      messages: { en: { ra: { action: { add: 'Create' } } } },
+    });
+    const i18n = new DefaultI18nProvider({}, [feature]).value(new Container());
+
+    expect(i18n.translate('ra.action.add')).toBe('Create');
+  });
+
   test('returns the key itself when translation key is missing', () => {
     const container = new Container();
     const provider = new DefaultI18nProvider({});

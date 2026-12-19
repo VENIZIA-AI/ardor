@@ -55,7 +55,7 @@ export const FrameShell = (props: { children: ReactNode }) => {
           },
         });
 
-        // In the same task as the channel: the host sends a deep link as soon as it opens.
+        // After the channel opens: this sends READY, and the host answers with the deep link.
         stop = ForeignFrame.syncRoute({ channel, router: target });
       },
       (error: unknown) => {

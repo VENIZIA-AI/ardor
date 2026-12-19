@@ -40,6 +40,8 @@ export interface IForeignHostMountOptions {
   props?: Record<string, unknown>;
   /** The host's channel server; without it the remote gets no channel. */
   ipc?: IIPCServer;
+  /** Aborts when the host no longer wants the mount; the remote's `render` receives it as `signal`. */
+  signal?: AbortSignal;
 }
 
 /** A remote shown in a container. */
@@ -65,7 +67,7 @@ export class ForeignMount {
   static async mount<T extends IIPCContract = ILooseIPCContract>(
     opts: IForeignHostMountOptions,
   ): Promise<IForeignMounted<T>> {
-    const { remotes, remote, container, basePath, isFresh, props, ipc } = opts;
+    const { remotes, remote, container, basePath, isFresh, props, ipc, signal } = opts;
 
     const [make, entry] = await Promise.all([
       remotes.load({ remote, isFresh }),
@@ -89,6 +91,7 @@ export class ForeignMount {
         dom: container,
         basename: basePath,
         ipc: ends?.child,
+        signal,
         ...(provider.isRelay === true && ends
           ? {
               transport: ends.transport,

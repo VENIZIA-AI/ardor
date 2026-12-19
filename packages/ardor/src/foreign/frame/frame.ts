@@ -1,7 +1,12 @@
 import { DurationMultipliers, HTTP, type IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
-import { getError } from '@venizia/ignis-inversion';
-import { IPCMessageTypes, IPCRateLimits, IPCTimeouts } from '../ipc/common/constants/index.ts';
+import { type ApplicationError, getError } from '@venizia/ignis-inversion';
+import {
+  IPCErrorCodes,
+  IPCMessageTypes,
+  IPCRateLimits,
+  IPCTimeouts,
+} from '../ipc/common/constants/index.ts';
 import { IPCRateCounter } from '../ipc/channel/rate-limit.ts';
 import { type IIPCTransport } from '../ipc/transports/transport.ts';
 import type { TIPCRateLimit } from '../ipc/common/types.ts';
@@ -55,6 +60,7 @@ class FrameConnection {
   private readonly logger = LoggerFactory.getLogger([ForeignScopes.FRAME]);
   private readonly listener: (event: MessageEvent) => void;
   private isClosed = false;
+  private readonly pending = new Set<string>();
   private settle: { resolve: () => void; reject: (error: unknown) => void } | undefined;
 
   constructor(private readonly opts: IConnectionOptions) {
@@ -68,6 +74,10 @@ class FrameConnection {
     this.rate = new IPCRateCounter({ rateLimit: opts.rateLimit ?? IPCRateLimits.DEFAULT });
     this.unsubscribe = opts.transport.subscribe({
       handler: ({ message }) => {
+        if (message.type === IPCMessageTypes.INVOKE) {
+          this.pending.add(message.id);
+        }
+
         this.port?.send({ message });
       },
     });
@@ -80,13 +90,21 @@ class FrameConnection {
   }
 
   /** Resolves when the frame has connected once; rejects on a refused frame or on the timeout. */
-  async ready(): Promise<void> {
+  async ready(opts?: { signal?: AbortSignal }): Promise<void> {
     const { name, timeout } = this.opts;
     const milliseconds =
       DurationMultipliers.toMilliseconds(timeout ?? null) ?? IPCTimeouts.DEFAULT_MS;
 
     await new Promise<void>((resolve, reject) => {
+      const signal = opts?.signal;
+
+      const onAbort = (): void => {
+        this.settle?.reject(this.closedError());
+        this.settle = undefined;
+      };
+
       const timer = setTimeout(() => {
+        signal?.removeEventListener('abort', onAbort);
         this.settle = undefined;
         reject(
           getError({
@@ -97,16 +115,37 @@ class FrameConnection {
         );
       }, milliseconds);
 
+      const finish = (): void => {
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', onAbort);
+      };
+
       this.settle = {
         resolve: () => {
-          clearTimeout(timer);
+          finish();
           resolve();
         },
         reject: (error) => {
-          clearTimeout(timer);
+          finish();
           reject(error);
         },
       };
+
+      if (signal?.aborted) {
+        onAbort();
+
+        return;
+      }
+
+      signal?.addEventListener('abort', onAbort, { once: true });
+    });
+  }
+
+  private closedError(): ApplicationError {
+    return getError({
+      statusCode: HTTP.ResultCodes.RS_5.ServiceUnavailable,
+      messageCode: IPCErrorCodes.CHANNEL_CLOSED,
+      message: `[ForeignFrame] "${this.opts.name}" was closed before it connected`,
     });
   }
 
@@ -116,6 +155,8 @@ class FrameConnection {
     }
 
     this.isClosed = true;
+    this.settle?.reject(this.closedError());
+    this.settle = undefined;
     globalThis.removeEventListener('message', this.listener);
     this.unsubscribe();
     this.history.close();
@@ -169,9 +210,34 @@ class FrameConnection {
     this.attach();
   }
 
+  /** The calls the old page never answered: a reload would leave them waiting for the timeout. */
+  private failPending(): void {
+    const ids = [...this.pending];
+
+    this.pending.clear();
+
+    for (const id of ids) {
+      this.opts.transport.send({
+        message: {
+          type: IPCMessageTypes.ERROR,
+          id,
+          error: {
+            statusCode: HTTP.ResultCodes.RS_5.ServiceUnavailable,
+            code: IPCErrorCodes.CHANNEL_CLOSED,
+            message: `[ForeignFrame] "${this.opts.name}" reloaded before it answered`,
+          },
+        },
+      });
+    }
+  }
+
   private attach(): void {
     const { frame, origin } = this.opts;
     const channel = new MessageChannel();
+
+    if (this.port) {
+      this.failPending();
+    }
 
     this.port?.close();
 
@@ -179,6 +245,10 @@ class FrameConnection {
 
     port.subscribe({
       handler: ({ message }) => {
+        if (message.type === IPCMessageTypes.RESULT || message.type === IPCMessageTypes.ERROR) {
+          this.pending.delete(message.id);
+        }
+
         if (message.type === IPCMessageTypes.EMIT && this.rate.take()) {
           this.history.handle({ message });
         }
@@ -239,7 +309,7 @@ export class ForeignFrame {
         contractVersion,
         isRelay: true,
         render: async (renderOptions: IForeignRenderOptions) => {
-          const { dom, transport, basename, timeout: resolved } = renderOptions;
+          const { dom, transport, basename, timeout: resolved, signal } = renderOptions;
           const resolvedLimit = renderOptions.rateLimit ?? rateLimit;
 
           if (!transport) {
@@ -271,7 +341,7 @@ export class ForeignFrame {
           element.setAttribute('src', url);
 
           try {
-            await connection.ready();
+            await connection.ready({ signal });
           } catch (error) {
             connection.close();
             element.remove();

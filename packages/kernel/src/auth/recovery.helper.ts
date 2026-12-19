@@ -71,7 +71,7 @@ export class AuthRecoveryHelper extends BaseHelper {
       .join('/');
   }
 
-  /** Not for a no-auth path, nor for the refresh path itself, which would wait on itself. */
+  /** Not for a no-auth path, nor for a path that holds the refresh path as whole segments, which would wait on itself. */
   canRecover(opts: { paths: string[] }): boolean {
     const { paths } = opts;
 
@@ -81,7 +81,12 @@ export class AuthRecoveryHelper extends BaseHelper {
 
     const refreshTokenPath = this.opts.getRefreshTokenPath();
 
-    if (refreshTokenPath && AuthRecoveryHelper.segments(paths.join('/')) === AuthRecoveryHelper.segments(refreshTokenPath)) {
+    if (
+      refreshTokenPath &&
+      `/${AuthRecoveryHelper.segments(paths.join('/'))}/`.includes(
+        `/${AuthRecoveryHelper.segments(refreshTokenPath)}/`,
+      )
+    ) {
       return false;
     }
 

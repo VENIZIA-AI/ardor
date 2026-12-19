@@ -60,7 +60,8 @@ export class DurationTransform {
     const isUnitsTaken =
       (holder !== undefined && !UNITS_MODULES.has(holder.module)) ||
       (holder === undefined && bindings.declared.has(UNITS_NAME));
-    const isUnitsTypeOnly = holder !== undefined && UNITS_MODULES.has(holder.module) && holder.typeOnly;
+    const isUnitsTypeOnly =
+      holder !== undefined && UNITS_MODULES.has(holder.module) && holder.typeOnly;
     const edits: ISourceEdit[] = [];
     const findings: IFinding[] = [];
 

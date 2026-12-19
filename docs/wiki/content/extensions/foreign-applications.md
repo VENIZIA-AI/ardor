@@ -16,6 +16,7 @@ To start from zero, follow the two examples in this order: build the remote (`ex
 | `@venizia/ardor` | An ARDOR app: IPC controllers, `IPCComponent`, `ForeignComponent`, `ForeignHostProvider`. They need the IGNIS kernel. | `react` for `ForeignHostProvider` |
 | `@venizia/ardor/host` | The app that loads others: `ForeignOutlet`, contract helpers, channel types. No ARDOR core, react-admin or IGNIS kernel. | `react` |
 | `@venizia/ardor/federation` | Remotes built apart from the host: `ForeignFederation.remote`. | `@module-federation/runtime` |
+| `@venizia/ardor/frame` | Pages that run in an iframe: `ForeignFrame.remote` for the host's list. | none |
 | `@venizia/ardor/remote` | The app that is loaded: `ForeignApplication`, `ForeignFrame.connect` and `syncRoute`. Loads no React. | none |
 | `@venizia/ardor/remote/react` | The channel hooks of a React remote: `IPCChannelHook`, `IPCChannelProvider`. | `react` |
 | `@venizia/ardor/vite` | The build of the remote. | `vite`; `postcss` only when you use `foreignScope` |
@@ -25,7 +26,7 @@ To start from zero, follow the two examples in this order: build the remote (`ex
 
 ## List the remotes
 
-The host reads its remotes from a function you give it: `remotes: () => TValueOrPromise<IForeignRemote[]>`. The function returns a literal list or fetches one. Each entry is `{ name, load, contractVersion?, timeout? }`. `load` receives `{ isFresh }` and returns the remote's module (or a promise of it); the module's default export is the provider.
+The host reads its remotes from a function you give it: `remotes: () => TValueOrPromise<IForeignRemote[]>`. The function returns a literal list or fetches one. Each entry is `{ name, load, contractVersion?, timeout?, rateLimit? }`. `load` receives `{ isFresh }` and returns the remote's module (or a promise of it); the module's default export is the provider.
 
 An app of the same build lists itself with a dynamic import: `{ name: 'inventory', load: () => import('./inventory') }`.
 
@@ -37,7 +38,7 @@ import { ForeignFederation } from '@venizia/ardor/federation';
 ForeignFederation.remote({ name: 'inventory', entry: 'https://inventory.example.com/mf-manifest.json' });
 ```
 
-`ForeignFederation.remote({ name, entry, contractVersion?, timeout? })` throws when `entry` is not an `http:` or `https:` URL, the URL of the remote's `mf-manifest.json`.
+`ForeignFederation.remote({ name, entry, contractVersion?, timeout?, rateLimit? })` throws when `entry` is not an `http:` or `https:` URL, the URL of the remote's `mf-manifest.json`.
 
 Every entry the function returns is checked when the list is read, and a bad entry rejects with `foreign.list_unreadable`:
 
@@ -47,6 +48,7 @@ Every entry the function returns is checked when the list is read, and a bad ent
 | `load` | A function |
 | `contractVersion` | A string, when present |
 | `timeout` | When present, an `IDuration` (`{ unit, value }`) with a known unit and a value above 0 |
+| `rateLimit` | When present, `{ use: false }` or `{ use: true, limit, window }`; the limit of this remote's channel |
 
 `timeout` sets how long a call on this remote's channel waits for an answer, in both directions: `{ name: 'inventory', load, timeout: { unit: 'second', value: 30 } }`. A `timeout` passed to one `invoke` beats it, and it beats the `timeout` of `IPCComponent`. Without any of them a call waits 10 seconds. The app's `timeout` applies to the calls of both ends of the mount.
 
@@ -533,7 +535,7 @@ export const Inventory = () => {
 ```
 
 - The outlet fills the handle each time the remote mounts and empties it when the remote unmounts. Before the mount and after the unmount `invoke` rejects with `503 ipc.channel_closed`, `emit` drops the event and `listen` does nothing; an effect that calls `listen` runs again when the channel arrives, because the hook then answers a new handle.
-- One handle serves one outlet. Two outlets of the same remote each call the hook. Giving one handle to two outlets logs a warning.
+- One handle serves one outlet. Two outlets of the same remote each call the hook. Giving one handle to two outlets logs a warning, and the first outlet keeps the handle.
 - Without `IPCComponent` there is no channel, and the handle stays empty.
 - The handle changes each time a channel arrives or leaves, so a guard that outlives one render (a callback with empty dependencies, a router loader defined outside React) must read the latest handle, for example by listing it in the dependencies as the example below does. An event the remote sends while it renders, before the host's effect has run `listen` again, is not heard: have the remote answer a command instead, or send the event after its first render.
 - `onMounted({ channel })` still runs once each time the remote mounts, with the host's end of that channel. Use that argument inside `onMounted`: the handle is filled just after it returns. The outlet reads the prop from its latest render, so a new function on each render does not remount.
@@ -971,6 +973,7 @@ Errors carry a `normalized.code`. They cross the channel with their code and tex
 | `ipc.timeout` | 504 | No answer in time. Default 10 seconds, set on the app, on the remote's list entry or on one `invoke` |
 | `ipc.cancelled` | 499 | The `signal` of the call aborted |
 | `ipc.invalid` | 422 | Args or an event does not match its schema |
+| `ipc.rate_limited` | 429 | A call went over the channel limit (100 a second by default); an event over it is dropped |
 
 The host validates args and events against the schemas; no side validates a result. The error names the paths that failed and never the data. A remote validates the args of the commands its controllers serve; it does not validate events.
 
@@ -982,12 +985,13 @@ A timeout or an abort only stops the caller from waiting: the handler on the oth
 
 ### Events and history of a framed app
 
-A framed app and its host share four events, named in `ForeignEvents` (from `@venizia/ardor/host` and `@venizia/ardor/remote`) and described by `ForeignContract` (from `@venizia/ardor/host`). An app that needs more declares its own events in its own contract.
+A framed app and its host share five events, named in `ForeignEvents` (from `@venizia/ardor/host` and `@venizia/ardor/remote`) and described by `ForeignContract` (from `@venizia/ardor/host`). An app that needs more declares its own events in its own contract.
 
 | Event | Direction | What the host does |
 |---|---|---|
 | `ROUTE` `{ path }` | frame to host | Writes one history entry under the remote's `basename`. |
-| `NAVIGATE` `{ path }` | host to frame | Sent when the user goes Back or Forward; the page moves to `path`. |
+| `NAVIGATE` `{ path }` | host to frame | Sent when the user goes Back or Forward, and when the page says `READY`; the page moves to `path`. |
+| `READY` `{}` | frame to host | The page listens for `NAVIGATE`; the host answers with the page of the address bar. `syncRoute` sends it. |
 | `RESIZE` `{ height }` | frame to host | Sets the height of the `<iframe>` in pixels. |
 | `ERROR` `{ message }` | frame to host | Logs the message. |
 
@@ -1014,7 +1018,7 @@ if (ForeignFrame.isFramed()) {
 | Member | What it does |
 |---|---|
 | `ForeignFrame.isFramed()` | `true` when the page runs inside any frame, not only an ARDOR host's. |
-| `ForeignFrame.syncRoute({ channel, router })` | Sends `ROUTE` for each new route of the router, and moves the router on `NAVIGATE`. Answers the function that stops it. Call it in the same task as `connect`, with no `await` between them. |
+| `ForeignFrame.syncRoute({ channel, router })` | Sends `ROUTE` for each new route, moves the router on `NAVIGATE`, sends `READY`. Answers the stop function. |
 
 `router` is the router of `react-router-dom` (any object with `state.location.pathname`, `subscribe` and `navigate`). When the frame connects or reloads, the host sends `NAVIGATE` with the page the address bar shows, so a deep link or a reload opens the right page. The `examples/foreign-remote` page `framed.html` is a three-page app that does this; `make e2e-frame` drives it in Chrome, Edge, Firefox and WebKit.
 

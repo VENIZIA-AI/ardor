@@ -191,6 +191,7 @@ export const foreignScopeCss: PluginCreator<IForeignScopeCssOptions> = (opts) =>
           compact({ text: node.params }) === compact({ text: params })
         );
       };
+
       const inside = root.nodes.filter((node) => {
         return node.type !== 'comment' && !isOutside({ node });
       });
