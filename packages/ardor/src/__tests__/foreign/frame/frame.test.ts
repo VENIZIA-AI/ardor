@@ -1,7 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 import { DurationUnits } from '@venizia/ignis-helpers/common';
-import { ForeignFrame, ForeignFrameSandboxes } from '../../../foreign/frame/index.ts';
+import {
+  ForeignFrame,
+  ForeignFrameSandboxes,
+  type IForeignFrameIframeOptions,
+  type TForeignFrameHistory,
+} from '../../../foreign/frame/index.ts';
 import { DirectIPCTransport, ForeignEvents, IPCMessageTypes } from '../../../foreign/ipc/index.ts';
 import type { TIPCRateLimit } from '../../../foreign/ipc/index.ts';
 import { PortIPCTransport } from '../../../foreign/ipc/transports/port.transport.ts';
@@ -72,6 +77,8 @@ const portOf = (opts: { frame: IFakeFrame; index: number }): MessagePort => {
 };
 
 const startRender = (opts: {
+  iframe?: IForeignFrameIframeOptions;
+  history?: TForeignFrameHistory;
   isFullyIsolated?: boolean;
   url?: string;
   contractVersion?: string;
@@ -91,6 +98,8 @@ const startRender = (opts: {
     name: 'widgets',
     url: opts.url ?? URL_OF_FRAME,
     isFullyIsolated: opts.isFullyIsolated,
+    iframe: opts.iframe,
+    history: opts.history,
     contractVersion: opts.contractVersion,
     connectTimeout:
       opts.connectTimeout === undefined
@@ -661,6 +670,92 @@ describe('ForeignFrame.remote', () => {
       expect(frame.posted[0]?.data).toMatchObject({ type: ForeignFrameMessageTypes.CONNECT_ERROR });
       await provider.destroy({ dom });
     });
+  });
+
+  test('the iframe option sets the attributes of the element and wins over the defaults', () => {
+    const { iframe } = startRender({
+      iframe: {
+        allow: 'camera; clipboard-write',
+        className: 'panel',
+        loading: 'lazy',
+        title: 'Notes panel',
+        referrerPolicy: 'origin',
+        style: { border: '1px solid red' },
+      },
+    });
+
+    expect(iframe.getAttribute('allow')).toBe('camera; clipboard-write');
+    expect(iframe.className).toBe('panel');
+    expect(iframe.getAttribute('loading')).toBe('lazy');
+    expect(iframe.getAttribute('title')).toBe('Notes panel');
+    expect(iframe.getAttribute('referrerpolicy')).toBe('origin');
+    expect(iframe.style.border).toContain('red');
+    expect(iframe.style.width).toBe('100%');
+    expect(iframe.getAttribute('sandbox')).toBe('allow-scripts allow-forms allow-same-origin');
+  });
+
+  test('a push interval of zero or half a millisecond is valid, a negative one says "zero or more"', () => {
+    const remote = (value: number) => {
+      return ForeignFrame.remote({
+        name: 'widgets',
+        url: URL_OF_FRAME,
+        history: { use: true, pushInterval: { value, unit: DurationUnits.MILLISECOND } },
+      });
+    };
+
+    expect(remote(0).name).toBe('widgets');
+    expect(remote(0.5).name).toBe('widgets');
+    expect(() => {
+      return remote(-1);
+    }).toThrow('zero or more');
+    expect(() => {
+      return ForeignFrame.remote({
+        name: 'widgets',
+        url: URL_OF_FRAME,
+        connectTimeout: { value: 0, unit: DurationUnits.MILLISECOND },
+      });
+    }).toThrow('above zero');
+  });
+
+  test('has the remaining harmless sandbox permissions, and no top navigation', () => {
+    expect(ForeignFrameSandboxes.POINTER_LOCK).toBe('allow-pointer-lock');
+    expect(ForeignFrameSandboxes.PRESENTATION).toBe('allow-presentation');
+    expect(ForeignFrameSandboxes.ORIENTATION_LOCK).toBe('allow-orientation-lock');
+    expect(ForeignFrameSandboxes.STORAGE_ACCESS_BY_USER_ACTIVATION).toBe(
+      'allow-storage-access-by-user-activation',
+    );
+    expect(ForeignFrameSandboxes.isValid('allow-top-navigation')).toBe(false);
+    expect(ForeignFrameSandboxes.isValid('allow-top-navigation-by-user-activation')).toBe(false);
+  });
+
+  test('history use false keeps the address bar of the host, and a RESIZE still sizes the frame', async () => {
+    globalThis.history.replaceState(null, '', '/');
+
+    const { frame, rendered, iframe } = startRender({
+      contractVersion: '1',
+      history: { use: false },
+    });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    const framePort = new PortIPCTransport({ port: portOf({ frame, index: 0 }) });
+
+    framePort.send({
+      message: {
+        type: IPCMessageTypes.EMIT,
+        event: ForeignEvents.ROUTE,
+        data: { path: '/inside' },
+      },
+    });
+    framePort.send({
+      message: { type: IPCMessageTypes.EMIT, event: ForeignEvents.RESIZE, data: { height: 321 } },
+    });
+    await flush();
+    await Bun.sleep(50);
+
+    expect(globalThis.location.pathname).toBe('/');
+    expect(iframe.style.height).toBe('321px');
   });
 
   test('lets the frame open a popup that escapes the sandbox, when asked', () => {

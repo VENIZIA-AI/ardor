@@ -10,6 +10,7 @@ import type {
 } from '../common/types.ts';
 import type { IIPCCommand, IIPCContract, IIPCEvent } from '../contracts/contract.ts';
 import type { IIPCTransport } from '../transports/transport.ts';
+import { ForeignDurations } from '../../wire/durations.ts';
 import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
 
 /** What a command handler receives. On the validating side `args` has passed the contract's schema. */
@@ -136,6 +137,10 @@ export class IPCServer implements IIPCServer {
   private readonly registry = new Map<string, IIPCChannel[]>();
 
   constructor(opts: IIPCServerOptions = {}) {
+    if (opts.timeout) {
+      ForeignDurations.check({ name: 'IPCServer', option: 'the timeout', value: opts.timeout });
+    }
+
     this.contract = opts.contract;
     this.timeout = opts.timeout;
     this.rateLimit = opts.rateLimit;

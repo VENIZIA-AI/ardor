@@ -64,6 +64,40 @@ describe('ForeignFederation.remote', () => {
     }
   });
 
+  test('loads the module the expose option names, written with or without ./', async () => {
+    for (const expose of ['./panel', 'panel']) {
+      loadedIds.length = 0;
+
+      const remote = ForeignFederation.remote({ name: 'billing', entry: ENTRY, expose });
+
+      await remote.load({ isFresh: false });
+      expect(loadedIds).toEqual(['billing/panel']);
+    }
+  });
+
+  test('loads ./application when expose is absent, and refuses an empty expose', async () => {
+    await ForeignFederation.remote({ name: 'billing', entry: ENTRY }).load({ isFresh: false });
+    expect(loadedIds).toEqual(['billing/application']);
+
+    for (const expose of ['', './']) {
+      expect(
+        capture(() => {
+          return ForeignFederation.remote({ name: 'billing', entry: ENTRY, expose });
+        }),
+      ).toMatchObject({ normalized: { code: 'foreign.option_invalid' } });
+    }
+  });
+
+  test('returns the leaveTimeout through', () => {
+    const leaveTimeout: IDuration = { unit: 'second', value: 8 };
+
+    expect(ForeignFederation.remote({ name: 'billing', entry: ENTRY, leaveTimeout })).toMatchObject(
+      {
+        leaveTimeout,
+      },
+    );
+  });
+
   test('returns the name, contractVersion and timeout through', () => {
     const timeout: IDuration = { unit: 'second', value: 5 };
 

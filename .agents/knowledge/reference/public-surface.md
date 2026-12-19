@@ -508,11 +508,13 @@ generated:
 - `ForeignFederation` class
 - `IForeignFederationRemoteOptions` interface
 
-### `@venizia/ardor/frame` (4)
+### `@venizia/ardor/frame` (6)
 
 - `ForeignFrame` class
 - `ForeignFrameSandboxes` class
+- `IForeignFrameIframeOptions` interface
 - `IForeignFrameRemoteOptions` interface
+- `TForeignFrameHistory` type
 - `TForeignFrameSandbox` type
 
 ### `@venizia/ardor/remote` (19)

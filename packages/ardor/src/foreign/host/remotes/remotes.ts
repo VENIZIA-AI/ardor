@@ -43,31 +43,34 @@ type TParsedRate = { rateLimit: TIPCRateLimit | undefined } | { problem: string 
 
 type TParsedTimeout = { timeout: IDuration | undefined } | { problem: string };
 
-const TIMEOUT_RULE = 'timeout must be { unit, value } with a known unit and a positive value';
+const timeoutRule = (opts: { key: string }): string => {
+  return `${opts.key} must be { unit, value } with a known unit and a positive value`;
+};
 
-const parseTimeout = (opts: { value: unknown }): TParsedTimeout => {
+const parseTimeout = (opts: { value: unknown; key: string }): TParsedTimeout => {
   const { value } = opts;
+  const rule = timeoutRule({ key: opts.key });
 
   if (value === undefined) {
     return { timeout: undefined };
   }
 
   if (typeof value !== 'object' || value === null) {
-    return { problem: TIMEOUT_RULE };
+    return { problem: rule };
   }
 
   const unit: unknown = Reflect.get(value, 'unit');
   const amount: unknown = Reflect.get(value, 'value');
 
   if (!DurationUnits.isValid(unit) || typeof amount !== 'number') {
-    return { problem: TIMEOUT_RULE };
+    return { problem: rule };
   }
 
   const timeout: IDuration = { unit, value: amount };
   const ms = DurationMultipliers.toMilliseconds(timeout);
 
   if (ms === null || !Number.isFinite(ms) || ms <= 0) {
-    return { problem: TIMEOUT_RULE };
+    return { problem: rule };
   }
 
   return { timeout };
@@ -94,7 +97,7 @@ const parseRateLimit = (opts: { value: unknown }): TParsedRate => {
   }
 
   const limit: unknown = Reflect.get(value, 'limit');
-  const window = parseTimeout({ value: Reflect.get(value, 'window') });
+  const window = parseTimeout({ value: Reflect.get(value, 'window'), key: 'window' });
 
   if (
     use !== true ||
@@ -134,10 +137,16 @@ const parseRemote = (opts: { value: unknown }): TParsedRemote => {
     return { problem: 'load must be a function that returns the module of the remote' };
   }
 
-  const parsed = parseTimeout({ value: Reflect.get(value, 'timeout') });
+  const parsed = parseTimeout({ value: Reflect.get(value, 'timeout'), key: 'timeout' });
 
   if ('problem' in parsed) {
     return parsed;
+  }
+
+  const leave = parseTimeout({ value: Reflect.get(value, 'leaveTimeout'), key: 'leaveTimeout' });
+
+  if ('problem' in leave) {
+    return leave;
   }
 
   const rate = parseRateLimit({ value: Reflect.get(value, 'rateLimit') });
@@ -156,6 +165,7 @@ const parseRemote = (opts: { value: unknown }): TParsedRemote => {
     ...(contractVersion === undefined ? {} : { contractVersion }),
     ...(parsed.timeout === undefined ? {} : { timeout: parsed.timeout }),
     ...(rate.rateLimit === undefined ? {} : { rateLimit: rate.rateLimit }),
+    ...(leave.timeout === undefined ? {} : { leaveTimeout: leave.timeout }),
   };
 
   return { remote };

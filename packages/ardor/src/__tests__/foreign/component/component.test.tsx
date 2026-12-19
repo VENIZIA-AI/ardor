@@ -1,3 +1,5 @@
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { rejectionOf } from '../ipc/ipc.helper.ts';
 import 'reflect-metadata';
 
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
@@ -208,6 +210,16 @@ describe('ForeignComponent', () => {
         return item.name;
       }),
     ).toEqual(['shop']);
+  });
+
+  test('a leaveTimeout that is zero is refused when the application starts', async () => {
+    const failure = await rejectionOf({
+      task: boot({
+        options: { remotes: LIST, leaveTimeout: { value: 0, unit: DurationUnits.SECOND } },
+      }),
+    });
+
+    expect(String(failure)).toContain('leave timeout');
   });
 
   test('a prop of the host provider beats the option', async () => {

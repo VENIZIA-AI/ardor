@@ -4,6 +4,7 @@ import {
   IPCChannelHandle,
   IPCChannelStatuses,
 } from '../../ipc/index.ts';
+import type { IIPCChannelHandleOptions } from '../../ipc/handle/channel.handle.ts';
 import type { IIPCContract } from '../../ipc/contracts/contract.ts';
 import { ForeignScopes } from '../../wire/common/constants/index.ts';
 import type { IForeignLeaveAnswer } from '../../wire/common/types.ts';
@@ -14,7 +15,7 @@ import { useMemo, useState } from 'react';
 
 /** Options of `checkLeave` on a host handle. */
 export interface IForeignCheckLeaveOptions {
-  /** How long the remote has to answer; 3 s when absent. */
+  /** How long the remote has to answer; else the remote entry's, else the app's, else 3 s. */
   timeout?: IDuration;
   signal?: AbortSignal;
 }
@@ -41,8 +42,19 @@ class ForeignChannelHandle<S extends IIPCContract, T extends IIPCContract>
   extends IPCChannelHandle<S, T>
   implements IForeignChannelHandle<S, T>
 {
+  constructor(opts: IIPCChannelHandleOptions & { link: IChannelLink }) {
+    super(opts);
+    this.link = opts.link;
+  }
+
+  private readonly link: IChannelLink;
+
   checkLeave(opts?: IForeignCheckLeaveOptions): Promise<IForeignLeaveAnswer> {
-    return checkLeave({ channel: this.channel, timeout: opts?.timeout, signal: opts?.signal });
+    return checkLeave({
+      channel: this.channel,
+      timeout: opts?.timeout ?? this.link.leaveTimeout,
+      signal: opts?.signal,
+    });
   }
 }
 
@@ -50,6 +62,8 @@ class ForeignChannelHandle<S extends IIPCContract, T extends IIPCContract>
 export interface IChannelLink {
   set(update: (current: IIPCChannel | undefined) => IIPCChannel | undefined): void;
   owner: IIPCChannel | undefined;
+  /** The leave check's wait of the remote the outlet mounted: its entry's, else the app's. */
+  leaveTimeout?: IDuration;
 }
 
 const links = new WeakMap<object, IChannelLink>();
@@ -60,7 +74,11 @@ export class ForeignChannelLinks {
     return opts.handle ? links.get(opts.handle) : undefined;
   }
 
-  static attach(opts: { link: IChannelLink; channel: IIPCChannel }): void {
+  static attach(opts: {
+    link: IChannelLink;
+    channel: IIPCChannel;
+    leaveTimeout?: IDuration;
+  }): void {
     const target = opts.link;
     const { channel } = opts;
 
@@ -77,6 +95,7 @@ export class ForeignChannelLinks {
     }
 
     target.owner = channel;
+    target.leaveTimeout = opts.leaveTimeout;
     target.set(() => {
       return channel;
     });
@@ -88,6 +107,7 @@ export class ForeignChannelLinks {
 
     if (target.owner === channel) {
       target.owner = undefined;
+      target.leaveTimeout = undefined;
     }
 
     target.set((current) => {
@@ -115,6 +135,7 @@ export class ForeignChannelHook {
       return useMemo((): IForeignChannelHandle<P['source'], P['target']> => {
         const handle = new ForeignChannelHandle<P['source'], P['target']>({
           channel,
+          link,
           closedMessage:
             '[ForeignChannelHandle] no remote is mounted on this handle | the outlet is not shown yet or was hidden, or IPCComponent is not registered',
         });

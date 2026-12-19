@@ -35,6 +35,8 @@ const open = (): {
   const history = new FrameHistory({
     basePath: '/notes',
     frame,
+    pushGap: 500,
+    isRouting: true,
     send: ({ message }) => {
       sent.push(message);
     },
@@ -42,6 +44,8 @@ const open = (): {
 
   return { history, frame, sent };
 };
+
+const ready: TIPCMessage = { type: IPCMessageTypes.EMIT, event: ForeignEvents.READY };
 
 const route = (path: unknown): TIPCMessage => {
   return { type: IPCMessageTypes.EMIT, event: ForeignEvents.ROUTE, data: { path } };
@@ -255,14 +259,25 @@ describe('FrameHistory', () => {
     history.close();
   });
 
-  test('RESIZE refuses a height over the limit', () => {
+  test('RESIZE takes a tall page and refuses a height that is not finite', () => {
     const { history, frame } = open();
 
     history.handle({
-      message: { type: IPCMessageTypes.EMIT, event: ForeignEvents.RESIZE, data: { height: 1e9 } },
+      message: {
+        type: IPCMessageTypes.EMIT,
+        event: ForeignEvents.RESIZE,
+        data: { height: 250000 },
+      },
+    });
+    history.handle({
+      message: {
+        type: IPCMessageTypes.EMIT,
+        event: ForeignEvents.RESIZE,
+        data: { height: Infinity },
+      },
     });
 
-    expect(frame.style.height).toBe('');
+    expect(frame.style.height).toBe('250000px');
     history.close();
   });
 
@@ -277,6 +292,48 @@ describe('FrameHistory', () => {
     });
 
     expect(frame.style.height).toBe('320px');
+    history.close();
+  });
+
+  test('pushInterval is the time a route waits before it adds an entry', async () => {
+    const push = spyOn(globalThis.history, 'pushState');
+    const frame = document.createElement('iframe');
+    const history = new FrameHistory({
+      basePath: '/notes',
+      frame,
+      pushGap: 10,
+      isRouting: true,
+      send: () => {},
+    });
+
+    history.handle({ message: route('/a') });
+    await settle();
+    history.handle({ message: route('/b') });
+    await settle();
+
+    expect(push).toHaveBeenCalledTimes(2);
+    history.close();
+  });
+
+  test('a base that is not ASCII is the base the address bar writes', () => {
+    globalThis.history.replaceState(null, '', '/ghi-ch%C3%BA/two');
+
+    const sent: TIPCMessage[] = [];
+    const history = new FrameHistory({
+      basePath: '/ghi-chú',
+      frame: document.createElement('iframe'),
+      pushGap: 500,
+      isRouting: true,
+      send: ({ message }) => {
+        sent.push(message);
+      },
+    });
+
+    history.handle({ message: ready });
+
+    expect(sent).toEqual([
+      { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/two' } },
+    ]);
     history.close();
   });
 
@@ -399,7 +456,7 @@ describe('FrameHistory', () => {
 
       const { history, sent } = open();
 
-      history.announce();
+      history.handle({ message: ready });
 
       expect(sent).toEqual([
         { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/100%25' } },
@@ -424,7 +481,7 @@ describe('FrameHistory', () => {
 
     const { history, sent } = open();
 
-    history.announce();
+    history.handle({ message: ready });
 
     expect(sent).toEqual([
       { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/deep' } },

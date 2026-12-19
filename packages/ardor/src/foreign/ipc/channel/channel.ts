@@ -28,8 +28,8 @@ import type { IIPCCommand, IIPCEvent } from '../contracts/contract.ts';
 import { IPCSchema } from '../contracts/schema.ts';
 import type { IIPCCommandBinding, TIPCEventHandler } from '../server/server.ts';
 import type { IIPCTransport } from '../transports/transport.ts';
+import { ForeignDurations } from '../../wire/durations.ts';
 import { IPCRateCounter } from './rate-limit.ts';
-import { DurationMultipliers } from '@venizia/ignis-helpers/common';
 import type { IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 
@@ -70,6 +70,7 @@ export class IPCChannel implements IIPCChannel {
     this.remote = opts.remote;
     this.transport = opts.transport;
     this.timeoutMs = IPCChannel.toMilliseconds({
+      name: opts.remote,
       timeout: opts.timeout,
       fallback: IPCTimeouts.DEFAULT_MS,
     });
@@ -151,10 +152,17 @@ export class IPCChannel implements IIPCChannel {
     this.sequence += 1;
 
     const id = `${this.idPrefix}.${this.sequence}`;
-    const timeoutMs = IPCChannel.toMilliseconds({
-      timeout: opts.timeout,
-      fallback: this.timeoutMs,
-    });
+    let timeoutMs: number;
+
+    try {
+      timeoutMs = IPCChannel.toMilliseconds({
+        name: this.remote,
+        timeout: opts.timeout,
+        fallback: this.timeoutMs,
+      });
+    } catch (error) {
+      return Promise.reject(error);
+    }
 
     return new Promise<R>((resolve, reject) => {
       const onAbort = (): void => {
@@ -260,10 +268,17 @@ export class IPCChannel implements IIPCChannel {
   private static toMilliseconds(opts: {
     timeout: IDuration | undefined;
     fallback: number;
+    name: string;
   }): number {
-    const ms = DurationMultipliers.toMilliseconds(opts.timeout ?? null);
+    if (opts.timeout === undefined) {
+      return opts.fallback;
+    }
 
-    return ms ?? opts.fallback;
+    return ForeignDurations.check({
+      name: opts.name,
+      option: 'the timeout',
+      value: opts.timeout,
+    });
   }
 
   private take(opts: { id: string }): IPendingCall | undefined {

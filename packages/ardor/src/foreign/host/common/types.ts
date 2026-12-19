@@ -4,6 +4,7 @@ import type { IIPCServer } from '../../ipc/server/server.ts';
 import type { IForeignRemote, TForeignProvider } from '../../wire/common/types.ts';
 import type { IForeignChannelHandle } from '../channel/channel.hook.ts';
 import type { IForeignGetOptions, IForeignLoadOptions } from '../remotes/remotes.ts';
+import type { IDuration } from '@venizia/ignis-helpers/common';
 import type { ReactNode } from 'react';
 
 /** What the host needs of `ForeignRemotes`; the class satisfies it, a test can stand in. */
@@ -37,6 +38,8 @@ export interface IForeignHostContextValue {
   ipc?: IIPCServer;
   identity: IForeignIdentity;
   fallback?: IForeignFallback;
+  /** How long a remote has to answer the leave check; the remote's own entry beats it. @default 3 seconds */
+  leaveTimeout?: IDuration;
   onError?(opts: { remote: string; error: unknown }): void;
 }
 

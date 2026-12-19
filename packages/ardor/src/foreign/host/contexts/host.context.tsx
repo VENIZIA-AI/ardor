@@ -33,11 +33,11 @@ export const useForeignHost = (): IForeignHostContextValue => {
 export const ForeignHostContextProvider = (
   props: IForeignHostContextProviderProps,
 ): ReactElement => {
-  const { remotes, ipc, identity, fallback, onError, children } = props;
+  const { remotes, ipc, identity, fallback, leaveTimeout, onError, children } = props;
 
   const value = useMemo((): IForeignHostContextValue => {
-    return { remotes, ipc, identity: identity ?? NO_IDENTITY, fallback, onError };
-  }, [remotes, ipc, identity, fallback, onError]);
+    return { remotes, ipc, identity: identity ?? NO_IDENTITY, fallback, leaveTimeout, onError };
+  }, [remotes, ipc, identity, fallback, leaveTimeout, onError]);
 
   return <ForeignHostContext.Provider value={value}>{children}</ForeignHostContext.Provider>;
 };

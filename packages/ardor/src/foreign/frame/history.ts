@@ -5,13 +5,8 @@ import { IPCMessageTypes } from '../ipc/common/constants/index.ts';
 import { type TIPCMessage } from '../ipc/common/types.ts';
 import { ForeignScopes } from '../wire/common/constants/index.ts';
 
-/** The history writes of a frame are limited by time: a page must not fill the Back button. */
-class FrameHistoryLimits {
-  /** How long a refused history write waits before it is tried again, in milliseconds. */
-  static readonly RETRY_MS = 1000;
-  /** The shortest time between two new entries; a route sooner than this replaces the last entry, in milliseconds. */
-  static readonly PUSH_MS = 500;
-}
+/** How long a refused history write waits before it is tried again, in milliseconds. */
+const RETRY_MS = 1000;
 
 /** Options of `FrameHistory`. */
 export interface IFrameHistoryOptions {
@@ -19,6 +14,10 @@ export interface IFrameHistoryOptions {
   basePath: string;
   /** The iframe the frame sizes with `RESIZE`. */
   frame: HTMLIFrameElement;
+  /** The milliseconds a route waits before it adds an entry. */
+  pushGap: number;
+  /** False leaves the address bar alone: no route is written and no `NAVIGATE` is sent. */
+  isRouting: boolean;
   /** Sends a message to the frame. */
   send: (opts: { message: TIPCMessage }) => void;
 }
@@ -36,14 +35,15 @@ export class FrameHistory {
   private current: string | undefined;
   private isScheduled = false;
   /**
-   * When the last NAVIGATE went out. A route within `PUSH_MS` of it is the frame's answer (a redirect, say) and replaces
-   * the entry; a later one pushes. A redirect slower than `PUSH_MS` adds an entry.
+   * When the last NAVIGATE went out. A route within `pushMs` of it is the frame's answer (a redirect, say) and replaces
+   * the entry; a later one pushes. A redirect slower than `pushMs` adds an entry.
    */
   private lastNavigate = 0;
   private lastPush = 0;
   private retry: ReturnType<typeof setTimeout> | undefined;
   private isClosed = false;
   private isWriting = false;
+  private readonly pushMs: number;
   private readonly navigation = globalThis.navigation;
   private readonly onPop = (): void => {
     this.navigate();
@@ -64,8 +64,16 @@ export class FrameHistory {
   };
 
   constructor(private readonly opts: IFrameHistoryOptions) {
-    this.base = `/${opts.basePath.replace(/^\/+|\/+$/g, '')}`.replace(/^\/$/, '');
+    this.base = new URL(
+      `/${opts.basePath.replace(/^\/+|\/+$/g, '')}`,
+      globalThis.location.origin,
+    ).pathname.replace(/^\/$/, '');
+    this.pushMs = opts.pushGap;
     this.current = this.read();
+
+    if (!opts.isRouting) {
+      return;
+    }
 
     if (this.navigation) {
       this.navigation.addEventListener('currententrychange', this.onEntry);
@@ -82,8 +90,14 @@ export class FrameHistory {
       return;
     }
 
+    const { isRouting } = this.opts;
+
     switch (message.event) {
       case ForeignEvents.ROUTE: {
+        if (!isRouting) {
+          return;
+        }
+
         const path = ForeignEventData.path({ data: message.data });
 
         if (path !== undefined) {
@@ -94,6 +108,10 @@ export class FrameHistory {
         return;
       }
       case ForeignEvents.READY: {
+        if (!isRouting) {
+          return;
+        }
+
         this.announce();
 
         return;
@@ -130,7 +148,7 @@ export class FrameHistory {
   }
 
   /** Tells a frame that has just connected which page the address bar shows, so a deep link opens it. */
-  announce(): void {
+  private announce(): void {
     const path = this.read();
 
     if (path !== undefined && path !== '/') {
@@ -206,7 +224,7 @@ export class FrameHistory {
     }
 
     const now = Date.now();
-    const isReplace = now - Math.max(this.lastPush, this.lastNavigate) < FrameHistoryLimits.PUSH_MS;
+    const isReplace = now - Math.max(this.lastPush, this.lastNavigate) < this.pushMs;
     const url = `${this.base}${pending}`;
     this.isWriting = true;
 
@@ -222,7 +240,7 @@ export class FrameHistory {
         this.retry = setTimeout(() => {
           this.retry = undefined;
           this.flush();
-        }, FrameHistoryLimits.RETRY_MS);
+        }, RETRY_MS);
 
         return;
       }
