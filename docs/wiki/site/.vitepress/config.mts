@@ -8,6 +8,7 @@ import { WikiTheme } from './theme/shared/wiki-theme.ts';
 const THEME = WikiTheme.read({
   manifest: new URL('../../../../.agents/vulcan.manifest.json', import.meta.url).pathname,
 });
+
 const ACCENT_2 = '#0091ea';
 
 // Every page under content/ must be reachable from a sidebar below - scripts/check-sidebar.mts fails
@@ -146,7 +147,9 @@ const config = defineConfig({
     'changelogs/:version/log.md': 'changelogs/:version.md',
     'changelogs/upgrade/:version.md': 'changelogs/:version/upgrade.md',
   },
-  transformPageData: (pageData) => changelogPageData({ pageData }),
+  transformPageData: (pageData) => {
+    return changelogPageData({ pageData });
+  },
   outDir: './.vitepress/dist',
   title: 'ARDOR',
   description:

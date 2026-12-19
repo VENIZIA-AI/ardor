@@ -1867,8 +1867,8 @@ const main = async () => {
           'billing-api',
         ],
       });
-      // The preset's oxlint config imports a dev-configs subpath that 0.3.2 introduced, so it asks
-      // for dev-configs ^0.3.2 and refuses a catalog that pins an older one. An IGNIS preset that
+      // The preset's `oxlint.config.ts` imports `ReactLintConfig` from dev-configs, so the preset asks
+      // for the dev-configs range it lists and refuses a catalog that pins an older one. An IGNIS preset that
       // still pins an older dev-configs hits that refusal: the catalog moves first, as the message says.
       const devConfigs = '@venizia/dev-configs';
       const devConfigsRange = peerRange({ presetRoot, name: devConfigs });

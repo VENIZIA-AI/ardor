@@ -7,7 +7,7 @@ ignorePatterns = ["**/*.d.ts", "dist/**"]
 files = ["**/*.check.ts"]
 
 [lint.overrides.rules]
-"react-hooks/rules-of-hooks" = "off"
+"react/rules-of-hooks" = "off"
 
 # The stub API is a local server that prints the address it listens on.
 [[lint.overrides]]

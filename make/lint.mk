@@ -56,7 +56,7 @@ $(LINT_PKG_TARGETS): lint-%:
 $(FIX_PKG_TARGETS): lint-fix-%:
 	@$(MAKE) --no-print-directory -C packages/$* lint-fix
 
-# The wiki lint config skips site/ (the VitePress theme API spells `Layout` and `enhanceApp`).
+# The wiki lint config skips only site/.vitepress/theme/shared/, which is linted at its source in VULCAN.
 lint-wiki:
 	@echo "🔍 Linting docs/wiki..."
 	@$(call LINT_PROJECT,docs/wiki)
@@ -85,7 +85,8 @@ fmt-files:
 fmt-scripts:
 	@cd scripts && bun --config=../.configs/formatters/fmt.toml fmt --no-script
 
-# The scripts lint config keeps the async-style rules only: the scripts run on Bun and throw plain errors.
+# The scripts lint config turns off the rules that do not fit a script run on Bun (console output, plain errors,
+# casts, loops); the other rules of the base preset and the house rules stay on.
 lint-scripts:
 	@echo "🔍 Linting scripts/..."
 	@cd scripts && bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0

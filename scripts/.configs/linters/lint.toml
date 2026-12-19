@@ -2,8 +2,9 @@
 config = "../node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
 ignorePatterns = ["**/*.d.ts"]
 
-# The release and check scripts run on Bun, some before any install, and throw plain errors: of the house
-# rules only the async style, the sleep rule and the blank-line padding apply to them.
+# The release and check scripts run on Bun, some before any install, and throw plain errors: the rules listed
+# here do not fit them (console output, casts, plain errors, loops); every other rule of the base preset and
+# the house rules stays on.
 [lint.rules]
 "no-console" = "off"
 "typescript/consistent-type-assertions" = "off"

@@ -196,7 +196,7 @@ export const foreignScopeCss: PluginCreator<IForeignScopeCssOptions> = (opts) =>
 
   return {
     postcssPlugin: 'ardor-foreign-scope-css',
-    // eslint-disable-next-line @typescript-eslint/naming-convention -- PostCSS requires the hook name `Once`
+    // oxlint-disable-next-line @typescript-eslint/naming-convention -- PostCSS requires the hook name `Once`
     Once: (root, helpers) => {
       const isOwnScope = (node: ChildNode): boolean => {
         return (
