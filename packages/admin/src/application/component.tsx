@@ -319,16 +319,17 @@ export const ArdorApplication: React.FC<IArdorApplicationProps> = (
     queryClient,
   };
 
-  // The provider react-admin gets: a prop of the shell wins over the one the container resolved.
   // `requireAuth` promises sign-in for every page, so with no auth provider it fails like a route does.
   const isRequireAuth = adminProps.requireAuth === true;
 
   if (isRequireAuth && !adminProps.authProvider) {
     throw getError({
-      message: `[ArdorApplication] requireAuth is set, but sign-in is off | Turn sign-in on, or remove requireAuth to make the pages public`,
+      message:
+        '[ArdorApplication] requireAuth is set, but sign-in is off | Turn sign-in on, or remove requireAuth to make the pages public',
     });
   }
 
+  // The provider react-admin gets: a prop of the shell wins over the one the container resolved.
   assertAccessRoutesCanBeChecked({ routes: mounted.routes, authProvider: adminProps.authProvider });
 
   // The one the application passed, else a console logger named after the shell: built once, not per render.
