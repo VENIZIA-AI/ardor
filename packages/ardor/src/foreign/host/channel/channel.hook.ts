@@ -72,6 +72,8 @@ export class ForeignChannelLinks {
         owner.remote,
         channel.remote,
       );
+
+      return;
     }
 
     target.owner = channel;

@@ -159,13 +159,13 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
       }
 
       mounted = undefined;
-      setLinked(undefined);
     };
 
     queueRef.current = queueRef.current.then(run);
 
     return () => {
       isCancelled = true;
+      setLinked(undefined);
       queueRef.current = queueRef.current.then(stop);
     };
   }, [remote, basePath, attempt]);

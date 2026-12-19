@@ -333,6 +333,115 @@ describe('ForeignChannelHook misuse and identity', () => {
     ).toBe(true);
   });
 
+  test('the second outlet on a handle does not take it from the first', async () => {
+    recordLogs();
+
+    const named = (token: string) => {
+      return makeProvider({
+        onRender: (options) => {
+          options.ipc?.handle({
+            command: TestCommands.GET_TOKEN,
+            handler: () => {
+              return { token };
+            },
+          });
+        },
+      }).provider;
+    };
+
+    const remotes = makeRemotes({ providers: { first: named('first'), second: named('second') } });
+    const handles: { current?: TShopHandle } = {};
+
+    const Two = (props: { hasSecond: boolean }): ReactElement => {
+      const handle = useShopChannel();
+
+      handles.current = handle;
+
+      return (
+        <ForeignHostContextProvider remotes={remotes} ipc={new IPCServer()}>
+          <ForeignOutlet remote="first" basePath="/a" channel={handle} />
+          {props.hasSecond ? (
+            <ForeignOutlet remote="second" basePath="/b" channel={handle} />
+          ) : null}
+        </ForeignHostContextProvider>
+      );
+    };
+
+    const root = await show({ element: <Two hasSecond={false} /> });
+
+    await settle();
+    await settle();
+    await act(async () => {
+      root.render(<Two hasSecond />);
+    });
+    await settle();
+    await settle();
+    await act(async () => {
+      root.render(<Two hasSecond={false} />);
+    });
+    await settle();
+    await settle();
+
+    const result2 = await tokenOf(handles.current);
+    expect(result2).toEqual({ token: 'first' });
+  });
+
+  test('a basePath change empties the handle before the old remote is destroyed', async () => {
+    const release = Promise.withResolvers<void>();
+    const { provider } = makeProvider({
+      onRender: (options) => {
+        options.ipc?.handle({
+          command: TestCommands.GET_TOKEN,
+          handler: () => {
+            return { token: 'shop-token' };
+          },
+        });
+      },
+    });
+    const slow = {
+      ...provider,
+      destroy: async (opts: Parameters<typeof provider.destroy>[0]) => {
+        await release.promise;
+        await provider.destroy(opts);
+      },
+    };
+    const remotes = makeRemotes({ providers: { shop: slow } });
+    const handles: { current?: TShopHandle } = {};
+
+    const Moving = (props: { basePath: string }): ReactElement => {
+      const handle = useShopChannel();
+
+      handles.current = handle;
+
+      return (
+        <ForeignHostContextProvider remotes={remotes} ipc={new IPCServer()}>
+          <ForeignOutlet remote="shop" basePath={props.basePath} channel={handle} />
+        </ForeignHostContextProvider>
+      );
+    };
+
+    const root = await show({ element: <Moving basePath="/a" /> });
+
+    await settle();
+    await settle();
+    const result3 = await tokenOf(handles.current);
+    expect(result3).toEqual({ token: 'shop-token' });
+
+    await act(async () => {
+      root.render(<Moving basePath="/b" />);
+    });
+    await settle();
+
+    await expectIPCError({
+      task: tokenOf(handles.current),
+      statusCode: HTTP.ResultCodes.RS_5.ServiceUnavailable,
+      code: IPCErrorCodes.CHANNEL_CLOSED,
+    });
+
+    release.resolve();
+    await settle();
+  });
+
   test('a tenant change reaches the new remote, keeps the listener and logs no warning', async () => {
     const logger = recordLogs();
     const heard: string[] = [];

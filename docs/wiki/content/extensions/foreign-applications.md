@@ -825,13 +825,17 @@ const useShellToOrdersChannel = ForeignChannelHook.create<{
   target: typeof OrdersContract;
 }>();
 
+const isOrders = (pathname: string): boolean => {
+  return pathname === '/orders' || pathname.startsWith('/orders/');
+};
+
 export const OrdersPage = () => {
   const orders = useShellToOrdersChannel();
 
   // Hold every navigation that leaves /orders while the remote is asked.
   const blocker = useBlocker(({ currentLocation, nextLocation }) => {
     return (
-      currentLocation.pathname.startsWith('/orders') && !nextLocation.pathname.startsWith('/orders')
+      isOrders(currentLocation.pathname) && !isOrders(nextLocation.pathname)
     );
   });
 
