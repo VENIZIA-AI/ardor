@@ -63,7 +63,7 @@ bun run server:dev
 
 `src/index.ts` starts the application only when it is the entry (`import.meta.main`), pulls the provider out of the container with `application.get()` and calls `getList` (a react-admin method), `getOne` and `send({ resource, params })`: the `products` list, one product, an `auth/login` POST. Each answer has the shape it would have over HTTP. An unknown command rejects with a 404 `ApplicationError`.
 
-The built file `bun run compile` writes needs the `IgnisArtifactsPlugin` of `@venizia/ignis-boot/bun`, which `scripts/build.ts` passes to `Bun.build`; the example's test builds it and runs `dist/index.js`.
+The built file `bun run compile` writes needs the `IgnisArtifactsPlugin` of `@venizia/ignis-boot/bun`, which `examples/ipc-data-provider/scripts/build.ts` passes to `Bun.build`; the example's test builds it and runs `dist/index.js`.
 
 ## Takeaway
 
