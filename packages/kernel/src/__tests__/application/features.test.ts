@@ -135,4 +135,17 @@ describe('AbstractArdorApplication.features', () => {
       }),
     ).toBe('from bindContext');
   });
+
+  test('refuses a class in configurations that is no configuration, with the IGNIS message', async () => {
+    class PlainClass {}
+
+    const application = createApplication({
+      features: [{ name: 'plain', configurations: [PlainClass] }],
+    });
+
+    const result = await Rejection.of({ task: application.start() });
+    expect(result).toMatchObject({
+      message: expect.stringContaining("'PlainClass' is not a configuration"),
+    });
+  });
 });

@@ -176,7 +176,7 @@ export class Application extends BaseArdorApplication {
 
 Several groups compose in the same array: `[AutoArtifacts, OrdersGroup, BillingGroup]`. A group has no `when`; the `when` of a stereotype is the way to leave a class out. A class that is first imported after `start()` is not bound, in a group as anywhere else.
 
-**`artifacts()` and `features()` choose what is bound.** The application registers the classes they list and no others, so a host and a remote on one page do not bind each other's classes. A hand-written index types a component as IGNIS's `BaseComponent` and a configuration as `BaseConfiguration`; a feature takes `configurations` as plain classes. Bindings are lazy, so a listed class nobody resolves costs nothing. A class that needs a binding only some applications provide (a kit class that reads an app-only service) must say so itself:
+**`artifacts()` and `features()` choose what is bound.** The application registers the classes they list and no others, so a host and a remote on one page do not bind each other's classes. A hand-written index types a component as IGNIS's `BaseComponent`; a configuration, here and in a feature, is a plain `@configuration()` class. Bindings are lazy, so a listed class nobody resolves costs nothing. A class that needs a binding only some applications provide (a kit class that reads an app-only service) must say so itself:
 
 - gate it with `when`, reading the application config: `@service({ when: ({ application }) => ... })` leaves it unbound where the config says no; or
 - inject the app-only binding with `@inject({ key, isOptional: true })`, so the class resolves without it.
