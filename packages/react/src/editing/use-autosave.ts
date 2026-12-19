@@ -24,6 +24,14 @@ const logger = LoggerFactory.getLogger(['useAutosave']);
 
 const DEFAULT_INTERVAL: IDuration = { value: 2, unit: DurationUnits.SECOND };
 
+/** Runs `onSave` inside the promise, so a throw at once rejects like an async failure. */
+const runSave = async <TData>(opts: {
+  onSave: (data: TData) => unknown;
+  value: TData;
+}): Promise<void> => {
+  await opts.onSave(opts.value);
+};
+
 /**
  * Calls `onSave` with `data` after it has stopped changing for `interval`. It saves only data that
  * differs from the last data it saved (the first `data` counts as saved), so neither the first render
@@ -44,6 +52,15 @@ export const useAutosave = <TData, TReturn>(opts: IUseAutosaveOptions<TData, TRe
     enabled,
   });
 
+  // The refs are refreshed before the save effect, so a save in the same render uses the new `onSave`.
+  React.useEffect(() => {
+    valueOnCleanup.current = data;
+    handleSave.current = onSave;
+    saveOnUnmount.current = enableSaveOnUnmount === true && enabled;
+
+    return () => {};
+  }, [data, onSave, enableSaveOnUnmount, enabled]);
+
   React.useEffect(() => {
     if (!enabled || Object.is(debouncedValueToSave, lastSaved.current)) {
       return () => {};
@@ -52,8 +69,7 @@ export const useAutosave = <TData, TReturn>(opts: IUseAutosaveOptions<TData, TRe
     const previous = lastSaved.current;
 
     lastSaved.current = debouncedValueToSave;
-
-    Promise.resolve(handleSave.current(debouncedValueToSave)).catch((error: unknown) => {
+    runSave({ onSave: handleSave.current, value: debouncedValueToSave }).catch((error: unknown) => {
       if (Object.is(lastSaved.current, debouncedValueToSave)) {
         lastSaved.current = previous;
       }
@@ -65,32 +81,16 @@ export const useAutosave = <TData, TReturn>(opts: IUseAutosaveOptions<TData, TRe
   }, [debouncedValueToSave, enabled]);
 
   React.useEffect(() => {
-    valueOnCleanup.current = data;
-
-    return () => {};
-  }, [data]);
-
-  React.useEffect(() => {
-    handleSave.current = onSave;
-
-    return () => {};
-  }, [onSave]);
-
-  React.useEffect(() => {
-    saveOnUnmount.current = enableSaveOnUnmount === true && enabled;
-
-    return () => {};
-  }, [enableSaveOnUnmount, enabled]);
-
-  React.useEffect(() => {
     return () => {
       if (!saveOnUnmount.current || Object.is(valueOnCleanup.current, lastSaved.current)) {
         return;
       }
 
-      Promise.resolve(handleSave.current(valueOnCleanup.current)).catch((error: unknown) => {
-        logger.error('[useAutosave] Failed to save value on unmount | error: %s', error);
-      });
+      runSave({ onSave: handleSave.current, value: valueOnCleanup.current }).catch(
+        (error: unknown) => {
+          logger.error('[useAutosave] Failed to save value on unmount | error: %s', error);
+        },
+      );
     };
   }, []);
 };

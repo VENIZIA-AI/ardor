@@ -285,7 +285,6 @@ class FrameConnection {
 
     this.settle?.resolve();
     this.settle = undefined;
-    this.history.announce();
   }
 }
 

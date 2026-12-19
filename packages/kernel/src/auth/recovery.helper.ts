@@ -63,7 +63,7 @@ export class AuthRecoveryHelper extends BaseHelper {
   }
 
   private static segments(path: string): string {
-    return path
+    return (path.split(/[?#]/)[0] ?? '')
       .split('/')
       .filter((part) => {
         return part !== '';

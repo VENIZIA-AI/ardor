@@ -186,6 +186,49 @@ describe('hooks log through the application logger', () => {
       expect(onSave).toHaveBeenLastCalledWith('b');
     });
 
+    test('an onSave that throws at once is logged and the value counts as unsaved', async () => {
+      const onSave = jest.fn(() => {
+        throw new Error('boom');
+      });
+
+      const { rerender, unmount } = renderHook(
+        ({ data }) => {
+          return useAutosave({ data, onSave, interval: millis(5), enableSaveOnUnmount: true });
+        },
+        { initialProps: { data: 'a' } },
+      );
+      rerender({ data: 'b' });
+      await act(async () => {
+        jest.advanceTimersByTime(20);
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+      unmount();
+
+      expect(onSave).toHaveBeenCalledTimes(2);
+    });
+
+    test('a save whose value settles in the render of a new onSave uses the new onSave', async () => {
+      const stale = jest.fn();
+      const fresh = jest.fn();
+
+      const { rerender } = renderHook(
+        ({ data, onSave }) => {
+          return useAutosave({ data, onSave, interval: millis(5) });
+        },
+        { initialProps: { data: 'a', onSave: stale } },
+      );
+      rerender({ data: 'b', onSave: stale });
+      await act(async () => {
+        jest.advanceTimersByTime(20);
+        rerender({ data: 'b', onSave: fresh });
+        await Promise.resolve();
+      });
+
+      expect(stale).not.toHaveBeenCalled();
+      expect(fresh).toHaveBeenCalledWith('b');
+    });
+
     test('changed data is saved once on unmount when asked', () => {
       const onSave = jest.fn();
 

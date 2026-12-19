@@ -189,6 +189,19 @@ describe('AuthRecoveryHelper.canRecover', () => {
     expect(recovery.canRecover({ paths: ['/orders'] })).toBe(true);
   });
 
+  test('a refresh path with a query or fragment is still the refresh path', () => {
+    const { recovery } = create({ refreshTokenPath: '/auth/refresh' });
+
+    expect(recovery.canRecover({ paths: ['auth/refresh?retry=1'] })).toBe(false);
+    expect(recovery.canRecover({ paths: ['api', 'auth/refresh#top'] })).toBe(false);
+  });
+
+  test('a refresh path with no segment blocks nothing', () => {
+    const { recovery } = create({ refreshTokenPath: '/' });
+
+    expect(recovery.canRecover({ paths: ['orders'] })).toBe(true);
+  });
+
   test('a path that only contains the refresh path is recovered', () => {
     const { recovery } = create({ refreshTokenPath: 'refresh' });
 

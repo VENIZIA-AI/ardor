@@ -452,6 +452,35 @@ describe('ForeignFrame.remote', () => {
     ]);
   });
 
+  test('connecting does not send the deep link, READY does', async () => {
+    globalThis.history.replaceState(null, '', '/deep');
+
+    const { frame, rendered } = startRender({ contractVersion: '1' });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    const framePort = new PortIPCTransport({ port: portOf({ frame, index: 0 }) });
+    const seen: unknown[] = [];
+
+    framePort.subscribe({
+      handler: ({ message }) => {
+        return seen.push(message);
+      },
+    });
+    await Bun.sleep(20);
+
+    expect(seen).toEqual([]);
+
+    framePort.send({ message: { type: IPCMessageTypes.EMIT, event: ForeignEvents.READY } });
+    await Bun.sleep(20);
+
+    expect(seen).toEqual([
+      { type: IPCMessageTypes.EMIT, event: ForeignEvents.NAVIGATE, data: { path: '/deep' } },
+    ]);
+    globalThis.history.replaceState(null, '', '/');
+  });
+
   test('a call the frame answered is not failed by a reload', async () => {
     const { frame, rendered, host } = startRender({ contractVersion: '1' });
 

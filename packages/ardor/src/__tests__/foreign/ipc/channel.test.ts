@@ -673,6 +673,29 @@ describe('IPCChannel events', () => {
     expect(host.status).toBe(IPCChannelStatuses.CONNECTED);
   });
 
+  test('a new channel never reuses the id of a call of an old one', async () => {
+    const first = new TestIPCTransport();
+    const second = new TestIPCTransport();
+    const old: IIPCChannel = new IPCChannel({ remote: 'frame', transport: first });
+    const fresh: IIPCChannel = new IPCChannel({ remote: 'frame', transport: second });
+    const timeout: IDuration = { value: 50, unit: DurationUnits.MILLISECOND };
+
+    const calls = [
+      rejectionOf({ task: old.invoke({ command: 'ping', timeout }) }),
+      rejectionOf({ task: fresh.invoke({ command: 'ping', timeout }) }),
+    ];
+
+    await Promise.all(calls);
+
+    const [oldId, freshId] = [first.sent[0], second.sent[0]].map((message) => {
+      return message?.type === IPCMessageTypes.INVOKE ? message.id : undefined;
+    });
+
+    expect(oldId).toBeDefined();
+    expect(freshId).toBeDefined();
+    expect(oldId).not.toBe(freshId);
+  });
+
   test('no event queued before close is dispatched after it', async () => {
     const transport = new TestIPCTransport();
     const channel: IIPCChannel = new IPCChannel({ remote: 'billing', transport });

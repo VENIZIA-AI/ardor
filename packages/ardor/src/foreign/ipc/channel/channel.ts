@@ -60,6 +60,8 @@ export class IPCChannel implements IIPCChannel {
   private readonly rate: IPCRateCounter;
   private readonly commandRates = new Map<string, IPCRateCounter>();
   private sequence = 0;
+  /** A reloaded frame opens a new channel: a late answer to an old call carries another prefix and finds no call. */
+  private readonly idPrefix = Math.random().toString(36).slice(2, 8);
   private events: Promise<void> = Promise.resolve();
   private currentStatus: TIPCChannelStatus = IPCChannelStatuses.CONNECTED;
   private closeReason: TIPCCloseReason | undefined;
@@ -148,7 +150,7 @@ export class IPCChannel implements IIPCChannel {
 
     this.sequence += 1;
 
-    const id = String(this.sequence);
+    const id = `${this.idPrefix}.${this.sequence}`;
     const timeoutMs = IPCChannel.toMilliseconds({
       timeout: opts.timeout,
       fallback: this.timeoutMs,

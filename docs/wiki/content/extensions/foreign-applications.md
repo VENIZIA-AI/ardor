@@ -1020,7 +1020,9 @@ if (ForeignFrame.isFramed()) {
 | `ForeignFrame.isFramed()` | `true` when the page runs inside any frame, not only an ARDOR host's. |
 | `ForeignFrame.syncRoute({ channel, router })` | Sends `ROUTE` for each new route, moves the router on `NAVIGATE`, sends `READY`. Answers the stop function. |
 
-`router` is the router of `react-router-dom` (any object with `state.location.pathname`, `subscribe` and `navigate`). When the frame connects or reloads, the host sends `NAVIGATE` with the page the address bar shows, so a deep link or a reload opens the right page. The `examples/foreign-remote` page `framed.html` is a three-page app that does this; `make e2e-frame` drives it in Chrome, Edge, Firefox and WebKit.
+A page that listens for `NAVIGATE` by hand, without `syncRoute`, must send `READY` itself once it listens: the host sends the deep link only after `READY`.
+
+`router` is the router of `react-router-dom` (any object with `state.location.pathname`, `subscribe` and `navigate`). When the page sends `READY` (connect or reload), the host answers with `NAVIGATE` for the page the address bar shows, so a deep link or a reload opens the right page. The `examples/foreign-remote` page `framed.html` is a three-page app that does this; `make e2e-frame` drives it in Chrome, Edge, Firefox and WebKit.
 
 ## What is not built
 
