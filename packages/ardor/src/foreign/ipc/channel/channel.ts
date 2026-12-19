@@ -306,12 +306,12 @@ export class IPCChannel implements IIPCChannel {
         return;
       }
       case IPCMessageTypes.RESULT: {
-        this.complete({ message });
+        this.take({ id: message.id })?.resolve(message.result);
 
         return;
       }
       case IPCMessageTypes.ERROR: {
-        this.fail({ message });
+        this.take({ id: message.id })?.reject(IPCErrorFactory.fromWire({ error: message.error }));
 
         return;
       }
@@ -493,23 +493,6 @@ export class IPCChannel implements IIPCChannel {
       subject,
       error,
     );
-  }
-
-  private complete(opts: { message: IIPCResultMessage }): void {
-    const { id, result } = opts.message;
-    const call = this.take({ id });
-
-    if (!call) {
-      return;
-    }
-
-    call.resolve(result);
-  }
-
-  private fail(opts: { message: IIPCErrorMessage }): void {
-    const { id, error } = opts.message;
-
-    this.take({ id })?.reject(IPCErrorFactory.fromWire({ error }));
   }
 
   private async dispatch(opts: { message: IIPCEmitMessage }): Promise<void> {
