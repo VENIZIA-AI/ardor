@@ -30,7 +30,7 @@ export default defineConfig({
 
 ### What the flag costs
 
-The flag wraps modules in runtime helpers and can duplicate shared code, The bundle grows, and the more chunks the app has, the more it grows.
+The flag wraps modules in runtime helpers and can duplicate shared code. The bundle grows, and the more chunks the app has, the more it grows.
 
 | App | Size cost of the flag |
 |---|---|

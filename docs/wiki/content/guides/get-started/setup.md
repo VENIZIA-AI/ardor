@@ -40,17 +40,11 @@ cd my-admin
 
 ## Step 3: Install ARDOR and its peers
 
-> [!WARNING]
-> 0.5.1 is a prerelease. Until it is the stable release, `bun add @venizia/ardor` installs 0.5.0, and so do the IGNIS packages. To get 0.5.1, add `@next` to ARDOR and to each IGNIS package, then run the commands below for the other packages:
->
-> ```bash
-> bun add @venizia/ardor@next @venizia/ignis-inversion@next @venizia/ignis-filter@next @venizia/ignis-kernel@next @venizia/ignis-helpers@next @venizia/ignis-connectors@next
-> bun add -d @venizia/ignis-boot@next
-> ```
+0.5.1 is a prerelease, so the commands use `@next`; without it you get 0.5.0.
 
 ```bash
-bun add @venizia/ardor @venizia/ignis-inversion @venizia/ignis-filter @venizia/ignis-kernel @venizia/ignis-helpers @venizia/ignis-connectors ra-core ra-i18n-polyglot react react-dom react-redux @reduxjs/toolkit react-router-dom @tanstack/react-query reflect-metadata
-bun add -d @venizia/ignis-boot typescript@^6
+bun add @venizia/ardor@next @venizia/ignis-inversion@next @venizia/ignis-filter@next @venizia/ignis-kernel@next @venizia/ignis-helpers@next @venizia/ignis-connectors@next ra-core ra-i18n-polyglot react react-dom react-redux @reduxjs/toolkit react-router-dom @tanstack/react-query reflect-metadata
+bun add -d @venizia/ignis-boot@next typescript@^6
 ```
 
 Everything after `@venizia/ardor` is a peer dependency, so your application decides the version of each. Two copies of React, `ra-core`, TanStack Query or an IGNIS package break React context and container resolution.
