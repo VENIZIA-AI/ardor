@@ -26,7 +26,7 @@ To start from zero, follow the two examples in this order: build the remote (`ex
 
 ## List the remotes
 
-The host reads its remotes from a function you give it: `remotes: () => TValueOrPromise<IForeignRemote[]>`. The function returns a literal list or fetches one. Each entry is `{ name, load, contractVersion?, timeout?, rateLimit? }`. `load` receives `{ isFresh }` and returns the remote's module (or a promise of it); the module's default export is the provider.
+The host reads its remotes from a function you give it: `remotes: () => TValueOrPromise<IForeignRemote[]>`. The function returns a literal list or fetches one. Each entry is `{ name, load, contractVersion?, timeout?, rateLimit?, leaveTimeout? }`. `load` receives `{ isFresh }` and returns the remote's module (or a promise of it); the module's default export is the provider.
 
 An app of the same build lists itself with a dynamic import: `{ name: 'inventory', load: () => import('./inventory') }`.
 
@@ -38,7 +38,7 @@ import { ForeignFederation } from '@venizia/ardor/federation';
 ForeignFederation.remote({ name: 'inventory', entry: 'https://inventory.example.com/mf-manifest.json' });
 ```
 
-`ForeignFederation.remote({ name, entry, contractVersion?, timeout?, rateLimit? })` throws when `entry` is not an `http:` or `https:` URL, the URL of the remote's `mf-manifest.json`.
+`ForeignFederation.remote({ name, entry, contractVersion?, timeout?, rateLimit?, leaveTimeout?, expose? })` throws when `entry` is not an `http:` or `https:` URL, the URL of the remote's `mf-manifest.json`. `expose` is the module the remote build exposes, written as the build writes it (`./application` or `application`); without it the host loads `./application`, which is what `ForeignApplication` is built for, and an empty value throws `foreign.option_invalid`. The remote must be an ES module build.
 
 Every entry the function returns is checked when the list is read, and a bad entry rejects with `foreign.list_unreadable`:
 
@@ -49,6 +49,7 @@ Every entry the function returns is checked when the list is read, and a bad ent
 | `contractVersion` | A string, when present |
 | `timeout` | When present, an `IDuration` (`{ unit, value }`) with a known unit and a value above 0 |
 | `rateLimit` | When present, `{ use: false }` or `{ use: true, limit, window }`; the limit of this remote's channel |
+| `leaveTimeout` | When present, an `IDuration` like `timeout`; how long this remote has to answer the leave check |
 
 `timeout` sets how long a call on this remote's channel waits for an answer, in both directions: `{ name: 'inventory', load, timeout: { unit: 'second', value: 30 } }`. A `timeout` passed to one `invoke` beats it, and it beats the `timeout` of `IPCComponent`. Without any of them a call waits 10 seconds. The app's `timeout` applies to the calls of both ends of the mount.
 
@@ -891,7 +892,7 @@ export const OrdersPage = () => {
 
 When the remote answers `isAllowed: false`, `blocker.reset()` keeps the user on the page, and the remote shows its own message, such as "You have unsaved changes". A closing browser tab is not a navigation of the router: it needs the browser's `beforeunload` event, which a remote cannot answer asynchronously.
 
-`checkLeave({ timeout })` takes another `IDuration` for one call, for example `{ unit: 'millisecond', value: 500 }`.
+`checkLeave({ timeout })` takes another `IDuration` for one call, for example `{ unit: 'millisecond', value: 500 }`. The wait comes from the first of these that is set: the `timeout` of the call, the `leaveTimeout` of the remote's list entry, the `leaveTimeout` option of `ForeignComponent`, then 3 seconds.
 
 ## Show an app you do not trust
 
@@ -929,9 +930,12 @@ export const App = () => {
 | `contractVersion` | The version the page must state in `connect`; a different one rejects with `409 foreign.contract_mismatch`. |
 | `connectTimeout` | How long the frame has to connect, as an `IDuration`. Zero or less throws. Without it, 30 seconds. |
 | `timeout` | The default timeout of the frame's calls. Without it, 10 seconds. It does not set the connect time. |
+| `leaveTimeout` | How long the frame has to answer the leave check. Without it, the app's, else 3 seconds. |
+| `iframe` | The attributes of the `<iframe>`: `allow`, `className`, `id`, `loading`, `title`, `referrerPolicy` and `style`. A value given here wins over ARDOR's own (`title` is the remote's name, `referrerPolicy` is `no-referrer`); `style` is merged over `border:0;width:100%;height:100%`, so `{ height: '600px' }` keeps the border and the width. `src` and `sandbox` have their own options. |
+| `history` | `{ use: false }` leaves the host's address bar alone: no route is written and no `NAVIGATE` is sent, while `RESIZE` and `ERROR` still work. `{ use: true, pushInterval }` sets how long a route waits before it adds an entry instead of replacing the last: 500 milliseconds without it, and 0 makes every route add one. A negative or not finite value throws. |
 | `isFullyIsolated` | `true` leaves `allow-same-origin` out: the page has no origin, so no cookies and no storage, not even its own. Without it, `false`. See [A page with no origin](#a-page-with-no-origin). |
 | `rateLimit` | `{ use: true, limit, window }` or `{ use: false }`: the most calls and events a frame sends. Default: 100 a second. |
-| `sandbox` | Permissions beyond the base, from `ForeignFrameSandboxes`: `POPUPS`, `POPUPS_TO_ESCAPE_SANDBOX`, `DOWNLOADS`, `MODALS`. |
+| `sandbox` | Permissions beyond the base, from `ForeignFrameSandboxes`: `POPUPS`, `POPUPS_TO_ESCAPE_SANDBOX`, `DOWNLOADS`, `MODALS`, `POINTER_LOCK`, `PRESENTATION`, `ORIENTATION_LOCK`, `STORAGE_ACCESS_BY_USER_ACTIVATION`. `STORAGE_ACCESS_BY_USER_ACTIVATION` needs the page's own origin, so it does nothing with `isFullyIsolated`. Top navigation (`allow-top-navigation` and its `by-user-activation` form) has no constant: a frame that could move the host's window would undo the sandbox, so a value like that is dropped. |
 
 The frame gets `allow-scripts allow-forms allow-same-origin` (its own origin, never the host's; `isFullyIsolated` leaves the last one out) and `referrerpolicy="no-referrer"`. The host accepts the first message from the frame's own origin and window only, then hands it one `MessagePort`; every call after that runs on the port. The host's `IPCServer` checks calls from the frame (schemas, `authorize`, timeout) as it does for a federated remote, and the framed page checks the commands it serves. A frame that reloads connects again and replaces the old port; call `connect` once in a page. The host does not check what a frame answers to a host call: check a result before you use it. The page does not know the host's origin, so its `frame-ancestors` header is what keeps other sites from framing it. A frame that does not connect in time rejects with `504 foreign.frame_unreachable`, and a page that is not in a frame with `503 foreign.frame_unreachable`; the outlet shows its fallback.
 
@@ -964,6 +968,8 @@ const channel = await ForeignFrame.connect({
 | `canLeave` | Answers the host's leave check, as `canLeave` of `ForeignApplication.from` does; without it the host is told the page may be left. |
 | `connectTimeout` | How long the host has to answer the handshake, as on `ForeignFrame.remote`. Without it, 30 seconds; zero or less throws. |
 | `timeout` | The default timeout of the channel's calls. Without it, 10 seconds. |
+| `rateLimit` | `{ use: true, limit, window }` or `{ use: false }`: the most calls and events the host may send on this channel. Default: 100 a second. |
+| `onError` | Gets the errors that have no caller to answer, as `IPCComponent`'s `onError` does on the host. Without it ARDOR logs them. |
 
 A framed page that does not use React needs nothing from `@venizia/ardor/host`: `@venizia/ardor/remote` also exports `ForeignContract`, `ForeignCommands`, `IPCContract` and `IPCChannelHandle`, which hold no React. The package still lists React as a peer, so a package manager installs it for a Vue, Svelte or Preact remote too.
 
