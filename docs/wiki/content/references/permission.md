@@ -205,7 +205,7 @@ A feature's `menu` entries take the same `access`: `useMenuEntries()` lists an e
 
 ### Who can open a custom route
 
-A custom route asks for sign-in or for `canAccess` only through its own options: `access`, `auth` and `layout`, and the `requireAuth` prop of `ArdorApplication`. The table of who can open which route, and how to mix public and signed-in pages, is in [Public pages and pages outside the layout](./features#public-pages-and-pages-outside-the-layout) and [Mixing public and signed-in pages](./features#mixing-public-and-signed-in-pages).
+A custom route asks for sign-in or for `canAccess` only through its own options: `access`, `auth` and `layout`, and the `requireAuth` prop of `ArdorApplication`. The table of who can open which route is in [Mixing public and signed-in pages](./features#mixing-public-and-signed-in-pages), and the route fields are in [Public pages and pages outside the layout](./features#public-pages-and-pages-outside-the-layout).
 
 `IFeatureBase.permissions` enforces nothing. It is descriptive metadata: the permission names a feature's pages use, for a role editor to list. Only `access` on a route or a menu entry asks `canAccess`.
 

@@ -195,9 +195,18 @@ export const AccountFeature: TFeature = Feature.define({
 
 ## Mixing public and signed-in pages
 
-With sign-in on and `requireAuth`, a public custom route needs both `layout: { use: false }` and `auth: { use: false }`. Every other page needs sign-in.
+Whether a custom route asks for sign-in depends on its options. `requireAuth` is the prop of `ArdorApplication`.
 
-With sign-in on and no `requireAuth`, each custom route chooses for itself. Set `auth: { use: true }` or `access` on a signed-in route. Leave `auth` off, or set `auth: { use: false }`, on a public route, which can stay inside the layout.
+| Route | Sign-in on | Sign-in on, with `requireAuth` |
+|---|---|---|
+| No option, inside the layout | Open | Signed-in users only (react-admin guards the layout) |
+| `access` | Signed-in users that `canAccess` allows | Same |
+| `auth: { use: true }` | Signed-in users only | Same |
+| `auth: { use: false }`, inside the layout | Open | Signed-in users only (react-admin guards the layout) |
+| No option, with `layout: { use: false }` | Open | Signed-in users only |
+| `auth: { use: false }`, with `layout: { use: false }` | Open | Open |
+
+A public page under `requireAuth` needs both `layout: { use: false }` and `auth: { use: false }`. Without `requireAuth`, a public page can stay inside the layout.
 
 ## Mount order and conflict checks
 
