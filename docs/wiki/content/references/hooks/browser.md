@@ -5,7 +5,7 @@ description: Hooks that measure elements, watch what is in view, and read the wi
 
 # Element size, viewport and network hooks
 
-These hooks read the browser: `ResizeObserver`, `IntersectionObserver`, `window`, `document` and `navigator`. They need a browser DOM and no application container. Where the API is missing (a server render), each hook returns the first value named in its entry.
+These hooks read the browser: `ResizeObserver`, `IntersectionObserver`, `window`, `document` and `navigator`. They need a browser DOM and no application container. Where the API is missing (a server render), each hook returns the fallback named in its entry.
 
 ## Element size and visibility
 

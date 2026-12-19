@@ -37,7 +37,7 @@ export function ProductSearch() {
 
 ### `useAutosave`
 
-Calls `onSave` with the latest `data` once it stops changing for `interval`. It returns `void`, skips the initial render, and saves only a `data` that differs from the last saved one (`Object.is`). A rejection of `onSave`, or a throw, is logged through a logger scoped `useAutosave` and not rethrown; the failed value is tried again on the next change.
+Calls `onSave` with the latest `data` once it stops changing for `interval`. It returns `void`, skips the initial render, and saves only a `data` that differs from the last saved one (`Object.is`). A rejection of `onSave`, or a throw, is logged through a logger scoped `useAutosave` and not rethrown. The failed value counts as unsaved: it is saved again on unmount with `enableSaveOnUnmount`, or when `data` returns to it.
 
 | Option | Default | Meaning |
 | --- | --- | --- |

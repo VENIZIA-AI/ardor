@@ -78,6 +78,8 @@ The notification uses `error.normalized?.code` as the translation key and `error
 
 A sentence is complete when every `%{token}` is filled, a plural form matches, no argument is an object, `null` or an array, and the server sent no argument named `_`. The server's own text is never shown. To show your own text for a failure that shows nothing, call react-admin's `notify`.
 
+Error codes are lowercase (`server.pluralWords` becomes `server.pluralwords`), so write your catalog keys in lowercase: a key with a capital never matches.
+
 For the sentences of a 5xx:
 
 - Write them without parameters: an IGNIS server outside development sends no arguments for a 5xx.

@@ -42,6 +42,8 @@ It adds no bytes: a bundler keeps only the hooks you call through `Ardor`. Do no
 
 ## Container
 
+<span id="which-hook-do-i-need"></span><span id="reach-the-container"></span>
+
 Resolve services, repositories, providers, components and configurations from the application container. Details: [Container and Redux hooks](./hooks/container).
 
 | Hook | Use it to | Returns |
@@ -62,10 +64,12 @@ Typed hooks for a store. Details: [Container and Redux hooks](./hooks/container#
 
 | Hook | Use it to | Returns |
 | --- | --- | --- |
-| <span id="dispatchhookcreate"></span>[`DispatchHook.create`](./hooks/container#dispatchhookcreate) | Build typed dispatch hooks for a store | `{ useAppDispatch, useMultipleAppDispatch }` |
-| <span id="selectorhookcreate"></span>[`SelectorHook.create`](./hooks/container#selectorhookcreate) | Build typed selector hooks for the state | `{ useAppSelector, useShallowEqualSelector, useDeepEqualSelector }` |
+| <span id="dispatchhookcreate"></span>[`DispatchHook.create`](./hooks/container#dispatchhook-create) | Build typed dispatch hooks for a store | `{ useAppDispatch, useMultipleAppDispatch }` |
+| <span id="selectorhookcreate"></span>[`SelectorHook.create`](./hooks/container#selectorhook-create) | Build typed selector hooks for the state | `{ useAppSelector, useShallowEqualSelector, useDeepEqualSelector }` |
 
 ## Admin
+
+<span id="ra-core-companions"></span>
 
 Translation, errors, the session, features, menus and the page head. Details: [Admin hooks](./hooks/admin).
 
@@ -74,7 +78,7 @@ Translation, errors, the session, features, menus and the page head. Details: [A
 | <span id="usetranslate"></span>[`useTranslate`](./hooks/admin#translate) | Translate a typed message key | Translate function |
 | <span id="useuntypedtranslate"></span>[`useUntypedTranslate`](./hooks/admin#translate) | Translate a key known only at runtime | Translate function |
 | <span id="usenotifyerror"></span>[`useNotifyError`](./hooks/admin#notify-an-error-usenotifyerror) | Show an `ApplicationError` as a notification | Notification callback |
-| <span id="errortextresolve"></span>[`ErrorText.resolve`](./hooks/admin#errortextresolve) | Choose the text an error shows, without React | `TErrorText` |
+| <span id="errortextresolve"></span>[`ErrorText.resolve`](./hooks/admin#errortext-resolve) | Choose the text an error shows, without React | `TErrorText` |
 | <span id="userefreshtoken"></span>[`useRefreshToken`](./hooks/admin#userefreshtoken) | Refresh the session token | `() => Promise<boolean>` |
 | <span id="useroles"></span>[`useRoles`](./hooks/admin#useroles) | Read the roles of the signed-in user | `ReadonlySet<string>` |
 | <span id="usefeatures"></span>[`useFeatures`](./hooks/admin#usefeatures) | List the mounted features | `Array<TFeature>` |
@@ -84,6 +88,8 @@ Translation, errors, the session, features, menus and the page head. Details: [A
 | <span id="userequestheaderlocale"></span>[`useRequestHeaderLocale`](./hooks/admin#userequestheaderlocale) | Send the locale with each data provider request | `void` |
 
 ## Browser and UI
+
+<span id="browser-and-ui-utilities"></span>
 
 Editing helpers, element size and visibility, stored state, the viewport and the network. Details: [Editing and UI hooks](./hooks/editing), [Element size, viewport and network hooks](./hooks/browser) and [`useStoredState`](./hooks/stored-state).
 
