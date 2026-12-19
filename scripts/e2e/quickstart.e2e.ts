@@ -95,7 +95,10 @@ for (const mode of [
         await page.getByRole('button', { name: 'Sign in' }).click();
 
         await page.getByTestId('total').waitFor();
-        await page.getByTestId('expensive').filter({ hasText: new RegExp(`^${EXPENSIVE}$`) }).waitFor();
+        await page
+          .getByTestId('expensive')
+          .filter({ hasText: new RegExp(`^${EXPENSIVE}$`) })
+          .waitFor();
 
         const total = await page.getByTestId('total').textContent();
         const rows = page.getByTestId('products').locator('li');
