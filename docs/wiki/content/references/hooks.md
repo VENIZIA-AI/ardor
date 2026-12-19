@@ -64,8 +64,8 @@ Typed hooks for a store. Details: [Container and Redux hooks](./hooks/container#
 
 | Hook | Use it to | Returns |
 | --- | --- | --- |
-| <span id="dispatchhookcreate"></span>[`DispatchHook.create`](./hooks/container#dispatchhook-create) | Build typed dispatch hooks for a store | `{ useAppDispatch, useMultipleAppDispatch }` |
-| <span id="selectorhookcreate"></span>[`SelectorHook.create`](./hooks/container#selectorhook-create) | Build typed selector hooks for the state | `{ useAppSelector, useShallowEqualSelector, useDeepEqualSelector }` |
+| <span id="dispatchhook-create"></span>[`DispatchHook.create`](./hooks/container#dispatchhook-create) | Build typed dispatch hooks for a store | `{ useAppDispatch, useMultipleAppDispatch }` |
+| <span id="selectorhook-create"></span>[`SelectorHook.create`](./hooks/container#selectorhook-create) | Build typed selector hooks for the state | `{ useAppSelector, useShallowEqualSelector, useDeepEqualSelector }` |
 
 ## Admin
 
@@ -78,7 +78,7 @@ Translation, errors, the session, features, menus and the page head. Details: [A
 | <span id="usetranslate"></span>[`useTranslate`](./hooks/admin#translate) | Translate a typed message key | Translate function |
 | <span id="useuntypedtranslate"></span>[`useUntypedTranslate`](./hooks/admin#translate) | Translate a key known only at runtime | Translate function |
 | <span id="usenotifyerror"></span>[`useNotifyError`](./hooks/admin#notify-an-error-usenotifyerror) | Show an `ApplicationError` as a notification | Notification callback |
-| <span id="errortextresolve"></span>[`ErrorText.resolve`](./hooks/admin#errortext-resolve) | Choose the text an error shows, without React | `TErrorText` |
+| <span id="errortext-resolve"></span>[`ErrorText.resolve`](./hooks/admin#errortext-resolve) | Choose the text an error shows, without React | `TErrorText` |
 | <span id="userefreshtoken"></span>[`useRefreshToken`](./hooks/admin#userefreshtoken) | Refresh the session token | `() => Promise<boolean>` |
 | <span id="useroles"></span>[`useRoles`](./hooks/admin#useroles) | Read the roles of the signed-in user | `ReadonlySet<string>` |
 | <span id="usefeatures"></span>[`useFeatures`](./hooks/admin#usefeatures) | List the mounted features | `Array<TFeature>` |
