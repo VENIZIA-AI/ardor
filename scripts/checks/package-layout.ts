@@ -34,7 +34,7 @@ const TOP_LEVEL: Record<string, string[]> = {
   ],
   react: ['application', 'injection', 'redux', 'viewport', 'browser', 'editing'],
   admin: ['application', 'auth', 'data', 'error', 'feature', 'i18n', 'common'],
-  ardor: ['namespace', 'codemod', 'foreign', 'vite', 'repository', 'testing'],
+  ardor: ['namespace', 'foreign', 'vite', 'repository', 'testing'],
 };
 
 /** Folder names that hold code by kind instead of by domain. */

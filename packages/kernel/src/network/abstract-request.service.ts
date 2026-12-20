@@ -101,7 +101,7 @@ export abstract class AbstractNetworkRequestService extends BaseService {
       const verb = removed.length > 1 ? 'were' : 'was';
 
       throw getError({
-        message: `[${opts.owner}] ${removed.join(' and ')} ${verb} replaced by noAuth: { paths, regex }; run "bun run ardor codemod no-auth"`,
+        message: `[${opts.owner}] ${removed.join(' and ')} ${verb} replaced by noAuth: { paths, regex }`,
       });
     }
 

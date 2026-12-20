@@ -32,9 +32,6 @@
     "url": "git+https://github.com/VENIZIA-AI/ardor.git",
     "directory": "packages/ardor"
   },
-  "bin": {
-    "ardor": "./dist/codemod/cli/bin.js"
-  },
   "files": [
     "README.md",
     "LICENSE.md",
@@ -153,7 +150,6 @@
     "react-redux": ">=9.3.0",
     "react-router-dom": ">=7.18.4",
     "reflect-metadata": ">=0.2.2",
-    "typescript": "^6.0.0",
     "vite": ">=8.3.7"
   },
   "peerDependenciesMeta": {
@@ -167,9 +163,6 @@
       "optional": true
     },
     "@venizia/ignis-connectors": {
-      "optional": true
-    },
-    "typescript": {
       "optional": true
     },
     "vite": {
