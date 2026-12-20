@@ -45,7 +45,7 @@ lints and formats through a one-line `Makefile` that includes `make/project.mk`.
 | `.mcp.json` (gitignored) | Registers the `atlas` MCP server (VULCAN's atlas run against this checkout); `vulcan project sync` writes it on each machine - see [Atlas MCP server](/reference/atlas-mcp.md) |
 | `.githooks/` | `pre-commit` runs `make lint-all`; enabled by `make setup-hooks` |
 | `.github/workflows/` | Three own workflows: `ci.yml` (Checks: gates, build, tests, lint), `package-release.yml` (Release: one dispatch releases the packages it names), `deploy-docs.yml` (Docs: the wiki deploy and the atlas index as jobs) |
-| `bunfig.toml` | Bun's config for commands run at the root: only `telemetry = false`. Bun reads it only from the directory a command runs in, and no `minimumReleaseAge`: it would refuse the young versions that the floors at the latest need |
+| (no `bunfig.toml`) | The root `Makefile` exports `DO_NOT_TRACK := 1`, which turns Bun's telemetry off for every `make` target. No `minimumReleaseAge` is set anywhere: it would refuse the young versions that the floors at the latest need |
 | `Makefile`, `make/` | Every entry point; one job per `make/*.mk` file, `make/project.mk` is the per-package include; a bare `make` lists them |
 
 The feature packages of `shell` (`@shell-example/orders`, `@shell-example/catalog`) are workspace
