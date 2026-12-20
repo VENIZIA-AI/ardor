@@ -302,7 +302,9 @@ for (const [page, pageSnippets] of byPage) {
   );
 
   const run = Bun.spawnSync([TSC, '-p', project, '--pretty', 'false'], { cwd: dir });
-  const lines = `${run.stdout.toString()}${run.stderr.toString()}`.split('\n');
+  const output = `${run.stdout.toString()}${run.stderr.toString()}`;
+  const lines = output.split('\n');
+  const before = problems.length;
 
   for (const line of lines) {
     const found = DIAGNOSTIC.exec(line);
@@ -324,6 +326,13 @@ for (const [page, pageSnippets] of byPage) {
       ? owner.snippet.line + Number(lineNumber) - preludeLines
       : Number(lineNumber);
     problems.push(`${page}:${pageLine} error TS${code}: ${message}`);
+  }
+
+  // A compiler that died, was killed or is missing prints no diagnostic: that page did not pass.
+  if (run.exitCode !== 0 && problems.length === before) {
+    problems.push(
+      `${page}: tsc exited ${run.exitCode} with no diagnostic: ${output.trim().slice(0, 300)}`,
+    );
   }
 }
 
