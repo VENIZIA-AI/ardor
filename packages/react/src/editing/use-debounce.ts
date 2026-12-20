@@ -1,7 +1,8 @@
 import React from 'react';
 
 import { App } from '@venizia/ardor-kernel';
-import { DurationMultipliers, type IDuration } from '@venizia/ignis-helpers/common';
+import type { IDuration } from '@venizia/ignis-helpers/common';
+import { readDuration } from '../browser/read-duration.ts';
 
 /** The value `useDebounce` follows, how long it waits, and when it runs. */
 export interface IUseDebounceOptions<TValue> {
@@ -26,8 +27,11 @@ export const useDebounce = <TValue>(
   opts: IUseDebounceOptions<TValue>,
 ): IUseDebounceReturn<TValue> => {
   const { value, enabled = true } = opts;
-  const delayMs =
-    DurationMultipliers.toMilliseconds(opts.delay ?? null) ?? App.DEFAULT_DEBOUNCE_TIME;
+  const delayMs = readDuration({
+    name: 'useDebounce delay',
+    duration: opts.delay,
+    fallback: App.DEFAULT_DEBOUNCE_TIME,
+  });
 
   const [debouncedValue, setDebouncedValue] = React.useState<TValue>(value);
 

@@ -900,19 +900,15 @@ describe('useStoredState writeDelay', () => {
     expect(storage.getItem(KEY)).toBeNull();
   });
 
-  test('a delay that is not a number writes at once', () => {
+  test('a delay that is not a number is refused', () => {
     const storage = new FakeStorage();
     installFake(storage);
-    const { result } = renderHook(() => {
-      return useStoredState({ key: KEY, defaultValue: 0, writeDelay: millis(Number.NaN) });
-    });
 
-    act(() => {
-      return result.current.setValue(1);
-    });
-
-    expect(storage.writes).toEqual(['1']);
-    expect(jest.getTimerCount()).toBe(0);
+    expect(() => {
+      return renderHook(() => {
+        return useStoredState({ key: KEY, defaultValue: 0, writeDelay: millis(Number.NaN) });
+      });
+    }).toThrow('useStoredState writeDelay');
   });
 
   test('a delay of 0, or none, writes at once and sets no timer', () => {
