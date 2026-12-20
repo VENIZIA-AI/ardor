@@ -1,6 +1,6 @@
+import { GLOBAL_PATTERNS, PurityProbe } from '@venizia/dev-configs/checks';
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { GLOBAL_PATTERNS, PurityProbe } from '@venizia/dev-configs/checks';
 
 const PROCESS_PATTERN = GLOBAL_PATTERNS.find((g) => g.name === 'process')!;
 
@@ -17,7 +17,7 @@ describe('probeEntry', () => {
     expect(result.ok).toBe(true);
     expect(result.builtins).toEqual([]);
     expect(result.globals).toEqual([]);
-    expect(result.sizeBytes).toBeGreaterThan(0);
+    expect(result.size.value).toBeGreaterThan(0);
   }, 60_000);
 
   // Asserts `builtins`, never `buildError` alone: a `buildError` of

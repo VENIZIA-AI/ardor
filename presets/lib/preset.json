@@ -1,8 +1,10 @@
 {
   "presetVersion": 1,
-  "summary": "An ARDOR feature package: one Features.define, a test that mounts it in a probe application, typecheck, lint and test. No bundler and no dev server.",
+  "summary": "An ARDOR feature package: one Feature.define, a test that mounts it in a probe application, typecheck, lint and test. No bundler and no dev server.",
   "dependencies": {},
   "devDependencies": {
+    "@reduxjs/toolkit": "catalog:",
+    "@tanstack/react-query": "catalog:",
     "@types/bun": "catalog:",
     "@types/react": "catalog:",
     "@venizia/ardor": "workspace:^",
@@ -13,33 +15,39 @@
     "@venizia/ignis-helpers": "catalog:",
     "@venizia/ignis-inversion": "catalog:",
     "@venizia/ignis-kernel": "catalog:",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
+    "ra-core": "catalog:",
+    "ra-i18n-polyglot": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-redux": "catalog:",
     "react-router-dom": "catalog:",
     "reflect-metadata": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {
+    "@reduxjs/toolkit": "catalog:",
+    "@tanstack/react-query": "catalog:",
     "@venizia/ardor": "workspace:^",
+    "ra-core": "catalog:",
+    "ra-i18n-polyglot": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-redux": "catalog:",
     "react-router-dom": "catalog:",
     "reflect-metadata": "catalog:"
   },
   "scripts": {
     "typecheck": "bun check --no-pretty -p tsconfig.json",
-    "lint": "devz lint",
-    "lint:fix": "devz lint --fix",
+    "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0",
+    "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix --rule=arrow-body-style:off",
+    "fmt": "bun --config=.configs/formatters/fmt.toml fmt --no-script",
     "test": "bun test",
     "clean": "devz clean"
   },
   "checks": ["typecheck", "lint", "test"],
   "imports": { "#src/*.json": "./src/*.json", "#src/*": "./src/*.js" },
   "exports": { ".": "./src/index.ts" },
-  "packageFields": { "type": "module", "sideEffects": false, "engines": { "bun": ">=1.4" } },
+  "packageFields": { "type": "module", "sideEffects": false, "engines": { "bun": ">=1.5" } },
   "files": "./files",
   "atlas": []
 }

@@ -26,18 +26,17 @@
     "docs:preview": "vitepress preview site"
   },
   "devDependencies": {
+    "@module-federation/vite": "catalog:",
     "@types/bun": "catalog:",
     "@venizia/dev-configs": "catalog:",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "pagefind": "1.6.0",
     "typescript": "catalog:",
     "vitepress": "^1.6.4",
-    "vue": "^3.5.47",
-    "yaml": "2.9.1"
+    "vue": "catalog:",
+    "yaml": "2.9.1",
+    "zod": "^4.6.7"
   },
   "engines": {
-    "bun": ">=1.4"
+    "bun": ">=1.5"
   }
 }

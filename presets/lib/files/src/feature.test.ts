@@ -1,14 +1,14 @@
 import 'reflect-metadata';
 
-import { describe, expect, test } from 'bun:test';
+import { feature } from '#src/feature';
 import {
   BaseArdorApplication,
-  Features,
+  CoreBindings,
+  Feature,
   type IApplicationInfo,
   type IFeatureBase,
 } from '@venizia/ardor';
-
-import { feature } from '#src/feature';
+import { describe, expect, test } from 'bun:test';
 
 class ProbeApplication extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
@@ -19,7 +19,9 @@ class ProbeApplication extends BaseArdorApplication {
     return [feature];
   }
 
-  bindContext(): void {}
+  bindContext(): void {
+    this.bind({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }).toValue({ url: '/api' });
+  }
 }
 
 describe('the {{lib}} feature', () => {
@@ -32,6 +34,6 @@ describe('the {{lib}} feature', () => {
 
     await application.start();
 
-    expect(Features.read({ container: application })).toEqual([feature]);
+    expect(Feature.read({ container: application })).toEqual([feature]);
   });
 });

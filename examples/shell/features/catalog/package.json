@@ -6,15 +6,18 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./constants": "./src/constants.ts"
-  },
-  "dependencies": {
-    "@venizia/ardor": "workspace:*",
-    "ra-core": "catalog:",
-    "react": "catalog:"
+    "./constants": "./src/common/constants.ts"
   },
   "devDependencies": {
     "@types/react": "catalog:",
-    "@venizia/dev-configs": "catalog:"
+    "@venizia/ardor": "workspace:*",
+    "@venizia/dev-configs": "catalog:",
+    "ra-core": "catalog:",
+    "react": "catalog:"
+  },
+  "peerDependencies": {
+    "@venizia/ardor": "workspace:^",
+    "ra-core": "catalog:",
+    "react": "catalog:"
   }
 }

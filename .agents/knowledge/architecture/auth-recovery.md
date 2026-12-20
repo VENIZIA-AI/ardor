@@ -2,18 +2,18 @@
 type: Concept
 title: Auth recovery
 description: How ARDOR's network layer recovers from a 401 by refreshing the auth token once and retrying the failed request, through the refreshToken and onAuthFailure hooks of the network service, and how DefaultAuthProvider/DefaultAuthService fit around it.
-resource: packages/kernel/src/base/services/network-request.ts
+resource: packages/kernel/src/network/request.service.ts
 tags: [architecture, auth, network, recovery, kernel]
 ---
 
-Auth recovery is the retry-on-401 logic built into `DefaultNetworkRequestService` (packages/kernel/src/base/services/network-request.ts). It lets a request that fails with 401 attempt a single token refresh and one retry, instead of forcing every caller to hand-roll refresh logic.
+Auth recovery is the retry-on-401 logic built into `DefaultNetworkRequestService` (packages/kernel/src/network/request.service.ts). It lets a request that fails with 401 attempt a single token refresh and one retry, instead of forcing every caller to hand-roll refresh logic.
 
 The options hold data: `authRecovery.refreshTokenPath`. The behaviour is two protected hooks of the service, each overridden in a subclass: `refreshToken(): Promise<boolean>` (resolve `true` once the token is refreshed, `false` when there is nothing to refresh - the default without a `refreshTokenPath` or an auth service - or when the session changed while the request was in flight (another user signed in, the user signed out or another tab refreshed: the new token is not saved), and throw when the refresh failed). With a path and the auth service (`DefaultRestDataProvider.value(container)` hands it over from `CoreBindings.DEFAULT_AUTH_SERVICE`), the default POSTs to the path with no body and saves the new token with the stored `userId` through `saveAuth` (a refresh keeps the same user; the answer's own user id is not read), re-passing the stored `username`, `referenceId` and `provider` because `saveAuth` blanks what it is not given, and never passing roles; `readRefreshedToken({ data })` reads only the token and throws without one and `onAuthFailure(): Promise<void>` (runs once when `refreshToken` threw; a no-op by default).
 
 ## The flow
 
 1. A request comes back with status 401.
-2. The service asks its `AuthRecoveryHelper` (`packages/kernel/src/helpers/networks/auth-recovery.ts`) `canRecover({ paths })`. This returns false (no recovery attempted) when:
+2. The service asks its `AuthRecoveryHelper` (`packages/kernel/src/auth/recovery.helper.ts`) `canRecover({ paths })`. This returns false (no recovery attempted) when:
    - the path is a [no-auth path](/architecture/no-auth-paths.md) (`isNoAuthPath`), or
    - the path matches `authRecovery.refreshTokenPath` - the refresh-token endpoint itself must never trigger a recovery loop on its own failure.
 3. If recovery is allowed, the service calls its public `refresh()`.
@@ -26,7 +26,7 @@ This whole scheme sits below the [data provider pipeline](/architecture/data-pro
 
 ## Sharing it with an HTTP repository
 
-`getDataSourceAuth(opts?)` returns an `IDataSourceAuth` for an `HttpDataSource` (IGNIS connectors `>=0.2.1-4`), four settings whose hooks IGNIS calls on every send, the retry included, with the request's `{ paths }`:
+`getDataSourceAuth(opts?)` returns an `IDataSourceAuth` for an `HTTPDataSource` (IGNIS connectors `>=0.2.1-4`), four settings whose hooks IGNIS calls on every send, the retry included, with the request's `{ paths }`:
 - `resolvers.headers` is `getSessionHeaders()` (the timezone, then what `setHeaders({ headers })` holds now), plus `getTracingHeaders()` (channel and tracing id) when `opts` carries `restDataProviderOptions` and `applicationInfo`. The data provider's own `getDataSourceAuth()` passes both; `getNetworkService().getDataSourceAuth()` passes neither. `getRequestProps` builds its headers from the same two methods, so the two transports cannot drift.
 - `resolvers.authToken` is `resolveAuthToken()`, except `undefined` where `isNoAuthPath({ resource: paths[0], paths })` holds, which is every path when `noAuth.regex` is `/./`.
 - `onUnauthorized` is `refresh()` gated by `AuthRecoveryHelper.canRecover({ paths })`, the data provider's own gate: no refresh on a no-auth path or on the refresh path. A 401 from a repository otherwise joins the same in-flight refresh promise as the data provider's. The context's `signal` is deliberately unused: the refresh is shared, and IGNIS does not retry a call aborted meanwhile. `resolvers.authToken` records the session (user id and token) each request is sent under in a `WeakMap` keyed by the context object IGNIS passes to both hooks; `onUnauthorized` then rejects with `SESSION_CHANGED_CODE` (no refresh, no retry; the retry of such a request also carries no token) when that user is gone, `true` (retry, no refresh) when the same user holds another token, and refreshes only when the sending session is still the signed-in one. `doRequest` applies the same rule and rejects a late 401 with `SESSION_CHANGED_CODE`, which `DefaultAuthProvider.checkError` resolves.
@@ -34,7 +34,7 @@ This whole scheme sits below the [data provider pipeline](/architecture/data-pro
 
 Pinned by the `getDataSourceAuth` block in `network-request.test.ts` (session headers set after construction, channel and tracing id, no token on a no-auth path, none with `noAuth: { regex: /./ }`, no refresh on a no-auth 401, the code under `error`) and one in admin `rest-data.test.ts`.
 
-It only holds if every consumer resolves the same network service. Declare the data provider with `@provide` in a `@configuration()` class, so `registerArtifacts()` binds it as a singleton; a bare `bind().toProvider(DefaultRestDataProvider)` is transient. See [DI in the browser](/architecture/di-in-the-browser.md).
+It only holds if every consumer resolves the same network service. Declare the data provider with `@provide` in a `@configuration()` class, so the application binds it as a singleton once `artifacts()` lists the configuration; a bare `bind().toProvider(DefaultRestDataProvider)` is transient. See [DI in the browser](/architecture/di-in-the-browser.md).
 
 ## Headers and auth token
 
@@ -50,7 +50,7 @@ Recovery only covers a 401 returned by the server. When no token exists at all, 
 
 ## DefaultAuthProvider and DefaultAuthService
 
-`DefaultAuthProvider` (packages/admin/src/providers/auth.ts) is the react-admin `authProvider` built on top of this. It does not itself implement the refresh/retry loop - that lives in the network service - but it is the layer that keeps the stored session consistent with recovery outcomes:
+`DefaultAuthProvider` (packages/admin/src/auth/provider.ts) is the react-admin `authProvider` built on top of this. It does not itself implement the refresh/retry loop - that lives in the network service - but it is the layer that keeps the stored session consistent with recovery outcomes:
 
 What each method does - `login`, `checkError` with its 401 and 403 branches, `logout`, `refreshToken()`, the session hooks `onSessionStarted` and `onSessionCleared` with `sessionHookTimeout` - is in `docs/wiki/content/references/auth-provider.md`. One point belongs here: `authService.cleanUp()` is the single place session state is torn down, and `logout`, the 401 branch of `checkError` and the service's `onAuthFailure` should all go through it, so a failed silent refresh and an explicit logout leave the app in the same state.
 

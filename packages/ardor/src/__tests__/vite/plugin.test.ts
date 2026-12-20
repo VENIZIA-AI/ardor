@@ -1,14 +1,11 @@
+import { buildInfoFile } from '#src/vite/build-info.plugin';
+import type { IBuildInfoFile } from '@venizia/ardor-kernel';
+import { BuildInfoEnvironmentKeys, BuildInfoResolver } from '@venizia/ignis-boot/build-info';
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-
-import type { IBuildInfoFile } from '@venizia/ardor-kernel';
-import { BuildInfoEnvironmentKeys, BuildInfoResolver } from '@venizia/ignis-boot/build-info';
 import { build, createServer, type ViteDevServer } from 'vite';
-
-import { buildInfoFile } from '@/vite/plugin';
-
-import { makeScratch, removeScratch, writeFiles } from './fixture';
+import { makeScratch, removeScratch, writeFiles } from './fixture.ts';
 
 const appFiles = {
   'package.json': JSON.stringify({
@@ -50,7 +47,9 @@ const setPipelineEnvironment = () => {
 };
 
 const restoreEnvironment = () => {
-  for (const [key, value] of Object.entries(saved)) {
+  const savedEntries = Object.entries(saved);
+
+  for (const [key, value] of savedEntries) {
     if (value === undefined) {
       delete process.env[key];
     } else {
@@ -83,13 +82,20 @@ describe('buildInfoFile', () => {
     });
   };
 
-  const readEmitted = (opts: { path: string }): IBuildInfoFile =>
-    JSON.parse(readFileSync(join(root, opts.path), 'utf8'));
+  const readEmitted = (opts: { path: string }): IBuildInfoFile => {
+    return JSON.parse(readFileSync(join(root, opts.path), 'utf8'));
+  };
 
   test('refuses a file name with a .. segment or a leading slash when it is created', () => {
-    expect(() => buildInfoFile({ fileName: '../build-info.json' })).toThrow('fileName');
-    expect(() => buildInfoFile({ fileName: 'a/../b.json' })).toThrow('fileName');
-    expect(() => buildInfoFile({ fileName: '/build-info.json' })).toThrow('fileName');
+    expect(() => {
+      return buildInfoFile({ fileName: '../build-info.json' });
+    }).toThrow('fileName');
+    expect(() => {
+      return buildInfoFile({ fileName: 'a/../b.json' });
+    }).toThrow('fileName');
+    expect(() => {
+      return buildInfoFile({ fileName: '/build-info.json' });
+    }).toThrow('fileName');
   });
 
   test('a build writes the stamp of the pipeline, the app and its installed framework versions', async () => {
@@ -122,14 +128,16 @@ describe('buildInfoFile', () => {
 
   test('a second build of the same plugin stamps its own time', async () => {
     const plugin = buildInfoFile({ root });
-    const buildOnce = (opts: { outDir: string }) =>
-      build({
+
+    const buildOnce = (opts: { outDir: string }) => {
+      return build({
         root,
         configFile: false,
         logLevel: 'silent',
         plugins: [plugin],
         build: { outDir: opts.outDir, rolldownOptions: { input: 'src/main.ts' } },
       });
+    };
 
     await buildOnce({ outDir: 'dist-a' });
     await Bun.sleep(5);

@@ -23,7 +23,24 @@
  * };
  * ```
  */
-export * as Ardor from './ardor';
+export * as Ardor from './namespace/index.ts';
 export * from '@venizia/ardor-kernel';
 export * from '@venizia/ardor-react';
 export * from '@venizia/ardor-admin';
+export {
+  controller,
+  ControllerTransports,
+  type IIPCControllerMetadata,
+} from '@venizia/ignis-kernel/metadata';
+export {
+  ForeignComponent,
+  ForeignHostProvider,
+  type IForeignComponentOptions,
+  type IForeignHostProviderProps,
+} from './foreign/component/index.ts';
+export {
+  BaseIPCController,
+  type IIPCComponentOptions,
+  IPCBindingKeys,
+  IPCComponent,
+} from './foreign/controller/index.ts';

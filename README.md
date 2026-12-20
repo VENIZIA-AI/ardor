@@ -9,7 +9,7 @@
 [![Docs](https://img.shields.io/badge/Docs-ardor.venizia.ai-0369A1.svg?style=flat-square)](https://ardor.venizia.ai)
 [![npm](https://img.shields.io/npm/v/@venizia/ardor.svg?style=flat-square&color=cb3837&label=@venizia/ardor)](https://www.npmjs.com/package/@venizia/ardor)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3DA639.svg?style=flat-square)](LICENSE.md)
-[![Bun](https://img.shields.io/badge/Bun-%E2%89%A51.4-f472b6.svg?style=flat-square&logo=bun&logoColor=white)](https://bun.sh)
+[![Bun](https://img.shields.io/badge/Bun-%E2%89%A51.5-f472b6.svg?style=flat-square&logo=bun&logoColor=white)](https://bun.sh)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178C6.svg?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
 [Documentation](https://ardor.venizia.ai) &#8226;
@@ -31,10 +31,8 @@ release can carry a breaking change, labeled in the
 
 ## Get started
 
-The command uses `@venizia/vulcan@next` until the stable release; then drop `@next`.
-
 ```bash
-bun x @venizia/vulcan@next project init --preset ardor --project demo --frontend-dir apps --app admin
+bun x @venizia/vulcan project init --preset ardor --project demo --frontend-dir apps --app admin
 cd demo && make dev    # the admin on http://localhost:5173/
 ```
 
@@ -98,7 +96,7 @@ projects are in [`examples/`](examples/).
 
 ## Contributing
 
-Bun 1.4 or later; pull requests target `develop`. See [CONTRIBUTING.md](CONTRIBUTING.md). MIT
+Bun 1.5 or later; pull requests target `develop`. See [CONTRIBUTING.md](CONTRIBUTING.md). MIT
 licensed - see [LICENSE.md](LICENSE.md). Questions: [GitHub Issues](https://github.com/VENIZIA-AI/ardor/issues).
 
 ---

@@ -10,12 +10,12 @@ This page lists the main public types of ARDOR, not every exported type (the hoo
 ```ts
 import type { IdType, ISendParams, TValueOrPromise } from '@venizia/ardor';
 
-export interface UserItem {
+export interface IUserItem {
   id: IdType;
   title: string;
 }
 
-export const loadUser = (opts: { id: IdType }): TValueOrPromise<UserItem> => {
+export const loadUser = (opts: { id: IdType }): TValueOrPromise<IUserItem> => {
   return { id: opts.id, title: 'Sample' };
 };
 
@@ -25,8 +25,6 @@ export const exportParams: ISendParams = {
 ```
 
 ## @venizia/ardor-kernel
-
-Source files: `packages/kernel/src/common/types.ts`, `packages/kernel/src/common/constants.ts`, `packages/kernel/src/common/keys.ts`, and `packages/kernel/src/base/services/network-request.ts`.
 
 ### Primitives and value helpers
 
@@ -47,17 +45,20 @@ Source files: `packages/kernel/src/common/types.ts`, `packages/kernel/src/common
 ```ts
 import type { IdType, TFullPaths, TPaths, TValueOf, ValueOptional } from '@venizia/ardor';
 
-export interface UserRecord {
+export interface IUserRecord {
   id: IdType;
   name: string;
   email?: string;
   meta: { role: string };
 }
 
-export type UserValues = TValueOf<UserRecord>;
-export type NewUser = ValueOptional<UserRecord, 'email'>;
-export type UserPath = TPaths<UserRecord>;
-export type UserLeaf = TFullPaths<UserRecord>;
+export type TUserValues = TValueOf<IUserRecord>;
+
+export type TNewUser = ValueOptional<IUserRecord, 'email'>;
+
+export type TUserPath = TPaths<IUserRecord>;
+
+export type TUserLeaf = TFullPaths<IUserRecord>;
 ```
 
 ### Network and options
@@ -77,17 +78,18 @@ export type UserLeaf = TFullPaths<UserRecord>;
 | `INoAuthOptions` | `interface` | Unauthenticated paths configuration, used in network services. | `paths`, e.g. `['/auth/sign-in']`; `regex` |
 | `TNoAuthPathRegex` | `type` | Regex patterns matched against no-auth request paths. | `string \| RegExp \| Array<string \| RegExp>` |
 | `IAuthRecoveryOptions` | `interface` | Configuration for session refresh endpoint, used in network auth recovery. | `refreshTokenPath`, e.g. `'/auth/refresh'` |
-| `IRestDataProviderOptions` | `interface` | Configuration options for REST data provider (URL, headers, channel, auth recovery, no-auth). | - |
+| `IRestDataProviderOptions` | `interface` | Configuration options for REST data provider (URL, headers, channel, timeout, auth recovery, no-auth). | - |
 | `ISignInSession` | `interface` | Session data extracted on login, used in sign-in lifecycle hooks. | `userId`, `token`, `roles` |
 | `TAuthProviderOptions` | `type` | The value of `CoreBindings.AUTH_PROVIDER_OPTIONS`: `{ use: false }`, or `{ use: true }` with the paths below. | `use`, `paths` |
 | `IAuthProviderOptions` | `interface` | Auth provider endpoint paths, the `use: true` half of `TAuthProviderOptions`. | `paths.signIn`, e.g. `'/auth/sign-in'`; `paths.checkAuth`; `paths.afterLogin` |
-| `IAuthTokenRecord` | `interface` | Auth token payload, returned by `resolveAuthToken()`. | `value`, `type`, `provider` |
+| `IAuthTokenRecord` | `interface` | Auth token payload, returned by `resolveAuthToken()`. | `value`, `type`, `provider`, `userId` |
 | `IStoredAuthUser` | `interface` | The stored identity `getUser()` returns; every field is absent when nothing is stored; it has no index signature. | `userId`, `username`, `referenceId`, `provider` |
-| `IDataSourceRequestContext` | `interface` | Request context supplied to `HttpDataSource` auth hooks. | `paths` |
+| `IDataSourceRequestContext` | `interface` | Request context supplied to `HTTPDataSource` auth hooks. | `paths`, `url` |
 | `IDataSourceAuth` | `interface` | Bridge settings returned by `getDataSourceAuth()`. | `resolvers` (`authToken`, `headers`), `onUnauthorized`, `errorRootKey` |
 | `IApplicationInfo` | `interface` | Application metadata, bound under `CoreBindings.APPLICATION_INFO`. | `name`, `version`, `description`, `id`, `author`; extends IGNIS's `IApplicationInfo`, so your own keys read as `unknown` |
 | `IFeatureBase` | `interface` | Base feature configuration, bound under `CoreBindings.FEATURES`. | `name`, `configurations`, `artifacts`, `permissions` |
-| `IArdorArtifactIndex` | `interface` | Artifact registry index emitted by code generation and verified at application `start()`. | - |
+| `IArtifactIndex` | `interface` | One artifact index: classes grouped by kind, as IGNIS reads it. | - |
+| `TArtifactIndexInput` | `type` | What `artifacts()` returns: an index, a group such as `AutoArtifacts`, `{ when, index }`, or an array of them. | - |
 | `IPermissionProvider` | `interface` | Authorization checker contract, bound under `CoreBindings.PERMISSION_PROVIDER`. | `canAccess` |
 | `IArdorApplication` | `interface` | Application lifecycle contract implemented by `AbstractArdorApplication`. | - |
 
@@ -97,7 +99,7 @@ export type UserLeaf = TFullPaths<UserRecord>;
 
 | Class | Kind | Definition and usage | Shape |
 |---|---|---|---|
-| `CoreBindings` | `class` | The twelve container keys, each made by `BindingKeys.build<T>` with the type of its value. | - |
+| `CoreBindings` | `class` | The twelve container keys, each made by `BindingKey.build<T>` with the type of its value. | - |
 | `ICoreBindingTypes` | `interface` | Empty in the kernel. `@venizia/ardor-admin` merges the types of the provider keys and the i18n options into it. | `restDataProvider`, `authProvider`, `i18nProvider`, `i18nProviderOptions` (merged) |
 | `TCoreBindingType<TName>` | `type` | The type merged into `ICoreBindingTypes` under `TName`, or `unknown` when nothing merged it. | - |
 | `LocalStorageKeys` | `class` | The local storage keys for tokens, identities, and permissions, and the three prefixes. | `KEY_AUTH_*`, `PREFIX_AUTH`, `PREFIX_STORE`, `PREFIX_PREFS` |
@@ -106,30 +108,25 @@ export type UserLeaf = TFullPaths<UserRecord>;
 | `Environments` | `class` | Environment constants; extends `ConstClass`, so `values()` and `isValid`. | `DEVELOPMENT`, `PRODUCTION` |
 | `RequestCountData` | `class` | Count mode constants; extends `ConstClass`, so `values()` and `isValid`. | `DATA_ONLY: '0'`, `DATA_WITH_COUNT: '1'` |
 | `RequestChannel` | `class` | Client channel constant; extends `ConstClass`, so `values()` and `isValid`. | `WEB: '100_WEB'` |
-| `App` | `class` | Runtime defaults: the timezone, its offset and the debounce time. | `TIMEZONE`, `TIMEZONE_OFFSET`, `DEFAULT_DEBOUNCE_TIME` |
+| `App` | `class` | Runtime defaults: the timezone, its offset, the debounce time and the token type. | `TIMEZONE`, `TIMEZONE_OFFSET`, `DEFAULT_DEBOUNCE_TIME`, `TOKEN_TYPE` |
 
 ### Repositories (@venizia/ardor/repository)
 
-Source files: `packages/ardor/src/repository/index.ts` and `packages/kernel/src/base/repositories/index.ts`.
-
 | Type | Kind | Definition and usage | Shape |
 |---|---|---|---|
-| `HttpDataSource` | `class` | Transport class managing HTTP requests for repositories. | - |
-| `HttpRepository<E, P>` | `class` | Typed CRUD repository reading and writing a backend resource. | - |
-| `IHttpDataSourceSettings` | `interface` | Constructor options for `HttpDataSource`. | `baseUrl`, headers, auth token, resolvers, retry hook |
-| `IHttpReadResult<R>` | `interface` | Response from `HttpDataSource.read` containing rows, range flag, and count. | - |
-| `IHttpWriteResult<R>` | `interface` | Response from `HttpDataSource.write` containing affected rows, count, and extras. | - |
-| `IHttpCallOptions` | `interface` | Per-request options accepted by repository calls. | `headers`, `signal` |
-| `IAuthToken` | `interface` | Authentication token shape accepted by `HttpDataSource`. | `value`, `type`, `provider` |
-| `THttpHeaders` | `type` | Header inputs accepted by `HttpDataSource`. | `Headers \| Array<[string, string]> \| Record<string, string>` |
-| `THttpBody` | `type` | Request body types accepted by `HttpDataSource`. | `string \| object` |
+| `HTTPDataSource` | `class` | Transport class managing HTTP requests for repositories. | - |
+| `HTTPRepository<E, P>` | `class` | Typed CRUD repository reading and writing a backend resource. | - |
+| `IHTTPDataSourceSettings` | `interface` | Constructor options for `HTTPDataSource`. | `baseURL`, `errorRootKey`, `headers`, `authToken`, `resolvers`, `onUnauthorized`, `fetch` |
+| `IHTTPReadResult<R>` | `interface` | Response from `HTTPDataSource.read`: the rows, whether a `Content-Range` came, its total and skip, and the extras. | - |
+| `IHTTPWriteResult<R>` | `interface` | Response from `HTTPDataSource.write`: the rows, the count, the status and the extras. | - |
+| `IHTTPCallOptions` | `interface` | Per-request options accepted by repository calls. | `headers`, `signal` |
+| `IAuthToken` | `interface` | Authentication token shape accepted by `HTTPDataSource`. | `value`, `type`, `provider` |
+| `THTTPBody` | `type` | Request body types accepted by `HTTPDataSource`. | `string \| object` |
 | `TExtraRequest` | `type` | Request specification for list extras (`x-request-extra`). | - |
 | `TExtraResult<T>` | `type` | Type extraction helper for list extras returned in `x-response-extra`. | - |
-| `HttpExtraRequest` | `class` | Utility converting list extra definitions into `x-request-extra` header values. | - |
+| `HTTPExtraRequest` | `class` | Utility converting list extra definitions into `x-request-extra` header values. | - |
 
 ## @venizia/ardor-react
-
-Source file: `packages/react/src/hooks/use-injectable.ts`.
 
 | Type | Kind | Definition and usage | Shape |
 |---|---|---|---|
@@ -139,23 +136,21 @@ Source file: `packages/react/src/hooks/use-injectable.ts`.
 
 ## @venizia/ardor-admin
 
-Source files: `packages/admin/src/common/types.ts` and `packages/admin/src/features/feature.ts`.
-
 | Type | Kind | Definition and usage | Shape |
 |---|---|---|---|
 | `TReactAdminDataProvider<TResource>` | `type` | Nine standard react-admin data methods with positional arguments `(resource, params)`. | - |
 | `IDataProvider<TResource>` | `interface` | ARDOR data provider contract extending react-admin with `send`, `getNetworkService`, and `getDataSourceAuth`. | - |
 | `TReactAdminAuthProvider` | `type` | Standard react-admin auth provider contract. | `login`, `logout`, `checkAuth`, `checkError`, `getIdentity`, `getPermissions`, `canAccess` |
 | `IAuthProvider` | `interface` | ARDOR auth provider extending react-admin with `getRoles` and `refreshToken`. | - |
-| `II18nProviderOptions` | `interface` | i18n configuration options, bound under `CoreBindings.I18N_PROVIDER_OPTIONS`. | `i18nSources`, `languages` |
+| `II18nProviderOptions` | `interface` | i18n configuration options, bound under `CoreBindings.I18N_PROVIDER_OPTIONS`. | `i18nSources`, `locale`, `fallback`, `languages` |
 | `TI18nSource` | `type` | The messages of one locale, loaded the first time the locale is used. | an object, or a loader `() => Promise<object>` |
 | `IArdorApplicationProps` | `interface` | Props accepted by `<ArdorApplication>`, plus the `CoreAdmin` props. | `container`, `logger`, `reduxStore`, `suspense`, `accessDenied`, `resources`, `routes`, `features` |
-| `TFeature` | `type` | Full admin feature specification extending `IFeatureBase` with resources, custom routes, and messages. | - |
+| `TFeature` | `type` | Full admin feature specification extending `IFeatureBase` with resources, custom routes, menu entries and messages; the `TExtension` parameter adds your own fields. | - |
 | `TFeatureMessages` | `type` | Feature message dictionary or lazy message bundle loaders keyed by locale. | - |
 
 ## Related
 
-- [Binding keys](binding-keys) - container binding keys and storage keys
-- [Data provider](data-provider) - data provider contract and options
-- [Auth provider](auth-provider) - auth provider contract and options
-- [Hooks](hooks) - React hooks and context types
+- [Binding keys](binding-keys): container binding keys and storage keys
+- [Data provider](data-provider): data provider contract and options
+- [Auth provider](auth-provider): auth provider contract and options
+- [Hooks](hooks): React hooks and context types

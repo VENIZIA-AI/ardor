@@ -1,4 +1,4 @@
-import { defineConfig, type DefaultTheme } from 'vitepress';
+import { type DefaultTheme, defineConfig } from 'vitepress';
 import { changelogPageData } from './theme/shared/changelog-entries.ts';
 import { writeChangelogFeed } from './theme/shared/changelog-loader.ts';
 import { venziaCodeTheme } from './theme/shared/code-theme.ts';
@@ -8,6 +8,7 @@ import { WikiTheme } from './theme/shared/wiki-theme.ts';
 const THEME = WikiTheme.read({
   manifest: new URL('../../../../.agents/vulcan.manifest.json', import.meta.url).pathname,
 });
+
 const ACCENT_2 = '#0091ea';
 
 // Every page under content/ must be reachable from a sidebar below - scripts/check-sidebar.mts fails
@@ -45,6 +46,10 @@ const guidesSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'A form with validation', link: '/guides/scenarios/a-form-with-validation' },
       { text: 'Call a custom endpoint', link: '/guides/scenarios/call-a-custom-endpoint' },
       { text: 'Theme the preset app', link: '/guides/scenarios/theme-the-app' },
+      {
+        text: 'Load an app written in any framework',
+        link: '/guides/scenarios/load-an-app-from-any-framework',
+      },
     ],
   },
   {
@@ -57,15 +62,13 @@ const guidesSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Resources and pages', link: '/guides/core-concepts/resources-and-pages' },
       { text: 'Dependency injection', link: '/guides/core-concepts/dependency-injection' },
       { text: 'Auto boot', link: '/guides/core-concepts/auto-boot' },
+      { text: 'Auto boot errors', link: '/guides/core-concepts/auto-boot-errors' },
     ],
   },
   {
     text: 'Migrations',
     collapsed: false,
-    items: [
-      { text: 'Upgrading ARDOR', link: '/guides/migrations/upgrading-ardor' },
-      { text: 'From @minimaltech/ra-core-infra', link: '/guides/migrations/from-ra-core-infra' },
-    ],
+    items: [{ text: 'Upgrading ARDOR', link: '/guides/migrations/upgrading-ardor' }],
   },
 ];
 
@@ -97,7 +100,20 @@ const referencesSidebar: DefaultTheme.SidebarItem[] = [
     collapsed: false,
     items: [
       { text: 'Repositories', link: '/references/repository' },
-      { text: 'Hooks', link: '/references/hooks' },
+      {
+        text: 'Hooks',
+        link: '/references/hooks',
+        collapsed: true,
+        items: [
+          { text: 'Container and Redux', link: '/references/hooks/container' },
+          { text: 'Admin', link: '/references/hooks/admin' },
+          { text: 'Editing and UI', link: '/references/hooks/editing' },
+          { text: 'Element size, viewport and network', link: '/references/hooks/browser' },
+          { text: 'useStoredState', link: '/references/hooks/stored-state' },
+        ],
+      },
+      { text: 'Runtime config', link: '/references/runtime-config' },
+      { text: 'Browser storage and clipboard', link: '/references/browser-helpers' },
       { text: 'Testing', link: '/references/testing' },
     ],
   },
@@ -112,6 +128,21 @@ const extensionsSidebar: DefaultTheme.SidebarItem[] = [
       { text: 'Socket.IO client', link: '/extensions/socket-client' },
       { text: 'CountRestDataProvider', link: '/extensions/count-provider' },
       { text: 'Non-HTTP transport', link: '/extensions/custom-transport' },
+    ],
+  },
+  {
+    text: 'Foreign applications',
+    collapsed: false,
+    items: [
+      { text: 'Overview', link: '/extensions/foreign-applications/' },
+      { text: 'Host', link: '/extensions/foreign-applications/host' },
+      { text: 'Remote', link: '/extensions/foreign-applications/remote' },
+      { text: 'Channel', link: '/extensions/foreign-applications/ipc' },
+      { text: 'Leave check', link: '/extensions/foreign-applications/leave-check' },
+      { text: 'Frames', link: '/extensions/foreign-applications/frames' },
+      { text: 'Frame options', link: '/extensions/foreign-applications/frame-options' },
+      { text: 'Testing', link: '/extensions/foreign-applications/testing' },
+      { text: 'Reference', link: '/extensions/foreign-applications/reference' },
     ],
   },
 ];
@@ -144,7 +175,9 @@ const config = defineConfig({
     'changelogs/:version/log.md': 'changelogs/:version.md',
     'changelogs/upgrade/:version.md': 'changelogs/:version/upgrade.md',
   },
-  transformPageData: (pageData) => changelogPageData({ pageData }),
+  transformPageData: (pageData) => {
+    return changelogPageData({ pageData });
+  },
   outDir: './.vitepress/dist',
   title: 'ARDOR',
   description:

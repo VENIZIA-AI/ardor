@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ardor-kernel",
-  "version": "0.5.0",
+  "version": "0.5.1-7",
   "description": "ARDOR kernel - the isomorphic core of the ARDOR frontend framework: application base on IGNIS inversion, service and provider bases, request/auth constants, binding keys, the network request service, runtime config and the HTTP repository (from IGNIS). No React and no react-admin.",
   "keywords": [
     "ardor",
@@ -45,6 +45,9 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "imports": {
+    "#src/*": "./src/*.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -52,9 +55,9 @@
       "default": "./dist/index.js"
     },
     "./repository": {
-      "types": "./dist/base/repositories/index.d.ts",
-      "import": "./dist/base/repositories/index.js",
-      "default": "./dist/base/repositories/index.js"
+      "types": "./dist/repository/index.d.ts",
+      "import": "./dist/repository/index.js",
+      "default": "./dist/repository/index.js"
     },
     "./testing": {
       "types": "./dist/testing/index.d.ts",
@@ -67,6 +70,9 @@
     "access": "public"
   },
   "scripts": {
+    "fmt": "bun --config=../../.configs/formatters/fmt.toml fmt --no-script",
+    "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0",
+    "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix --rule=arrow-body-style:off",
     "prepublishOnly": "make rebuild"
   },
   "devDependencies": {
@@ -78,20 +84,16 @@
     "@venizia/ignis-helpers": "catalog:",
     "@venizia/ignis-inversion": "catalog:",
     "@venizia/ignis-kernel": "catalog:",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "reflect-metadata": "catalog:",
     "size-limit": "catalog:",
-    "tsc-alias": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {
-    "@venizia/ignis-connectors": "^0.5.0",
-    "@venizia/ignis-filter": "^0.5.0",
-    "@venizia/ignis-helpers": "^0.5.0",
-    "@venizia/ignis-inversion": "^0.5.0",
-    "@venizia/ignis-kernel": "^0.5.0",
+    "@venizia/ignis-connectors": "^0.5.1-10",
+    "@venizia/ignis-filter": "^0.5.1-5",
+    "@venizia/ignis-helpers": "^0.5.1-10",
+    "@venizia/ignis-inversion": "^0.5.1-5",
+    "@venizia/ignis-kernel": "^0.5.1-10",
     "reflect-metadata": ">=0.2.2"
   },
   "peerDependenciesMeta": {
@@ -104,19 +106,85 @@
       "path": "dist/index.js",
       "import": "*",
       "ignore": [
+        "@venizia/ignis-connectors",
         "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
         "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
         "reflect-metadata"
       ],
-      "limit": "12120 B"
+      "limit": "11870 B"
+    },
+    {
+      "path": "dist/repository/index.js",
+      "import": "*",
+      "ignore": [
+        "@venizia/ignis-connectors",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
+        "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
+        "reflect-metadata"
+      ],
+      "limit": "380 B"
     },
     {
       "path": "dist/testing/index.js",
       "import": "*",
+      "ignore": [
+        "@venizia/ignis-connectors",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
+        "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
+        "reflect-metadata"
+      ],
       "limit": "1670 B"
+    },
+    {
+      "name": "dist/index.js (empty import)",
+      "path": "dist/index.js",
+      "import": "{}",
+      "ignore": [
+        "@venizia/ignis-connectors",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
+        "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
+        "reflect-metadata"
+      ],
+      "limit": "1 B"
+    },
+    {
+      "name": "dist/repository/index.js (empty import)",
+      "path": "dist/repository/index.js",
+      "import": "{}",
+      "ignore": [
+        "@venizia/ignis-connectors",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
+        "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
+        "reflect-metadata"
+      ],
+      "limit": "1 B"
+    },
+    {
+      "name": "dist/testing/index.js (empty import)",
+      "path": "dist/testing/index.js",
+      "import": "{}",
+      "ignore": [
+        "@venizia/ignis-connectors",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
+        "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
+        "reflect-metadata"
+      ],
+      "limit": "1 B"
     }
   ],
   "engines": {
-    "bun": ">=1.4"
+    "bun": ">=1.5"
   }
 }

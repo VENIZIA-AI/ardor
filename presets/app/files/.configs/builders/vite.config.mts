@@ -7,8 +7,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
   // The backend app `vulcan package add --api` chose, unless .env sets API_URL; empty when there is none, and
   // then nothing is proxied.
-  const apiUrl: string = env.API_URL || '{{apiUrl}}';
-  const proxy: Record<string, string> = apiUrl === '' ? {} : { '/api': apiUrl };
+  const apiURL: string = env.API_URL || '{{apiUrl}}';
+  const proxy: Record<string, string> = apiURL === '' ? {} : { '/api': apiURL };
 
   return {
     // The app's own files are in src/, index.html included, so nothing but .configs/, src/, package.json,

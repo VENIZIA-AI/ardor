@@ -1,3 +1,4 @@
+import { Roles } from '#src/constants/shell';
 import { CatalogPermissions } from '@shell-example/catalog';
 import { OrdersPermissions } from '@shell-example/orders';
 import {
@@ -6,8 +7,6 @@ import {
   type IRolePermissionProviderOptions,
   provide,
 } from '@venizia/ardor';
-
-import { Roles } from '@/constants/shell';
 
 @configuration()
 export class PermissionConfiguration {

@@ -7,15 +7,15 @@ tags: [onboarding, playbook, getting-started]
 ---
 
 Start with `AGENTS.md`. It is routing only (apart from the blocks `make vulcan-sync` generates), holds no
-rules and no facts of its own, and points to the two places that do: `.agents/rules.md` (the rules, cited by ID: W write boundaries, S security, P
+rules and no facts of its own, and points to the two places that do: `.agents/rules/` (the rules, cited by ID: W write boundaries, S security, P
 process, B build, C code and writing) and `.agents/knowledge/index.md` (the facts - what ARDOR is,
 the monorepo layout, design decisions, conventions, per-package concepts, playbooks). Both are
 mandatory for every task, not optional background reading.
 
 ## Step 1: read the rules
 
-Open the VULCAN base rules (`node_modules/@venizia/vulcan/base/rules.md`, cited `V-...`) and
-ARDOR's own, `.agents/rules.md`, before touching anything. Two rules cost the most when skipped: every
+Open the VULCAN base rules (`node_modules/@venizia/vulcan/base/rules/`, cited `V-...`) and
+ARDOR's own, `.agents/rules/`, before touching anything. Two rules cost the most when skipped: every
 status message must open with the minimap (P-09), and a downstream test suite runs `dist`, not
 `src` (B-05). Keep the second one in your head for the build step below.
 

@@ -49,11 +49,9 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
-
 import { type BrowserContext, chromium } from 'playwright-core';
-
-import { isTarballLag, TARBALL_LAG_DELAYS_SECONDS } from '../release/release-gates';
 import type { TConstValue } from '../const-value';
+import { isTarballLag, TARBALL_LAG_DELAYS_SECONDS } from '../release/release-gates';
 import { makeScratch } from '../scratch';
 import { DeclaredImports } from './declared-imports';
 
@@ -95,11 +93,11 @@ const isRecord = (value: unknown): value is TRecord =>
 const errorCodeOf = (error: unknown): unknown =>
   isRecord(error) && 'code' in error ? error.code : undefined;
 
-const readJson = (opts: { path: string }): TRecord => {
+const readJSON = (opts: { path: string }): TRecord => {
   const value: unknown = JSON.parse(readFileSync(opts.path, 'utf8'));
 
   if (!isRecord(value)) {
-    throw new Error(`[readJson] ${opts.path} | expected a JSON object`);
+    throw new Error(`[readJSON] ${opts.path} | expected a JSON object`);
   }
 
   return value;
@@ -165,7 +163,7 @@ const run = (opts: {
 
   console.log(`  ok  ${label}${opts.expectFailure ? ' (refused, as expected)' : ''}`);
 
-  return { code: proc.exitCode, output };
+  return { code: proc.exitCode ?? 1, output };
 };
 
 /**
@@ -210,7 +208,7 @@ const packAll = (opts: { directory: string; destination: string }): Map<string, 
       continue;
     }
 
-    const manifest = readJson({ path: manifestPath });
+    const manifest = readJSON({ path: manifestPath });
 
     if (manifest.private === true || typeof manifest.name !== 'string') {
       continue;
@@ -319,6 +317,16 @@ const downloadTagged = async (opts: {
   return path;
 };
 
+/** The IGNIS line the repository's catalog sits on: a prerelease range is the `next` tag, a stable one is `latest`. */
+const catalogTag = (): string => {
+  const manifest: { workspaces?: { catalog?: Record<string, string> } } = JSON.parse(
+    readFileSync(join(ROOT, 'package.json'), 'utf8'),
+  );
+  const pinned = manifest.workspaces?.catalog?.['@venizia/ignis-kernel'] ?? '';
+
+  return pinned.includes('-') ? 'next' : 'latest';
+};
+
 /** The VULCAN the repository pins: the smoke runs what the repository runs, never the newest release. */
 const pinnedVulcan = (): string => {
   const manifest: { devDependencies?: Record<string, string> } = JSON.parse(
@@ -358,7 +366,7 @@ const NO_INSTALL = { VULCAN_NO_INSTALL: '1' };
 /** Pins one package of the root catalog, the way a user moves the catalog first. */
 const setCatalog = (opts: { project: string; name: string; version: string }) => {
   const path = join(opts.project, 'package.json');
-  const manifest = readJson({ path });
+  const manifest = readJSON({ path });
   const workspaces = isRecord(manifest.workspaces) ? manifest.workspaces : {};
   const catalog = isRecord(workspaces.catalog) ? workspaces.catalog : {};
 
@@ -370,14 +378,14 @@ const setCatalog = (opts: { project: string; name: string; version: string }) =>
 
 /** The range the built preset asks of `name` (its `peers`). */
 const peerRange = (opts: { presetRoot: string; name: string }): string => {
-  const peers = readJson({ path: appPresetPath({ presetRoot: opts.presetRoot }) }).peers;
+  const peers = readJSON({ path: appPresetPath({ presetRoot: opts.presetRoot }) }).peers;
 
   return isRecord(peers) ? String(peers[opts.name]) : '';
 };
 
 /** The versions the app preset itself lists for a package: VULCAN holds a catalog pin equal to one of them satisfied by construction. */
 const listedVersions = (opts: { presetRoot: string; name: string }): string[] => {
-  const preset = readJson({ path: appPresetPath({ presetRoot: opts.presetRoot }) });
+  const preset = readJSON({ path: appPresetPath({ presetRoot: opts.presetRoot }) });
 
   return ['dependencies', 'devDependencies']
     .map((section) => {
@@ -396,7 +404,7 @@ const addOverrides = (opts: {
   vendor?: boolean;
 }) => {
   const path = join(opts.project, 'package.json');
-  const manifest = readJson({ path });
+  const manifest = readJSON({ path });
 
   const place = (tarball: string): string => {
     if (opts.vendor !== true) {
@@ -424,7 +432,7 @@ const appPresetPath = (opts: { presetRoot: string }): string =>
   presetPath({ presetRoot: opts.presetRoot, kind: PresetKinds.APP });
 
 const checksOf = (opts: { presetRoot: string; kind?: typeof PresetKinds.LIB }): string[] => {
-  const { checks } = readJson({
+  const { checks } = readJSON({
     path: presetPath({ presetRoot: opts.presetRoot, kind: opts.kind ?? PresetKinds.APP }),
   });
 
@@ -433,7 +441,7 @@ const checksOf = (opts: { presetRoot: string; kind?: typeof PresetKinds.LIB }): 
 
 /** A dependency the app declares must be installed in the project, not found above the scratch folder. */
 const assertDeclaredDependenciesInstalled = (opts: { project: string; folder: string }): void => {
-  const manifest = readJson({ path: join(opts.project, opts.folder, 'package.json') });
+  const manifest = readJSON({ path: join(opts.project, opts.folder, 'package.json') });
   const declared = ['dependencies', 'devDependencies'].flatMap((field) => {
     const group = manifest[field];
 
@@ -468,7 +476,7 @@ const assertImportsDeclared = (opts: { project: string; folder: string }): void 
  * class the Ignis artifacts plugin finds (`AdminConfiguration`) is in the built bundle.
  */
 const assertSubpathImports = (opts: { directory: string }) => {
-  const manifest = readJson({ path: join(opts.directory, 'package.json') });
+  const manifest = readJSON({ path: join(opts.directory, 'package.json') });
 
   assert({
     condition:
@@ -507,7 +515,16 @@ const assertSubpathImports = (opts: { directory: string }) => {
 };
 
 /** The script names every app has, and the ones no app has (Phat's standard, backend and frontend alike). */
-const APP_SCRIPTS = ['server:dev', 'compile', 'typecheck', 'lint', 'lint:fix', 'test', 'clean'];
+const APP_SCRIPTS = [
+  'server:dev',
+  'compile',
+  'typecheck',
+  'lint',
+  'lint:fix',
+  'fmt',
+  'test',
+  'clean',
+];
 const FORBIDDEN_SCRIPTS = ['dev', 'start', 'build', 'rebuild', 'preview', 'api', 'server:prod'];
 
 /** What may be at the root of an app: its own files, and what a tool writes there. */
@@ -541,7 +558,7 @@ const assertRootLayout = (opts: { directory: string }) => {
 };
 
 const assertScriptStandard = (opts: { directory: string }) => {
-  const declared = readJson({ path: join(opts.directory, 'package.json') }).scripts;
+  const declared = readJSON({ path: join(opts.directory, 'package.json') }).scripts;
   const scripts = isRecord(declared) ? Object.keys(declared) : [];
 
   assert({
@@ -551,6 +568,11 @@ const assertScriptStandard = (opts: { directory: string }) => {
   assert({
     condition: !scripts.some((name) => FORBIDDEN_SCRIPTS.includes(name)),
     message: `package.json has none of: ${FORBIDDEN_SCRIPTS.join(', ')}`,
+  });
+  assert({
+    condition:
+      isRecord(declared) && String(declared['lint:fix']).includes('--rule=arrow-body-style:off'),
+    message: 'lint:fix skips arrow-body-style, whose Bun 1.5.0 fixer drops as and satisfies',
   });
 };
 
@@ -812,8 +834,8 @@ const install = async (opts: {
     }
 
     if (app.firstRun === true) {
-      // The sh lint script checks and fixes: a badly formatted file fails `lint`, `lint:fix` repairs it,
-      // and `lint` passes again.
+      // `fmt --check` checks the format and `fmt` repairs it: a badly formatted file fails the check, `fmt`
+      // repairs it, and the check and `lint` pass.
       const unformatted = join(opts.project, app.folder, 'src/unformatted.ts');
 
       writeFileSync(unformatted, 'export const unformatted = {a:1,\n b:2};\n');
@@ -821,11 +843,27 @@ const install = async (opts: {
       try {
         const appDirectory = join(opts.project, app.folder);
 
-        run({ cwd: appDirectory, command: ['bun', 'run', 'lint'], expectFailure: true });
-        run({ cwd: appDirectory, command: ['bun', 'run', 'lint:fix'] });
+        run({ cwd: appDirectory, command: ['bun', 'run', 'fmt', '--check'], expectFailure: true });
+        run({ cwd: appDirectory, command: ['bun', 'run', 'fmt'] });
+        run({ cwd: appDirectory, command: ['bun', 'run', 'fmt', '--check'] });
         run({ cwd: appDirectory, command: ['bun', 'run', 'lint'] });
       } finally {
         rmSync(unformatted, { force: true });
+      }
+
+      // A warning fails `lint` (--max-warnings=0): a cast is one.
+      const casted = join(opts.project, app.folder, 'src/casted.ts');
+
+      writeFileSync(casted, "export const casted = 'text' as string;\n");
+
+      try {
+        run({
+          cwd: join(opts.project, app.folder),
+          command: ['bun', 'run', 'lint'],
+          expectFailure: true,
+        });
+      } finally {
+        rmSync(casted, { force: true });
       }
 
       // The typecheck must catch a type error: a planted one fails it, and it is removed again.
@@ -987,14 +1025,11 @@ const main = async () => {
       message: `every key of .env.example is read by the app (${envKeys.join(', ')})`,
     });
     assert({
-      condition: ['lints', 'formatters'].every((folder) => {
-        const lines = readFileSync(join(appFolder, '.configs', folder, '.ignore'), 'utf8')
-          .split('\n')
-          .filter((line) => line.trim() !== '');
-
-        return lines.length > 0 && lines.every((line) => line.startsWith('#'));
-      }),
-      message: '.configs/lints/.ignore and .configs/formatters/.ignore hold only comment lines',
+      condition: ['linters/lint.toml', 'linters/oxlint.config.ts', 'formatters/fmt.toml'].every(
+        (file) => existsSync(join(appFolder, '.configs', file)),
+      ),
+      message:
+        'the app has .configs/linters/lint.toml, .configs/linters/oxlint.config.ts and .configs/formatters/fmt.toml',
     });
 
     // The same checks and the dev server with a .env copied from .env.example (removed again afterwards,
@@ -1117,7 +1152,7 @@ const main = async () => {
 
     cpSync(presetRoot, withoutLib, { recursive: true });
     const manifestPath = join(withoutLib, 'package.json');
-    const manifest = readJson({ path: manifestPath });
+    const manifest = readJSON({ path: manifestPath });
     const declared = isRecord(manifest.vulcan) ? manifest.vulcan : {};
     const { lib: _lib, ...presetsField } = isRecord(declared.presets) ? declared.presets : {};
 
@@ -1163,7 +1198,7 @@ const main = async () => {
       ],
     });
     const lib = join(project, 'libs/merchant');
-    const manifestOfLib = readJson({ path: join(lib, 'package.json') });
+    const manifestOfLib = readJSON({ path: join(lib, 'package.json') });
     const scripts = isRecord(manifestOfLib.scripts)
       ? Object.keys(manifestOfLib.scripts).sort()
       : [];
@@ -1207,8 +1242,9 @@ const main = async () => {
         'the six @venizia/ignis-* packages are devDependencies, so the library resolves one copy of each',
     });
     assert({
-      condition: scripts.join(',') === ['clean', 'lint', 'lint:fix', 'test', 'typecheck'].join(','),
-      message: `the scripts are exactly typecheck, lint, lint:fix, test and clean (found ${scripts.join(', ')})`,
+      condition:
+        scripts.join(',') === ['clean', 'fmt', 'lint', 'lint:fix', 'test', 'typecheck'].join(','),
+      message: `the scripts are exactly typecheck, lint, lint:fix, fmt, test and clean (found ${scripts.join(', ')})`,
     });
     assert({
       condition: ['.configs/builders', 'index.html', '.env.example'].every(
@@ -1217,10 +1253,10 @@ const main = async () => {
       message: 'the library has no builders folder (no vite config), no html and no dev port',
     });
     assert({
-      condition: ['lints', 'formatters'].every((folder) =>
-        existsSync(join(lib, '.configs', folder, '.ignore')),
+      condition: ['linters/lint.toml', 'formatters/fmt.toml'].every((file) =>
+        existsSync(join(lib, '.configs', file)),
       ),
-      message: "the library shares the app's lint and formatter ignore files",
+      message: "the library shares the app's lint and formatter configs",
     });
     assert({
       condition: unsubstituted({ folder: lib }).length === 0,
@@ -1411,7 +1447,7 @@ const main = async () => {
         network,
         '--network-alias',
         'api',
-        'docker.io/oven/bun:1.4.3-alpine',
+        'docker.io/oven/bun:1.5.0-alpine',
         'bun',
         '-e',
         `Bun.serve({ port: 3000, fetch: (request) => new URL(request.url).pathname === '/api/hello' ? Response.json({ message: 'Hello from IGNIS!' }) : new Response('not found', { status: 404 }) })`,
@@ -1784,7 +1820,7 @@ const main = async () => {
         const result10 = await downloadTagged({
           name: '@venizia/ignis',
           // The line the catalog was refreshed to: IGNIS stable beside an ARDOR prerelease is two copies.
-          tag: process.env.CATALOG_TAG ?? 'latest',
+          tag: process.env.CATALOG_TAG ?? catalogTag(),
           destination: join(tempFolder, 'ignis-tgz'),
         });
         ignisTarball = result10;
@@ -1834,12 +1870,12 @@ const main = async () => {
           'billing-api',
         ],
       });
-      // The preset's oxlint config imports a dev-configs subpath that 0.3.2 introduced, so it asks
-      // for dev-configs ^0.3.2 and refuses a catalog that pins an older one. An IGNIS preset that
+      // The preset's `oxlint.config.ts` imports `ReactLintConfig` from dev-configs, so the preset asks
+      // for the dev-configs range it lists and refuses a catalog that pins an older one. An IGNIS preset that
       // still pins an older dev-configs hits that refusal: the catalog moves first, as the message says.
       const devConfigs = '@venizia/dev-configs';
       const devConfigsRange = peerRange({ presetRoot, name: devConfigs });
-      const { workspaces } = readJson({ path: join(project, 'package.json') });
+      const { workspaces } = readJSON({ path: join(project, 'package.json') });
       const catalog = isRecord(workspaces) ? workspaces.catalog : undefined;
       const pinned = String((isRecord(catalog) ? catalog[devConfigs] : undefined) ?? '');
 

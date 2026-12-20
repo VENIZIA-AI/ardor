@@ -2,11 +2,11 @@
 type: Concept
 title: Design decisions
 description: The reasoning behind ARDOR's package split, ESM-only build, DI defaults, shared IGNIS stereotypes, fetch-only transport, and doc-quality gates.
-resource: docs/wiki/content/guides/migrations/from-ra-core-infra.md
+resource: packages/ardor/package.json
 tags: [overview, design-decisions, architecture, rationale]
 ---
 
-ARDOR's shape is not arbitrary. Each structural choice traces back to a specific problem the team hit while porting the legacy `ra-core-infra` package into an IGNIS-standard framework. This concept collects the decisions an agent should treat as settled, not open questions.
+ARDOR's shape is not arbitrary. Each structural choice traces back to a specific problem the team hit while building an IGNIS-standard framework. This concept collects the decisions an agent should treat as settled, not open questions.
 
 ## The four-package split
 
@@ -26,7 +26,7 @@ ARDOR tracks the IGNIS packages it depends on (the DI container, filtering vocab
 
 ## Singleton through ARDOR's registration paths
 
-The IGNIS container binds transient by default: a bare `bind().toClass()` or `bind().toProvider()` resolves afresh on every `get()`. ARDOR's own registration paths - the stereotype discovery in `registerArtifacts()`, each `@provide({ key })` method of a `@configuration()` class, `service()`/`repository()`/`dataSource()`/`component()`, `bindingList()` and the defaults `BaseArdorApplication` binds - default to `BindingScopes.SINGLETON`, so a class registered through them is one instance per running application unless a stereotype, a `@provide` decorator or a by-hand call declares another `scope`. This mirrors how application-level services actually behave and means the common case needs no annotation; a binding added with `bind()` in `bindContext()` is a singleton only if it sets the scope itself. See [DI in the browser](/architecture/di-in-the-browser.md) for how binding works.
+The IGNIS container binds transient by default: a bare `bind().toClass()` or `bind().toProvider()` resolves afresh on every `get()`. ARDOR's own registration paths - the classes `artifacts()` and `features()` list, each `@provide({ key })` method of a `@configuration()` class, `service()`/`repository()`/`dataSource()`/`component()`, `bindingList()` and the defaults `BaseArdorApplication` binds - default to `BindingScopes.SINGLETON`, so a class registered through them is one instance per running application unless a stereotype or a `@provide` decorator declares another `scope`. This mirrors how application-level services actually behave and means the common case needs no annotation; a binding added with `bind()` in `bindContext()` is a singleton only if it sets the scope itself. See [DI in the browser](/architecture/di-in-the-browser.md) for how binding works.
 
 ## Logger per scope, from IGNIS
 
@@ -34,7 +34,7 @@ ARDOR has no logger of its own. A class takes a `scope` and reads `this.logger`,
 
 ## Stereotypes come from IGNIS
 
-ARDOR defines no stereotype decorators of its own. Its `metadata` barrel re-exports `@venizia/ignis-kernel/metadata`, so a class written for a worker and a class written for a browser register the same way - one mechanism for the whole VENIZIA family. The re-export is listed name by name rather than with `export *`: a name added upstream is published on purpose, and a collision with ARDOR's own surface is caught at that line instead of in a consumer. `CoreBindings` is the collision that already happened: IGNIS's and ARDOR's share a member with different values, so it is left out of the list and only ARDOR's is reachable - see [Binding key namespaces](/conventions/binding-key-namespaces.md).
+ARDOR defines no stereotype decorators of its own. Its `artifact/metadata.ts` re-exports `@venizia/ignis-kernel/metadata`, so a class written for a worker and a class written for a browser register the same way - one mechanism for the whole VENIZIA family. The re-export is listed name by name rather than with `export *`: a name added upstream is published on purpose, and a collision with ARDOR's own surface is caught at that line instead of in a consumer. `CoreBindings` is the collision that already happened: IGNIS's and ARDOR's share a member with different values, so it is left out of the list and only ARDOR's is reachable - see [Binding key namespaces](/conventions/binding-key-namespaces.md).
 
 ## Fetch only, no socket client
 
@@ -42,7 +42,7 @@ The network layer is `fetch` only; there is no second HTTP transport. The transp
 
 ## The augmentation seam
 
-Module augmentation is the one supported way to extend ARDOR's types without forking them - today, the translation keys (`IUseTranslateKeysOverrides`). Binding keys need no seam: a key made by `BindingKeys.build<T>` carries the type of its value. It is documented as [Module augmentation](/architecture/module-augmentation.md) precisely because it is a seam: used correctly it lets consumers extend safely, used incorrectly it silently breaks type inference elsewhere. Anything that isn't going through this seam is not a supported extension point.
+Module augmentation is the one supported way to extend ARDOR's types without forking them - today, the translation keys (`IUseTranslateKeysOverrides`). Binding keys need no seam: a key made by `BindingKey.build<T>` carries the type of its value. It is documented as [Module augmentation](/architecture/module-augmentation.md) precisely because it is a seam: used correctly it lets consumers extend safely, used incorrectly it silently breaks type inference elsewhere. Anything that isn't going through this seam is not a supported extension point.
 
 ## Snippet gate for docs
 

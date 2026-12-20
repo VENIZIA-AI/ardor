@@ -28,8 +28,10 @@ const ProductTable = () => {
   const { data, total, isPending, page, perPage, setPage, sort, setSort, setFilters } =
     useListContext<IProduct>();
   const pages = Math.max(1, Math.ceil((total ?? 0) / perPage));
-  const toggleSort = (field: string) =>
-    setSort({ field, order: sort.field === field && sort.order === 'ASC' ? 'DESC' : 'ASC' });
+
+  const toggleSort = (field: string) => {
+    return setSort({ field, order: sort.field === field && sort.order === 'ASC' ? 'DESC' : 'ASC' });
+  };
 
   return (
     <section>
@@ -51,46 +53,72 @@ const ProductTable = () => {
           <thead>
             <tr>
               <th>
-                <button type="button" onClick={() => toggleSort('name')}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    return toggleSort('name');
+                  }}
+                >
                   Name
                 </button>
               </th>
               <th>
-                <button type="button" onClick={() => toggleSort('price')}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    return toggleSort('price');
+                  }}
+                >
                   Price
                 </button>
               </th>
             </tr>
           </thead>
           <tbody>
-            {(data ?? []).map((product) => (
-              <tr key={product.id}>
-                <td>{product.name}</td>
-                <td>{product.price}</td>
-              </tr>
-            ))}
+            {(data ?? []).map((product) => {
+              return (
+                <tr key={product.id}>
+                  <td>{product.name}</td>
+                  <td>{product.price}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       )}
 
-      <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>
+      <button
+        type="button"
+        disabled={page <= 1}
+        onClick={() => {
+          return setPage(page - 1);
+        }}
+      >
         Previous
       </button>
       <span>
         {page} / {pages}
       </span>
-      <button type="button" disabled={page >= pages} onClick={() => setPage(page + 1)}>
+      <button
+        type="button"
+        disabled={page >= pages}
+        onClick={() => {
+          return setPage(page + 1);
+        }}
+      >
         Next
       </button>
     </section>
   );
 };
 
-export const ProductListPage = () => (
-  <ListBase resource="products" perPage={10} sort={{ field: 'name', order: 'ASC' }}>
-    <ProductTable />
-  </ListBase>
-);
+export const ProductListPage = () => {
+  return (
+    <ListBase resource="products" perPage={10} sort={{ field: 'name', order: 'ASC' }}>
+      <ProductTable />
+    </ListBase>
+  );
+};
 ```
 
 ### 2. Register the page

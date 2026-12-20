@@ -1,0 +1,446 @@
+registration-on-ignis:
+  symbols:
+    [
+      AbstractArdorApplication.service,
+      AbstractArdorApplication.repository,
+      AbstractArdorApplication.dataSource,
+      AbstractArdorApplication.component,
+      AbstractArdorApplication.registerArtifacts,
+      IArtifactRegistration,
+    ]
+  upgrade:
+    steps:
+      - 'Run `bun check`. It finds each call that passes `scope`.'
+      - 'It also finds each use of `IArtifactRegistration`.'
+      - 'It also finds each `repository()`, `dataSource()` or `component()` given a plain class.'
+      - 'Remove `scope` from the call. Put the scope on the class instead. Write `@service({ scope: BindingScopes.TRANSIENT })`. Or leave the default, which is SINGLETON.'
+      - 'Make a repository extend `HttpRepository`.'
+      - 'Make a data source extend `HttpDataSource`.'
+      - 'Make a component extend `BaseComponent`.'
+      - 'A service still takes any class. Move work from a plain class into a service.'
+      - 'Some apps call `registerArtifacts()` themselves. Pass the index to it. Await it.'
+      - 'Most apps never call it. `start()` does.'
+      - 'A `@provide` method on any other stereotype is no longer bound. Move it into a `@configuration()` or `@component()` class.'
+      - '`bindContext()` can register an unrelated class on the key of another class. This is a fake standing in for a service. `start()` now throws here. Two different classes on one key are refused, unless one extends the other.'
+      - 'Swap a class in one of two ways.'
+      - "First way: write `class FakeEmail extends EmailService`. Then write `this.service(FakeEmail, { binding: { namespace: 'services', key: 'EmailService' } })`."
+      - "Second way: write `this.bind({ key: BindingKeys.build<unknown>({ key: 'services.EmailService' }) }).toClass(FakeEmail)`. This takes any class."
+      - 'A key held with `allowOverride: false` takes only the second way. A registration by hand of another class on it, a subclass included, is refused at `start()`.'
+    before: |-
+      this.service(AuditService, { scope: BindingScopes.TRANSIENT });
+      this.repository(PlainOrders);
+    after: |-
+      this.service(AuditService);
+      this.repository(OrderRepository);
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0.'
+      - 'Pin the IGNIS packages to 0.5.0.'
+      - 'Write the `scope` option again.'
+  data: Nothing stored changes.
+
+start-configures-artifacts:
+  symbols: [AbstractArdorApplication.start, AbstractArdorApplication.preConfigure]
+  upgrade:
+    steps:
+      - 'Run the application tests.'
+      - 'A class that failed on first use now fails at `start()`. The error is the same.'
+      - 'A component or configuration may need a binding. Move that binding out of `postConfigure()`. Put it into `bindContext()`. That runs before the components are built.'
+      - 'Some code calls `preConfigure()` and then reads a configured component. Call `start()` instead.'
+      - 'Some code called `start()` twice on one application. Create a new application instance there.'
+      - 'A configuration whose `after` names a class that is not a registered configuration, or that sits in a cycle, now fails `start()`. Remove that name or break the cycle.'
+    before: |-
+      await app.preConfigure();
+      app.get({ key: ChatBindings.COMPONENT }).room;
+    after: |-
+      await app.start();
+      app.get({ key: ChatBindings.COMPONENT }).room;
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.0.'
+      - 'Pin the IGNIS packages to 0.5.0.'
+  data: Nothing stored changes.
+
+singular-static-classes:
+  symbols: [SelectorHooks, DispatchHooks, ApplicationProviders, Features, StorageCodecs]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace --write` inside the package (a clean git tree, or `--allow-dirty`). It renames each of the five classes imported from an ARDOR package, in the import and at each use. An aliased import keeps its alias, unless the alias is the new name; then it is dropped.'
+      - 'A file that declares the old name itself, or imports the new name from another package, is listed with its line and left as it is. Rename it there by hand.'
+      - 'Run `bun check`. Rename by hand what is left: a re-export from the package (`export { Features } from`), `import(...)` types and a namespace import.'
+    before: |-
+      import { Features, StorageCodecs } from '@venizia/ardor';
+      export const orders = Features.define({ name: 'orders' });
+      export const THEME = StorageCodecs.text({ allowed: ['light', 'dark'] });
+    after: |-
+      import { Feature, StorageCodec } from '@venizia/ardor';
+      export const orders = Feature.define({ name: 'orders' });
+      export const THEME = StorageCodec.text({ allowed: ['light', 'dark'] });
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.1-1 or earlier and rename the five classes back.
+      - 'The codemod has no reverse mode, so this step is by hand.'
+  data: Nothing stored changes. Only the names of the classes change.
+  codemod: namespace
+
+acronym-casing:
+  symbols:
+    [
+      BrowserFile.toDataUrl,
+      DefaultNetworkRequestService,
+      DefaultNetworkRequestService.baseUrl,
+      DefaultNetworkRequestService.doRequest,
+    ]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace --write` inside the package. It renames each `BrowserFile.toDataUrl` to `BrowserFile.toDataURL`, on a `BrowserFile` imported from an ARDOR package.'
+      - 'It also renames `baseUrl` to `baseURL` in the options of `new DefaultNetworkRequestService({ ... })`, and in `super({ ... })` and `this.baseUrl` of a class in the same file that extends it. It renames the options of `new` on that class only when the class, and each class of the file between it and `DefaultNetworkRequestService`, declares no constructor of its own.'
+      - 'A class that declares its own `baseUrl` field is listed and left as it is.'
+      - 'In a file that imports `DefaultNetworkRequestService` from an ARDOR package, the codemod lists each `baseUrl` key or property it did not rename. `bun check` does not catch them all. Search the code for `baseUrl` near `DefaultNetworkRequestService` and `doRequest`: the options of `doRequest`, an options object built apart from the call, and a subclass declared in another file. Rename each one that belongs to the service.'
+      - 'Rename `baseUrl` in the settings of your own `HTTPDataSource` too. See the item `ignis-uppercase-names`.'
+    before: |-
+      const network = new DefaultNetworkRequestService({ name: 'api', baseUrl: '/api' });
+      const preview = await BrowserFile.toDataUrl({ blob });
+    after: |-
+      const network = new DefaultNetworkRequestService({ name: 'api', baseURL: '/api' });
+      const preview = await BrowserFile.toDataURL({ blob });
+  downgrade:
+    steps:
+      - Pin the four ARDOR packages to 0.5.1-1 or earlier, rename `toDataURL` back to `toDataUrl` and the `baseURL` option back to `baseUrl`.
+      - 'In a subclass, rename `this.baseURL` back to `this.baseUrl` and `super({ baseURL })` back to `super({ baseUrl })`.'
+      - 'The codemod has no reverse mode, so this step is by hand.'
+  data: 'Nothing stored changes. A partly migrated app can send requests to the wrong base URL: a `baseUrl` key the service no longer reads is ignored. So the list of `baseUrl` findings must be empty, apart from the ones that belong to an unrelated class.'
+  codemod: namespace
+
+ignis-names-codemod:
+  symbols:
+    [
+      HttpDataSource,
+      HttpRepository,
+      HttpReadShapes,
+      HttpExtraRequest,
+      HttpResponseReader,
+      HttpHeaders,
+      THttpMethod,
+      UrlBuilder,
+      UuidV4Generator,
+      BindingKeys,
+      ArtifactBindingKeys,
+      IHttpDataSourceSettings.baseUrl,
+      IHttpCallOptions,
+      IHttpRetryOptions,
+      THttpBody,
+    ]
+  upgrade:
+    steps:
+      - 'Nothing to do when `bun check` reports no old IGNIS name: the app already follows `ignis-uppercase-names`.'
+      - 'Update the ARDOR packages and the IGNIS packages to the new version first, and TypeScript to 6 or later.'
+      - 'Run `bun run ardor codemod namespace --write` inside the package. It renames the IGNIS names that ARDOR re-exports, where you import them from `@venizia/ardor`, `@venizia/ardor-kernel` or their `/repository` entry, and the `baseUrl` of a class that extends `HttpDataSource` in the same file. It lists what it leaves. The same run also rewrites the hook durations of `hook-duration-codemod`.'
+      - 'Commit what the codemod changed: `devz codemod class-renames --write` refuses a file with local changes.'
+      - 'Run `bun node_modules/.bin/devz codemod class-renames --write --all` for the names you import from an IGNIS package.'
+      - 'Run `bun check`, and rename by hand what the codemods listed, as `ignis-uppercase-names` says.'
+  downgrade:
+    steps:
+      - 'As `ignis-uppercase-names`: the codemod has no reverse mode.'
+  data: Nothing stored changes.
+  codemod: namespace
+
+ignis-uppercase-names:
+  symbols:
+    [
+      HttpDataSource,
+      HttpRepository,
+      HttpReadShapes,
+      HttpExtraRequest,
+      HttpResponseReader,
+      HttpHeaders,
+      THttpMethod,
+      UrlBuilder,
+      UuidV4Generator,
+      BindingKeys,
+      ArtifactBindingKeys,
+      IHttpDataSourceSettings.baseUrl,
+      IHttpCallOptions,
+      IHttpRetryOptions,
+      THttpBody,
+    ]
+  upgrade:
+    steps:
+      - 'Update the IGNIS packages to 0.5.1-2 or later, and TypeScript to 6 or later: the IGNIS packages require it. ARDOR re-exports several IGNIS names from `@venizia/ardor-kernel/repository`, so they change there too.'
+      - 'Run `bun node_modules/.bin/devz codemod class-renames --write --all` (it needs `@venizia/dev-configs`). It renames the IGNIS names at the import and at every use.'
+      - 'Run `bun check`. It reports each import of an old name the codemod did not rename.'
+      - 'Rename `HttpDataSource`, `HttpRepository`, `HttpReadShapes` and `HttpExtraRequest` to `HTTPDataSource`, `HTTPRepository`, `HTTPReadShapes` and `HTTPExtraRequest`. The `IHttp*` and `THttp*` types of the same module become `IHTTP*` and `THTTP*`.'
+      - 'Rename `THttpMethod` to `THTTPMethod`, `HttpResponseReader` to `HTTPResponseReader`, `HttpHeaders` to `HTTPHeader`, `UrlBuilder` to `URLBuilder` and `UuidV4Generator` to `UUIDV4Generator`.'
+      - 'Rename `BindingKeys` to `BindingKey` and `ArtifactBindingKeys` to `ArtifactBindingKey`.'
+      - 'In the settings of every `HTTPDataSource`, including the `super({ ... })` of your own subclasses, rename `baseUrl` to `baseURL`. A leftover `baseUrl` is a type error in TypeScript.'
+      - 'A method call `getRequestUrl` on a network request becomes `getRequestURL`.'
+      - 'In tests, `RejectionUtility` is now `Rejection` (`Rejection.of`, `Rejection.expect`) in `@venizia/dev-configs/testing`.'
+    before: |-
+      class OrdersDataSource extends HttpDataSource {
+        constructor() {
+          super({ name: 'orders', baseUrl: '/api' });
+        }
+      }
+    after: |-
+      class OrdersDataSource extends HTTPDataSource {
+        constructor() {
+          super({ name: 'orders', baseURL: '/api' });
+        }
+      }
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.1-1 or earlier and the IGNIS packages to 0.5.1-1 or earlier.'
+      - 'Run `bun node_modules/.bin/devz codemod class-renames --reverse --write --all` for the renamed classes.'
+      - 'Write the `baseUrl` key and the other old names again by hand: only the classes have a reverse mode.'
+  data: 'Nothing stored changes. A `baseUrl` left in a settings object that is not type checked is ignored, so the data source reads no base URL. Search for it.'
+
+artifacts-register-what-is-listed:
+  symbols:
+    [
+      AbstractArdorApplication.artifacts,
+      AbstractArdorApplication.start,
+      IArdorArtifactIndex,
+      IFeatureBase.artifacts,
+    ]
+  upgrade:
+    steps:
+      - 'Run `bun run ardor codemod namespace --write` inside the package. It renames `IArdorArtifactIndex` to `IArtifactIndex` where an ARDOR package exports it.'
+      - 'Make `artifacts()` return `TArtifactIndexInput` and list what the app registers. An app that already returns `[AutoArtifacts]` changes nothing but the type.'
+      - 'An app that listed nothing and relied on its decorated classes being found: add `[AutoArtifacts]` from `@venizia/ignis-boot/auto`, add `IgnisArtifactsVitePlugin.create()` from `@venizia/ignis-boot/vite` to its Vite config, and add `@venizia/ignis-boot` to its dependencies. Or register each class by hand in `bindContext()`.'
+      - 'Start the app. If it registers nothing, `start()` warns and names each decorated class it left out. Add each one to a list, or register it by hand.'
+      - 'A hand-written index types a component as `BaseComponent` and a configuration as `BaseConfiguration`, as IGNIS does. A `features()` entry keeps listing plain classes in `configurations`.'
+      - 'Delete the code that matched the `[artifacts] ... was never discovered` and `[features] ... was never discovered` errors: they no longer exist.'
+    before: |-
+      override artifacts(): Array<IArdorArtifactIndex> {
+        return [AutoArtifacts];
+      }
+    after: |-
+      override artifacts(): TArtifactIndexInput {
+        return [AutoArtifacts];
+      }
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to 0.5.1-2 or earlier.'
+      - 'Rename `IArtifactIndex` back to `IArdorArtifactIndex`, and type `artifacts()` as `Array<IArdorArtifactIndex>` again in place of `TArtifactIndexInput`.'
+      - 'The codemod has no reverse mode, so this step is by hand.'
+  data: Nothing stored changes. A class that was found before and is listed nowhere is not registered now, and its key is not bound.
+  codemod: namespace
+
+artifacts-list-shared-packages:
+  symbols:
+    [
+      AbstractArdorApplication.artifacts,
+      AbstractArdorApplication.features,
+      AbstractArdorApplication.bindContext,
+      ArtifactGroup.define,
+    ]
+  upgrade:
+    steps:
+      - 'Do `artifacts-register-what-is-listed` first: it brings `TArtifactIndexInput`, the plugin and the imports this block uses. Skip the rest when every decorated class of the app is in its own `src`.'
+      - 'Find a class that is not bound: the error names the key, `<namespace>.<ClassName>` (`services.<ClassName>` for a service), and the class is decorated but listed nowhere.'
+      - "A class of a workspace package in the same repository, by a group: in that package write `export const KitGroup = ArtifactGroup.define({ folder: 'services' });` and import `ArtifactGroup` under its own name from `@venizia/ignis-kernel/metadata`. `folder` is one directory name, matched at any depth under the `src` of that package (not `kit/services`). List the package in the `package.json` of the app, and return `[AutoArtifacts, KitGroup]` from `artifacts()`."
+      - 'By a feature: `Feature.define({ name, artifacts })`, returned from `features()`. The Auto boot guide shows it, in its section Kits and features.'
+      - 'By hand: a group does not reach a package installed from a registry (it is not scanned): use a feature that package exports, or import the class and call `this.service(KitService)`, `this.repository`, `this.dataSource`, `this.component` or `this.configuration` in `bindContext()`. A component or a configuration with `@provide` methods must come through a group or a feature: the hand calls do not bind its provided keys.'
+      - 'Start the app, or run `assertArdorApplicationBoots`, and check the error is gone.'
+    before: |-
+      override artifacts(): TArtifactIndexInput {
+        return [AutoArtifacts];
+      }
+    after: |-
+      import { KitGroup } from 'kit';
+
+      override artifacts(): TArtifactIndexInput {
+        return [AutoArtifacts, KitGroup];
+      }
+  downgrade:
+    steps:
+      - 'Follow the downgrade of `artifacts-register-what-is-listed`, with the ARDOR and the IGNIS packages both pinned to 0.5.0.'
+      - 'Delete a hand `this.configuration(...)`: 0.5.0 has no such method. 0.5.0 binds every decorated class that was imported, so a group, a feature entry and a hand call for a class it already binds are not needed.'
+      - "A hand `this.service(X)` (and `repository`, `dataSource`, `component`) of a class that discovery binds too replaces the binding with the same class and scope, so it changes nothing. It throws `[service] '<key>' is already bound and allowOverride is false` when the class is declared `allowOverride: false`: delete that call."
+  data: Nothing stored changes.
+
+hook-duration-codemod:
+  symbols:
+    [
+      IUseCopyToClipboardOptions.resetMs,
+      IUseStoredStateOptions.writeDelayMs,
+      IUseDebounceOptions.delay,
+      IUseAutosaveOptions.interval,
+    ]
+  upgrade:
+    steps:
+      - 'Nothing to do when `bun check` reports no old hook option: the app already follows `hook-duration-options`.'
+      - 'Nothing to run again when you already ran `bun run ardor codemod namespace --write` for `ignis-names-codemod`: the same run rewrites the durations.'
+      - 'Otherwise run `bun run ardor codemod namespace --write` inside the package. It rewrites `resetMs`, `writeDelayMs` and a numeric `delay` or `interval` into `{ value, unit: DurationUnits.MILLISECOND }` when the call passes an object literal, and adds the `DurationUnits` import. It lists options held in a variable, a spread, any expression that holds `undefined` or `null` (`x ?? undefined` too), and a `delay` or `interval` that is not a number: it never rewrites those. `bun check` is needed only for a `resetMs` or `writeDelayMs` variable whose type allows `undefined`. It does not read a hook imported as a namespace (`import * as R`): `bun check` finds those calls.'
+      - 'Run `bun check`, and set by hand what the codemod listed, as `hook-duration-options` says.'
+  downgrade:
+    steps:
+      - 'As `hook-duration-options`: the codemod has no reverse mode.'
+  data: Nothing stored changes.
+  codemod: namespace
+
+hook-duration-options:
+  symbols:
+    [
+      IUseCopyToClipboardOptions.resetMs,
+      IUseStoredStateOptions.writeDelayMs,
+      IUseDebounceOptions.delay,
+      IUseAutosaveOptions.interval,
+    ]
+  upgrade:
+    steps:
+      - 'Rename `resetMs` to `reset` and `writeDelayMs` to `writeDelay`, and pass `{ value, unit }` with a `DurationUnits` from `@venizia/ignis-helpers/common`. `bun check` reports each old key.'
+      - 'Pass an `IDuration` to `delay` of `useDebounce` and to `interval` of `useAutosave`. `bun check` reports each number.'
+      - 'There is no codemod: the unit of a number is yours to choose.'
+    before: |-
+      useCopyToClipboard({ resetMs: 2000 });
+      useStoredState({ key, defaultValue, writeDelayMs: 200 });
+      useDebounce({ value, delay: 400 });
+      useAutosave({ data, onSave, interval: 2000 });
+    after: |-
+      useCopyToClipboard({ reset: { value: 2, unit: DurationUnits.SECOND } });
+      useStoredState({ key, defaultValue, writeDelay: { value: 200, unit: DurationUnits.MILLISECOND } });
+      useDebounce({ value, delay: { value: 400, unit: DurationUnits.MILLISECOND } });
+      useAutosave({ data, onSave, interval: { value: 2, unit: DurationUnits.SECOND } });
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to the version before this one, and pass milliseconds as numbers again: `resetMs`, `writeDelayMs`, `delay` and `interval`.'
+  data: Nothing stored changes. A number left in `delay` or `interval` is a type error, so no timer runs with a wrong unit.
+
+remote-react-entry:
+  symbols: [IPCChannelHook, IPCChannelProvider, IIPCChannelHandle]
+  upgrade:
+    steps:
+      - 'Run `bun check`. It reports each import of `IPCChannelHook`, `IPCChannelProvider` and `IIPCChannelHandle` from `@venizia/ardor/remote`.'
+      - 'Move those names to an import from `@venizia/ardor/remote/react`. Keep `ForeignApplication` and `ForeignFrame` on `@venizia/ardor/remote`.'
+      - 'There is no codemod: the import is a one-line edit in each file.'
+    before: |-
+      import { ForeignApplication, IPCChannelProvider } from '@venizia/ardor/remote';
+    after: |-
+      import { ForeignApplication } from '@venizia/ardor/remote';
+      import { IPCChannelProvider } from '@venizia/ardor/remote/react';
+  downgrade:
+    steps:
+      - 'Pin the ARDOR packages to the version before this one, and import the three names from `@venizia/ardor/remote` again.'
+  data: Nothing stored changes.
+
+before-unload-no-message:
+  symbols: [IUseBeforeUnloadOptions.message]
+  upgrade:
+    steps:
+      - 'Run `bun check`. It reports each `message` passed to `useBeforeUnload` as an unknown option.'
+      - 'Remove the `message` key. Browsers ignore custom text and show their own, so nothing the user sees changes. Keep the text in your code only if you show it somewhere else yourself.'
+      - 'There is no codemod: each call is a one-line edit.'
+    before: |-
+      useBeforeUnload({ enabled: isDirty, message: 'You have unsaved changes' });
+    after: |-
+      useBeforeUnload({ enabled: isDirty });
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to the version before this one, and pass `message` again if you want it.'
+  data: Nothing stored changes. The hook no longer sets `event.returnValue`; the browser still asks the user to confirm.
+
+typescript-6-peer:
+  symbols: ['peerDependencies.typescript']
+  upgrade:
+    steps:
+      - 'Install TypeScript 6 in the project: `bun add -d typescript@^6.0.0`. The IGNIS 0.5.1-2 packages need it too.'
+      - 'On TypeScript 5 the install warns about the peer, and the ARDOR codemod and the Vite plugin, which read the `typescript` package, can fail to load or report wrong results.'
+      - 'Run `bun check` after the upgrade: TypeScript 6 can report errors TypeScript 5 did not. Fix what it names.'
+    before: |-
+      "typescript": "^5.4.0"
+    after: |-
+      "typescript": "^6.0.0"
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to the version before this one, and TypeScript 5 can stay.'
+  data: Nothing stored changes.
+
+bun-1-5-floor:
+  symbols: ['engines.bun']
+  upgrade:
+    steps:
+      - 'Install Bun 1.5.0 or newer: `bun upgrade`, or the image `oven/bun:1.5.0-alpine` in a Dockerfile.'
+      - 'Set `"bun": ">=1.5"` under `engines` in your `package.json`.'
+      - 'Pin `bun-version: 1.5.0` in the `setup-bun` step of your CI.'
+      - 'Update `@types/bun` to `^1.5.0`. A script that reads `exitCode` of a spawned process now gets `number | null`: treat `null` as a failure.'
+      - 'An app or a source-only feature package that sets `noEmit` adds `"declaration": false` and `"declarationMap": false` next to it in its `tsconfig.json`: Bun 1.5 `bun check` otherwise reports TS2883 on a method with no return type. A package you publish keeps its declarations.'
+      - 'Bun 1.5 writes `tsconfig.bun-check.tsbuildinfo` where you run `bun check`. Add `*.tsbuildinfo` to `.gitignore`, or set `tsBuildInfoFile` under `node_modules/.tmp`.'
+      - 'Tests and builds changed too: read the IGNIS 0.5.1 item `bun-1-5-required` (awaiting `.resolves`, `mock.module` with `--isolate=modules --parallel`, dev mode, `NODE_ENV` in builds).'
+      - 'Run `bun check` and `bun test`, and fix what they name.'
+    before: |-
+      "engines": { "bun": ">=1.4" }
+    after: |-
+      "engines": { "bun": ">=1.5" }
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to the version before this one and keep Bun 1.4.'
+  data: Nothing stored changes.
+
+src-imports:
+  symbols: [moduleResolution]
+  upgrade:
+    steps:
+      - 'Who is hit: a project whose `tsconfig.json` sets `moduleResolution` to `node10` (or `node`). That mode does not read the `#src` imports in the `.d.ts` files of the published packages, so types from ARDOR can resolve to `any` or fail.'
+      - 'Fix: set `moduleResolution` to `bundler` (a Vite app) or `nodenext` (a Node program). A project already on one of them needs nothing.'
+      - 'Optional, to do the same in your own app: add `"imports": { "#src/*.json": "./src/*.json", "#src/*": "./src/*.js" }` to `package.json`, rewrite `@/x` to `#src/x` (a folder import ends in `/index`), and remove `paths` from the tsconfig and the alias from the Vite config.'
+    before: |-
+      "compilerOptions": { "moduleResolution": "node10" }
+    after: |-
+      "compilerOptions": { "moduleResolution": "bundler" }
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to the version before this one, and `moduleResolution` can stay as it was.'
+  data: Nothing stored changes.
+
+codemod-bin-path:
+  symbols: [ardor]
+  upgrade:
+    steps:
+      - 'Run the codemod with the `ardor` command: `bun run ardor codemod <name>`. It keeps its name, so nothing changes for a call made this way.'
+      - 'A script, a CI step or a package.json script that runs the old file path directly now fails with a missing file. Change it to the `ardor` command, or to `node_modules/@venizia/ardor/dist/codemod/cli/bin.js`.'
+    before: |-
+      bun node_modules/@venizia/ardor/dist/codemod/bin.js namespace
+    after: |-
+      bun run ardor codemod namespace
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to the version before this one, and use the old file path again.'
+  data: Nothing stored changes.
+
+route-auth-needs-sign-in:
+  symbols: [TArdorRoute.auth, ArdorApplication]
+  upgrade:
+    steps:
+      - 'Who is hit: an app with a route that sets `auth: { use: true }` (in `routes` or in a feature) and no `CoreBindings.AUTH_PROVIDER_OPTIONS` of `{ use: true }`. Such a route was open to everyone.'
+      - 'Find them: start the app. `ArdorApplication` now throws `[ArdorApplication] The route ... has auth: { use: true }, but sign-in is off` and names the route. Or search the code for `use: true` inside a route.'
+      - 'Fix one of two ways: bind `{ use: true }` for `CoreBindings.AUTH_PROVIDER_OPTIONS`, or remove `auth` from the route. Remove it only if everyone may open the page: the route is then public.'
+      - 'A route with no `auth`, or with `auth: { use: false }`, needs nothing.'
+    before: |-
+      { path: '/status', element: <Status />, auth: { use: true } } // sign-in is off
+    after: |-
+      // AUTH_PROVIDER_OPTIONS is { use: true }, or, if everyone may open the status page:
+      { path: '/status', element: <Status /> }
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to the version before this one. The route renders for everyone again while sign-in is off.'
+  data: Nothing stored changes.
+
+require-auth-needs-sign-in:
+  symbols: [ArdorApplication, requireAuth]
+  upgrade:
+    steps:
+      - 'Who is hit: an app that sets `requireAuth` and has no `CoreBindings.AUTH_PROVIDER_OPTIONS` of `{ use: true }` and no `authProvider` prop. Its pages were open to everyone.'
+      - 'Find them: start the app. `ArdorApplication` now throws `[ArdorApplication] requireAuth is set, but sign-in is off` at mount. Or search the code for `requireAuth`.'
+      - 'Fix one of two ways: bind `{ use: true }` for `CoreBindings.AUTH_PROVIDER_OPTIONS`, or remove `requireAuth`. Remove it only if everyone may open the pages: they are then public.'
+      - 'An app that turns sign-in off only in development or tests: pass the same boolean to `requireAuth`, so it is set only when sign-in is on.'
+      - 'An app with sign-in on, or without `requireAuth`, needs nothing.'
+    before: |-
+      // AUTH_PROVIDER_OPTIONS is { use: false } in tests
+      <ArdorApplication container={container} suspense={<Spinner />} requireAuth />
+    after: |-
+      <ArdorApplication container={container} suspense={<Spinner />} requireAuth={isSignInOn} />
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages to the version before this one. The pages render for everyone again while sign-in is off.'
+  data: Nothing stored changes.

@@ -2,7 +2,7 @@
 type: Concept
 title: Feature modules
 description: How an application mounts feature packages from features() - bindings, resources, routes, messages - and answers react-admin's canAccess from a permission provider it binds.
-resource: packages/admin/src/features/feature.ts
+resource: packages/admin/src/feature/registry.ts
 tags: [architecture, features, permissions, i18n, admin, kernel]
 ---
 
@@ -29,7 +29,7 @@ application's. Decided by Phat on 2026-10-07; design reviewed by a project that 
 
 The kernel imports no React and no ra-core, so the type is split. `IFeatureBase` and
 `IPermissionProvider` (and `IRolePermissionProviderOptions`, for the opt-in `RolePermissionProvider`) live in `packages/kernel/src/common/types.ts`; `TFeature<TExtension>`,
-`Features.define`, `IMenuEntry`, `useFeatures` and `useMenuEntries` in admin. `TExtension` is what a shell
+`Feature.define`, `IMenuEntry`, `useFeatures` and `useMenuEntries` in admin. `TExtension` is what a shell
 adds on top (such as the industries a feature serves); ARDOR carries it and never reads it - a generic
 rather than an untyped `extensions` bag. It must not redeclare an ARDOR field: `menu` was a shell
 extension before 0.4.8 and is now `TFeature.menu`, so an extension typed `menu` differently no longer
@@ -37,25 +37,25 @@ compiles.
 
 ## Registration
 
-`AbstractArdorApplication.features()` returns the list; `preConfigure()` calls `registerFeatures()`
-after `registerArtifacts()` and before `bindingList()` (`packages/kernel/src/base/applications/abstract.ts`).
-It throws on a duplicate `name`, and on a listed configuration class, or a class in the feature's
-`artifacts` (`IArdorArtifactIndex`, the shape of the application's `artifacts()`), absent from the discovered list:
-every ARDOR package is `sideEffects: false`, so a configuration module nothing references by value can
-be dropped by the bundler, and its bindings vanish silently. The list is that reference. Then it binds
-the list under `CoreBindings.FEATURES` - always, empty included, so readers never check `isBound`.
+`AbstractArdorApplication.features()` returns the list; `preConfigure()` registers what each feature lists
+through IGNIS's `registerArtifacts()`: the feature's `configurations` (plain classes, registered first) and its
+`artifacts` (an `IArtifactIndex`, the same shape one index of the application's `artifacts()` has), after the
+application's own `artifacts()` and before `bindingList()` (`packages/kernel/src/application/abstract.ts`).
+`registerFeatures()` throws on a duplicate `name`. Every ARDOR package is `sideEffects: false`, so a configuration
+module nothing references by value can be dropped by the bundler; the list is that reference, and the application
+registers exactly what it holds. Then it binds the list under `CoreBindings.FEATURES` - always, empty included, so readers never check `isBound`.
 
 ## Mounting
 
-`ArdorApplication` reads the list (`Features.read({ container })`) and `Features.mount({ features,
+`ArdorApplication` reads the list (`Feature.read({ container })`) and `Feature.mount({ features,
 resources, routes })` puts the application's own `resources` / `routes` first, then each feature's.
 `IArdorApplicationProps.routes` carries the same name as `TFeature.routes`. A resource name mounted twice throws,
 naming both owners: react-admin keeps one and drops the other silently. A route path mounted twice, or
 equal to `/<resource name>` (the leading slash is ignored), throws the same way; a route with neither
 `id` nor `path` throws, since `id ?? path` is its React key. Only `FeatureMessagesHelper` and
 `MountedFeaturesContext` are internal to admin (imported by path, not exported); the public surface is
-`TFeature`, `TFeatureMessages`, `TArdorRoute`, `IRouteAccess`, `IMenuEntry`, the `Features` class (`define`,
-`read`, `mount`), `useFeatures`, `useMenuEntries`, plus the kernel's types (`IArdorArtifactIndex` among them) and keys.
+`TFeature`, `TFeatureMessages`, `TArdorRoute`, `IRouteAccess`, `IMenuEntry`, the `Feature` class (`define`,
+`read`, `mount`), `useFeatures`, `useMenuEntries`, plus the kernel's types (`IArtifactIndex` and `TArtifactIndexInput` among them) and keys.
 
 A route entry is `RouteProps` plus three optional toggles (`TArdorRoute`): `access: { resource, action }`,
 `auth: { use: boolean }` and `layout: { use: false }`. react-admin runs neither `checkAuth` nor
@@ -63,7 +63,7 @@ A route entry is `RouteProps` plus three optional toggles (`TArdorRoute`): `acce
 types its path (`requireAuth` of `CoreAdmin` still applies). `renderRoute` in `application.tsx` wraps a
 route with `access` in ra-core's `Authenticated` and `CanAccess`, and one with `auth: { use: true }` in
 `Authenticated` only: `element`, else `Component`, else the router's default `Outlet`, is the page.
-`access` with `auth: { use: false }` is a contradiction `Features.mount` refuses. A user denied a route with
+`access` with `auth: { use: false }` is a contradiction `Feature.mount` refuses. A user denied a route with
 `access` is sent to `/access-denied`. A route with `access` and sign-in off, or with no bound permission
 provider (nothing could answer it), stops `ArdorApplication` at mount with an error naming the route.
 Routes with `layout: { use: false }` go in a second `<CustomRoutes noLayout>` (rendered only when one
@@ -75,7 +75,7 @@ layout waits for `checkAuth` whatever its `auth` says.
 ## Menu
 
 `TFeature.menu` is `Array<IMenuEntry>`, `{ label, to, access?, icon? }`: `label` a translation key, `icon` a
-name the shell maps (ARDOR renders no menu). `useMenuEntries()` (`hooks/use-menu-entries.ts`) flattens the
+name the shell maps (ARDOR renders no menu). `useMenuEntries()` (`feature/use-menu-entries.ts`) flattens the
 entries of the mounted features (through `useFeatures`), in feature order, tagged with `feature`. Entries
 with `access` are checked with one `useQueries` call, one query per distinct `{ resource, action }`, under
 ra-core's own key `['auth', 'canAccess', { action, resource }]` (the hash `useCanAccess` gives a check with
@@ -102,7 +102,7 @@ still gets `canAccess`. A provider passed to `super` wins over the bound one. No
 ## Messages
 
 `DefaultI18nProvider` injects `CoreBindings.FEATURES` (optional) and builds a `FeatureMessagesHelper`
-(`packages/admin/src/helpers/feature-messages.ts`): per locale, every feature's bundle merged flat, a key two
+(`packages/admin/src/feature/messages.helper.ts`): per locale, every feature's bundle merged flat, a key two
 features both define throwing with both names. The application's own `i18nSources[locale]` (an object, or a lazy loader once it delivered; `englishMessages` when
 there is none or a loader failed) is merged over that, so the application may relabel a feature.
 
@@ -114,5 +114,5 @@ said `start()` would preload; the kernel cannot see messages, so the preload mov
 mount point. Each loader runs once per locale.
 
 Pinned by `features.test.ts` (kernel, 8), `use-menu-entries.test.tsx` (admin), `feature.test.ts`, `messages.test.ts` and
-`components/application.test.tsx` (admin, rendered under `MemoryRouter`; CoreAdmin's own data
+`application/application.test.tsx` (admin, rendered under `MemoryRouter`; CoreAdmin's own data
 router fails in happy-dom with "Should not already be working").

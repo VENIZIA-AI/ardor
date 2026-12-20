@@ -2,13 +2,13 @@
 type: Concept
 title: Hooks and context
 description: How ARDOR exposes the IGNIS container and logger to React through ApplicationContext, and the hooks built on top of it and on ra-core.
-resource: packages/react/src/contexts/application.ts
+resource: packages/react/src/application/context.ts
 tags: [hooks, context, react, ignis, ra-core]
 ---
 
 # Hooks and context
 
-ARDOR bridges the IGNIS dependency injection container into the React tree with a single plain context, `ApplicationContext`, defined at `packages/react/src/contexts/application.ts`. Its value type is the exported `IApplicationContextValue`:
+ARDOR bridges the IGNIS dependency injection container into the React tree with a single plain context, `ApplicationContext`, defined at `packages/react/src/application/context.ts`. Its value type is the exported `IApplicationContextValue`:
 
 ```ts
 { container: Container | null, logger: ILogger | null }
@@ -45,11 +45,11 @@ Resolution rules:
 - One resolve path (`resolve-injectable.ts`, shared by `useInjectable` and the per-stereotype hooks), run on every render: a `TRANSIENT` binding gives a new instance each time, so state belongs in a `SINGLETON` binding or in `useState`.
 - If you pass an explicit `container`, that takes priority over the one in context. The choice lives in `useApplicationContainer({ container? })`, which returns the explicit container, else `ApplicationContext.container`, and throws `[useApplicationContainer] Failed to determine the application container!` when there is neither.
 
-A key carries the type of its value (`BindingKeys.build<T>`), so ARDOR needs no augmentation point for binding keys. `@venizia/ardor-admin` merges the types of the provider keys of `CoreBindings` into the kernel's `ICoreBindingTypes` (`packages/admin/src/common/types.ts`), so an application needs no augmentation for them. See [module augmentation](/architecture/module-augmentation.md) and [Binding keys](/reference/binding-keys.md).
+A key carries the type of its value (`BindingKey.build<T>`), so ARDOR needs no augmentation point for binding keys. `@venizia/ardor-admin` merges the types of the provider keys of `CoreBindings` into the kernel's `ICoreBindingTypes` (`packages/admin/src/common/types.ts`), so an application needs no augmentation for them. See [module augmentation](/architecture/module-augmentation.md) and [Binding keys](/reference/binding-keys.md).
 
 ## Per-stereotype hooks
 
-`useService`, `useProvider`, `useComponent`, `useConfiguration` and `useRepository` (`packages/react/src/hooks/use-artifact.ts`) are built on `useInjectable` and need the same tree: a container on `ApplicationContext`, or an explicit `container` option. Each takes `{ target }` or `{ key }` in an options object, and `{ target }` carries the same stereotype requirement as above. With `{ target }` each hook infers the return type from the class and asserts that the class is bound under its own namespace; see the per-stereotype hooks section of [react](/packages/react.md) for the details.
+`useService`, `useProvider`, `useComponent`, `useConfiguration` and `useRepository` (`packages/react/src/injection/use-artifact.ts`) are built on `useInjectable` and need the same tree: a container on `ApplicationContext`, or an explicit `container` option. Each takes `{ target }` or `{ key }` in an options object, and `{ target }` carries the same stereotype requirement as above. With `{ target }` each hook infers the return type from the class and asserts that the class is bound under its own namespace; see the per-stereotype hooks section of [react](/packages/react.md) for the details.
 
 ## ra-core hooks
 
@@ -70,11 +70,11 @@ Each of these hooks will throw or degrade differently if its required provider i
 
 A second group of hooks needs nothing from React context at all - they only use browser APIs: `useDebounce`, `useAutosave`, `useConfirm`, `useCopyToClipboard`, `useBeforeUnload`, `useMediaQuery`, `useDocumentVisibility`, `useOnlineStatus`, `useElementSize`, `useResizeEffect`, `useIntersection`, `useStoredState` and `useWindowDimensions`. These are safe to use anywhere, including outside an ARDOR application, and are documented alongside the rest of the hook surface in [Public surface](/reference/public-surface.md).
 
-`useDocumentTitle` (in `packages/admin`, no provider needed) also belongs here. `useDocumentTitle({ title, appTitle, separator = ' · ', enabled = true, fallback = false })` sets the tab title to the non-empty `title` segments then `appTitle`, joined by `separator`, and restores the title it replaced when the title changes or the component unmounts, so no reset-on-navigation hook is needed. The restore runs only while `document.title` is still the hook's own title, so a later writer (a layout re-mounted by a locale change, a twin call React cleans up first) keeps its title. Limit: React runs child effects before parent effects, so of two plain calls the parent's wins. A layout that wants a base title passes `fallback: true`: it shows only while no plain call is mounted, so the screen wins on the first mount, the fallback shows again when the screen unmounts, and of two fallbacks the one mounted last shows. The mounted calls live in a module-level list in `packages/admin/src/hooks/use-document-title.ts`.
+`useDocumentTitle` (in `packages/admin`, no provider needed) also belongs here. `useDocumentTitle({ title, appTitle, separator = ' · ', enabled = true, fallback = false })` sets the tab title to the non-empty `title` segments then `appTitle`, joined by `separator`, and restores the title it replaced when the title changes or the component unmounts, so no reset-on-navigation hook is needed. The restore runs only while `document.title` is still the hook's own title, so a later writer (a layout re-mounted by a locale change, a twin call React cleans up first) keeps its title. Limit: React runs child effects before parent effects, so of two plain calls the parent's wins. A layout that wants a base title passes `fallback: true`: it shows only while no plain call is mounted, so the screen wins on the first mount, the fallback shows again when the screen unmounts, and of two fallbacks the one mounted last shows. The mounted calls live in a module-level list in `packages/admin/src/application/use-document-title.ts`.
 
 ## Redux factories
 
-`DispatchHooks.create` and `SelectorHooks.create` (formerly `createAppDispatch` and `createAppSelectors`, removed) are factory functions, not hooks themselves - they return typed hooks (`useAppDispatch`, `useMultipleAppDispatch`, `useAppSelector`, `useShallowEqualSelector`, `useDeepEqualSelector`). The hooks they produce need a react-redux `Provider` in the tree to work. Calling the factories is how an application gets typed Redux hooks bound to its own store shape, following the same options-object and typed-augmentation conventions as the rest of ARDOR - see [Options objects](/conventions/options-objects.md).
+`DispatchHook.create` and `SelectorHook.create` (formerly `createAppDispatch` and `createAppSelectors`, removed) are factory functions, not hooks themselves - they return typed hooks (`useAppDispatch`, `useMultipleAppDispatch`, `useAppSelector`, `useShallowEqualSelector`, `useDeepEqualSelector`). The hooks they produce need a react-redux `Provider` in the tree to work. Calling the factories is how an application gets typed Redux hooks bound to its own store shape, following the same options-object and typed-augmentation conventions as the rest of ARDOR - see [Options objects](/conventions/options-objects.md).
 
 ## Test environment
 

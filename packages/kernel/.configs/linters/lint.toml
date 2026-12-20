@@ -1,0 +1,13 @@
+[lint]
+config = "../../node_modules/@venizia/dev-configs/linters/browser/oxlint.config.ts"
+ignorePatterns = ["**/*.d.ts", "dist/**"]
+
+[lint.rules]
+"typescript/no-deprecated" = "error"
+
+# `IdType` is IGNIS's without `bigint`, which `JSON.stringify` and react-admin refuse.
+[[lint.overrides]]
+files = ["src/common/types.ts"]
+
+[lint.overrides.rules]
+"@venizia/no-shadow-framework-type" = ["error", { allow = ["IdType"] }]

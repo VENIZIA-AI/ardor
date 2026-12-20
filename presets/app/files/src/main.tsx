@@ -1,10 +1,10 @@
 import 'reflect-metadata';
 
-import { ArdorApplication } from '@venizia/ardor';
-import { createRoot } from 'react-dom/client';
-
 import { Application } from '#src/application';
 import { Home } from '#src/pages/home';
+import { ArdorApplication } from '@venizia/ardor';
+import { getError } from '@venizia/ignis-inversion';
+import { createRoot } from 'react-dom/client';
 
 import './themes/index.css';
 
@@ -12,6 +12,12 @@ const application = new Application();
 
 await application.start();
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root');
+
+if (!root) {
+  throw getError({ message: '[main] The page has no #root element' });
+}
+
+createRoot(root).render(
   <ArdorApplication container={application} suspense={<p>Loading</p>} dashboard={Home} />,
 );

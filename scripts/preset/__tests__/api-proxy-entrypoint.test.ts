@@ -1,7 +1,6 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-
 import { makeScratch } from '../../scratch';
 
 const BUILDERS = resolve(import.meta.dir, '../../../presets/app/files/.configs/builders');
@@ -38,7 +37,7 @@ const run = (opts: { env: Record<string, string>; staleTarget?: boolean }): TRun
   });
 
   return {
-    code: result.exitCode,
+    code: result.exitCode ?? 1,
     stdout: result.stdout.toString(),
     stderr: result.stderr.toString(),
     target,

@@ -41,4 +41,4 @@ export function ThemeSwitch() {
 - **An app that stores a bare string** (a theme name, a language code, a mode) and wrote its own codec for it. You can use `StorageCodecs.text()` and delete the codec.
 - **All other apps.** No action needed.
 
-See [Browser storage](../references/index#a-bare-string-as-the-stored-text) and [Hooks](../references/hooks#usestoredstate).
+See [Browser storage](../references/browser-helpers#a-bare-string-as-the-stored-text) and [Hooks](../references/hooks#usestoredstate).

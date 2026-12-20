@@ -1,11 +1,4 @@
-declare module '@venizia/ardor' {
-  interface IUseTranslateKeysOverrides {
-    'catalog.list.title': unknown;
-    'catalog.list.count': unknown;
-    'catalog.share.title': unknown;
-    'catalog.share.message': unknown;
-  }
-}
+import type { TFullPaths } from '@venizia/ardor';
 
 export const catalogEnglish = {
   catalog: {
@@ -17,3 +10,7 @@ export const catalogEnglish = {
     },
   },
 };
+
+declare module '@venizia/ardor' {
+  interface IUseTranslateKeysOverrides extends Record<TFullPaths<typeof catalogEnglish>, true> {}
+}

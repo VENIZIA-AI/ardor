@@ -22,10 +22,10 @@ which re-exports this package.
 | Services | `BaseService`, `DefaultAuthService`, `DefaultNetworkRequestService` |
 | Providers | `BaseProvider` |
 | Decorators | `api()` - logs and rethrows a failing API method; the IGNIS stereotypes it re-exports (`component`, `configuration`, `datasource`, `inject`, `injectable`, `model`, `provide`, `repository`, `service`) |
-| Bindings | `CoreBindings`, `LocalStorageKeys`, `BindingKeys`, `BindingNamespaces` |
+| Bindings | `CoreBindings`, `LocalStorageKeys`, `BindingKey`, `BindingNamespaces` |
 | Constants | `RequestTypes`, `RequestBodyTypes`, `RequestCountData`, `Environments`, `App`, `StorageAreas`, `RequestChannel` |
 | Network | `RequestBodyEncoder`, `NetworkResponseReader`, `AuthRecoveryHelper`, `AuthTokenStore` (the fetch transport is IGNIS's `NativeFetchNetworkRequest`) |
-| Utilities | `BrowserFile.toDataUrl` and `BrowserFile.save`, `RuntimeConfig.get` and `RuntimeConfig.getRequired` (with `RUNTIME_CONFIG_GLOBAL`, `RUNTIME_CONFIG_REQUIRED_CODE` and `RUNTIME_CONFIG_INVALID_CODE`), `BrowserStorage`, `BrowserClipboard`, `StorageCodecs`; the earlier bare names are removed (`bun run ardor codemod namespace` moves your code) |
+| Utilities | `BrowserFile.toDataURL` and `BrowserFile.save`, `RuntimeConfig.get` and `RuntimeConfig.getRequired` (with `RUNTIME_CONFIG_GLOBAL`, `RUNTIME_CONFIG_REQUIRED_CODE` and `RUNTIME_CONFIG_INVALID_CODE`), `BrowserStorage`, `BrowserClipboard`, `StorageCodec`; the earlier bare names are removed (`bun run ardor codemod namespace` moves your code) |
 | Types | `IdType`, `IStoredAuthUser`, `TValueOrPromise`, `TValueOf`, `TConstValue`, `TPaths`, `TFullPaths`, `ISendParams`, `IRequestPayload`, `IRestDataProviderOptions`, `IApplicationInfo`, ... |
 
 ## License

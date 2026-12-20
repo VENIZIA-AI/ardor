@@ -17,7 +17,7 @@ The preset reads `VITE_API_URL`, which defaults to `/api`. In dev, `API_URL` in 
 
 ### 2. Check what the provider sends
 
-The data provider speaks this contract. An IGNIS backend speaks it already, so nothing more to do.
+The data provider speaks this contract. An IGNIS backend speaks it already, so nothing more to do. The full query and header rules are in [HTTP request and response mapping](../../references/data-provider#http-request-and-response-mapping).
 
 | Action | Request |
 |---|---|
@@ -30,11 +30,11 @@ The data provider speaks this contract. An IGNIS backend speaks it already, so n
 
 ### 3. No Content-Range, but a count route
 
-If your backend sends no `Content-Range` but has a `GET /{resource}/count` route that answers `{count}`, bind [CountRestDataProvider](../../extensions/count-provider) instead. Nothing else changes.
+If your backend sends no `Content-Range` but has a `GET /{resource}/count` route that returns `{count}`, bind [CountRestDataProvider](../../extensions/count-provider) instead. Nothing else changes.
 
 ### 4. A different list contract
 
-Subclass the provider and override `getList`. The example reads `page` and `per_page` and answers `{items, total}`. It does not send sort or filter, so add them to the query yourself.
+Subclass the provider and override `getList`. The example reads `page` and `per_page` and returns `{items, total}`. It does not send sort or filter, so add them to the query yourself.
 
 Create `src/providers/shop-data.provider.ts`:
 
@@ -67,11 +67,15 @@ export class ShopDataProvider extends DefaultRestDataProvider {
       },
     };
 
+    const query: Record<string, unknown> = { page: params.pagination?.page };
+
+    query['per_page'] = params.pagination?.perPage;
+
     const response = await this.send({
       resource,
       params: {
         method: HTTP.Methods.GET,
-        query: { page: params.pagination?.page, per_page: params.pagination?.perPage },
+        query,
         signal: params.signal,
       },
       schema: answer,
@@ -107,7 +111,7 @@ Override the other methods the same way when your backend differs: `update` send
 | What you see | Cause and fix |
 |---|---|
 | Total equals the page size | Send `Content-Range`. Across origins, also send `Access-Control-Expose-Headers: Content-Range`. |
-| Update answers 404 or 405 | The backend expects `PUT`. Override `update`. |
+| Update returns 404 or 405 | The backend expects `PUT`. Override `update`. |
 | A schema mismatch error (502) | The answer is not the shape the parse step expects. |
 | Requests carry no token on the preset app | Expected. Its `noAuth` regex matches every path and sign-in is off. See [Add Sign-In](../tutorials/add-sign-in). |
 

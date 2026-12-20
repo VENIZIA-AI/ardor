@@ -4,19 +4,22 @@ import 'reflect-metadata';
 
 import { Parser } from '@venizia/ignis-helpers/core';
 
-const PRODUCTS = Array.from({ length: 27 }, (_, index) => ({
-  id: index + 1,
-  name: `Product ${String(index + 1).padStart(2, '0')}`,
-  price: 1000 + index * 250,
-}));
+const PRODUCTS = Array.from({ length: 27 }, (_, index) => {
+  return {
+    id: index + 1,
+    name: `Product ${String(index + 1).padStart(2, '0')}`,
+    price: 1000 + index * 250,
+  };
+});
 
 const TOKEN = 'quickstart-token';
 
-const json = (body: unknown, init: ResponseInit = {}) =>
-  new Response(JSON.stringify(body), {
+const json = (body: unknown, init: ResponseInit = {}) => {
+  return new Response(JSON.stringify(body), {
     ...init,
     headers: { 'content-type': 'application/json', ...(init.headers ?? {}) },
   });
+};
 
 const numberAt = (opts: { source: unknown; path: string[] }): number | undefined => {
   const found = Parser.read({ value: opts.source, path: opts.path });
@@ -54,7 +57,11 @@ const server = Bun.serve({
       const filter: unknown = JSON.parse(url.searchParams.get('filter') ?? '{}');
       const minimumPrice = numberAt({ source: filter, path: ['where', 'price', 'gte'] });
       const matching =
-        minimumPrice === undefined ? PRODUCTS : PRODUCTS.filter((row) => row.price >= minimumPrice);
+        minimumPrice === undefined
+          ? PRODUCTS
+          : PRODUCTS.filter((row) => {
+              return row.price >= minimumPrice;
+            });
       const skip = numberAt({ source: filter, path: ['skip'] }) ?? 0;
       const limit = numberAt({ source: filter, path: ['limit'] }) ?? matching.length;
       const rows = matching.slice(skip, skip + limit);
@@ -69,7 +76,9 @@ const server = Bun.serve({
     const single = url.pathname.match(/^\/api\/products\/(\d+)$/);
 
     if (single && request.method === 'GET') {
-      const product = PRODUCTS.find((row) => row.id === Number(single[1]));
+      const product = PRODUCTS.find((row) => {
+        return row.id === Number(single[1]);
+      });
 
       return product
         ? json(product)

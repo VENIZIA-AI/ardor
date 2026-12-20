@@ -1,28 +1,26 @@
+import type { AbstractArdorApplication } from '#src/application/abstract';
 import type {
   TConstValue,
-  THttpMethod,
+  THTTPMethod,
   TNumberConstValue,
   TPrettify,
   TStringConstValue,
   TValueOf,
+  TValueOrPromise,
   ValueOptional,
   ValueOptionalExcept,
-  TValueOrPromise,
 } from '@venizia/ignis-helpers/common';
 import type { TBuildInfoRecord } from '@venizia/ignis-helpers/core';
 import type { TClass } from '@venizia/ignis-inversion';
 import type * as Ignis from '@venizia/ignis-kernel';
 import type { TExtraRequest } from '@venizia/ignis-kernel/repository';
-
-import type { AbstractArdorApplication } from '@/base/applications/abstract';
-
 import type {
   Environments,
   RequestBodyTypes,
   RequestCountData,
   RequestTypes,
   StorageAreas,
-} from './constants';
+} from './constants.ts';
 
 /** A record id: a string or a number. IGNIS's `IdType` without `bigint`, which `JSON.stringify` and react-admin refuse. */
 export type IdType = Ignis.NumberIdType | Ignis.StringIdType;
@@ -52,7 +50,7 @@ export interface IRequestPayload {
 /** What `IDataProvider.send` takes. */
 export interface ISendParams {
   /** Required: `send` throws without it. */
-  method?: THttpMethod;
+  method?: THTTPMethod;
   /** How the response is read. `RequestTypes.SEND` when absent. */
   requestType?: TRequestType;
   /** The body of the request. */
@@ -89,6 +87,7 @@ export interface IStorageCodec<TValue> {
   encode: (value: TValue) => string;
   decode: (text: string) => TValue;
 }
+
 /** One of the `RequestTypes` values. */
 export type TRequestType = TStringConstValue<typeof RequestTypes>;
 
@@ -171,7 +170,7 @@ export interface IAuthProviderOptions {
 
 /**
  * What `CoreBindings.AUTH_PROVIDER_OPTIONS` holds: sign-in on with its `paths`, or off. Unbound means
- * `{ use: false }`: `ApplicationProviders.resolve` then hands react-admin no auth provider, and
+ * `{ use: false }`: `ApplicationProvider.resolve` then hands react-admin no auth provider, and
  * every page is public.
  */
 export type TAuthProviderOptions = { use: false } | ({ use: true } & IAuthProviderOptions);
@@ -186,7 +185,7 @@ export interface IAuthRecoveryOptions {
    * import { configuration, CoreBindings, provide } from '@venizia/ardor';
    *
    * @configuration()
-   * export class ApiConfiguration {
+   * export class APIConfiguration {
    *   @provide({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })
    *   restDataProviderOptions() {
    *     return {
@@ -259,10 +258,10 @@ export interface IAuthTokenRecord {
   userId?: IdType;
 }
 
-/** What an `HttpDataSource` hook reads from the request it is asked about. */
+/** What an `HTTPDataSource` hook reads from the request it is asked about. */
 export interface IDataSourceRequestContext {
   paths: Array<string>;
-  /** The URL the request is sent to: a 401 recovers only on the origin of the service's `baseUrl`. */
+  /** The URL the request is sent to: a 401 recovers only on the origin of the service's `baseURL`. */
   url: string;
 }
 
@@ -272,7 +271,7 @@ export interface IDataSourceUnauthorizedInfo {
 }
 
 /**
- * The settings an `HttpDataSource` takes, bound to one `DefaultNetworkRequestService`, so a
+ * The settings an `HTTPDataSource` takes, bound to one `DefaultNetworkRequestService`, so a
  * repository sends what the data provider sends: the same headers, the same token on the same
  * paths, and one shared refresh per 401 burst. The hooks run on every send, the retry included.
  */
@@ -321,18 +320,17 @@ export interface IFeatureBase {
   /** Unique within an application. */
   name: string;
   /**
-   * The feature's `@configuration()` classes, by value. Referencing them keeps a bundler from
-   * dropping a module nothing else imports, and `start()` checks each was discovered.
+   * The feature's `@configuration()` classes, by value. They register with the application's own,
+   * and referencing them keeps a bundler from dropping a module nothing else imports.
    * @default []
    */
   configurations?: Array<TClass<unknown>>;
   /**
-   * The feature's own stereotyped classes, by value, in the shape of the application's
-   * `artifacts()` index. Importing the feature module imports them, so discovery binds them, and
-   * `start()` checks each was discovered.
+   * The feature's own stereotyped classes, by value, as an index. They register with the
+   * application's own `artifacts()`.
    * @default {}
    */
-  artifacts?: IArdorArtifactIndex;
+  artifacts?: Ignis.IArtifactIndex;
   /**
    * The permission names the feature's pages use, in the application's vocabulary: metadata for a
    * role editor to list. Descriptive only, it enforces nothing; `access` on a route or a menu entry
@@ -340,19 +338,6 @@ export interface IFeatureBase {
    */
   permissions?: Array<string>;
 }
-
-/**
- * The index `ignis-artifacts generate` (from `@venizia/ignis-boot`) emits: every stereotyped class,
- * by value, per kind. Referencing them keeps a bundler from dropping a module nothing else imports,
- * and `start()` checks each was discovered. `controllers` stays empty in a browser application.
- *
- * The field names come from the installed IGNIS. A group a newer IGNIS adds passes this type, but
- * `start()` does not check it.
- */
-export interface IArdorArtifactIndex
-  extends
-    Partial<Record<Exclude<keyof Ignis.IArtifactIndex, 'custom'>, ReadonlyArray<TClass<unknown>>>>,
-    Pick<Ignis.IArtifactIndex, 'custom'> {}
 
 /**
  * Answers whether the current actor may act on a resource. Bound by the application under

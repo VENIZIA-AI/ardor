@@ -33,4 +33,4 @@ const removed = BrowserStorage.removeWhere({ prefix: '@app/store/v1/' });
 - **An app that sweeps its own storage keys with raw `localStorage`.** You can call `BrowserStorage.keys` and `removeWhere` instead.
 - **All other apps.** No action needed.
 
-See [Browser storage](../references/index#browser-storage).
+See [Browser storage](../references/browser-helpers#browser-storage).

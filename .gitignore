@@ -17,6 +17,8 @@ bun.lockb
 # Build and Compilation Output
 # These files are generated from source code and don't need to be in version control.
 dist/
+.next/
+next-env.d.ts
 release/
 build/
 # scripts/release and scripts/build are source, not build output: without these lines a new file there is
@@ -121,3 +123,4 @@ docs/generate
 .*.bun-build
 .agents/vulcan.local.json
 /.agents/tmp/
+!/.agents/rules/build/

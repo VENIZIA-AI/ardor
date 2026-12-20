@@ -1,9 +1,8 @@
 import 'reflect-metadata';
 
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { Roles, ShellTestIds } from '#src/constants/shell';
 import { act, cleanup, screen } from '@testing-library/react';
-
-import { Roles, ShellTestIds } from '@/constants/shell';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { blockNetwork, renderShell, startShell } from './shell';
 
 const MAX_TURNS = 200;
@@ -11,13 +10,19 @@ const MAX_TURNS = 200;
 // react-admin registers its resources on timers after the first render: each turn runs inside `act`,
 // so those updates are applied as React expects while the menu is awaited.
 const expectMenu = async (opts: { text: string }) => {
-  const read = () => screen.queryByTestId(ShellTestIds.MENU)?.textContent;
+  const read = () => {
+    return screen.queryByTestId(ShellTestIds.MENU)?.textContent;
+  };
 
   for (let turn = 0; turn < MAX_TURNS && read() !== opts.text; turn++) {
-    await act(() => Bun.sleep(5));
+    await act(() => {
+      return Bun.sleep(5);
+    });
   }
 
-  await act(() => Bun.sleep(5));
+  await act(() => {
+    return Bun.sleep(5);
+  });
   expect(read()).toBe(opts.text);
 };
 

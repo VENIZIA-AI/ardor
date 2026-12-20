@@ -30,10 +30,8 @@ ARDOR ships no UI components and no design tokens - buttons, dialogs and styling
 
 The split follows the dependency graph: the build order is the dependency order, and each package type-checks against the `dist` of its dependency, never its `src`. A kernel change is invisible to `admin` until the kernel is rebuilt - see [Build, run, test](/overview/build-run-test.md).
 
-## Relation to IGNIS and to ra-core-infra
+## Relation to IGNIS
 
 ARDOR consumes IGNIS's inversion-of-control primitives and filter vocabulary rather than reimplementing them, mirroring the layering discipline IGNIS itself follows on the backend: the lowest layers stay free of the heavier runtime so they can be reused and tested in isolation.
-
-ARDOR is also the successor to `@minimaltech/ra-core-infra`, which is now frozen. ARDOR is that package split into the four packages above and rebranded; migrating is four mechanical edits plus four symbol renames, not a redesign.
 
 For the reasoning behind these boundaries see [Design decisions](/overview/design-decisions.md); for getting a workspace running see [Onboarding](/overview/onboarding.md) and [Monorepo layout](/overview/monorepo-layout.md).

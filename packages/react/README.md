@@ -7,7 +7,7 @@ hooks that resolve out of it, and the UI hooks. No react-admin.
 bun add @venizia/ardor-react @venizia/ardor-kernel @venizia/ignis-inversion @venizia/ignis-filter @venizia/ignis-kernel @venizia/ignis-helpers reflect-metadata react react-redux
 ```
 
-`@reduxjs/toolkit` is an optional peer: only the types of `DispatchHooks` use it.
+`@reduxjs/toolkit` is an optional peer: only the types of `DispatchHook` use it.
 
 Most applications install [`@venizia/ardor`](https://www.npmjs.com/package/@venizia/ardor) instead,
 which re-exports this package.
@@ -18,17 +18,17 @@ which re-exports this package.
 |---|---|
 | Context | `ApplicationContext`, `useApplicationContext`, `useApplicationLogger` |
 | Injection | `useInjectable` - resolve a binding by key or by class; the artifact hooks `useApplicationContainer`, `useService`, `useProvider`, `useComponent`, `useConfiguration`, `useRepository` |
-| Redux | `DispatchHooks.create`, `SelectorHooks.create` - factories that bind your `RootState` and `AppDispatch` (the old `createAppDispatch` and `createAppSelectors` are removed; `bun run ardor codemod namespace` moves your code) |
+| Redux | `DispatchHook.create`, `SelectorHook.create` - factories that bind your `RootState` and `AppDispatch` (the old `createAppDispatch` and `createAppSelectors` are removed; `bun run ardor codemod namespace` moves your code) |
 | UI hooks | `useDebounce`, `useAutosave`, `useConfirm`, `useBeforeUnload`, `useCopyToClipboard`, `useWindowDimensions`, `useElementSize`, `useResizeEffect`, `useIntersection`, `useStoredState`, `useMediaQuery`, `useBreakpoint`, `useDocumentVisibility`, `useOnlineStatus` |
 
 ## Typing your own binding keys
 
-A key carries the type of its value: make it with `BindingKeys.build<T>` and `useInjectable({ key })` returns `T`, with no generic and no augmentation.
+A key carries the type of its value: make it with `BindingKey.build<T>` and `useInjectable({ key })` returns `T`, with no generic and no augmentation.
 
 ```typescript
-import { BindingKeys } from '@venizia/ignis-inversion';
+import { BindingKey } from '@venizia/ignis-inversion';
 
-export const PRICING_OPTIONS = BindingKeys.build<{ currency: string }>({
+export const PRICING_OPTIONS = BindingKey.build<{ currency: string }>({
   key: '@app/pricing/options',
 });
 ```

@@ -1,0 +1,3 @@
+[lint]
+config = ".configs/linters/oxlint.config.ts"
+ignorePatterns = ["**/*.d.ts", "dist/**"]

@@ -6,6 +6,8 @@
  *
  * Usage: bun scripts/checks/clean-install/cli.ts [package ...] [--keep]
  */
+
+import { PurityManifest } from '@venizia/dev-configs/checks';
 import {
   existsSync,
   mkdtempSync,
@@ -18,7 +20,6 @@ import {
 import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
 import { makeScratch } from '../../scratch';
-import { PurityManifest } from '@venizia/dev-configs/checks';
 import { PURITY_CLAIMS } from '../purity/manifest';
 import {
   assertEveryPackageClaimed,

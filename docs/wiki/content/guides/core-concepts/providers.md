@@ -76,7 +76,7 @@ ARDOR coordinates data, authentication, and internationalization through provide
 </g>
 </svg>
 
-`ArdorApplication` resolves the providers from the container when it builds props for react-admin (`ApplicationProviders.resolve`, `packages/admin/src/components/resolve.ts`); see [Application](./application).
+`ArdorApplication` resolves the providers from the container when it builds props for react-admin (`ApplicationProvider.resolve`); see [Application](./application).
 
 ## Reading a provider
 
@@ -86,7 +86,7 @@ A framework provider is a value under a `CoreBindings` key, never a class you re
 import { Ardor, CoreBindings, type IDataProvider } from '@venizia/ardor';
 import { useAuthProvider, useDataProvider } from 'ra-core';
 
-export function Providers() {
+export const Providers = () => {
   const dataProvider = useDataProvider<IDataProvider>();
   const authProvider = useAuthProvider();
   const restDataProvider = Ardor.useProvider({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER });
@@ -96,16 +96,16 @@ export function Providers() {
       {typeof dataProvider.send} {typeof authProvider?.login} {typeof restDataProvider.getList}
     </span>
   );
-}
+};
 ```
 
 ## Replace One
 
 To replace a default provider, extend its class, override the method, and bind the subclass on the same key in `bindContext()`. The application binds nothing else for it: its options stay in the `@configuration()` class.
 
-In `DefaultRestDataProvider` (`packages/admin/src/providers/rest-data.ts`), the helper and transport methods are public or protected methods of the class: `request` and `requestList` (protected), `buildListFilter` (protected, a delegate of `ListFilterBuilder.build`), `toAffectedIds` (protected), `createNetworkService` (protected), `getDataSourceAuth` (public), and `getNetworkService` (public).
+In `DefaultRestDataProvider`, the helper and transport methods are public or protected methods of the class: `request` and `requestList` (protected), `buildListFilter` (protected, a delegate of `ListFilterBuilder.build`), `toAffectedIds` (protected), `createNetworkService` (protected), `getDataSourceAuth` (public), and `getNetworkService` (public).
 
-The following complete file subclasses `DefaultRestDataProvider` to override `getOne` and append a derived field to the returned record, then binds the replacement under `CoreBindings.DEFAULT_REST_DATA_PROVIDER` as a singleton. The subclass keeps the constructor of its parent, so the container supplies the options and the application info:
+The following sample subclasses `DefaultRestDataProvider` to override `getOne` and append a derived field to the returned record, then binds the replacement under `CoreBindings.DEFAULT_REST_DATA_PROVIDER` as a singleton. The subclass keeps the constructor of its parent, so the container supplies the options and the application info:
 
 ```ts
 import {
@@ -128,6 +128,7 @@ export class CustomRestDataProvider extends DefaultRestDataProvider {
   }
 }
 
+// Not shown: the options of the data provider (CoreBindings.REST_DATA_PROVIDER_OPTIONS), which start() needs.
 export class ShopApplication extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'shop', version: '1.0.0', description: 'Shop admin' };
@@ -156,7 +157,7 @@ An application with no sign-in binds `{ use: false }` for `AUTH_PROVIDER_OPTIONS
 3. **React-admin runs without auth**: No sign-in screen is rendered, and all resource routes and custom routes are immediately accessible.
 4. **Configure network options**: In `REST_DATA_PROVIDER_OPTIONS`, set `noAuth: { regex: /./ }` so that `DefaultNetworkRequestService` sends every HTTP request without attempting to attach an `Authorization` header.
 
-Two mistakes stop the application instead of leaving it open. An application that binds its own provider under `CoreBindings.DEFAULT_AUTH_PROVIDER` but binds no `AUTH_PROVIDER_OPTIONS` fails at start, because sign-in would be off and the provider ignored: bind `{ use: true, ...paths }` to use it, or `{ use: false }`. A route with `access` while sign-in is off fails at mount and names the route.
+Two mistakes stop the application instead of leaving it open. An application that binds its own provider under `CoreBindings.DEFAULT_AUTH_PROVIDER` but binds no `AUTH_PROVIDER_OPTIONS` fails at start, because sign-in would be off and the provider ignored: bind `{ use: true, ...paths }` to use it, or `{ use: false }`. A route with `access`, or with `auth: { use: true }`, while sign-in is off fails at mount and names the route.
 
 ### Permission Provider
 
@@ -168,7 +169,7 @@ Two mistakes stop the application instead of leaving it open. An application tha
 
 ## Next Steps
 
-- [Configuration](./configuration) - Bind provider options in a configuration class
-- [Application](./application) - Mount providers in `<ArdorApplication />`
-- [REST data provider](../../references/data-provider) - Complete data provider API reference
-- [Auth provider](../../references/auth-provider) - Authentication options and session management
+- [Configuration](./configuration): Bind provider options in a configuration class
+- [Application](./application): Mount providers in `<ArdorApplication />`
+- [REST data provider](../../references/data-provider): Complete data provider API reference
+- [Auth provider](../../references/auth-provider): Authentication options and session management

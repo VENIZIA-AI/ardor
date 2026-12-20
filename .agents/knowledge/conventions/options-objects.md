@@ -2,7 +2,7 @@
 type: Convention
 title: Options objects
 description: New functions take one options object first, at most 5 parameters - when a second parameter is allowed, and the positional shapes that still ship.
-resource: packages/react/src/hooks/use-injectable.ts
+resource: packages/react/src/injection/use-injectable.ts
 tags: [conventions, api-design]
 ---
 
@@ -37,7 +37,7 @@ The kernel utilities take one options object (`BrowserFile.save({ blob, filename
 shapes are positional on purpose:
 
 - **Registration on the application.** `service(target, opts?)` and the other per-kind methods
-  (`packages/kernel/src/base/applications/abstract.ts`) take the class first, as IGNIS does.
+  (`packages/kernel/src/application/abstract.ts`) take the class first, as IGNIS does.
 - **The react-admin contract.** The object `DefaultRestDataProvider.value()` hands to react-admin
   implements react-admin's own positional interface (`getList(resource, params)`). ARDOR does not
   own that contract, so `value()` only forwards to the options-object methods - see
@@ -64,7 +64,7 @@ as `RequestTypes`, `RequestBodyTypes` and `RequestCountData` in
 object describing the request - method, type, body shape - rather than a run of positional flags.
 This keeps call sites readable as the number of request-shaping concerns grows.
 
-Hooks follow the same rule. `useInjectable` (`packages/react/src/hooks/use-injectable.ts`) takes
+Hooks follow the same rule. `useInjectable` (`packages/react/src/injection/use-injectable.ts`) takes
 `{ key }` or `{ target }` as a discriminated union rather than two positional overloads, and
 `useApplicationContainer` takes `{ container }` even though that is its only field.
 
@@ -81,7 +81,7 @@ A class the container constructs cannot take a raw, undecorated `opts` construct
 container reads only `@inject` metadata, so every constructor parameter must carry `@inject` (rule
 C-03, see [dependency injection in the browser](/architecture/di-in-the-browser.md)). The options
 object keeps its shape - it is bound under its own key and injected like any other dependency.
-`DefaultRestDataProvider` (`packages/admin/src/providers/rest-data.ts`) takes
+`DefaultRestDataProvider` (`packages/admin/src/data/rest.provider.ts`) takes
 `@inject({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })` for its options and passes its scope
 through `super({ scope: DefaultRestDataProvider.name })`, never as an extra parameter.
 

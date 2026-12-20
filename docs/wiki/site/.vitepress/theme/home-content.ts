@@ -9,7 +9,7 @@
 import pkg from '../../../../../packages/ardor/package.json';
 import type { THomeContent, TSiteInfo } from './shared/home-types';
 
-export const COUNTS = { packages: 4, examples: 3, testFiles: 113, nodeBuiltins: 0 };
+export const COUNTS = { packages: 4, examples: 9, testFiles: 157, nodeBuiltins: 0 };
 
 export const VERSION: string = pkg.version;
 
@@ -40,7 +40,7 @@ export const HOME: THomeContent = {
   install: {
     label: 'Create an admin',
     lines: [
-      'bun x @venizia/vulcan@next project init --preset ardor --project demo --frontend-dir apps --app admin',
+      'bun x @venizia/vulcan project init --preset ardor --project demo --frontend-dir apps --app admin',
       'cd demo && make dev',
     ],
   },
@@ -87,6 +87,7 @@ export class AdminConfiguration {
       body: `import 'reflect-metadata';
 
 import { ArdorApplication } from '@venizia/ardor';
+import { getError } from '@venizia/ignis-inversion';
 import { createRoot } from 'react-dom/client';
 
 import { Application } from '#src/application';
@@ -96,7 +97,13 @@ const application = new Application();
 
 await application.start();
 
-createRoot(document.getElementById('root')!).render(
+const root = document.getElementById('root');
+
+if (!root) {
+  throw getError({ message: '[main] The page has no #root element' });
+}
+
+createRoot(root).render(
   <ArdorApplication container={application} suspense={<p>Loading</p>} dashboard={Home} />,
 );`,
       note: 'The mount point of the same preset, without its stylesheet import. <a href="/guides/core-concepts/application">Application</a>',
@@ -107,12 +114,12 @@ createRoot(document.getElementById('root')!).render(
       body: [
         [
           'cmd',
-          'bun x @venizia/vulcan@next project init --preset ardor --project demo --frontend-dir apps --app admin',
+          'bun x @venizia/vulcan project init --preset ardor --project demo --frontend-dir apps --app admin',
         ],
         ['cmd', 'cd demo && make dev'],
         ['verdict', 'the admin is on http://localhost:5173/'],
       ],
-      note: 'The commands of <a href="/guides/get-started/create-a-project">Create a project</a>. Use @next until the stable release.',
+      note: 'The commands of <a href="/guides/get-started/create-a-project">Create a project</a>.',
     },
   ],
   stats: [
@@ -152,7 +159,7 @@ createRoot(document.getElementById('root')!).render(
     {
       name: 'repository',
       title: 'HTTP repository',
-      text: "HttpDataSource and HttpRepository from IGNIS, able to share the data provider's token and refresh.",
+      text: "HTTPDataSource and HTTPRepository from IGNIS, able to share the data provider's token and refresh.",
       href: '/references/repository',
     },
     {
@@ -164,7 +171,7 @@ createRoot(document.getElementById('root')!).render(
     {
       name: 'features',
       title: 'Features and runtime config',
-      text: 'Features.define packages configurations, resources, routes and messages. RuntimeConfig.get lets one image serve every environment.',
+      text: 'Feature.define packages configurations, resources, routes and messages. RuntimeConfig.get lets one image serve every environment.',
       href: '/references/features',
     },
     {

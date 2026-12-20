@@ -2,7 +2,7 @@
 type: Concept
 title: No-auth paths
 description: How DefaultNetworkRequestService decides which requests skip the auth header, and why a 401 must never be fixed by widening that list.
-resource: packages/kernel/src/base/services/network-request.ts
+resource: packages/kernel/src/network/request.service.ts
 tags: [architecture, auth, network-request, no-auth-paths]
 ---
 
@@ -12,7 +12,7 @@ tags: [architecture, auth, network-request, no-auth-paths]
 
 ## The data
 
-Two fields of the constructor's `noAuth` option (`packages/kernel/src/base/services/network-request.ts`) control this; `isNoAuthPath`, `compileNoAuthPathRegex` and the header members are in its base class (`packages/kernel/src/base/services/network-request-base.ts`):
+Two fields of the constructor's `noAuth` option (`packages/kernel/src/network/request.service.ts`) control this; `isNoAuthPath`, `compileNoAuthPathRegex` and the header members are in its base class (`packages/kernel/src/network/abstract-request.service.ts`):
 
 - `noAuth.paths` - an array of exact resource strings. If the request's `resource` matches one of these strings exactly, no auth header is added.
 - `noAuth.regex` - a `TNoAuthPathRegex`: a string, a `RegExp`, or an array of either. Each string entry is compiled with `new RegExp(...)`; invalid patterns are logged via `console.error` and dropped rather than throwing. The normalized list (`compileNoAuthPathRegex`) is kept as `noAuthPathRegexes: RegExp[]`. To send no token at all - an API with no sign-in - set `noAuth: { regex: /./ }`; there is no `useAuth` switch.

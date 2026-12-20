@@ -30,7 +30,7 @@ export class ExampleConfiguration {
 }
 ```
 
-`@configuration()` registers the class, and the build finds it like any other stereotype. Each method decorated with `@provide({ key })` defines a binding:
+`@configuration()` marks the class, and `AutoArtifacts` lists it like any other stereotype. Each method decorated with `@provide({ key })` defines a binding:
 
 - **Lazy resolution**: The method is called on the first `application.get({ key })`. The options of the REST data provider, sign-in and i18n are read earlier, in `start()`, by the check that every provider can be built (see [Failing at boot](../../references/application#failing-at-boot)); the other keys stay lazy.
 - **Singleton scope**: The binding is a `BindingScopes.SINGLETON`, so the return value is cached on first use. `@provide({ key, scope })` takes another scope.
@@ -43,7 +43,7 @@ export class ExampleConfiguration {
 
 ## Options and provider bindings
 
-The kernel defines twelve keys in `CoreBindings` (`packages/kernel/src/common/keys.ts`). An application binds the options keys; the framework binds the rest:
+The kernel defines twelve keys in `CoreBindings`. An application binds the options keys; the framework binds the rest:
 
 | Key | Value / Contract | Bound by | Reference |
 | --- | --- | --- | --- |
@@ -68,9 +68,7 @@ A route with `access` needs both sign-in (`CoreBindings.AUTH_PROVIDER_OPTIONS` w
 
 Build one image and run it in every environment: a value such as the API address is read when the app starts, not baked into the build. `RuntimeConfig` (from `@venizia/ardor`) reads it:
 
-- `RuntimeConfig.get({ key, buildTimeEnv, defaultValue, transform })` returns the value in `window.__APP_CONFIG__` (the `config.js` the container writes at start), else the build-time one you pass as `buildTimeEnv` (`import.meta.env`, which is what `vite dev` reads from `.env`), else `defaultValue`. A value that is empty or only spaces counts as unset, and a missing `window.__APP_CONFIG__` is not an error.
-- `RuntimeConfig.getRequired({ key, buildTimeEnv, transform })` is for a value the app cannot run without. It has no default and throws an `ApplicationError` that names the key, never the value, with `normalized.code` equal to `RUNTIME_CONFIG_REQUIRED_CODE`.
-- `transform` turns the string into a number or a boolean. With a `defaultValue`, an unset value answers it and `transform` is not called; without one, `get` hands `transform` `undefined`. For a set value, `defaultValue` applies when `transform` answers `undefined` or `null`. A `transform` that throws, or that answers nothing to `getRequired`, raises an error with `normalized.code` equal to `RUNTIME_CONFIG_INVALID_CODE`.
+`RuntimeConfig.get` returns the value in `window.__APP_CONFIG__` (the `config.js` the container writes at start), else the build-time one you pass as `buildTimeEnv` (`import.meta.env`), else `defaultValue`. `RuntimeConfig.getRequired` is for a value the app cannot run without, and throws when it is unset. The options, `transform` and the error codes are in [Runtime config](../../references/runtime-config).
 
 ```ts
 import { RuntimeConfig } from '@venizia/ardor';
@@ -82,11 +80,13 @@ export class PageSizeConfig {
 
 export const pageSize: number = RuntimeConfig.get({
   key: PageSizeConfig.KEY,
-  transform: (raw) => Number(raw),
+  transform: (raw) => {
+    return Number(raw);
+  },
   defaultValue: PageSizeConfig.DEFAULT,
 });
 
-export const apiUrl: string = RuntimeConfig.getRequired({ key: 'VITE_API_URL' });
+export const apiURL: string = RuntimeConfig.getRequired({ key: 'VITE_API_URL' });
 ```
 
 The preset reads `VITE_API_URL` this way in its configuration class, with `/api` as the default. A real app passes `buildTimeEnv: import.meta.env` so that `vite dev` reads `.env`:
@@ -103,19 +103,22 @@ The `version` the preset writes into `getAppInfo()` is the placeholder `'0.0.0'`
 
 ## The bind order
 
-During `application.start()`, `preConfigure()` in `packages/kernel/src/base/applications/abstract.ts` executes in exact order:
+During `application.start()`, `preConfigure()` runs these steps in this order. This is the one place that lists the order; the other pages link here.
 
-1. `this.bind({ key: CoreBindings.APPLICATION_INSTANCE }).toValue(this)` - Binds the application container instance itself. Bound directly by `preConfigure()`.
-2. `CoreBindings.APPLICATION_INFO` - Calls `getAppInfo()`, waits for it when it returns a promise, checks the result, and binds it: `start()` rejects an empty `name`, a `version` that is not a string and an invalid `id`. Bound directly by `preConfigure()`.
-3. `this.bindDefaults()` - Empty in the kernel. `BaseArdorApplication` binds the default providers and `DefaultAuthService` here, each a singleton.
-4. `this.registerArtifacts()` - Discovers all stereotyped classes (`@configuration()`, `@service()`, `@repository()`, `@datasource()`, `@component()`). Leaves out a class whose `when` returns `false`. Asserts that no two of the rest derive colliding binding keys. Binds each class under its derived key in the scope its stereotype declares (`SINGLETON` when none). Binds each method decorated with `@provide({ key })` or `@provide({ key })` as a lazy provider (singleton by default).
-5. `this.registerFeatures({ features: this.features() })` - Validates that feature names are unique and that all configuration classes listed by features were discovered. Binds `this.bind({ key: CoreBindings.FEATURES }).toValue(features)`. Bound directly by `preConfigure()`.
-6. `this.bindingList()` - Binds each class from the dictionary returned by `this.bindingList()` under its literal key as a singleton.
-7. `this.bindContext()` - Calls the application subclass's `bindContext()` method and returns its result.
+1. `this.bind({ key: CoreBindings.APPLICATION_INSTANCE }).toValue(this)`: Binds the application container instance itself. Bound directly by `preConfigure()`.
+2. `CoreBindings.APPLICATION_INFO`: Calls `getAppInfo()`, waits for it when it returns a promise, checks the result, and binds it: `start()` rejects an empty `name`, a `version` that is not a string and an invalid `id`. Bound directly by `preConfigure()`.
+3. `this.bindDefaults()`: Empty in the kernel. `BaseArdorApplication` binds the default providers and `DefaultAuthService` here, each a singleton.
+4. `this.registerArtifacts()`: Registers the classes that `artifacts()` and the `artifacts` and `configurations` of each feature list, in one call. A class whose `when` returns `false` is left out, and two classes that derive one binding key throw.
+   - The configurations of the application and of the features are sorted together: by `after`, then by class name.
+   - Classes bind by category: configurations, datasources, components, repositories, services, custom types, controllers. A class binds under its derived key in the scope its stereotype declares (`SINGLETON` when none).
+   - Each method decorated with `@provide({ key })` of a `@configuration()` or `@component()` class binds as a lazy provider (singleton by default).
+5. `this.registerFeatures({ features: this.features() })`: Validates that feature names are unique and binds the array under `CoreBindings.FEATURES`. It binds no class: the classes of a feature registered in step 4.
+6. `this.bindingList()`: Binds each class from the dictionary it returns under its literal key as a singleton. It throws for a key held by a class declared `allowOverride: false`.
+7. `this.bindContext()`: Awaits the `bindContext()` of your application class, then logs the decorated classes nothing registered (a warning when `artifacts()` and `features()` registered nothing, a debug line otherwise).
 
-Because `preConfigure()` runs least explicit first and `bindContext()` runs last, any binding declared inside `bindContext()` overrides a binding declared in a `@configuration()` class, and a binding of the same key in the defaults. The order is defaults, stereotype, then features, then `bindingList()`, then `bindContext()`. A lower step never replaces a class declared `allowOverride: false`: `bindingList()` throws for it, and only `bindContext()` replaces it.
+A later step replaces an earlier binding of the same key, so `bindContext()` overrides every step before it. A class declared `allowOverride: false` is the exception: `bindingList()` throws for it, and only `bindContext()` replaces it.
 
-A missing options binding rejects `start()`: `BaseArdorApplication.postConfigure()` resolves the data, auth and i18n providers (`ApplicationProviders.assertConfigured`) and throws an error that names the missing binding key and says what to bind; see [Application](../../references/application#failing-at-boot).
+A missing options binding rejects `start()`: `BaseArdorApplication.postConfigure()` resolves the data, auth and i18n providers (`ApplicationProvider.assertConfigured`) and throws an error that names the missing binding key and says what to bind; see [Application](../../references/application#failing-at-boot).
 
 ## Other ways to bind
 
@@ -137,6 +140,7 @@ export class CatalogKeys {
   static readonly SERVICE = 'services.CatalogService';
 }
 
+// Not shown: the options of the data provider (CoreBindings.REST_DATA_PROVIDER_OPTIONS), which start() needs.
 export class CustomBindingListApplication extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'shop', version: '1.0.0', description: 'Shop admin' };
@@ -149,11 +153,17 @@ export class CustomBindingListApplication extends BaseArdorApplication {
   bindContext(): void {}
 }
 
-export function Catalog() {
+export const Catalog = () => {
   const catalog = Ardor.useService({ target: CatalogService });
 
-  return <ul>{catalog.list().map((item) => <li key={item}>{item}</li>)}</ul>;
-}
+  return (
+    <ul>
+      {catalog.list().map((item) => {
+        return <li key={item}>{item}</li>;
+      })}
+    </ul>
+  );
+};
 ```
 
 Prefer a stereotype (`@service()`), or `this.service(CatalogService)` in `bindContext()`, when you own the class.
@@ -195,13 +205,13 @@ export class CustomManualApplication extends BaseArdorApplication {
 ```
 
 `AbstractArdorApplication` provides helper methods for registration:
-- `this.service(Target)` - binds under the `services` namespace
-- `this.repository(Target)` - binds under the `repositories` namespace
-- `this.dataSource(Target)` - binds under the `datasources` namespace
-- `this.component(Target)` - binds under the `components` namespace
-- `this.bind({ key }).toValue(...)` - binds an arbitrary value or instance directly
+- `this.service(Target)`: binds under the `services` namespace
+- `this.repository(Target)`: binds under the `repositories` namespace
+- `this.dataSource(Target)`: binds under the `datasources` namespace
+- `this.component(Target)`: binds under the `components` namespace
+- `this.bind({ key }).toValue(...)`: binds an arbitrary value or instance directly
 
-Each helper takes the key from its `binding` option, else from the class's stereotype, else `<namespace>.<Target.name>`, and the scope from its `scope` option, else the class's, else a singleton. For domain classes, stereotype decorators (`@service()`, `@repository()`, `@datasource()`, `@component()`) register automatically during `registerArtifacts()`; see [Dependency injection](./dependency-injection).
+Each helper takes the key from its `binding` option, else from the class's stereotype, else `<namespace>.<Target.name>`, and the scope from the class (its stereotype's `scope`), else a singleton. For domain classes, stereotype decorators (`@service()`, `@repository()`, `@datasource()`, `@component()`) register when `artifacts()` or a feature lists the class, during `registerArtifacts()`; see [Dependency injection](./dependency-injection).
 
 ## Multiple configuration classes and duplicate keys
 
@@ -217,7 +227,7 @@ import {
 } from '@venizia/ardor';
 
 @configuration()
-export class ApiConfiguration {
+export class APIConfiguration {
   @provide({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })
   restDataProviderOptions(): IRestDataProviderOptions {
     return { url: 'https://api.example.com', noAuth: { paths: ['/auth/sign-in'] } };
@@ -233,5 +243,5 @@ export class AuthConfiguration {
 }
 ```
 
-- **Configuration class collisions**: Each configuration class is registered under a derived key in the `configurations` namespace (such as `configurations.ApiConfiguration`). `ArtifactBindingKeys.assertNoDerivedCollision()` checks that no two classes derive the exact same binding key. These only collide when two classes share a name, which a minifier can cause. If two classes derive the same key, `registerArtifacts()` throws an error at startup.
-- **Provided key collisions**: If two configuration classes provide the same binding key, classes are registered in the order the registry discovered them, which is the order their modules were evaluated, and the last bind of a key wins. Binding a key again replaces the earlier binding. Do not rely on this order; no collision error is thrown for `@provide()` and `@provide()` keys. Use `bindContext()` for deterministic overrides.
+- **Configuration class collisions**: Each configuration class is registered under a derived key in the `configurations` namespace (such as `configurations.APIConfiguration`). `ArtifactBindingKey.assertNoDerivedCollision()` checks that no two classes derive the exact same binding key. These only collide when two classes share a name, which a minifier can cause. If two classes derive the same key, `registerArtifacts()` throws an error at startup.
+- **Provided key collisions**: If two configuration classes provide the same binding key, classes are registered in registration order, and the last bind of a key wins. Binding a key again replaces the earlier binding. Do not rely on this order; no collision error is thrown for `@provide()` and `@provide()` keys. Use `bindContext()` for deterministic overrides.

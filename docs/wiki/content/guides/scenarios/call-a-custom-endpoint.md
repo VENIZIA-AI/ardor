@@ -5,7 +5,7 @@ description: Call a route that is not CRUD with dataProvider.send and get a type
 
 # Call a custom endpoint
 
-**Goal:** call a route that is not CRUD, here `POST /api/products/reprice` with the body `{ "percent": 5 }`, which answers `{ "updated": 12 }`, and get a typed answer.
+**Goal:** call a route that is not CRUD, here `POST /api/products/reprice` with the body `{ "percent": 5 }`, which returns `{ "updated": 12 }`, and get a typed answer.
 
 You need an app from the VULCAN preset ([Create a Project](../get-started/create-a-project)) and a backend with that route. There is nothing to install.
 
@@ -42,22 +42,29 @@ export const RepriceButton = () => {
   const dataProvider = useDataProvider<IDataProvider>();
   const translate = useUntypedTranslate();
   const reprice = useMutation({
-    mutationFn: () =>
-      dataProvider.send({
+    mutationFn: () => {
+      return dataProvider.send({
         resource: 'products/reprice',
         params: { method: HTTP.Methods.POST, payload: { data: { percent: 5 } } },
         schema: REPRICE_ANSWER,
-      }),
+      });
+    },
   });
 
   return (
     <div>
-      <button type="button" disabled={reprice.isPending} onClick={() => reprice.mutate()}>
+      <button
+        type="button"
+        disabled={reprice.isPending}
+        onClick={() => {
+          return reprice.mutate();
+        }}
+      >
         Raise prices 5%
       </button>
-      {/* send answers { data }, so the parsed answer is in data.data. */}
-      {reprice.isSuccess && <p>{reprice.data.data.updated} updated</p>}
-      {reprice.isError && <p role="alert">{translate(reprice.error.message)}</p>}
+      {/* send resolves { data }, so the parsed answer is in data.data. */}
+      {reprice.isSuccess ? <p>{reprice.data.data.updated} updated</p> : null}
+      {reprice.isError ? <p role="alert">{translate(reprice.error.message)}</p> : null}
     </div>
   );
 };
@@ -85,5 +92,5 @@ Render `<RepriceButton />` in a page of your app, for example in `src/pages/home
 ## Related
 
 - [REST data provider](../../references/data-provider): `send`, aborting a request, how errors are built
-- [A route beside the CRUD ones](../../best-practices/services#a-route-beside-the-crud-ones): when the resource already has an `HttpRepository`
+- [A route beside the CRUD ones](../../best-practices/services#a-route-beside-the-crud-ones): when the resource already has an `HTTPRepository`
 - [useNotifyError](../../references/hooks#usenotifyerror): a notification instead of inline text, in a layout that renders notifications

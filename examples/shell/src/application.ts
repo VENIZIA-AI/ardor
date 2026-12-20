@@ -2,24 +2,23 @@ import 'reflect-metadata';
 
 import { catalogFeature } from '@shell-example/catalog';
 import { ordersFeature } from '@shell-example/orders';
-import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { BindingScopes } from '@venizia/ignis-inversion';
-
 import {
   BaseArdorApplication,
   CoreBindings,
   type IApplicationInfo,
-  type IArdorArtifactIndex,
   type IFeatureBase,
   RolePermissionProvider,
+  type TArtifactIndexInput,
 } from '@venizia/ardor';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
+import { BindingScopes } from '@venizia/ignis-inversion';
 
 export class Application extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'shell', version: '0.0.0', description: 'ARDOR shell with feature packages' };
   }
 
-  override artifacts(): Array<IArdorArtifactIndex> {
+  override artifacts(): TArtifactIndexInput {
     return [AutoArtifacts];
   }
 

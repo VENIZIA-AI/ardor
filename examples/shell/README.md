@@ -19,7 +19,7 @@ Open <http://localhost:5173> and sign in as one of the two users:
 | `viewer` | `viewer` | `viewer` | Orders, Products |
 
 The viewer may list orders and products, and nothing else. Opening an order sends the viewer to the
-access-denied page; opening `#/orders/summary` shows the layout and no page. Anyone, signed in or not,
+access-denied page; opening `#/orders/summary` shows the access-denied page inside the layout. Anyone, signed in or not,
 can open `#/catalog/share`. The language button switches to Vietnamese, and the orders feature loads its
 Vietnamese messages the first time.
 
@@ -32,7 +32,7 @@ editor to list. They enforce nothing: `access` on a route or a menu entry is wha
 | `src/configurations/permission.configuration.ts` | The role table, as `@provide` options: `admin` holds `*`, `viewer` two list grants |
 | `src/configurations/shell.configuration.ts` | The REST data, auth (`{ use: true, paths }`) and i18n options, with English and Vietnamese offered |
 | `src/components/shell-layout.tsx` | The menu from `Ardor.useMenuEntries()`, the role badge from `Ardor.useRoles()`, the language button |
-| `features/orders/src/index.ts` | One feature in one `Features.define` value: resource, gated route, menu, messages, artifacts, permissions |
+| `features/orders/src/index.ts` | One feature in one `Feature.define` value: resource, gated route, menu, messages, artifacts, permissions |
 | `features/orders/src/services/order.service.ts` | A feature service that uses the feature's repository |
 | `features/orders/src/messages/vi.ts` | The Vietnamese bundle, loaded lazily through `() => import('./messages/vi')` |
 | `features/orders/src/pages/order-summary.tsx` | The page of the route that needs `orders.summary`, loaded with `React.lazy` |

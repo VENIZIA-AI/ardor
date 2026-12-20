@@ -1,0 +1,10 @@
+[lint]
+config = "../../node_modules/@venizia/dev-configs/linters/browser/oxlint.config.ts"
+ignorePatterns = ["**/*.d.ts", "dist/**"]
+
+# The example is a script whose output is what it shows.
+[[lint.overrides]]
+files = ["src/index.ts"]
+
+[lint.overrides.rules]
+"no-console" = "off"

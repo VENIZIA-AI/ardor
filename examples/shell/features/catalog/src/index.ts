@@ -1,22 +1,21 @@
-import { Features } from '@venizia/ardor';
-
+import { Feature } from '@venizia/ardor';
 import {
   CatalogAccess,
   CatalogFeature,
   CatalogMenu,
   CatalogPaths,
   CatalogPermissions,
-} from './constants';
+} from './common/constants';
 import { CatalogDataSource } from './datasources/catalog.datasource';
 import { catalogEnglish } from './messages/en';
 import { catalogVietnamese } from './messages/vi';
-import { CatalogSharePage } from './pages/share';
 import { ProductListPage } from './pages/product-list';
+import { CatalogSharePage } from './pages/share';
 import { ProductRepository } from './repositories/product.repository';
 
-export { CatalogAccess, CatalogPaths, CatalogPermissions } from './constants';
+export { CatalogAccess, CatalogPaths, CatalogPermissions } from './common/constants';
 
-export const catalogFeature = Features.define({
+export const catalogFeature = Feature.define({
   name: CatalogFeature.NAME,
   resources: [{ name: CatalogAccess.RESOURCE, list: ProductListPage }],
   routes: [

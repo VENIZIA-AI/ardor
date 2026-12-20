@@ -38,4 +38,4 @@ stop();
 - **Code that writes from a `BrowserStorage.subscribe` listener, or shows "changed in another tab".** Read `isExternal` to tell the two cases apart.
 - **All other apps.** No action needed.
 
-See [Browser storage](../references/index#browser-storage).
+See [Browser storage](../references/browser-helpers#browser-storage).

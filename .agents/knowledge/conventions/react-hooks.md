@@ -2,7 +2,7 @@
 type: Convention
 title: React hooks
 description: Naming, parameter, and safety conventions for hooks in ARDOR's react and admin packages, including where ra-core-dependent hooks must live.
-resource: packages/react/src/hooks/use-autosave.ts
+resource: packages/react/src/editing/use-autosave.ts
 tags: [conventions, react, hooks, admin]
 ---
 
@@ -10,7 +10,7 @@ Hooks in ARDOR follow a small set of consistent rules across the [react](/packag
 
 ## Naming
 
-Every hook name starts with `use`. This is the standard React rule, and it is what lets the rules-of-hooks linter and `renderHook` test helpers recognize the function. Lint enforces it in `react` and `admin` (`ReactOxlintConfigs` from `@venizia/dev-configs`): `react-hooks/rules-of-hooks` and `react-hooks/exhaustive-deps` are both errors, in `.ts` files too. A private helper that calls hooks is a hook and is named one (`useArtifactInNamespace` in `use-artifact.ts`). A test that drives a hook outside React passes the hook itself (`hook: useApplicationContext`), not a wrapper arrow, which the linter reads as a non-hook calling a hook.
+Every hook name starts with `use`. This is the standard React rule, and it is what lets the rules-of-hooks linter and `renderHook` test helpers recognize the function. Lint enforces it in `react` and `admin` (`ReactLintConfig` from `@venizia/dev-configs`): `react/rules-of-hooks` and `react/exhaustive-deps` both fail lint, in `.ts` files too. A private helper that calls hooks is a hook and is named one (`useArtifactInNamespace` in `use-artifact.ts`). A test that drives a hook outside React passes the hook itself (`hook: useApplicationContext`), not a wrapper arrow, which the linter reads as a non-hook calling a hook.
 
 A file normally holds one hook named after it: `useAutosave` in `use-autosave.ts`, `useDebounce` in `use-debounce.ts`, `useRefreshToken` in `use-refresh-token.ts`. A file may also hold a companion hook next to its main one - `useApplicationContainer` sits beside `useInjectable` in `use-injectable.ts`, and `useApplicationLogger` sits beside `useApplicationContext` in `use-application-context.ts`. A family of thin variants over one implementation may share a file named for the family - `useService`, `useProvider`, `useComponent` and `useConfiguration` all live in `use-artifact.ts` (see [react](/packages/react.md)).
 
@@ -26,7 +26,7 @@ One shape for every hook:
 
 `useAutosave` takes an `IUseAutosaveOptions<TData, TReturn>` with `data`, `onSave`, `interval`, `enableSaveOnUnmount`, `enabled`.
 
-Every field on the options interface carries a JSDoc comment describing what it does and, where relevant, its default (`@default 2000` on `interval`). Document each field this way; it is the primary API surface a consumer sees in their editor.
+Every field on the options interface carries a JSDoc comment describing what it does and, where relevant, its default (`@default 2 seconds` on `interval`, an `IDuration`). Document each field this way; it is the primary API surface a consumer sees in their editor.
 
 ## What a hook may need from the tree
 
@@ -46,7 +46,7 @@ Promise.resolve(handleSave.current(debouncedValueToSave)).catch((error: unknown)
 
 ## Hooks touching ra-core live in admin
 
-Any hook that imports from `ra-core` - auth provider hooks, data provider hooks, resource hooks - belongs in [admin](/packages/admin.md), not in the framework-agnostic [react](/packages/react.md) package. `useRefreshToken` is the example: it calls `useAuthProvider` from `ra-core` to get the app's `IAuthProvider`, so it lives under `packages/admin/src/hooks/`. This split keeps `react` free of react-admin dependencies and keeps admin-specific auth and data concerns (see [Auth recovery](/architecture/auth-recovery.md) and [Data provider pipeline](/architecture/data-provider-pipeline.md)) out of the lower-level package.
+Any hook that imports from `ra-core` - auth provider hooks, data provider hooks, resource hooks - belongs in [admin](/packages/admin.md), not in the framework-agnostic [react](/packages/react.md) package. `useRefreshToken` is the example: it calls `useAuthProvider` from `ra-core` to get the app's `IAuthProvider`, so it lives under `packages/admin/src/auth/`. This split keeps `react` free of react-admin dependencies and keeps admin-specific auth and data concerns (see [Auth recovery](/architecture/auth-recovery.md) and [Data provider pipeline](/architecture/data-provider-pipeline.md)) out of the lower-level package.
 
 ## Testing with renderHook
 

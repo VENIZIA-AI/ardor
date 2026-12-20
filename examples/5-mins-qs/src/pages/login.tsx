@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { type FormEvent, useState } from 'react';
+
 import { useLogin, useNotify } from 'ra-core';
 
 export const LoginPage = () => {
@@ -9,7 +10,9 @@ export const LoginPage = () => {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    login({ username, password }).catch(() => notify('ra.auth.sign_in_error', { type: 'error' }));
+    login({ username, password }).catch(() => {
+      return notify('ra.auth.sign_in_error', { type: 'error' });
+    });
   };
 
   return (
@@ -20,7 +23,9 @@ export const LoginPage = () => {
         <input
           name="username"
           value={username}
-          onChange={(event) => setUsername(event.target.value)}
+          onChange={(event) => {
+            return setUsername(event.target.value);
+          }}
         />
       </label>
       <label>
@@ -29,7 +34,9 @@ export const LoginPage = () => {
           name="password"
           type="password"
           value={password}
-          onChange={(event) => setPassword(event.target.value)}
+          onChange={(event) => {
+            return setPassword(event.target.value);
+          }}
         />
       </label>
       <button type="submit">Sign in</button>

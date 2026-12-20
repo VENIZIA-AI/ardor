@@ -31,7 +31,6 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-
 import { ReleaseMergeBack, ReleaseStampConstants } from './merge-back';
 import { ReleaseNotes } from './release-notes';
 import { isReleaseVersion, ReleaseKinds } from './release-version';
@@ -98,7 +97,7 @@ export class GithubRelease {
       });
 
       return {
-        status: child.exitCode,
+        status: child.exitCode ?? 1,
         stdout: child.stdout.toString(),
         stderr: child.stderr.toString(),
       };

@@ -1,9 +1,8 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { chmodSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-
 import { makeScratch } from '../../scratch';
-import { ReleasePlan, type IPlannedPackage } from '../release-plan';
+import { type IPlannedPackage, ReleasePlan } from '../release-plan';
 
 const ROOT = resolve(import.meta.dir, '..', '..', '..');
 

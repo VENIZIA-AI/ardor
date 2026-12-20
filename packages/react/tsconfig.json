@@ -18,9 +18,9 @@
 
     // The tests run on Bun; .configs/builders/tsconfig.build.json drops these types again for dist.
     "types": ["bun"],
-    "paths": {
-      "@/*": ["./src/*"]
-    }
+
+    // The source imports its own files as `.ts`; the emitted `.js` imports `.js`.
+    "rewriteRelativeImportExtensions": true
   },
   "include": ["src"],
   "exclude": ["node_modules", "dist"]

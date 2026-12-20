@@ -68,6 +68,7 @@ How the pieces fit.
 - [Module augmentation](/architecture/module-augmentation.md) - typing injectable and translate keys, and the any-widening trap
 - [Error flow](/architecture/error-flow.md) - from `getError` to `useNotifyError`
 - [Feature modules](/architecture/feature-modules.md) - `features()`, mounting resources and routes, `canAccess` from a permission provider, feature messages
+- [Foreign applications](/architecture/foreign-applications.md) - loading an app built apart into a host: `ForeignComponent`, `ForeignOutlet`, `ForeignApplication`, the `foreignScope` Vite plugin
 
 ## Conventions
 
@@ -84,7 +85,9 @@ How the code is written. Read before writing any.
 - [App script standard](/conventions/app-script-standard.md)
 - [Docs writing style](/conventions/docs-writing-style.md)
 - [Gotchas](/conventions/gotchas.md)
+- [Size budgets](/conventions/size-budgets.md)
 - [File splitting](/conventions/file-splitting.md)
+- [Package layout](/conventions/package-layout.md)
 
 ## Process
 
@@ -103,7 +106,7 @@ How the work gets done.
 
 ## Examples
 
-Runnable apps. [5-mins-qs](/examples/5-mins-qs.md) is the smallest thing that runs; [ipc-data-provider](/examples/ipc-data-provider.md) is the custom-transport tutorial; [shell](/examples/shell.md) is a thin shell over two feature packages, with role-based permissions.
+Runnable apps. [5-mins-qs](/examples/5-mins-qs.md) is the smallest thing that runs; [ipc-data-provider](/examples/ipc-data-provider.md) is the custom-transport tutorial; [shell](/examples/shell.md) is a thin shell over two feature packages, with role-based permissions; [foreign-host](/examples/foreign-host.md) and [foreign-remote](/examples/foreign-remote.md) and [foreign-vue-remote](/examples/foreign-vue-remote.md) and [foreign-svelte-remote](/examples/foreign-svelte-remote.md) and [foreign-preact-remote](/examples/foreign-preact-remote.md) load one app into another through Module Federation, with IPC and scoped CSS; [foreign-next-app](/examples/foreign-next-app.md) is a Next.js app the host shows in a frame.
 
 ## Reference
 

@@ -10,7 +10,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { join, relative } from 'node:path';
-
 import ts from 'typescript';
 
 const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', 'build', '.git']);

@@ -2,7 +2,7 @@
 type: Concept
 title: Application lifecycle
 description: How an ARDOR application boots through start(), preConfigure and postConfigure, and how ArdorApplication resolves providers from the container.
-resource: packages/kernel/src/base/applications/abstract.ts
+resource: packages/kernel/src/application/abstract.ts
 tags: [architecture, application, lifecycle, container, kernel]
 ---
 
@@ -16,33 +16,36 @@ ARDOR applications are built by subclassing `BaseArdorApplication` (from `@veniz
 
 ```ts
 async start() {
-  this.resolvedIndexes = await this.resolveArtifactIndexes();
   await this.preConfigure();
+  await this.registerConfigurations();
+  await this.registerDataSources();
+  await this.registerComponents();
+  await this.registerContributedDataSources();
   await this.postConfigure();
 }
 ```
 
-`start()` first resolves the lazy groups of `artifacts()` into the indexes that `registerArtifacts()` checks against. The two configure steps are then awaited in sequence. `postConfigure()` never runs concurrently with `preConfigure()`, and anything bound during `preConfigure()` is guaranteed to exist by the time `postConfigure()` runs.
+The steps of `start()` are awaited in sequence: `preConfigure()`, the four IGNIS sweeps (`registerConfigurations`, `registerDataSources`, `registerComponents`, `registerContributedDataSources`), then `postConfigure()`. The sweeps build every class under `configurations.`, `datasources.` and `components.` and call its `configure(options)`, so a class registered after the sweeps is never configured. `preConfigure()` alone does not run the sweeps. `start()` runs once: a second call throws.
 
 ## preConfigure()
 
 The default `preConfigure()` in `AbstractArdorApplication` does seven things, in order:
 
 1. Binds `CoreBindings.APPLICATION_INSTANCE` to `this` - the container can hand itself out as a value.
-2. Checks what `this.getAppInfo()` returns (`ApplicationInfoGuard`, `packages/kernel/src/base/applications/app-info.ts`: a non-blank string `name`, a string `version`, and an `id` that `LocalStorageKeys.scoped` accepts; a failure throws, so `start()` rejects) and binds it to `CoreBindings.APPLICATION_INFO`. `getAppInfo()` is a `TValueOrPromise<IApplicationInfo>`: a promise is awaited, and the resolved value is what gets bound. Steps 3 to 7 run after that bind.
+2. Checks what `this.getAppInfo()` returns (`ApplicationInfoGuard`, `packages/kernel/src/application/info.guard.ts`: a non-blank string `name`, a string `version`, and an `id` that `LocalStorageKeys.scoped` accepts; a failure throws, so `start()` rejects) and binds it to `CoreBindings.APPLICATION_INFO`. `getAppInfo()` is a `TValueOrPromise<IApplicationInfo>`: a promise is awaited, and the resolved value is what gets bound. Steps 3 to 7 run after that bind.
 3. Calls `this.bindDefaults()`, a protected hook that is empty in the kernel. `BaseArdorApplication` overrides it to bind four SINGLETON defaults: `DEFAULT_AUTH_SERVICE` to `DefaultAuthService` (`toClass`), and `DEFAULT_REST_DATA_PROVIDER`, `DEFAULT_I18N_PROVIDER`, `DEFAULT_AUTH_PROVIDER` to `DefaultRestDataProvider`, `DefaultI18nProvider`, `DefaultAuthProvider` (`toProvider`, which instantiates the class and returns `value(container)`). The kernel cannot import those classes, so the override lives in admin.
-4. Calls `this.registerArtifacts()`, which binds every class a stereotype (`@service()`, `@component()` and the rest) discovered, under the key the stereotype recorded on the class, in the scope it declares (singleton by default). A discovered class with no recorded key is skipped. For a `@configuration()` class it also binds each `@provide({ key })` method under its key, as a lazy provider, SINGLETON unless the decorator passes a `scope` - the same as IGNIS's `bindProvidedKeys`.
-5. Calls `this.registerFeatures({ features: this.features() })`, which registers each feature (see [feature modules](/architecture/feature-modules.md)).
+4. Registers exactly what the application lists, with IGNIS's `this.registerArtifacts()`: what `artifacts()` returns (an index, a group such as `AutoArtifacts`, `{ when, index }`, or arrays of them, the input of IGNIS's `configs.artifacts`) and each feature's `artifacts`; the application's list goes first, then each feature's, and the classes a feature lists in `configurations` follow the `configurations` its `artifacts` already hold. Each class binds under the key its stereotype recorded, in the scope it declares (singleton by default). For a `@configuration()` class it also binds each `@provide({ key })` method under its key, as a lazy provider, SINGLETON unless the decorator passes a `scope` - the same as IGNIS's `bindProvidedKeys`. An application that lists nothing registers nothing: a stereotype alone binds no class. At the end of `preConfigure()` the application lists the decorated classes it did not register: a WARN when it registered nothing at all (it relied on discovery), a DEBUG line otherwise, because the list also holds the classes of another application on the same page.
+5. Calls `this.registerFeatures({ features: this.features() })`, which checks each feature name is unique and binds the list (see [feature modules](/architecture/feature-modules.md)).
 6. Binds every entry of `this.bindingList()` - a record of literal key to class, empty by default - with `toClass(...)` as a singleton, recording each key on its class.
 7. Returns `this.bindContext()` - an abstract method every concrete application must implement. It binds the provider options (`REST_DATA_PROVIDER_OPTIONS` is the one a minimal app needs; `AUTH_PROVIDER_OPTIONS` `{ use: true }` turns sign-in on; `I18N_PROVIDER_OPTIONS` is optional), unless a `@configuration()` class provides them, and application artifacts get bound by hand with `this.service(X)`, `this.repository(X)`, `this.dataSource(X)`, `this.component(X)`.
 
-Steps 3 to 7 run from least explicit to most explicit, and a later bind on the same key replaces the earlier one: defaults, then stereotypes and `@provide`, then features, then `bindingList()`, then `bindContext()`. So a `@provide` method replaces a default, a `bindingList()` entry overrides a stereotype on the same key, and a manual `this.bind(...)` in `bindContext()` overrides all of them. A class declared `allowOverride: false` is replaced by `bindContext()` only: `bindingList()` throws for it. Replacing a default is one line in `bindContext()`: `this.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toProvider(CountRestDataProvider).setScope(BindingScopes.SINGLETON)`. See [binding key namespaces](/conventions/binding-key-namespaces.md) for when to reach for each form.
+Steps 3 to 7 run from least explicit to most explicit, and a later bind on the same key replaces the earlier one: defaults, then the listed classes and `@provide`, then features, then `bindingList()`, then `bindContext()`. So a `@provide` method replaces a default, a `bindingList()` entry overrides a listed class on the same key, and a manual `this.bind(...)` in `bindContext()` overrides all of them. A class declared `allowOverride: false` is replaced by `bindContext()` only: `bindingList()` throws for it. Replacing a default is one line in `bindContext()`: `this.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toProvider(CountRestDataProvider).setScope(BindingScopes.SINGLETON)`. See [binding key namespaces](/conventions/binding-key-namespaces.md) for when to reach for each form.
 
-Because `bindContext()` can be async and its return value is what `preConfigure()` returns, `start()`'s `await this.preConfigure()` also waits for `bindContext()` to finish. This ordering matters: any subclass overriding `preConfigure()` must call `super.preConfigure()`, or none of the seven steps happen - not the two core bindings, not the defaults, not the stereotype and `bindingList()` registrations, and not `bindContext()`.
+Because `bindContext()` can be async and its return value is what `preConfigure()` returns, `start()`'s `await this.preConfigure()` also waits for `bindContext()` to finish. This ordering matters: any subclass overriding `preConfigure()` must call `super.preConfigure()`, or none of the seven steps happen - not the two core bindings, not the defaults, not the listed-class and `bindingList()` registrations, and not `bindContext()`.
 
 ## postConfigure()
 
-A no-op by default. It exists as a hook for work that depends on bindings made in `bindContext()` - for example resolving a service and calling an async initializer on it. Because it runs after `preConfigure()` fully resolves, everything bound in `bindContext()` is safe to `get()` here. `ApplicationProviders.assertConfigured({ container })` (`packages/admin/src/components/resolve.ts`) is meant to be called here: it resolves the providers `ArdorApplication` resolves and throws an error naming the unbound key, so a missing binding fails at boot.
+A no-op by default. It exists as a hook for work that depends on bindings made in `bindContext()` - for example resolving a service and calling an async initializer on it. Because it runs after `preConfigure()` fully resolves, everything bound in `bindContext()` is safe to `get()` here. `ApplicationProvider.assertConfigured({ container })` (`packages/admin/src/application/providers.ts`) is meant to be called here: it resolves the providers `ArdorApplication` resolves and throws an error naming the unbound key, so a missing binding fails at boot.
 
 ## Registration by hand
 
@@ -56,7 +59,7 @@ The older `injectable(scope, value, tags?)` was removed in 0.4.8; `IArdorApplica
 
 The `ArdorApplication` React component, from the admin package, is handed a fully-started application's container as a prop. It does not call `start()`, `bindContext()`, or any lifecycle method itself - by the time React sees the container, `preConfigure()` and `postConfigure()` have already completed.
 
-Inside `ArdorApplication`, `ApplicationProviders.resolve` (`packages/admin/src/components/resolve.ts`) resolves three bindings by key from the container:
+Inside `ArdorApplication`, `ApplicationProvider.resolve` (`packages/admin/src/application/providers.ts`) resolves three bindings by key from the container:
 
 - `CoreBindings.DEFAULT_REST_DATA_PROVIDER` for the data provider
 - `CoreBindings.DEFAULT_AUTH_PROVIDER` for the auth provider - only when `CoreBindings.AUTH_PROVIDER_OPTIONS` is `{ use: true }`. Unbound or `{ use: false }`, `authProvider` is left out (though `BaseArdorApplication` bound one) and react-admin runs with no sign-in; `isAuthRequired: true` then throws

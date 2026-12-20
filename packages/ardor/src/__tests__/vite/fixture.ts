@@ -1,3 +1,4 @@
+import { getError } from '@venizia/ignis-inversion';
 import {
   mkdirSync,
   mkdtempSync,
@@ -8,13 +9,12 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-
-import { getError } from '@venizia/ignis-inversion';
 import { build, type InlineConfig, type PluginOption } from 'vite';
 
 export const REPOSITORY_ROOT = resolve(import.meta.dir, '../../../../..');
 
 const SCRATCH_ROOT = join(REPOSITORY_ROOT, '.agents', 'local', 'tmp');
+
 const PACKAGE_NODE_MODULES = resolve(import.meta.dir, '../../../node_modules');
 
 // The rule of scripts/scratch.ts, which a package cannot import (its rootDir is src): scratch lives
@@ -37,7 +37,9 @@ export const removeScratch = (opts: { root: string }): void => {
 };
 
 export const writeFiles = (opts: { root: string; files: Record<string, string> }): void => {
-  for (const [path, content] of Object.entries(opts.files)) {
+  const fileEntries = Object.entries(opts.files);
+
+  for (const [path, content] of fileEntries) {
     const target = join(opts.root, path);
 
     mkdirSync(dirname(target), { recursive: true });
@@ -165,8 +167,14 @@ export const readChunks = (opts: { root: string }): IBuiltChunk[] => {
  * statically, at any depth. A chunk reached only by a dynamic `import()` is not in it.
  */
 export const firstLoadChunks = (opts: { root: string }): IBuiltChunk[] => {
-  const chunks = new Map(readChunks(opts).map((chunk) => [chunk.file, chunk]));
-  const main = [...chunks.values()].find((chunk) => chunk.file.startsWith('main-'));
+  const chunks = new Map(
+    readChunks(opts).map((chunk) => {
+      return [chunk.file, chunk];
+    }),
+  );
+  const main = [...chunks.values()].find((chunk) => {
+    return chunk.file.startsWith('main-');
+  });
 
   if (!main) {
     throw getError({ message: `[firstLoadChunks] no main chunk in ${opts.root}` });
@@ -182,9 +190,11 @@ export const firstLoadChunks = (opts: { root: string }): IBuiltChunk[] => {
     loaded.add(chunk);
 
     // `import x from "./a.js"`, `export * from "./a.js"` and `import "./a.js"`; `import("./a.js")` has a parenthesis first.
-    for (const match of chunk.code.matchAll(
+    const matches = chunk.code.matchAll(
       /(?:import|export)\s*(?:[^'"(]*?from\s*)?["']\.\/([^"']+)["']/g,
-    )) {
+    );
+
+    for (const match of matches) {
       const dependency = chunks.get(match[1] ?? '');
 
       if (dependency) {

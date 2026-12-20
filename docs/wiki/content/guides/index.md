@@ -84,10 +84,6 @@ ARDOR is before 1.0, and any release, a patch included, can break: read [where A
   <h3>Upgrading ARDOR</h3>
   <p>Which changelog entry to read for your version, and the codemod that moves the removed names</p>
 </a>
-<a href="./migrations/from-ra-core-infra" class="guide-card">
-  <h3>Migration</h3>
-  <p>Migrate legacy administration interfaces from @minimaltech/ra-core-infra</p>
-</a>
 </div>
 
 ## Learning Roadmap
@@ -110,7 +106,7 @@ ARDOR is before 1.0, and any release, a patch included, can break: read [where A
 </div>
 <div class="roadmap-stage">
   <div class="stage-header"><span class="stage-num">4</span><h4>Go Further</h4></div>
-  <p><a href="../references/">API References</a> → <a href="../best-practices/">Best Practices</a> → <a href="./migrations/from-ra-core-infra">Migration</a></p>
-  <span class="stage-desc">Consult technical references, apply production patterns, and migrate legacy codebases</span>
+  <p><a href="../references/">API References</a> → <a href="../best-practices/">Best Practices</a> → <a href="./migrations/upgrading-ardor">Upgrading</a></p>
+  <span class="stage-desc">Consult technical references, apply production patterns, and upgrade between releases</span>
 </div>
 </div>

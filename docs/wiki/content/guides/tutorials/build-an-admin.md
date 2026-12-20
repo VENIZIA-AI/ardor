@@ -12,7 +12,9 @@ import type { ComponentType } from 'react';
 import type { ResourceProps } from 'ra-core';
 
 declare const ProductListPage: ComponentType;
+
 declare const ProductCreatePage: ComponentType;
+
 declare const ProductEditPage: ComponentType;
 
 export const resources: Array<ResourceProps> = [
@@ -29,21 +31,11 @@ The `resources` prop registers hash routes: `list` at `#/products`, `create` at 
 
 ## REST Data Provider Contract
 
-`DefaultRestDataProvider` (`packages/admin/src/providers/rest-data.ts`) maps react-admin operations to HTTP requests:
-
-| Operation | react-admin method | HTTP verb | Path | Body or query | Total count source |
-| --- | --- | --- | --- | --- | --- |
-| Load list page | `getList` | GET | `/api/products` | Query: `filter` JSON string (`where`, `order`, `limit`, `skip`) | `Content-Range` header |
-| Open edit page | `getOne` | GET | `/api/products/:id` | Query: `filter` JSON string from `meta.filter` | N/A |
-| Submit create form | `create` | POST | `/api/products` | Body: JSON object with record data | N/A |
-| Submit edit form | `update` | PATCH | `/api/products/:id` | Body: JSON object with updated fields | N/A |
-| Click delete button | `delete` | DELETE | `/api/products/:id` | None | N/A |
-
-The backend must format `Content-Range` as `records <start>-<end>/<total>` (or `records */<total>` when empty). If missing, the total falls back to `data.length`. See [REST data provider](../../references/data-provider).
+`DefaultRestDataProvider` sends `getList` and `getOne` as `GET`, `create` as `POST`, `update` as `PATCH` and `delete` as `DELETE`, on `/api/products` and `/api/products/:id`. A list takes its total from the `Content-Range` header, such as `records 0-9/27`; without it, the total is the number of rows returned. The query and header rules of each method are in [HTTP request and response mapping](../../references/data-provider#http-request-and-response-mapping).
 
 ## Step 1: Configure Providers
 
-`BaseArdorApplication` binds the data, auth and i18n providers, so the configuration class binds only their options. Create `src/configurations/admin.configuration.ts`:
+`BaseArdorApplication` binds the data, auth and i18n providers, so the configuration class binds only their options. An app from the VULCAN preset already has `src/configurations/admin.configuration.ts` with these two options: keep it, because it also reads the API address from `VITE_API_URL` and its test checks that. Without the preset, create the file:
 
 ```ts
 import {
@@ -68,20 +60,27 @@ export class AdminConfiguration {
 }
 ```
 
-`@configuration()` registers the class, and the build finds it. `noAuth: { regex: /./ }` sends requests without `Authorization`, and `{ use: false }` keeps all routes public. The i18n provider needs no options for English; [Add a language](./add-a-language) binds more. See [Configuration](../core-concepts/configuration).
+`@configuration()` marks the class. An app from the preset registers it, because `src/application.ts` returns `AutoArtifacts` from `artifacts()`; step 5 shows that file. `noAuth: { regex: /./ }` sends requests without `Authorization`, and `{ use: false }` keeps all routes public. The i18n provider needs no options for English; [Add a language](./add-a-language) binds more. See [Configuration](../core-concepts/configuration).
 
 ## Step 2: Build the List View
 
-Create `src/pages/products/product-list.tsx`:
+Create `src/types/product.ts`, the shape every page below shares:
 
-```tsx
-import { ListBase, useListContext } from 'ra-core';
-
+```ts
 export interface IProduct {
   id: number;
   name: string;
   price: number;
 }
+```
+
+Then create `src/pages/products/product-list.tsx`:
+
+```tsx no-check
+// ... '#src/types/product' is the file above.
+import { ListBase, useListContext } from 'ra-core';
+
+import type { IProduct } from '#src/types/product';
 
 export const ProductListView = () => {
   const { data, total, isPending } = useListContext<IProduct>();
@@ -98,31 +97,39 @@ export const ProductListView = () => {
       </header>
       <table>
         <thead>
-          <tr><th>ID</th><th>Name</th><th>Price</th><th>Actions</th></tr>
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Price</th>
+            <th>Actions</th>
+          </tr>
         </thead>
         <tbody>
-          {(data ?? []).map((product) => (
-            <tr key={product.id}>
-              <td>{product.id}</td>
-              <td>{product.name}</td>
-              <td>${product.price}</td>
-              <td><a href={`#/products/${product.id}`}>Edit</a></td>
-            </tr>
-          ))}
+          {(data ?? []).map((product) => {
+            return (
+              <tr key={product.id}>
+                <td>{product.id}</td>
+                <td>{product.name}</td>
+                <td>${product.price}</td>
+                <td>
+                  <a href={`#/products/${product.id}`}>Edit</a>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </section>
   );
 };
 
-export const ProductListPage = () => (
-  <ListBase<IProduct>
-    resource="products"
-    perPage={10}
-    sort={{ field: 'name', order: 'ASC' }}>
-    <ProductListView />
-  </ListBase>
-);
+export const ProductListPage = () => {
+  return (
+    <ListBase<IProduct> resource="products" perPage={10} sort={{ field: 'name', order: 'ASC' }}>
+      <ProductListView />
+    </ListBase>
+  );
+};
 ```
 
 `ListBase` initializes `ListContext`, requesting 10 records sorted by `name ASC` via `getList`.
@@ -131,25 +138,23 @@ export const ProductListPage = () => (
 
 Create `src/pages/products/product-create.tsx`:
 
-```tsx
-import React, { useState } from 'react';
+```tsx no-check
+// ... '#src/types/product' is the file of step 2.
+import { useState, type FormEvent } from 'react';
 import { CreateBase, useCreateContext } from 'ra-core';
 
-export interface IProduct {
-  id?: number;
-  name: string;
-  price: number;
-}
+import type { IProduct } from '#src/types/product';
 
 export const ProductCreateForm = () => {
-  const { save, saving } = useCreateContext<Omit<IProduct, 'id'> & { id: number }>();
+  const { save, saving } = useCreateContext<IProduct>();
   const [name, setName] = useState('');
   const [price, setPrice] = useState(0);
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
     if (save) {
-      save({ name, price: Number(price) });
+      await save({ name, price });
     }
   };
 
@@ -158,11 +163,25 @@ export const ProductCreateForm = () => {
       <h2>Create Product</h2>
       <label>
         Product Name
-        <input type="text" value={name} onChange={(event) => setName(event.target.value)} required />
+        <input
+          type="text"
+          value={name}
+          onChange={(event) => {
+            return setName(event.target.value);
+          }}
+          required
+        />
       </label>
       <label>
         Price
-        <input type="number" value={price} onChange={(event) => setPrice(Number(event.target.value))} required />
+        <input
+          type="number"
+          value={price}
+          onChange={(event) => {
+            return setPrice(Number(event.target.value));
+          }}
+          required
+        />
       </label>
       <button type="submit" disabled={saving}>
         {saving ? 'Saving...' : 'Save Product'}
@@ -171,11 +190,13 @@ export const ProductCreateForm = () => {
   );
 };
 
-export const ProductCreatePage = () => (
-  <CreateBase resource="products" redirect="list">
-    <ProductCreateForm />
-  </CreateBase>
-);
+export const ProductCreatePage = () => {
+  return (
+    <CreateBase resource="products" redirect="list">
+      <ProductCreateForm />
+    </CreateBase>
+  );
+};
 ```
 
 `CreateBase` initializes `CreateContext`, and `redirect="list"` returns to `#/products` after creation.
@@ -184,15 +205,12 @@ export const ProductCreatePage = () => (
 
 Create `src/pages/products/product-edit.tsx`:
 
-```tsx
-import React, { useEffect, useState } from 'react';
+```tsx no-check
+// ... '#src/types/product' is the file of step 2.
+import { useEffect, useState, type FormEvent } from 'react';
 import { EditBase, useDeleteController, useEditContext } from 'ra-core';
 
-export interface IProduct {
-  id: number;
-  name: string;
-  price: number;
-}
+import type { IProduct } from '#src/types/product';
 
 export const ProductEditForm = () => {
   const { record, isPending, save, saving } = useEditContext<IProduct>();
@@ -216,10 +234,11 @@ export const ProductEditForm = () => {
     return <p>Loading product...</p>;
   }
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
     if (save) {
-      save({ ...record, name, price: Number(price) });
+      await save({ ...record, name, price });
     }
   };
 
@@ -228,11 +247,25 @@ export const ProductEditForm = () => {
       <h2>Edit Product #{record.id}</h2>
       <label>
         Product Name
-        <input type="text" value={name} onChange={(event) => setName(event.target.value)} required />
+        <input
+          type="text"
+          value={name}
+          onChange={(event) => {
+            return setName(event.target.value);
+          }}
+          required
+        />
       </label>
       <label>
         Price
-        <input type="number" value={price} onChange={(event) => setPrice(Number(event.target.value))} required />
+        <input
+          type="number"
+          value={price}
+          onChange={(event) => {
+            return setPrice(Number(event.target.value));
+          }}
+          required
+        />
       </label>
       <div>
         <button type="submit" disabled={saving}>
@@ -246,20 +279,63 @@ export const ProductEditForm = () => {
   );
 };
 
-export const ProductEditPage = () => (
-  <EditBase resource="products" redirect="list">
-    <ProductEditForm />
-  </EditBase>
-);
+export const ProductEditPage = () => {
+  return (
+    <EditBase resource="products" redirect="list">
+      <ProductEditForm />
+    </EditBase>
+  );
+};
 ```
 
 `EditBase` supplies `EditContext` from `getOne`, and `useDeleteController` handles record removal.
+
+## Step 5: Register the Resource and Start the App
+
+Add the pages to the `resources` prop of `ArdorApplication` in `src/main.tsx`. The application class stays as the preset made it: `src/application.ts` returns `[AutoArtifacts]` from `artifacts()`, which registers the configuration of step 1.
+
+```tsx no-check
+// ... the pages are the files of steps 2 to 4, and '#src/application' is the preset's file.
+import 'reflect-metadata';
+
+import { ArdorApplication } from '@venizia/ardor';
+import { getError } from '@venizia/ignis-inversion';
+import { createRoot } from 'react-dom/client';
+
+import { Application } from '#src/application';
+import { ProductCreatePage } from '#src/pages/products/product-create';
+import { ProductEditPage } from '#src/pages/products/product-edit';
+import { ProductListPage } from '#src/pages/products/product-list';
+
+const application = new Application();
+
+await application.start();
+
+const root = document.getElementById('root');
+
+if (!root) {
+  throw getError({ message: '[main] The page has no #root element' });
+}
+
+createRoot(root).render(
+  <ArdorApplication
+    container={application}
+    suspense={<p>Loading</p>}
+    resources={[
+      { name: 'products', list: ProductListPage, create: ProductCreatePage, edit: ProductEditPage },
+    ]}
+  />,
+);
+```
+
+`start()` registers and binds everything, so `await` it before `createRoot`. Keep the stylesheet import and the `dashboard` prop of the preset's `main.tsx` if you want them.
 
 ## Common Pitfalls
 
 - **Total equals page size**: The backend is missing the `Content-Range` header. `DefaultRestDataProvider` falls back to `data.length`. Ensure the API returns `Content-Range: records 0-9/27` and includes `Access-Control-Expose-Headers: Content-Range` for cross-origin requests.
 - **Form updates return 404 or 405**: The backend expects `PUT /api/products/:id`. ARDOR uses `PATCH` for updates.
-- **Blank page with unhandled binding key error**: Calling `createRoot().render()` before `await application.start()` completes means nothing is bound yet. `ArdorApplication` resolves its providers with the container, and the container throws `Binding key: @app/application/data/rest/default is not bounded in context!`. Always await `application.start()` before mounting the React tree. (A hook that resolves a missing key throws a longer message that adds how to resolve a class by `{ target }`.)
+- **Blank page, `Binding key: @app/application/data/rest/default is not bounded in context!`**: `createRoot().render()` ran before `await application.start()` finished, so nothing is bound yet. Await `application.start()` before mounting the React tree.
+- **`start()` throws `[ApplicationProvider.assertConfigured] '@app/application/options/rest/data' is not bound`**: the application has no `REST_DATA_PROVIDER_OPTIONS`. Bind it in a `@configuration()` class, as in step 1, and check that `artifacts()` registers that class.
 - **Accidental sign-in redirects**: For an open admin, bind `{ use: false }` for the auth options (or none) and omit `loginPage` on `ArdorApplication`.
 
 ## Related

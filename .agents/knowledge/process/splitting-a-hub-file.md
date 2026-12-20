@@ -29,12 +29,12 @@ and UI-hooks, or `packages/kernel/src/common/constants.ts` if a new const class 
    specifier unchanged (`export * from './types'` now names the folder). A module-private name that had
    to become exported to cross a file boundary is re-exported BY NAME from the scope `index.ts`, never
    through `export *`, or it reaches the package root.
-4. Repoint every importer: relative `./types` and `../types`, alias imports such as
-   `@ardor/kernel/types` or `@ardor/admin/providers` in tests, and inline `import('./types').X` type
+4. Repoint every importer: relative `./types` and `../types`, `#src` imports such as
+   `#src/common/types` in tests, and inline `import('./types').X` type
    expressions. Grep, do not trust a list:
    `grep -rnE "from '[./]*types'|import\('[./]*types'\)|<scope>/types" src`.
 5. Rebuild CLEAN with `make <package>`. An incremental build leaves the old `types.js` beside the new
-   `types/` folder and `tsc-alias` resolves the barrel to the stale file; `ls dist/<scope>/common`
+   `types/` folder and the build keeps the stale file; `ls dist/<scope>/common`
    must show `types/` and no `types.js`.
 6. Gates: the package suite and every downstream suite (kernel changes ripple into react and admin,
    which load `dist`), `make lint-<package>`,

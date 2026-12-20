@@ -3,7 +3,7 @@
 #   include ../../make/project.mk
 #
 # Every tool comes from the package's node_modules/.bin, by absolute path: a recipe never depends on
-# PATH (`sh ./scripts/build.sh` once died at `tsc-alias: not found`). The one exception is bun itself,
+# PATH (`sh ./scripts/build.sh` once died at `tsc: not found`). The one exception is bun itself,
 # which runs every recipe. Type checking is `bun check` (same diagnostics as `tsc --noEmit`, a
 # fraction of the time); tsc still emits the JS and the .d.ts.
 #
@@ -31,14 +31,14 @@ typecheck:
 	@$(TYPECHECK) -p $(BUILD_TSCONFIG)
 	@$(foreach config,$(EXTRA_BUILD_TSCONFIGS),$(TYPECHECK) -p $(config) &&) true
 
-# tsc-alias reads the ROOT tsconfig: pointed at a .configs/ file it resolves `paths` against
-# .configs/ and leaves every `@/` import unrewritten. --resolve-full-paths: Node's ESM loader refuses
-# `./base` and `./base/index` and wants `./base/index.js`, which tsc leaves as written.
+# dist/package.json is the nearest scope of every emitted file: its `imports` answers the `#src` that
+# the emitted .js and .d.ts keep, for Bun, Node and TypeScript consumers alike. It also carries
+# `sideEffects: false`: a bundler reads that flag from the nearest package.json, which is this one.
 build:
 	@echo "START | Building $(notdir $(CURDIR))..."
 	@$(TSC) -p $(BUILD_TSCONFIG) --extendedDiagnostics
 	@$(foreach config,$(EXTRA_BUILD_TSCONFIGS),$(TSC) -p $(config) &&) true
-	@$(BIN)/tsc-alias -p tsconfig.json --resolve-full-paths
+	@printf '%s\n' '{' '  "type": "module",' '  "sideEffects": false,' '  "imports": { "#src/*": "./*.js" }' '}' > dist/package.json
 	@echo "DONE | Build completed successfully!"
 
 # A stale .tsbuildinfo next to a .configs/ tsconfig makes tsc think it is up to date and emit
@@ -51,12 +51,14 @@ clean:
 rebuild: typecheck clean
 	@$(MAKE) --no-print-directory build
 
-# oxlint, ESLint and bun fmt, from this package's .configs/lints/ and the [fmt] section of the root bunfig.toml.
+# bun lint from this package's .configs/linters/lint.toml, and bun fmt from the root .configs/formatters/fmt.toml.
 lint:
-	@$(BIN)/devz lint
+	@bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0
+	@bun --config=../../.configs/formatters/fmt.toml fmt --no-script --check
 
 lint-fix:
-	@$(BIN)/devz lint --fix
+	@bun --config=.configs/linters/lint.toml lint --no-script --fix --rule=arrow-body-style:off
+	@bun --config=../../.configs/formatters/fmt.toml fmt --no-script
 
 # The test-only settings (B-08) are set here, in the test command, and the preload installs the package's DOM or
 # storage stub: a bare `bun test` inside a package skips both and may fail.

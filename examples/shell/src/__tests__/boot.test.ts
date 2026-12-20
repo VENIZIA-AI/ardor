@@ -1,13 +1,13 @@
 import 'reflect-metadata';
 
-import { describe, test } from 'bun:test';
-
+import { Application } from '#src/application';
 import { assertArdorApplicationBoots } from '@venizia/ardor/testing';
-
-import { Application } from '@/application';
+import { describe, test } from 'bun:test';
 
 describe('Application', () => {
   test('boots with both features, every binding and the messages of both locales', async () => {
-    await assertArdorApplicationBoots(() => new Application());
+    await assertArdorApplicationBoots(() => {
+      return new Application();
+    });
   });
 });

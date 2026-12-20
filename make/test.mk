@@ -5,7 +5,7 @@ TEST_TARGETS := $(addprefix test-,$(PACKAGES))
 PURITY_TARGETS := $(addprefix purity-,$(PACKAGES))
 CLEAN_INSTALL_TARGETS := $(addprefix clean-install-,$(PACKAGES))
 
-.PHONY: test test-examples test-scripts gates gates-refreshed links-check copies-check purity purity-test clean-install layer-check cycles-check \
+.PHONY: test test-examples e2e-foreign e2e-frame e2e-quickstart e2e-vue e2e-svelte e2e-preact test-scripts gates gates-refreshed links-check copies-check purity purity-test clean-install layer-check cycles-check \
         size-check $(TEST_TARGETS) $(PURITY_TARGETS) $(CLEAN_INSTALL_TARGETS)
 
 # ----------------------------------------------------------------------------
@@ -26,10 +26,35 @@ test-examples:
 	@echo "🧪 Testing the examples..."
 	@$(foreach e,$(EXAMPLES),bun run --cwd examples/$(e) test &&) true
 
+# The foreign-host and foreign-remote examples in Chrome (scripts/e2e/foreign.e2e.ts): the test starts the remote
+# (build + preview, then dev) and the host on their ports 5174 and 5173, and stops them. Needs a build and Google
+# Chrome (CHROME_BIN overrides). A .e2e.ts name is never picked up by a plain `bun test`.
+e2e-foreign:
+	@echo "🌐 Testing the foreign examples in Chrome..."
+	@bun test ./scripts/e2e/foreign.e2e.ts
+
+# The framed ARDOR app of the foreign examples in one engine (scripts/e2e/frame.e2e.ts): E2E_ENGINE is chrome (the
+# default), chromium, msedge, firefox or webkit; the last two need `playwright-core install` of that browser.
+e2e-frame:
+	@echo "🌐 Testing the framed app in $${E2E_ENGINE:-chrome}..."
+	@bun test ./scripts/e2e/frame.e2e.ts
+
+# The Quickstart example (scripts/e2e/quickstart.e2e.ts): the stub API on :3100, the app from vite dev (:5173) and from
+# vite build + preview (:4173); E2E_ENGINE as for e2e-frame. Needs a build.
+e2e-quickstart:
+	@echo "🌐 Testing the Quickstart app in $${E2E_ENGINE:-chrome}..."
+	@bun test ./scripts/e2e/quickstart.e2e.ts
+
+# A remote in another framework next to the React remote in the foreign host, in one engine (scripts/e2e/remote.e2e.ts):
+# E2E_ENGINE as for e2e-frame. The test builds and serves both remotes (:5174 and :5175 Vue, :5176 Svelte or :5177 Preact) and the host (:5173).
+e2e-vue e2e-svelte e2e-preact: e2e-%:
+	@echo "🌐 Testing the $* remote in $${E2E_ENGINE:-chrome}..."
+	@E2E_REMOTE=$* bun test ./scripts/e2e/remote.e2e.ts
+
 # The repository gate scripts' own regression tests - nothing else runs them.
 test-scripts:
 	@echo "🔍 Running the repository gate scripts' regression tests..."
-	@bun test --max-concurrency=10 scripts/release/__tests__ scripts/preset/__tests__ scripts/checks/__tests__
+	@bun test --max-concurrency=10 scripts/release/__tests__ scripts/preset/__tests__ scripts/checks/__tests__ scripts/e2e/__tests__
 
 # ----------------------------------------------------------------------------
 # GATES - what the Test job of package-release.yml runs, in this order: it calls `make gates` for the packages of
@@ -39,7 +64,7 @@ test-scripts:
 # ----------------------------------------------------------------------------
 GATE_PACKAGES ?= $(PACKAGES)
 GATE_TARGETS := links-check copies-check $(GATE_PACKAGES) $(addprefix lint-,$(GATE_PACKAGES)) $(addprefix test-,$(GATE_PACKAGES)) \
-                test-scripts purity-test $(addprefix purity-,$(GATE_PACKAGES)) catalog-check \
+                test-scripts purity-test $(addprefix purity-,$(GATE_PACKAGES)) catalog-check package-layout-check \
                 $(if $(filter ardor,$(GATE_PACKAGES)),preset-smoke)
 
 gates:

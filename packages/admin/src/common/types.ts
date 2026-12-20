@@ -1,5 +1,17 @@
-import type { THttpMethod } from '@venizia/ignis-helpers/common';
+import type { ReactNode } from 'react';
+
+import type { TArdorRoute, TFeature } from '#src/feature/registry';
 import type { Store } from '@reduxjs/toolkit';
+import type {
+  DefaultNetworkRequestService,
+  IDataSourceAuth,
+  INetworkResponse,
+  IResponseSchema,
+  ISendParams,
+  TRequestCountData,
+  TRequestType,
+} from '@venizia/ardor-kernel';
+import type { THTTPMethod } from '@venizia/ignis-helpers/common';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import type { Container } from '@venizia/ignis-inversion';
 import type { TExtraRequest } from '@venizia/ignis-kernel/repository';
@@ -11,18 +23,6 @@ import type {
   Locale,
   ResourceProps,
 } from 'ra-core';
-import type { ReactNode } from 'react';
-
-import type {
-  DefaultNetworkRequestService,
-  IDataSourceAuth,
-  INetworkResponse,
-  ISendParams,
-  IResponseSchema,
-  TRequestCountData,
-  TRequestType,
-} from '@venizia/ardor-kernel';
-import type { TArdorRoute, TFeature } from '@/features/feature';
 
 /** What `DefaultRestDataProvider.request` sends: every react-admin method goes through it. */
 export interface IRestRequestOptions<TResource extends string = string> {
@@ -31,7 +31,7 @@ export interface IRestRequestOptions<TResource extends string = string> {
   /** What the response is read as, and what the request is logged as. */
   type: TRequestType;
   /** The HTTP method. */
-  method: THttpMethod;
+  method: THTTPMethod;
   /**
    * The path segments of the request.
    * @default [resource]
@@ -100,7 +100,7 @@ export interface IDataProvider<
   /** The network service every request goes through. */
   getNetworkService(): DefaultNetworkRequestService;
 
-  /** Spread into an `HttpDataSource`: the repository then sends what this provider sends. */
+  /** Spread into an `HTTPDataSource`: the repository then sends what this provider sends. */
   getDataSourceAuth(): IDataSourceAuth;
 }
 
@@ -158,7 +158,7 @@ export interface II18nProviderOptions {
    * Messages by locale, layered from the bottom: ARDOR's `englishMessages`, the features' and the
    * application's messages of the fallback locale, then the features' and the application's own
    * messages of the chosen locale. A key a locale lacks reads in the layer below it.
-   * @default { en: englishMessages }
+   * @default {}
    */
   i18nSources?: Record<string, TI18nSource>;
   /** What `changeLocale` does with the choice. */
@@ -211,7 +211,7 @@ export interface IArdorApplicationProps extends Omit<CoreAdminProps, 'children'>
   routes?: Array<TArdorRoute>;
   /**
    * The features to mount, when the shell mounts fewer than the application bound - filter
-   * `Features.read({ container })` and pass the result. Absent, every bound feature is mounted. The
+   * `Feature.read({ container })` and pass the result. Absent, every bound feature is mounted. The
    * list is read as given: pass the same array until the filter changes, and remount the application
    * (a `key`) when it does.
    */

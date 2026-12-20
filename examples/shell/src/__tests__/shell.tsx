@@ -1,11 +1,10 @@
-import { ArdorApplication, CoreBindings, type DefaultAuthService } from '@venizia/ardor';
+import { Application } from '#src/application';
+import { ShellLayout } from '#src/components/shell-layout';
+import { HomePage } from '#src/pages/home';
+import { LoginPage } from '#src/pages/login';
 import { act, render } from '@testing-library/react';
+import { ArdorApplication, CoreBindings, type DefaultAuthService } from '@venizia/ardor';
 import { MemoryRouter } from 'react-router-dom';
-
-import { Application } from '@/application';
-import { ShellLayout } from '@/components/shell-layout';
-import { HomePage } from '@/pages/home';
-import { LoginPage } from '@/pages/login';
 
 /** A started application; with `roles`, a user is signed in with them, as a sign-in would store it. */
 export const startShell = async (opts: { roles?: Array<string> } = {}) => {
@@ -24,9 +23,14 @@ export const startShell = async (opts: { roles?: Array<string> } = {}) => {
 /** Makes every request of the test reject, so a page that fetches fails loudly; returns the undo. */
 export const blockNetwork = (): (() => void) => {
   const original = globalThis.fetch;
-  globalThis.fetch = Object.assign(() => Promise.reject(new TypeError('No network in tests')), {
-    preconnect: original.preconnect,
-  });
+  globalThis.fetch = Object.assign(
+    () => {
+      return Promise.reject(new TypeError('No network in tests'));
+    },
+    {
+      preconnect: original.preconnect,
+    },
+  );
 
   return () => {
     globalThis.fetch = original;

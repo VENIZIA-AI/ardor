@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ardor-admin",
-  "version": "0.5.0",
+  "version": "0.5.1-7",
   "description": "ARDOR react-admin adapter - the REST data provider, auth provider and i18n provider wired through IGNIS inversion, the ArdorApplication root component, the translate and notify hooks, and the English and Vietnamese message bundles.",
   "keywords": [
     "admin",
@@ -45,6 +45,9 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "imports": {
+    "#src/*": "./src/*.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -57,6 +60,9 @@
     "access": "public"
   },
   "scripts": {
+    "fmt": "bun --config=../../.configs/formatters/fmt.toml fmt --no-script",
+    "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0",
+    "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix --rule=arrow-body-style:off",
     "prepublishOnly": "make rebuild"
   },
   "dependencies": {
@@ -76,9 +82,6 @@
     "@venizia/ignis-helpers": "catalog:",
     "@venizia/ignis-inversion": "catalog:",
     "@venizia/ignis-kernel": "catalog:",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "ra-core": "catalog:",
     "ra-i18n-polyglot": "catalog:",
     "react": "catalog:",
@@ -87,16 +90,15 @@
     "react-router-dom": "catalog:",
     "reflect-metadata": "catalog:",
     "size-limit": "catalog:",
-    "tsc-alias": "catalog:",
     "typescript": "catalog:"
   },
   "peerDependencies": {
     "@reduxjs/toolkit": ">=2.13.0",
     "@tanstack/react-query": ">=5.104.5",
-    "@venizia/ignis-filter": "^0.5.0",
-    "@venizia/ignis-helpers": "^0.5.0",
-    "@venizia/ignis-inversion": "^0.5.0",
-    "@venizia/ignis-kernel": "^0.5.0",
+    "@venizia/ignis-filter": "^0.5.1-5",
+    "@venizia/ignis-helpers": "^0.5.1-10",
+    "@venizia/ignis-inversion": "^0.5.1-5",
+    "@venizia/ignis-kernel": "^0.5.1-10",
     "ra-core": ">=5.15.7",
     "ra-i18n-polyglot": ">=5.15.7",
     "react": ">=19.3.1",
@@ -115,18 +117,44 @@
         "@venizia/ardor-kernel",
         "@venizia/ardor-react",
         "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
         "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
         "ra-core",
         "ra-i18n-polyglot",
         "react",
         "react-dom",
         "react-redux",
-        "react-router-dom"
+        "react-router-dom",
+        "reflect-metadata"
       ],
-      "limit": "15590 B"
+      "limit": "15700 B"
+    },
+    {
+      "name": "dist/index.js (empty import)",
+      "path": "dist/index.js",
+      "import": "{}",
+      "ignore": [
+        "@reduxjs/toolkit",
+        "@tanstack/react-query",
+        "@venizia/ardor-kernel",
+        "@venizia/ardor-react",
+        "@venizia/ignis-filter",
+        "@venizia/ignis-helpers",
+        "@venizia/ignis-inversion",
+        "@venizia/ignis-kernel",
+        "ra-core",
+        "ra-i18n-polyglot",
+        "react",
+        "react-dom",
+        "react-redux",
+        "react-router-dom",
+        "reflect-metadata"
+      ],
+      "limit": "1 B"
     }
   ],
   "engines": {
-    "bun": ">=1.4"
+    "bun": ">=1.5"
   }
 }

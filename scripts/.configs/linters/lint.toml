@@ -1,0 +1,28 @@
+[lint]
+config = "../node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+ignorePatterns = ["**/*.d.ts"]
+
+# The release and check scripts run on Bun, some before any install, and throw plain errors: the rules listed
+# here do not fit them (console output, casts, plain errors, loops); every other rule of the base preset and
+# the house rules stays on.
+[lint.rules]
+"no-console" = "off"
+"typescript/consistent-type-assertions" = "off"
+"arrow-body-style" = "off"
+"@venizia/blank-line-between-declarations" = "off"
+"@venizia/no-call-in-loop-head" = "off"
+"max-depth" = "off"
+"typescript/no-floating-promises" = "off"
+"@venizia/no-new-error" = "off"
+"unicorn/prefer-node-protocol" = "off"
+"no-void" = "off"
+"@venizia/prefer-promise-all" = "off"
+"@venizia/no-unit-suffixed-quantity" = "off"
+"no-useless-escape" = "off"
+"typescript/naming-convention" = "off"
+"no-shadow" = "off"
+"no-control-regex" = "off"
+"no-use-before-define" = "off"
+"no-regex-spaces" = "off"
+"@venizia/const-class-values" = "off"
+"curly" = "off"

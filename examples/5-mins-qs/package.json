@@ -4,12 +4,17 @@
   "private": true,
   "description": "5-minute quickstart: one ARDOR application, one service, one resource page, and a stub API to run it against",
   "type": "module",
+  "imports": {
+    "#src/*.json": "./src/*.json",
+    "#src/*": "./src/*.js"
+  },
   "scripts": {
     "server:dev": "sh scripts/server-dev.sh",
     "compile": "sh scripts/compile.sh",
     "typecheck": "bun check --no-pretty -p tsconfig.json",
-    "lint": "devz lint",
-    "lint:fix": "devz lint --fix",
+    "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0",
+    "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix --rule=arrow-body-style:off",
+    "fmt": "bun --config=../../.configs/formatters/fmt.toml fmt --no-script",
     "test": "bun test --max-concurrency=10",
     "clean": "sh scripts/clean.sh"
   },
@@ -29,13 +34,10 @@
     "@venizia/ignis-boot": "catalog:",
     "@venizia/ignis-helpers": "catalog:",
     "@vitejs/plugin-react": "catalog:",
-    "eslint": "catalog:",
-    "oxlint": "catalog:",
-    "oxlint-tsgolint": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"
   },
   "engines": {
-    "bun": ">=1.4"
+    "bun": ">=1.5"
   }
 }

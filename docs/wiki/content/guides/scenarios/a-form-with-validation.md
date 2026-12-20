@@ -25,18 +25,20 @@ const Field = (props: { source: string; label: string; type: 'text' | 'number' }
   const { id, field, fieldState } = useInput({
     source,
     validate: type === 'number' ? [required(), minValue(0)] : required(),
-    parse: (value: string) => (value === '' ? null : type === 'number' ? Number(value) : value),
+    parse: (value: string) => {
+      return value === '' ? null : type === 'number' ? Number(value) : value;
+    },
   });
 
   return (
     <div>
       <label htmlFor={id}>{label}</label>
       <input id={id} type={type} {...field} />
-      {fieldState.error?.message && (
+      {fieldState.error?.message ? (
         <p role="alert">
           <ValidationError error={fieldState.error.message} />
         </p>
-      )}
+      ) : null}
     </div>
   );
 };
@@ -51,7 +53,9 @@ export const ProductCreatePage = () => {
       resource="products"
       redirect="list"
       mutationOptions={{
-        onMutate: () => setServerError(undefined),
+        onMutate: () => {
+          return setServerError(undefined);
+        },
         onError: (error: unknown) => {
           logger.error('[ProductCreatePage] create failed | error: %o', error);
           setServerError(error instanceof Error ? translate(error.message) : undefined);
@@ -61,7 +65,7 @@ export const ProductCreatePage = () => {
       <Form>
         <Field source="name" label="Name" type="text" />
         <Field source="price" label="Price" type="number" />
-        {serverError && <p role="alert">{serverError}</p>}
+        {serverError ? <p role="alert">{serverError}</p> : null}
         <button type="submit">Save</button>
       </Form>
     </CreateBase>

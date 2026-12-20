@@ -12,7 +12,6 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-
 import { GithubRelease } from './github-release';
 import { ReleaseMergeBack, ReleaseStampConstants, ReleaseStampText } from './merge-back';
 

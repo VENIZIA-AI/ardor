@@ -1,22 +1,23 @@
+import { Button } from '#src/components/shadcn/button';
+import { Card } from '#src/components/shadcn/card';
+import { useQuery } from '@tanstack/react-query';
 import { type IDataProvider, type IResponseSchema } from '@venizia/ardor';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
-import { useQuery } from '@tanstack/react-query';
 import { useDataProvider } from 'ra-core';
 
-import { Button } from '#src/components/shadcn/button';
-import { Card } from '#src/components/shadcn/card';
-
 // The ARDOR drop. Its own colours: they read on the light and the dark surface alike.
-const Logo = () => (
-  <svg aria-hidden="true" viewBox="0 0 92 123" className="h-14 w-auto">
-    <path d="M46 2C46 2 4 52 4 80a42 42 0 0 0 84 0C88 60 70 36 46 2Z" fill="#0091EA" />
-    <path
-      d="M30 92c-6-14-2-32 14-38-4 12 4 22 14 24 10 2 16-6 16-14 6 14 2 30-10 38-12 8-28 4-34-10Z"
-      fill="#7DF3FF"
-    />
-  </svg>
-);
+const Logo = () => {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 92 123" className="h-14 w-auto">
+      <path d="M46 2C46 2 4 52 4 80a42 42 0 0 0 84 0C88 60 70 36 46 2Z" fill="#0091EA" />
+      <path
+        d="M30 92c-6-14-2-32 14-38-4 12 4 22 14 24 10 2 16-6 16-14 6 14 2 30-10 38-12 8-28 4-34-10Z"
+        fill="#7DF3FF"
+      />
+    </svg>
+  );
+};
 
 // What `send` checks the answer against; a zod schema would do the same.
 const HELLO: IResponseSchema<{ message: string }> = {
@@ -40,12 +41,13 @@ export const Home = () => {
   const dataProvider = useDataProvider<IDataProvider>();
   const hello = useQuery({
     queryKey: ['hello'],
-    queryFn: () =>
-      dataProvider.send({
+    queryFn: () => {
+      return dataProvider.send({
         resource: 'hello',
         params: { method: HTTP.Methods.GET },
         schema: HELLO,
-      }),
+      });
+    },
     retry: false,
   });
 
@@ -66,7 +68,12 @@ export const Home = () => {
             <code className="rounded-md bg-muted px-3 py-1.5 font-mono text-foreground">
               bun run server:dev
             </code>
-            <Button variant="outline" onClick={() => hello.refetch()}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                return hello.refetch();
+              }}
+            >
               Try again
             </Button>
           </div>

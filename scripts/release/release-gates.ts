@@ -17,7 +17,6 @@
  */
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
-
 import { isReleaseVersion, NpmTags, type TNpmTag } from './release-version';
 
 const SIBLING_PREFIX = '@venizia/ardor';
@@ -38,11 +37,11 @@ const toStringRecord = (value: unknown): Record<string, string> =>
       )
     : {};
 
-const readJson = (opts: { path: string }): TRecord => {
+const readJSON = (opts: { path: string }): TRecord => {
   const value: unknown = JSON.parse(readFileSync(opts.path, 'utf8'));
 
   if (!isRecord(value)) {
-    throw new Error(`[readJson] ${opts.path} | expected a JSON object`);
+    throw new Error(`[readJSON] ${opts.path} | expected a JSON object`);
   }
 
   return value;
@@ -302,7 +301,7 @@ export const workspaceStrays = (opts: {
   prefix?: string;
 }): string[] => {
   const prefix = opts.prefix ?? SIBLING_PREFIX;
-  const manifest = readJson({ path: join(opts.root, opts.directory, 'package.json') });
+  const manifest = readJSON({ path: join(opts.root, opts.directory, 'package.json') });
   const names = Object.keys({
     ...toStringRecord(manifest.dependencies),
     ...toStringRecord(manifest.devDependencies),
@@ -328,7 +327,7 @@ export const workspaceStrays = (opts: {
       continue;
     }
 
-    const version = readJson({ path: join(real, 'package.json') }).version;
+    const version = readJSON({ path: join(real, 'package.json') }).version;
 
     strays.push(`${name} - resolved to the published ${String(version)}, not the workspace copy`);
   }
@@ -348,7 +347,7 @@ export const workspaceMembers = (opts: { root: string }): string[] => {
     return [];
   }
 
-  const { workspaces } = readJson({ path: manifestPath });
+  const { workspaces } = readJSON({ path: manifestPath });
   const patterns = Array.isArray(workspaces)
     ? workspaces
     : isRecord(workspaces) && Array.isArray(workspaces.packages)
@@ -471,7 +470,7 @@ const findCopies = (opts: { root: string }): ICopy[] => {
         continue;
       }
 
-      const { name, version } = readJson({ path: manifestPath });
+      const { name, version } = readJSON({ path: manifestPath });
 
       if (typeof name !== 'string' || typeof version !== 'string') {
         continue;
@@ -535,7 +534,7 @@ export const readWorkspaceVersions = (opts: { root: string }): Map<string, strin
   const versions = new Map<string, string>();
 
   for (const file of new Bun.Glob('packages/*/package.json').scanSync({ cwd: opts.root })) {
-    const { name, version } = readJson({ path: join(opts.root, file) });
+    const { name, version } = readJSON({ path: join(opts.root, file) });
 
     if (typeof name === 'string' && typeof version === 'string') {
       versions.set(name, version);
@@ -623,7 +622,7 @@ const main = async (): Promise<void> => {
   const root = process.cwd();
 
   if (command === 'artifacts' && first !== undefined) {
-    const manifest = readJson({ path: join(first, 'package.json') });
+    const manifest = readJSON({ path: join(first, 'package.json') });
     const targets = exportTargets({ exportsMap: manifest.exports });
     const missing = missingExportTargets({ directory: first, exportsMap: manifest.exports });
 
@@ -721,7 +720,7 @@ const main = async (): Promise<void> => {
   }
 
   if (command === 'protocols' && first !== undefined) {
-    const found = unresolvedProtocols({ manifest: readJson({ path: first }) });
+    const found = unresolvedProtocols({ manifest: readJSON({ path: first }) });
 
     if (found.length > 0) {
       fail({
@@ -738,7 +737,7 @@ const main = async (): Promise<void> => {
   }
 
   if (command === 'registry' && first !== undefined) {
-    const manifest = readJson({ path: first });
+    const manifest = readJSON({ path: first });
     const dependencies = toStringRecord(manifest.dependencies);
     const flag = [second, ...rest].indexOf('--chain-released');
     const value = flag === -1 ? '' : ([second, ...rest][flag + 1] ?? '');
@@ -767,7 +766,7 @@ const main = async (): Promise<void> => {
 
   if (command === 'stable-deps' && first !== undefined) {
     const found = manifestFilesOf({ path: first }).flatMap((path) =>
-      prereleaseRanges({ manifest: readJson({ path }) }).map((entry) => `${path}: ${entry}`),
+      prereleaseRanges({ manifest: readJSON({ path }) }).map((entry) => `${path}: ${entry}`),
     );
 
     if (found.length > 0) {

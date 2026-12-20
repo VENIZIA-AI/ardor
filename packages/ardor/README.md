@@ -37,7 +37,7 @@ export const Orders = () => {
 
 ## Subpaths
 
-- `@venizia/ardor/repository` - `HttpRepository` and the datasource settings; needs the optional peer `@venizia/ignis-connectors`.
+- `@venizia/ardor/repository` - `HTTPRepository` and the datasource settings; needs the optional peer `@venizia/ignis-connectors`.
 - `@venizia/ardor/testing` - `assertArdorApplicationBoots` and fakes of `ResizeObserver`, `IntersectionObserver`, `matchMedia`, storage and the clipboard, for your test suite.
 - `@venizia/ardor/vite` - `buildInfoFile`, a Vite plugin that writes the build info file; needs the optional peers `@venizia/ignis-boot` and `vite`.
 
@@ -86,12 +86,6 @@ export class Application extends BaseArdorApplication {
 The full guide, including the root component and the typed hooks, is in the
 [Quickstart](https://ardor.venizia.ai/guides/get-started/5-minute-quickstart) and the
 [references](https://ardor.venizia.ai/references/hooks).
-
-## Migrating from `@minimaltech/ra-core-infra`
-
-ARDOR is that package, split and rebranded. See
-[the migration guide](https://ardor.venizia.ai/guides/migrations/from-ra-core-infra) -
-the move is four mechanical edits plus four symbol renames.
 
 ## License
 

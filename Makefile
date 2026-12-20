@@ -4,6 +4,9 @@
 # A bare `make` prints the target list; `make build` builds.
 .DEFAULT_GOAL := help
 
+# Bun's telemetry stays off for every command a target runs (the same as `telemetry = false` in a bunfig.toml).
+export DO_NOT_TRACK := 1
+
 # Every package directory under packages/, in dependency order. Each per-package target (`<pkg>`,
 # `lint-<pkg>`, `lint-fix-<pkg>`, `test-<pkg>`, `purity-<pkg>`, `clean-install-<pkg>`)
 # is generated from this list - add a package here and every target exists for it.

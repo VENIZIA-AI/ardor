@@ -1,6 +1,5 @@
 import { ShowBase, useRecordContext } from 'ra-core';
-
-import { type IOrder, OrdersAccess } from '../constants';
+import { type IOrder, OrdersAccess } from '../common/constants';
 
 const OrderDetails = () => {
   const order = useRecordContext<IOrder>();
@@ -15,8 +14,10 @@ const OrderDetails = () => {
   );
 };
 
-export const OrderShowPage = () => (
-  <ShowBase resource={OrdersAccess.RESOURCE}>
-    <OrderDetails />
-  </ShowBase>
-);
+export const OrderShowPage = () => {
+  return (
+    <ShowBase resource={OrdersAccess.RESOURCE}>
+      <OrderDetails />
+    </ShowBase>
+  );
+};

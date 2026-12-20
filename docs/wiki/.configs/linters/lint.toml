@@ -1,0 +1,10 @@
+[lint]
+config = "../../node_modules/@venizia/dev-configs/linters/base/oxlint.config.ts"
+ignorePatterns = ["**/*.d.ts", "site/.vitepress/theme/shared/**"]
+
+# The build scripts of the wiki print on purpose.
+[[lint.overrides]]
+files = ["scripts/**"]
+
+[lint.overrides.rules]
+"no-console" = "off"

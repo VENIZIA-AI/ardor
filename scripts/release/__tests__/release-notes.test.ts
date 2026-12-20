@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-
 import { ReleaseNotes } from '../release-notes';
 import { captureConsole } from './console-capture';
 
@@ -76,7 +75,7 @@ const vulcan = (args: string[]): { status: number; stdout: string } | undefined 
   });
 
   return child.exitCode === 0 || child.stdout.toString() !== ''
-    ? { status: child.exitCode, stdout: child.stdout.toString() }
+    ? { status: child.exitCode ?? 1, stdout: child.stdout.toString() }
     : undefined;
 };
 

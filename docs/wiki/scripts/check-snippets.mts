@@ -5,19 +5,24 @@
  *
  * A dated changelog file is history: it names the API of its day, so its fences are not read.
  *
+ * A fence with `file=contracts.ts` in its info string is written under that name, so a later fence of the
+ * same page can import it as `./contracts`.
+ *
  * Fences opt out with an info string of `ts no-check` (a deliberately partial fragment) and the
  * block is still counted, so the report shows how much of the site is verified.
  *
  * Usage: bun scripts/check-snippets.mts   (from docs/wiki; exit 1 on the first failing snippet)
  */
 import { Glob } from 'bun';
+import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import ts from 'typescript';
-import { rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
 import { makeScratch } from '../../../scripts/scratch';
 
 const WIKI = resolve(import.meta.dir, '..');
+
 const REPO = resolve(WIKI, '..', '..');
+
 const CONTENT = join(WIKI, 'content');
 
 /** `changelogs/<YYYY-MM-DD>-<slug>.md`. The version folders are not dated and stay checked. */
@@ -46,29 +51,51 @@ const AMBIENT: Record<string, string> = {
 
 const preludeFor = (code: string): string => {
   const lines = Object.entries(AMBIENT)
-    .filter(([name]) => new RegExp(`\\b${name}\\b`).test(code))
-    .filter(
-      ([name]) =>
-        !new RegExp(`\\b(class|const|let|function|interface|type|enum)\\s+${name}\\b`).test(code),
-    )
-    .map(([, declaration]) => declaration);
+    .filter(([name]) => {
+      return new RegExp(`\\b${name}\\b`).test(code);
+    })
+    .filter(([name]) => {
+      return !new RegExp(`\\b(class|const|let|function|interface|type|enum)\\s+${name}\\b`).test(
+        code,
+      );
+    })
+    .map(([, declaration]) => {
+      return declaration;
+    });
 
   return `${lines.join('\n')}\nexport {};\n`;
 };
 
-type TSnippet = { file: string; line: number; code: string; lang: string; noCheck: boolean };
+type TSnippet = {
+  file: string;
+  line: number;
+  code: string;
+  lang: string;
+  noCheck: boolean;
+  name: string | undefined;
+};
+
+const unclosed: string[] = [];
 
 const collect = async (): Promise<TSnippet[]> => {
   const snippets: TSnippet[] = [];
 
-  for await (const file of new Glob('**/*.md').scan(CONTENT)) {
+  const files = new Glob('**/*.md').scan(CONTENT);
+
+  for await (const file of files) {
     if (DATED_CHANGELOG.test(file)) {
       continue;
     }
 
     const text = await Bun.file(join(CONTENT, file)).text();
 
-    for (const match of text.matchAll(FENCE)) {
+    if ((text.match(/^```/gm) ?? []).length % 2 !== 0) {
+      unclosed.push(file);
+    }
+
+    const matches = text.matchAll(FENCE);
+
+    for (const match of matches) {
       const line = text.slice(0, match.index).split('\n').length;
       snippets.push({
         file,
@@ -81,6 +108,7 @@ const collect = async (): Promise<TSnippet[]> => {
             ? 'tsx'
             : 'ts',
         noCheck: /\bno-check\b/.test(match[2] ?? ''),
+        name: /\bfile=([\w./-]+)/.exec(match[2] ?? '')?.[1],
         code: match[3]!,
       });
     }
@@ -90,6 +118,13 @@ const collect = async (): Promise<TSnippet[]> => {
 };
 
 const snippets = await collect();
+
+if (unclosed.length > 0) {
+  console.error(
+    `snippet check FAILED - odd number of code fences, so one is never closed:\n  ${unclosed.join('\n  ')}`,
+  );
+  process.exit(1);
+}
 
 /**
  * `no-check` exists for excerpts a reader cannot run: a fragment with `...`, or a declaration body
@@ -116,7 +151,9 @@ const isExcerpt = (code: string): boolean => {
     }
 
     if (ts.isClassDeclaration(statement)) {
-      return statement.members.every((member) => !('body' in member) || member.body === undefined);
+      return statement.members.every((member) => {
+        return !('body' in member) || member.body === undefined;
+      });
     }
 
     if (ts.isFunctionDeclaration(statement)) {
@@ -124,28 +161,41 @@ const isExcerpt = (code: string): boolean => {
     }
 
     if (ts.isVariableStatement(statement)) {
-      return statement.declarationList.declarations.every(
-        (declaration) => declaration.type !== undefined && declaration.initializer === undefined,
-      );
+      return statement.declarationList.declarations.every((declaration) => {
+        return declaration.type !== undefined && declaration.initializer === undefined;
+      });
     }
 
     return false;
   });
 };
 
-const abused = snippets.filter((snippet) => snippet.noCheck && !isExcerpt(snippet.code));
+const abused = snippets.filter((snippet) => {
+  return snippet.noCheck && !isExcerpt(snippet.code);
+});
 
 if (abused.length > 0) {
   console.error(
-    `snippet check FAILED - ${abused.length} runnable snippet(s) marked no-check (only excerpts with \`...\` or declaration bodies may opt out):\n  ${abused.map((snippet) => `${snippet.file}:${snippet.line}`).join('\n  ')}`,
+    `snippet check FAILED - ${abused.length} runnable snippet(s) marked no-check (only excerpts with \`...\` or declaration bodies may opt out):\n  ${abused
+      .map((snippet) => {
+        return `${snippet.file}:${snippet.line}`;
+      })
+      .join('\n  ')}`,
   );
   process.exit(1);
 }
 
-const checked = snippets.filter((snippet) => !snippet.noCheck);
+const checked = snippets.filter((snippet) => {
+  return !snippet.noCheck;
+});
+
 const dir = makeScratch({ prefix: 'ardor-docs-snippets-' });
+
 // removed on every exit, so a crash or a failing snippet leaves nothing in .agents/local/tmp
-process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
+process.on('exit', () => {
+  return rmSync(dir, { recursive: true, force: true });
+});
+
 // third-party types resolve from the admin package, which depends on everything the docs show
 Bun.spawnSync(['ln', '-s', join(REPO, 'packages/admin/node_modules'), join(dir, 'node_modules')]);
 
@@ -166,14 +216,29 @@ const compilerOptions: ts.CompilerOptions = {
   // would fail with TS2307 while the import resolves perfectly at runtime.
   paths: {
     '@venizia/ardor': [join(REPO, 'packages/ardor/dist/index.d.ts')],
+    '@module-federation/vite': [
+      join(REPO, 'docs/wiki/node_modules/@module-federation/vite/lib/index.d.ts'),
+    ],
+    '@venizia/ardor/federation': [join(REPO, 'packages/ardor/dist/foreign/federation/index.d.ts')],
+    '@venizia/ardor/frame': [join(REPO, 'packages/ardor/dist/foreign/frame/index.d.ts')],
+    '@venizia/ardor/host': [join(REPO, 'packages/ardor/dist/foreign/host/index.d.ts')],
+    '@venizia/ardor/remote': [join(REPO, 'packages/ardor/dist/foreign/remote/index.d.ts')],
+    '@venizia/ardor/remote/react': [
+      join(REPO, 'packages/ardor/dist/foreign/remote/react/index.d.ts'),
+    ],
     '@venizia/ardor/repository': [join(REPO, 'packages/ardor/dist/repository/index.d.ts')],
     '@venizia/ardor/testing': [join(REPO, 'packages/ardor/dist/testing/index.d.ts')],
     '@venizia/ardor/vite': [join(REPO, 'packages/ardor/dist/vite/index.d.ts')],
-    vite: [join(REPO, 'packages/ardor/node_modules/vite/dist/node/index.d.ts')],
-    '@venizia/ardor-kernel': [join(REPO, 'packages/kernel/dist/index.d.ts')],
-    '@venizia/ardor-kernel/repository': [
-      join(REPO, 'packages/kernel/dist/base/repositories/index.d.ts'),
+    '@venizia/ignis-boot/auto': [
+      join(REPO, 'examples/5-mins-qs/node_modules/@venizia/ignis-boot/dist/esm/bun/auto.d.ts'),
     ],
+    vite: [join(REPO, 'packages/ardor/node_modules/vite/dist/node/index.d.ts')],
+    zod: [join(REPO, 'docs/wiki/node_modules/zod')],
+    'bun:test': [
+      join(realpathSync(join(REPO, 'node_modules/@types/bun')), '../../bun-types/test.d.ts'),
+    ],
+    '@venizia/ardor-kernel': [join(REPO, 'packages/kernel/dist/index.d.ts')],
+    '@venizia/ardor-kernel/repository': [join(REPO, 'packages/kernel/dist/repository/index.d.ts')],
     '@venizia/ardor-react': [join(REPO, 'packages/react/dist/index.d.ts')],
     '@venizia/ardor-admin': [join(REPO, 'packages/admin/dist/index.d.ts')],
   },
@@ -189,25 +254,35 @@ for (const snippet of checked) {
 }
 
 const problems: string[] = [];
+
 let previous: ts.Program | undefined;
 
 for (const [page, pageSnippets] of byPage) {
   const files = pageSnippets.map((snippet, index) => {
-    const name = join(dir, `${page.replace(/[/.]/g, '_')}-${index}.${snippet.lang}`);
+    const name = join(
+      dir,
+      page.replace(/[/.]/g, '_'),
+      snippet.name ?? `snippet-${index}.${snippet.lang}`,
+    );
+    mkdirSync(dirname(name), { recursive: true });
     writeFileSync(name, `${preludeFor(snippet.code)}\n${snippet.code}`);
 
     return { name, snippet };
   });
 
   const program = ts.createProgram(
-    files.map((file) => file.name),
+    files.map((file) => {
+      return file.name;
+    }),
     compilerOptions,
     undefined,
     previous,
   );
   previous = program;
 
-  for (const diagnostic of ts.getPreEmitDiagnostics(program)) {
+  const diagnostics = ts.getPreEmitDiagnostics(program);
+
+  for (const diagnostic of diagnostics) {
     const file = diagnostic.file;
 
     if (!file) {
@@ -215,7 +290,9 @@ for (const [page, pageSnippets] of byPage) {
       continue;
     }
 
-    const owner = files.find((entry) => entry.name === file.fileName);
+    const owner = files.find((entry) => {
+      return entry.name === file.fileName;
+    });
     const { line } = file.getLineAndCharacterOfPosition(diagnostic.start ?? 0);
     const preludeLines = owner ? preludeFor(owner.snippet.code).split('\n').length : 0;
     const pageLine = owner ? owner.snippet.line + line + 1 - preludeLines : line + 1;

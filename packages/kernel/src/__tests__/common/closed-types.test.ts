@@ -1,5 +1,5 @@
+import type { IApplicationInfo, INetworkResponse, ISendParams } from '#src/common/index';
 import { describe, expect, test } from 'bun:test';
-import type { IApplicationInfo, INetworkResponse, ISendParams } from '@/common';
 
 describe('request types name every field they accept', () => {
   test('ISendParams takes its named fields, and a typo is a compile error', () => {

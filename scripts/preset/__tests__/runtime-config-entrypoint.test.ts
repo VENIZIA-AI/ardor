@@ -10,7 +10,6 @@ import {
 } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
-
 import { makeScratch } from '../../scratch';
 
 const SCRIPT = resolve(
@@ -70,7 +69,7 @@ const run = (opts: {
   });
 
   return {
-    code: result.exitCode,
+    code: result.exitCode ?? 1,
     stdout: result.stdout.toString(),
     stderr: result.stderr.toString(),
     target,

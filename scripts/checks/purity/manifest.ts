@@ -49,9 +49,22 @@ export const PURITY_CLAIMS: IPurityClaim[] = [
     package: 'ardor',
     // `./vite` runs in Node, under the build of an app: it is no browser entry. `./testing` is
     // claimed: a boot test runs under a DOM and must not pull a Node builtin into the app's graph.
-    subpaths: ['.', './repository', './testing'],
+    subpaths: [
+      '.',
+      './federation',
+      './frame',
+      './host',
+      './remote',
+      './remote/react',
+      './repository',
+      './testing',
+    ],
     external: {
       '.': ARDOR_EXTERNAL,
+      './federation': ['@module-federation/runtime'],
+      './host': ['react', 'react-dom'],
+      './remote': [],
+      './remote/react': ['react', 'react-dom'],
       './testing': ARDOR_EXTERNAL,
     },
   },

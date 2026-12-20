@@ -2,7 +2,7 @@
 type: Concept
 title: Module augmentation
 description: How ARDOR types translation keys through TypeScript module augmentation, how binding keys carry their own type instead, and the traps that make augmentation silently fail.
-resource: packages/react/src/hooks/use-injectable.ts
+resource: packages/react/src/injection/use-injectable.ts
 tags: [architecture, typescript, module-augmentation, useInjectable, useTranslate, di]
 ---
 
@@ -10,7 +10,7 @@ tags: [architecture, typescript, module-augmentation, useInjectable, useTranslat
 
 `IUseTranslateKeysOverrides` is the one augmentation point an application uses. `useTranslate` does not accept arbitrary strings: it takes a union of dotted paths built from the default English messages plus whatever an application merges in. A translation key that is not declared fails at compile time, and that failure is the point, not a bug.
 
-Binding keys need no augmentation. A key carries the type of its value (`BindingKeys.build<T>`), so `useInjectable({ key })` returns `T` and a string that is not a key does not compile.
+Binding keys need no augmentation. A key carries the type of its value (`BindingKey.build<T>`), so `useInjectable({ key })` returns `T` and a string that is not a key does not compile.
 
 ## Why translation keys are typed
 
@@ -20,11 +20,11 @@ Only the `keyof` of the override interface matters - property values are ignored
 
 ## Binding keys carry their type
 
-`BindingKeys.build<T>({ namespace?, key })` (from `@venizia/ignis-inversion`, re-exported by `@venizia/ardor`) makes a `TBindingKey<T>`. The hooks take `{ key: TBindingKey<TValue> }` and return `TValue` with no generic. A plain string, template literal or symbol is not a key and does not compile. A generic written next to a key must be a subtype or supertype of the key's type. `TBindingKeyValue<typeof key>` names `T`. `@inject({ key })` is not checked against the decorated parameter.
+`BindingKey.build<T>({ namespace?, key })` (from `@venizia/ignis-inversion`, re-exported by `@venizia/ardor`) makes a `TBindingKey<T>`. The hooks take `{ key: TBindingKey<TValue> }` and return `TValue` with no generic. A plain string, template literal or symbol is not a key and does not compile. A generic written next to a key must be a subtype or supertype of the key's type. `TBindingKeyValue<typeof key>` names `T`. `@inject({ key })` is not checked against the decorated parameter.
 
 `CoreBindings` is built this way (`packages/kernel/src/common/keys.ts`). Four of its keys have their value types in `@venizia/ardor-admin`, which the kernel cannot import: `DEFAULT_REST_DATA_PROVIDER`, `DEFAULT_AUTH_PROVIDER`, `DEFAULT_I18N_PROVIDER` and `I18N_PROVIDER_OPTIONS`. The kernel declares them as `TCoreBindingType<'restDataProvider' | 'authProvider' | 'i18nProvider' | 'i18nProviderOptions'>`, which is `unknown` in the kernel alone. `@venizia/ardor-admin` merges `IDataProvider`, `IAuthProvider`, `I18nProvider` and `II18nProviderOptions` into the kernel interface `ICoreBindingTypes` with `declare module '@venizia/ardor-kernel'` (`packages/admin/src/common/types.ts`). An application that imports `@venizia/ardor` or `@venizia/ardor-admin` reads the real types with no augmentation of its own.
 
-An application's own keys need nothing: build each with `BindingKeys.build<T>` and the type travels with the key. A class needs no key at all; it resolves by `{ target }`.
+An application's own keys need nothing: build each with `BindingKey.build<T>` and the type travels with the key. A class needs no key at all; it resolves by `{ target }`.
 
 ## The per-stereotype hooks
 

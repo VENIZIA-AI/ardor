@@ -1,8 +1,8 @@
-import { Ardor } from '@venizia/ardor';
 import { useEffect, useState } from 'react';
-import { useListContext, useLogout } from 'ra-core';
 
-import { type IProduct, ProductRepository } from '@/repositories/product.repository';
+import { type IProduct, ProductRepository } from '#src/repositories/product.repository';
+import { Ardor } from '@venizia/ardor';
+import { useListContext, useLogout } from 'ra-core';
 
 // react-admin's list context holds the page the data provider fetched; the repository answers a
 // question the page alone cannot.
@@ -17,7 +17,9 @@ export const ProductList = () => {
   useEffect(() => {
     products
       .countExpensive({ minimumPrice: 5000 })
-      .then(({ count }) => setExpensive(count))
+      .then(({ count }) => {
+        return setExpensive(count);
+      })
       .catch((error: unknown) => {
         logger.error('[ProductList] countExpensive failed | error: %o', error);
       });
@@ -32,15 +34,22 @@ export const ProductList = () => {
       <h1>
         {translate('quickstart.title')} <small data-testid="total">({total} total)</small>
       </h1>
-      <button type="button" onClick={() => logout()}>
+      <button
+        type="button"
+        onClick={() => {
+          return logout();
+        }}
+      >
         Log out
       </button>
       <ul data-testid="products">
-        {(data ?? []).map((product) => (
-          <li key={product.id}>
-            {product.name} - {product.price}
-          </li>
-        ))}
+        {(data ?? []).map((product) => {
+          return (
+            <li key={product.id}>
+              {product.name} - {product.price}
+            </li>
+          );
+        })}
       </ul>
       <h2>{translate('quickstart.expensive')}</h2>
       <p data-testid="expensive">{expensive}</p>

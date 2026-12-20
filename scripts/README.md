@@ -21,6 +21,9 @@ VitePress scripts are not here: they live in `docs/wiki/scripts/`.
 | `release/` | `gates-refreshed.ts` | `make gates` after the Test job's catalog refresh, then `make clean-install`, in a scratch copy of the tree under `.agents/local/tmp`; the refresh commands and the VULCAN come from the workflow | `make gates-refreshed` (before every dispatch) |
 | `preset/` | `vulcan-preset.ts` | Writes the VULCAN presets (`presets/app`, `presets/lib`) into `packages/ardor/dist/presets` with exact versions | `make preset-build`, `release-chain.ts`, `preset-smoke.ts` |
 | `preset/` | `preset-smoke.ts` | Creates an app and a library from the packed preset and runs their checks | `make preset-smoke` (CI, release workflow) |
+| `e2e/` | `foreign.e2e.ts` | The foreign-host and foreign-remote examples in Chrome: starts the remote (build + preview, then dev) and the host, then checks the token over IPC, the theme event, the scoped CSS, the portal dialog, 100 hide and show cycles and dev = preview | `make e2e-foreign` (CI, job "Browser test (Chrome)") |
+| `e2e/` | `remote.e2e.ts` | A remote in another framework (`E2E_REMOTE`: vue, svelte, preact) beside the React remote in the foreign host, in one engine (`E2E_ENGINE`): the channel both ways, the scoped CSS equal to the React remote's, 100 show and hide cycles | `make e2e-vue`, `make e2e-svelte`, `make e2e-preact` (CI, Chrome) |
+| `e2e/` | `engine.ts` | Launches the engine `E2E_ENGINE` names (Chrome, Chromium, Edge, Firefox, WebKit) for `frame.e2e.ts` and `remote.e2e.ts` | those two |
 | `checks/` | `layer-boundaries.ts` | No package imports a layer above it | `make layer-check` (CI) |
 | `checks/` | `catalog-scope.ts` | A `@venizia/*` dependency is `catalog:`, `workspace:` or one exact version, never a range | `make catalog-check` (CI, release workflow) |
 | `checks/` | `atlas-smoke.ts` | Proves the atlas MCP server answers over this checkout | `make atlas-smoke` (CI, build job) |

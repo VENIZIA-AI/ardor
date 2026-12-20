@@ -14,8 +14,8 @@ and [ardor](/packages/ardor.md).
 ## Layout
 
 Tests live under a package's `src/__tests__/`, mirroring the structure of the modules they
-exercise. A test for `src/base/applications/abstract.ts` lands under
-`src/__tests__/base/applications/`, and so on. This mirroring is what lets an agent find or add a
+exercise. A test for `src/application/abstract.ts` lands under
+`src/__tests__/application/`, and so on. This mirroring is what lets an agent find or add a
 test for a given source file without guessing - the path under `__tests__` is the same path as
 the module, just rooted differently.
 
@@ -71,7 +71,7 @@ un-awaited one never asserts. The package root `tsconfig.json` carries the Bun t
 sees them. Await the task instead, with no cast:
 
 - a resolution: `expect(await task).toBe(...)`;
-- a rejection: `expect(await RejectionUtility.rejectionOf({ task })).toEqual(...)`, with `RejectionUtility` from
+- a rejection: `expect(await Rejection.of({ task })).toEqual(...)`, with `Rejection` from
   `@venizia/dev-configs/testing`, which returns what the task rejected with and fails
   the test when it resolves. For a message, `toMatchObject({ message: expect.stringMatching(/.../) })`
   replaces `toThrow(/.../)`.

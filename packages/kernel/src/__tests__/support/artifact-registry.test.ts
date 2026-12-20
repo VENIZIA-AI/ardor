@@ -1,9 +1,9 @@
 import 'reflect-metadata';
 
-import { describe, expect, test } from 'bun:test';
+import { restoreArtifactsAfterEach } from '#src/__tests__/support/artifact-registry';
 import type { IArtifactMetadata } from '@venizia/ignis-kernel/metadata';
 import { MetadataRegistry, service } from '@venizia/ignis-kernel/metadata';
-import { restoreArtifactsAfterEach } from '@/__tests__/support/artifact-registry';
+import { describe, expect, test } from 'bun:test';
 
 describe('restoreArtifactsAfterEach', () => {
   const { artifacts } = MetadataRegistry.getInstance();
@@ -15,7 +15,9 @@ describe('restoreArtifactsAfterEach', () => {
 
   test('a class decorated in a test joins the list', () => {
     before = artifacts.list();
-    optionsBefore = before.map((target) => artifacts.get({ target }));
+    optionsBefore = before.map((target) => {
+      return artifacts.get({ target });
+    });
 
     @service()
     class Added {}
@@ -29,6 +31,10 @@ describe('restoreArtifactsAfterEach', () => {
     expect(added).toBeDefined();
     expect(artifacts.list()).toEqual(before);
     expect(artifacts.list()).not.toContain(added);
-    expect(artifacts.list().map((target) => artifacts.get({ target }))).toEqual(optionsBefore);
+    expect(
+      artifacts.list().map((target) => {
+        return artifacts.get({ target });
+      }),
+    ).toEqual(optionsBefore);
   });
 });

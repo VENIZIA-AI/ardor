@@ -184,7 +184,7 @@ export class ReleaseMergeBack {
     });
 
     return {
-      status: child.exitCode,
+      status: child.exitCode ?? 1,
       stdout: child.stdout.toString(),
       stderr: child.stderr.toString(),
     };
