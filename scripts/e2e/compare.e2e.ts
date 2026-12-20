@@ -145,8 +145,40 @@ describe('one slice in three forms', () => {
         try {
           await page.getByTestId('host-home').waitFor({ timeout: 10_000 });
         } catch {
+          const scripts: Array<string> = await page.evaluate(() => {
+            return performance
+              .getEntriesByType('resource')
+              .map((item) => {
+                return item.name;
+              })
+              .filter((name) => {
+                return name.endsWith('.js');
+              });
+          });
+          const parsed = await page.evaluate(async (urls) => {
+            const out: Array<string> = [];
+
+            for (const url of urls) {
+              out.push(
+                url.split('/').pop() +
+                  ': ' +
+                  (await import(/* @vite-ignore */ url).then(
+                    () => {
+                      return 'ok';
+                    },
+                    (error: unknown) => {
+                      return String(error);
+                    },
+                  )),
+              );
+            }
+
+            return out;
+          }, scripts);
+
           report['entry ' + entry.name] = {
             failed: 'the host page did not show',
+            parsed,
             errors: pageErrors.slice(errorsBefore),
             body: (await page.locator('body').innerText()).slice(0, 300),
           };

@@ -7,9 +7,15 @@ await startHost({
     path: '/inventory/charge/charges',
     heading: 'Charges (package remote)',
     load: async (contract) => {
-      const mod = await import('foreign-compare-remote');
+      try {
+        const mod = await import('foreign-compare-remote');
 
-      return { default: mod.createProvider(contract) };
+        return { default: mod.createProvider(contract) };
+      } catch (error) {
+        // The outlet reports a failed load without its cause: the probe says it.
+        console.error('[probe] the package remote failed to load: ' + String(error));
+        throw error;
+      }
     },
   },
 });
