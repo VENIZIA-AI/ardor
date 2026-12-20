@@ -16,7 +16,15 @@
 import { Glob } from 'bun';
 import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import ts from 'typescript';
+import {
+  isClassDeclaration,
+  isEnumDeclaration,
+  isFunctionDeclaration,
+  isInterfaceDeclaration,
+  isTypeAliasDeclaration,
+  isVariableStatement,
+} from 'typescript/ast';
+import { API } from 'typescript/async';
 import { makeScratch } from '../../../scripts/scratch';
 
 const WIKI = resolve(import.meta.dir, '..');
@@ -130,7 +138,8 @@ if (unclosed.length > 0) {
  * `no-check` exists for excerpts a reader cannot run: a fragment with `...`, or a declaration body
  * shown for reading. Runnable code marked `no-check` is a page dodging the gate.
  */
-const isExcerpt = (code: string): boolean => {
+const isExcerpt = async (opts: { api: API; code: string }): Promise<boolean> => {
+  const { api, code } = opts;
   const trimmed = code.trim();
 
   if (/(^|\n)\s*\/\/\s*\.\.\.|\.\.\.\s*(\n|$)|\.\.\.\s*\}/.test(trimmed)) {
@@ -139,28 +148,28 @@ const isExcerpt = (code: string): boolean => {
 
   // A declaration excerpt, decided by the parser rather than by a regex: every statement is a
   // type, an interface, a class or a variable/function signature with no body and no initializer.
-  const source = ts.createSourceFile('excerpt.ts', trimmed, ts.ScriptTarget.ESNext, true);
+  const { sourceFile: source } = await api.createSourceFile('excerpt.ts', trimmed);
 
   return source.statements.every((statement) => {
     if (
-      ts.isInterfaceDeclaration(statement) ||
-      ts.isTypeAliasDeclaration(statement) ||
-      ts.isEnumDeclaration(statement)
+      isInterfaceDeclaration(statement) ||
+      isTypeAliasDeclaration(statement) ||
+      isEnumDeclaration(statement)
     ) {
       return true;
     }
 
-    if (ts.isClassDeclaration(statement)) {
+    if (isClassDeclaration(statement)) {
       return statement.members.every((member) => {
         return !('body' in member) || member.body === undefined;
       });
     }
 
-    if (ts.isFunctionDeclaration(statement)) {
+    if (isFunctionDeclaration(statement)) {
       return statement.body === undefined;
     }
 
-    if (ts.isVariableStatement(statement)) {
+    if (isVariableStatement(statement)) {
       return statement.declarationList.declarations.every((declaration) => {
         return declaration.type !== undefined && declaration.initializer === undefined;
       });
@@ -170,9 +179,18 @@ const isExcerpt = (code: string): boolean => {
   });
 };
 
-const abused = snippets.filter((snippet) => {
-  return snippet.noCheck && !isExcerpt(snippet.code);
-});
+const excerptApi = new API({ cwd: REPO });
+const abused: TSnippet[] = [];
+
+try {
+  for (const snippet of snippets) {
+    if (snippet.noCheck && !(await isExcerpt({ api: excerptApi, code: snippet.code }))) {
+      abused.push(snippet);
+    }
+  }
+} finally {
+  await excerptApi.close();
+}
 
 if (abused.length > 0) {
   console.error(
@@ -199,12 +217,12 @@ process.on('exit', () => {
 // third-party types resolve from the admin package, which depends on everything the docs show
 Bun.spawnSync(['ln', '-s', join(REPO, 'packages/admin/node_modules'), join(dir, 'node_modules')]);
 
-const compilerOptions: ts.CompilerOptions = {
-  target: ts.ScriptTarget.ESNext,
-  module: ts.ModuleKind.ESNext,
-  moduleResolution: ts.ModuleResolutionKind.Bundler,
-  jsx: ts.JsxEmit.ReactJSX,
-  lib: ['lib.esnext.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'],
+const compilerOptions = {
+  target: 'esnext',
+  module: 'esnext',
+  moduleResolution: 'bundler',
+  jsx: 'react-jsx',
+  lib: ['esnext', 'dom', 'dom.iterable'],
   strict: true,
   noEmit: true,
   skipLibCheck: true,
@@ -255,7 +273,9 @@ for (const snippet of checked) {
 
 const problems: string[] = [];
 
-let previous: ts.Program | undefined;
+const TSC = join(REPO, 'node_modules/.bin/tsc');
+
+const DIAGNOSTIC = /^(.+?)\((\d+),\d+\): error TS(\d+): (.*)$/;
 
 for (const [page, pageSnippets] of byPage) {
   const files = pageSnippets.map((snippet, index) => {
@@ -270,35 +290,40 @@ for (const [page, pageSnippets] of byPage) {
     return { name, snippet };
   });
 
-  const program = ts.createProgram(
-    files.map((file) => {
-      return file.name;
+  const project = join(dir, page.replace(/[/.]/g, '_'), 'tsconfig.json');
+  writeFileSync(
+    project,
+    JSON.stringify({
+      compilerOptions,
+      files: files.map((file) => {
+        return file.name;
+      }),
     }),
-    compilerOptions,
-    undefined,
-    previous,
   );
-  previous = program;
 
-  const diagnostics = ts.getPreEmitDiagnostics(program);
+  const run = Bun.spawnSync([TSC, '-p', project, '--pretty', 'false'], { cwd: dir });
+  const lines = `${run.stdout.toString()}${run.stderr.toString()}`.split('\n');
 
-  for (const diagnostic of diagnostics) {
-    const file = diagnostic.file;
+  for (const line of lines) {
+    const found = DIAGNOSTIC.exec(line);
 
-    if (!file) {
-      problems.push(`${page}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')}`);
+    if (!found) {
+      if (/error TS/.test(line)) {
+        problems.push(`${page}: ${line}`);
+      }
+
       continue;
     }
 
+    const [, fileName = '', lineNumber = '0', code = '', message = ''] = found;
     const owner = files.find((entry) => {
-      return entry.name === file.fileName;
+      return entry.name === resolve(dir, fileName);
     });
-    const { line } = file.getLineAndCharacterOfPosition(diagnostic.start ?? 0);
     const preludeLines = owner ? preludeFor(owner.snippet.code).split('\n').length : 0;
-    const pageLine = owner ? owner.snippet.line + line + 1 - preludeLines : line + 1;
-    problems.push(
-      `${page}:${pageLine} error TS${diagnostic.code}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, ' ')}`,
-    );
+    const pageLine = owner
+      ? owner.snippet.line + Number(lineNumber) - preludeLines
+      : Number(lineNumber);
+    problems.push(`${page}:${pageLine} error TS${code}: ${message}`);
   }
 }
 
