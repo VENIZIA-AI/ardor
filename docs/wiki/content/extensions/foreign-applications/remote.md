@@ -9,7 +9,7 @@ A remote exposes one module whose default export is a factory returning `{ rende
 
 ## The smallest remote
 
-Save this entry as `src/expose.ts`. `fromArdor` starts your application, calls `render`, and stops the application when the host destroys the remote. `expose` must equal the key under `exposes` in the Vite config below.
+Save this entry as `src/expose.ts`. `fromArdor` starts your application and calls `render`. When the host destroys the remote, it calls the application's `stop()` if it has one. `expose` must equal the key under `exposes` in the Vite config below.
 
 ```ts
 import type { AbstractArdorApplication } from '@venizia/ardor';
