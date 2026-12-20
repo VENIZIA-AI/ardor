@@ -3,6 +3,7 @@ import React from 'react';
 import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import type { TValueOrPromise } from '@venizia/ignis-inversion';
+import { readDuration } from '../browser/read-duration.ts';
 import { useDebounce } from './use-debounce.ts';
 
 /** What `useAutosave` saves, through which callback, and when. */
@@ -38,7 +39,10 @@ const runSave = async <TData>(opts: {
  * the unmount saves data not saved yet. The latest `onSave` is always the one called.
  */
 export const useAutosave = <TData, TReturn>(opts: IUseAutosaveOptions<TData, TReturn>) => {
-  const { data, onSave, interval = DEFAULT_INTERVAL, enableSaveOnUnmount, enabled = true } = opts;
+  const { data, onSave, enableSaveOnUnmount, enabled = true } = opts;
+  const interval = opts.interval ?? DEFAULT_INTERVAL;
+
+  readDuration({ name: 'useAutosave interval', duration: interval, fallback: 0 });
 
   const valueOnCleanup = React.useRef(data);
   const lastSaved = React.useRef(data);
