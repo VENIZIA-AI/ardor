@@ -1,9 +1,4 @@
-import {
-  DurationMultipliers,
-  DurationUnits,
-  type IDuration,
-  type TNullable,
-} from '@venizia/ignis-helpers/common';
+import { DurationMultipliers, type IDuration, type TNullable } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 
 /**
@@ -26,7 +21,7 @@ export const readDuration = (opts: {
 
   if (milliseconds === null) {
     throw getError({
-      message: `[${name}] must be { value: a finite number, unit: one of ${DurationUnits.values().join(', ')} } | value: ${JSON.stringify(duration)}`,
+      message: `[${name}] must be { value, unit } | value: ${JSON.stringify(duration)}`,
     });
   }
 
