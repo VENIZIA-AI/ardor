@@ -146,29 +146,30 @@ describe('useCopyToClipboard isCopied', () => {
     );
   });
 
-  test('a reset of 0 or less starts no timer', async () => {
+  test('a reset of 0 starts no timer', async () => {
     const started = spyOn(globalThis, 'setTimeout');
     const zero = renderHook(() => {
       return useCopyToClipboard({ reset: millis(0) });
-    });
-    const negative = renderHook(() => {
-      return useCopyToClipboard({ reset: millis(-5) });
     });
 
     await copyOnce(() => {
       return zero.result.current.copy({ value: 'a' });
     });
-    await copyOnce(() => {
-      return negative.result.current.copy({ value: 'a' });
-    });
 
     expect(
       started.mock.calls.filter(([, delay]) => {
-        return delay === 0 || delay === -5;
+        return delay === 0;
       }),
     ).toEqual([]);
     expect(zero.result.current.isCopied).toBe(true);
-    expect(negative.result.current.isCopied).toBe(true);
+  });
+
+  test('a negative reset is refused', () => {
+    expect(() => {
+      return renderHook(() => {
+        return useCopyToClipboard({ reset: millis(-5) });
+      });
+    }).toThrow('useCopyToClipboard reset');
   });
 
   test('unmount clears the timer', async () => {

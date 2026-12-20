@@ -92,7 +92,13 @@ export const useStoredState: IUseStoredState = <TValue>(
   opts: IUseStoredStateOptions<TValue>,
 ): IUseStoredStateReturn<TValue> => {
   const { key, defaultValue, storage, codec } = opts;
-  const writeDelayMs = DurationMultipliers.toMilliseconds(opts.writeDelay ?? null) ?? 0;
+  const writeDelayMs =
+    opts.writeDelay === undefined
+      ? 0
+      : DurationMultipliers.requireMilliseconds({
+          duration: opts.writeDelay,
+          name: 'useStoredState writeDelay',
+        });
   const decoded = React.useRef<IDecoded<TValue>>(undefined);
   const keptRef = React.useRef<IKept<TValue>>(undefined);
   const timerRef = React.useRef<ReturnType<typeof setTimeout>>(undefined);

@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
+import { DurationMultipliers, DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import type { TValueOrPromise } from '@venizia/ignis-inversion';
 import { useDebounce } from './use-debounce.ts';
@@ -39,6 +39,8 @@ const runSave = async <TData>(opts: {
  */
 export const useAutosave = <TData, TReturn>(opts: IUseAutosaveOptions<TData, TReturn>) => {
   const { data, onSave, interval = DEFAULT_INTERVAL, enableSaveOnUnmount, enabled = true } = opts;
+
+  DurationMultipliers.requireMilliseconds({ duration: interval, name: 'useAutosave interval' });
 
   const valueOnCleanup = React.useRef(data);
   const lastSaved = React.useRef(data);

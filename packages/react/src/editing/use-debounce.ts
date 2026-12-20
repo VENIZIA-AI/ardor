@@ -27,7 +27,12 @@ export const useDebounce = <TValue>(
 ): IUseDebounceReturn<TValue> => {
   const { value, enabled = true } = opts;
   const delayMs =
-    DurationMultipliers.toMilliseconds(opts.delay ?? null) ?? App.DEFAULT_DEBOUNCE_TIME;
+    opts.delay === undefined
+      ? App.DEFAULT_DEBOUNCE_TIME
+      : DurationMultipliers.requireMilliseconds({
+          duration: opts.delay,
+          name: 'useDebounce delay',
+        });
 
   const [debouncedValue, setDebouncedValue] = React.useState<TValue>(value);
 
