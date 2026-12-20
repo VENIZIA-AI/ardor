@@ -50,11 +50,12 @@ const copyToClipboard = async (opts: { value: string }): Promise<boolean> => {
 export const useCopyToClipboard = (
   opts: IUseCopyToClipboardOptions = {},
 ): IUseCopyToClipboardReturn => {
+  const reset = opts.reset ?? null;
   const resetMs =
-    opts.reset === undefined
+    reset === null
       ? 0
       : DurationMultipliers.requireMilliseconds({
-          duration: opts.reset,
+          duration: reset,
           name: 'useCopyToClipboard reset',
         });
   const [isCopied, setCopied] = React.useState(false);

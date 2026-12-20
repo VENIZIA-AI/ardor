@@ -2,9 +2,9 @@ import { useCopyToClipboard } from '#src/browser/use-copy-to-clipboard';
 import { useStoredState } from '#src/browser/use-stored-state';
 import { useAutosave } from '#src/editing/use-autosave';
 import { useDebounce } from '#src/editing/use-debounce';
-import { cleanup, renderHook } from '@testing-library/react';
-import type { IDuration } from '@venizia/ignis-helpers/common';
-import { afterEach, describe, expect, test } from 'bun:test';
+import { act, cleanup, renderHook } from '@testing-library/react';
+import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
+import { afterEach, describe, expect, jest, test } from 'bun:test';
 
 // A JavaScript caller, or a cast, can hand a bare number where an IDuration is typed.
 const BARE = 5000 as unknown as IDuration;
@@ -86,4 +86,42 @@ describe('a duration option that is not an IDuration', () => {
       }).not.toThrow();
     });
   }
+});
+
+describe('useDebounce with a delay of zero', () => {
+  afterEach(() => {
+    cleanup();
+    jest.useRealTimers();
+  });
+
+  test('is valid and updates on the next timer tick, not after the default wait', async () => {
+    jest.useFakeTimers();
+
+    const { result, rerender } = renderHook(
+      (props: { value: number }) => {
+        return useDebounce({
+          value: props.value,
+          delay: { value: 0, unit: DurationUnits.MILLISECOND },
+        });
+      },
+      { initialProps: { value: 1 } },
+    );
+
+    rerender({ value: 2 });
+    expect(result.current.debouncedValue).toBe(1);
+
+    await act(async () => {
+      jest.advanceTimersByTime(1);
+    });
+
+    expect(result.current.debouncedValue).toBe(2);
+  });
+
+  test('a null delay means the default', () => {
+    expect(() => {
+      return renderHook(() => {
+        return useDebounce({ value: 1, delay: null as unknown as IDuration });
+      });
+    }).not.toThrow();
+  });
 });

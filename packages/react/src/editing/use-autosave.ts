@@ -38,7 +38,8 @@ const runSave = async <TData>(opts: {
  * the unmount saves data not saved yet. The latest `onSave` is always the one called.
  */
 export const useAutosave = <TData, TReturn>(opts: IUseAutosaveOptions<TData, TReturn>) => {
-  const { data, onSave, interval = DEFAULT_INTERVAL, enableSaveOnUnmount, enabled = true } = opts;
+  const { data, onSave, enableSaveOnUnmount, enabled = true } = opts;
+  const interval = opts.interval ?? DEFAULT_INTERVAL;
 
   DurationMultipliers.requireMilliseconds({ duration: interval, name: 'useAutosave interval' });
 
