@@ -17,3 +17,8 @@ export const isBoundIn = (opts: { container: Container; target: new () => object
 export const isGroupMode = (): boolean => {
   return new URLSearchParams(window.location.search).has('groups');
 };
+
+/** `?router` in the address: the remote makes its own hash router above the admin app and disposes it when it unmounts. */
+export const isOwnRouterMode = (): boolean => {
+  return new URLSearchParams(window.location.search).has('router');
+};

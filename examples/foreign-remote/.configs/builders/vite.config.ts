@@ -21,7 +21,8 @@ export default defineConfig({
     },
   },
   plugins: [
-    foreignScope({ name: 'inventory' }),
+    // The probe builds once without the scope plugin to see what a local remote's CSS does in the host's own build.
+    ...(process.env.LOCAL_PROBE_UNSCOPED ? [] : [foreignScope({ name: 'inventory' })]),
     IgnisArtifactsVitePlugin.create(),
     tailwindcss(),
     react(),

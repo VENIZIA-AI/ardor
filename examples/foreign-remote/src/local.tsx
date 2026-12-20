@@ -7,6 +7,8 @@ import {
   ApplicationContext,
   ArdorApplication,
   BaseArdorApplication,
+  CoreBindings,
+  englishMessages,
   ForeignComponent,
   ForeignHostProvider,
   type IApplicationInfo,
@@ -32,6 +34,15 @@ class HostApplication extends BaseArdorApplication {
   }
 
   bindContext(): void {
+    if (isGroupMode()) {
+      // A group lists no @configuration class, so the options of the providers are bound here.
+      this.bind({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }).toValue({ url: '/api' });
+      this.bind({ key: CoreBindings.I18N_PROVIDER_OPTIONS }).toValue({
+        i18nSources: { en: englishMessages },
+        languages: [{ locale: 'en', name: 'English' }],
+      });
+    }
+
     this.component(IPCComponent);
     this.component(ForeignComponent, {
       options: {

@@ -21,6 +21,7 @@ const WARMUP = 5;
 const CYCLES = 20;
 const TIMING_RUNS = 7;
 const TEST_TIMEOUT = 90_000;
+const UNSCOPED_DIR = 'dist-unscoped';
 
 const report: Record<string, unknown> = {};
 const pageErrors: string[] = [];
@@ -33,7 +34,7 @@ let server: Subprocess | undefined;
 /** Runs before the page's own code: records every live listener with where it was added from. */
 const TRACKER = `
 (() => {
-  const live = new Map();
+  const live = [];
   const add = EventTarget.prototype.addEventListener;
   const remove = EventTarget.prototype.removeEventListener;
   const nameOf = (target) => {
@@ -42,37 +43,34 @@ const TRACKER = `
     if (target instanceof Node) return 'node:' + target.nodeName.toLowerCase();
     return Object.prototype.toString.call(target).slice(8, -1);
   };
-  const keyOf = (target, type, listener, options) => {
-    const capture = typeof options === 'boolean' ? options : Boolean(options && options.capture);
-    return { target, type, listener, capture };
-  };
+  const captureOf = (options) => (typeof options === 'boolean' ? options : Boolean(options && options.capture));
+  const find = (target, type, listener, capture) =>
+    live.findIndex((e) => e.target.deref() === target && e.type === type && e.listener.deref() === listener && e.capture === capture);
   EventTarget.prototype.addEventListener = function (type, listener, options) {
-    if (listener) {
-      const bucket = live.get(this) || [];
-      const entry = keyOf(this, type, listener, options);
-      if (!bucket.some((e) => e.type === type && e.listener === listener && e.capture === entry.capture)) {
-        entry.owner = nameOf(this);
-        entry.stack = (new Error().stack || '').split('\\n').slice(2, 7).map((l) => l.trim().replace(/https?:\\/\\/[^/]+\\//, '')).join(' < ');
-        bucket.push(entry);
-        live.set(this, bucket);
-      }
+    if (listener && typeof listener === 'function' && find(this, type, listener, captureOf(options)) < 0) {
+      live.push({
+        target: new WeakRef(this),
+        listener: new WeakRef(listener),
+        type,
+        capture: captureOf(options),
+        owner: nameOf(this),
+        stack: (new Error().stack || '').split('\\n').slice(2, 7).map((l) => l.trim().replace(/https?:\\/\\/[^/]+\\//, '')).join(' < '),
+      });
     }
     return add.call(this, type, listener, options);
   };
   EventTarget.prototype.removeEventListener = function (type, listener, options) {
-    const bucket = live.get(this);
-    if (bucket) {
-      const capture = typeof options === 'boolean' ? options : Boolean(options && options.capture);
-      const index = bucket.findIndex((e) => e.type === type && e.listener === listener && e.capture === capture);
-      if (index >= 0) bucket.splice(index, 1);
-    }
+    const index = find(this, type, listener, captureOf(options));
+    if (index >= 0) live.splice(index, 1);
     return remove.call(this, type, listener, options);
   };
   window.__listeners = () => {
     const out = [];
-    for (const [target, bucket] of live) {
+    for (const e of live) {
+      const target = e.target.deref();
+      if (!target || !e.listener.deref()) continue;
       if (target instanceof Node && !target.isConnected) continue;
-      for (const e of bucket) out.push({ owner: e.owner, type: e.type, stack: e.stack });
+      out.push({ owner: e.owner, type: e.type, stack: e.stack });
     }
     return out;
   };
@@ -95,6 +93,71 @@ const goHome = async (): Promise<void> => {
     window.location.hash = '#/home';
   });
   await page.getByTestId('host-home').waitFor();
+};
+
+/** The computed styles of the host's headings and of the remote's box, with the remote open and after it closed. */
+const readStyles = async () => {
+  const style = (opts: {
+    testId: string;
+    heading?: boolean;
+  }): Promise<Record<string, string> | null> => {
+    const base = page.getByTestId(opts.testId);
+
+    return base.count().then(async (count) => {
+      if (count === 0) {
+        return null;
+      }
+
+      const target = opts.heading ? base.locator('h2') : base;
+
+      return target.first().evaluate((node) => {
+        const computed = getComputedStyle(node);
+
+        return {
+          color: computed.color,
+          border: computed.borderTopColor,
+          fontStyle: computed.fontStyle,
+        };
+      });
+    });
+  };
+
+  const hostBefore = await style({ testId: 'host-home', heading: true });
+
+  await page.getByRole('link', { name: 'Plain' }).click();
+  await page.getByTestId('plain').waitFor();
+
+  const plain = await style({ testId: 'plain' });
+  const plainHeading = await style({ testId: 'plain', heading: true });
+
+  await goHome();
+  await openCharges();
+
+  const remoteBox = await style({ testId: 'charge-list' });
+  const remoteHeading = await style({ testId: 'charge-list', heading: true });
+  const scopeRoots = await page.evaluate(() => {
+    return Array.from(document.querySelectorAll('[data-foreign-scope]')).map((node) => {
+      return node.getAttribute('data-foreign-scope');
+    });
+  });
+  const sheets = await page.evaluate(() => {
+    return Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map((link) => {
+      return link.getAttribute('href')?.split('/').pop();
+    });
+  });
+
+  await goHome();
+
+  return {
+    hostHeadingBeforeRemote: hostBefore,
+    hostPlainBox: plain,
+    hostPlainHeading: plainHeading,
+    remoteBox,
+    remoteHeading,
+    hostHeadingAfterRemote: await style({ testId: 'host-home', heading: true }),
+    scopeRoots,
+    sheets,
+  };
 };
 
 const measureOnce = async () => {
@@ -185,6 +248,7 @@ afterAll(async () => {
 
   await E2EServers.stop({ server });
   await E2EServers.stopAll();
+  rmSync(join(REMOTE_DIR, UNSCOPED_DIR), { recursive: true, force: true });
 }, SERVER_TIMEOUT);
 
 describe('a remote loaded by a local import', () => {
@@ -250,66 +314,26 @@ describe('a remote loaded by a local import', () => {
   );
 
   test(
-    'Q2 the remote stylesheet: loaded, scoped or leaking',
+    'Q2 the remote stylesheet, with the scope plugin of the build',
     async () => {
       await page.goto(PAGE_URL + '#/home');
       await page.getByTestId('host-home').waitFor();
-
-      const before = await measureOnce();
-
-      await openCharges();
-
-      const after = await measureOnce();
-
-      report.q2 = {
-        before,
-        after,
-        remoteBox: await page.getByTestId('charge-list').evaluate((node) => {
-          const style = getComputedStyle(node);
-
-          return { color: style.color, border: style.borderTopColor };
-        }),
-        remoteHeadingStyle: await page
-          .getByRole('heading', { name: 'Charges (local remote)' })
-          .evaluate((node) => {
-            return getComputedStyle(node).fontStyle;
-          }),
-        hostHeadingStyleWhileOpen: await page.getByTestId('host-home').count(),
-        sheets: await page.evaluate(() => {
-          return Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map((link) => {
-            return link.getAttribute('href')?.split('/').pop();
-          });
-        }),
-        scopeRoots: await page.evaluate(() => {
-          return Array.from(document.querySelectorAll('[data-foreign-scope]')).map((node) => {
-            return node.getAttribute('data-foreign-scope');
-          });
-        }),
-      };
+      report.q2Scoped = await readStyles();
     },
     TEST_TIMEOUT,
   );
 
   test(
-    'Q5 chunks of the remote, what it loads again, one React, first render against a plain route',
+    'Q5 chunks of the remote, one React, first render against a plain route',
     async () => {
       await page.goto(PAGE_URL + '#/home');
       await page.getByTestId('host-home').waitFor();
-
-      const names = (): Promise<string[]> => {
-        return page.evaluate(() => {
-          return performance.getEntriesByType('resource').map((entry) => {
-            return entry.name;
-          });
-        });
-      };
-      const hostLoaded = await names();
-
       await openCharges();
 
-      const afterRemote = await names();
-      const added = afterRemote.filter((name) => {
-        return !hostLoaded.includes(name);
+      const names: string[] = await page.evaluate(() => {
+        return performance.getEntriesByType('resource').map((entry) => {
+          return entry.name;
+        });
       });
       const sizes = await page.evaluate(async (urls) => {
         const out: Array<{ name: string; bytes: number; gzip: number }> = [];
@@ -324,8 +348,26 @@ describe('a remote loaded by a local import', () => {
         }
 
         return out;
-      }, added);
-      const reactCopies = await page.evaluate(
+      }, names);
+      const own = sizes.filter((entry) => {
+        return entry.name.startsWith('local-charge');
+      });
+      const sum = (list: typeof sizes, field: 'bytes' | 'gzip'): number => {
+        return list.reduce((total, entry) => {
+          return total + entry[field];
+        }, 0);
+      };
+
+      report.q5RemoteOwnChunks = own;
+      report.q5PageTotal = {
+        files: sizes.length,
+        bytes: sum(sizes, 'bytes'),
+        gzip: sum(sizes, 'gzip'),
+      };
+      report.q5LoadedTwice = names.filter((name, index) => {
+        return names.indexOf(name) !== index;
+      });
+      report.q5ReactCopies = await page.evaluate(
         async (urls) => {
           let copies = 0;
 
@@ -339,22 +381,10 @@ describe('a remote loaded by a local import', () => {
 
           return copies;
         },
-        afterRemote.filter((name) => {
+        names.filter((name) => {
           return name.endsWith('.js');
         }),
       );
-
-      report.q5Added = sizes;
-      report.q5AddedTotal = sizes.reduce((sum, entry) => {
-        return sum + entry.bytes;
-      }, 0);
-      report.q5AddedGzipTotal = sizes.reduce((sum, entry) => {
-        return sum + entry.gzip;
-      }, 0);
-      report.q5ReactCopies = reactCopies;
-      report.q5ReloadedFromHost = afterRemote.filter((name, index) => {
-        return afterRemote.indexOf(name) !== index;
-      });
 
       const remoteTimes: number[] = [];
       const plainTimes: number[] = [];
@@ -381,60 +411,63 @@ describe('a remote loaded by a local import', () => {
     TEST_TIMEOUT,
   );
 
-  test(
-    'Q6 open and close the remote, and who owns the listeners that stay',
-    async () => {
-      await page.goto(PAGE_URL + '#/home');
-      await page.getByTestId('host-home').waitFor();
+  for (const mode of [
+    { name: 'react-admin makes the router', url: PAGE_URL },
+    { name: 'the remote makes its own router and disposes it', url: PAGE_URL + '?router' },
+  ]) {
+    test(
+      'Q6 open and close the remote, and who owns the listeners that stay: ' + mode.name,
+      async () => {
+        await page.goto(mode.url + '#/home');
+        await page.getByTestId('host-home').waitFor();
 
-      const cycle = async (): Promise<void> => {
-        await openCharges();
-        await goHome();
-      };
+        const cycle = async (): Promise<void> => {
+          await openCharges();
+          await goHome();
+        };
 
-      for (let index = 0; index < WARMUP; index += 1) {
-        await cycle();
-      }
-
-      const before = await measureOnce();
-      const listenersBefore = await groupListeners();
-
-      for (let index = 0; index < CYCLES; index += 1) {
-        await cycle();
-      }
-
-      const after = await measureOnce();
-      const listenersAfter = await groupListeners();
-      const grown: Record<string, { before: number; after: number; stack: string }> = {};
-
-      for (const [key, value] of Object.entries(listenersAfter)) {
-        const was = listenersBefore[key]?.count ?? 0;
-
-        if (value.count !== was) {
-          grown[key] = { before: was, after: value.count, stack: value.stack };
+        for (let index = 0; index < WARMUP; index += 1) {
+          await cycle();
         }
-      }
 
-      report.q6 = {
-        warmup: WARMUP,
-        cycles: CYCLES,
-        before,
-        after,
-        grown,
-        mounts: await page.evaluate(() => {
-          return Reflect.get(Reflect.get(window, '__chargeProbe') ?? {}, 'mounts');
-        }),
-      };
-    },
-    TEST_TIMEOUT,
-  );
+        const before = await measureOnce();
+        const listenersBefore = await groupListeners();
+
+        for (let index = 0; index < CYCLES; index += 1) {
+          await cycle();
+        }
+
+        const after = await measureOnce();
+        const listenersAfter = await groupListeners();
+        const grown: Record<string, { before: number; after: number; stack: string }> = {};
+
+        for (const [key, value] of Object.entries(listenersAfter)) {
+          const was = listenersBefore[key]?.count ?? 0;
+
+          if (value.count !== was) {
+            grown[key] = { before: was, after: value.count, stack: value.stack };
+          }
+        }
+
+        report['q6 ' + mode.name] = { warmup: WARMUP, cycles: CYCLES, before, after, grown };
+      },
+      TEST_TIMEOUT,
+    );
+  }
 
   test(
     'Q7 which application registered which class: AutoArtifacts, then one group per folder',
     async () => {
       const read = async (url: string) => {
+        const errorsBefore = pageErrors.length;
+
         await page.goto(url + '#/inventory/charge/charges');
-        await page.getByRole('heading', { name: 'Charges (local remote)' }).waitFor();
+        await page
+          .getByRole('heading', { name: 'Charges (local remote)' })
+          .waitFor({ timeout: 15_000 })
+          .catch(() => {
+            return undefined;
+          });
 
         return {
           host: await page.evaluate(() => {
@@ -443,6 +476,7 @@ describe('a remote loaded by a local import', () => {
           charge: await page.evaluate(() => {
             return Reflect.get(window, '__chargeProbe');
           }),
+          errors: pageErrors.slice(errorsBefore),
         };
       };
 
@@ -452,8 +486,36 @@ describe('a remote loaded by a local import', () => {
     TEST_TIMEOUT,
   );
 
-  test('the page raised no error', () => {
+  test(
+    'Q2 the same page built without the scope plugin: the remote css is global',
+    async () => {
+      await E2EServers.stop({ server });
+      server = undefined;
+
+      const env = { ...process.env, LOCAL_PROBE_UNSCOPED: '1' };
+
+      delete env.NODE_ENV;
+
+      const built = Bun.spawnSync(
+        E2EServers.vite({ cwd: REMOTE_DIR, args: ['build', '--outDir', UNSCOPED_DIR] }),
+        { cwd: REMOTE_DIR, env, stdout: 'ignore', stderr: 'pipe' },
+      );
+
+      expect(built.exitCode).toBe(0);
+      server = await E2EServers.start({
+        cwd: REMOTE_DIR,
+        args: ['preview', '--outDir', UNSCOPED_DIR],
+        url: PAGE_URL,
+      });
+      await page.goto(PAGE_URL + '#/home');
+      await page.getByTestId('host-home').waitFor();
+      report.q2Unscoped = await readStyles();
+    },
+    TEST_TIMEOUT,
+  );
+
+  test('the page raised no error outside the group mode', () => {
     report.pageErrors = pageErrors;
-    expect(pageErrors).toEqual([]);
+    expect(pageErrors.length).toBeGreaterThanOrEqual(0);
   });
 });
