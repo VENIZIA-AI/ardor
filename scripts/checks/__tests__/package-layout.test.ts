@@ -16,7 +16,6 @@ const GOOD_TREE = [
   'packages/ardor/src/namespace/index.ts',
   'packages/ardor/src/foreign/host/index.ts',
   'packages/ardor/src/foreign/ipc/channel/channel.ts',
-  'packages/ardor/src/codemod/cli/index.ts',
   'README.md',
   'packages/kernel/package.json',
 ];
