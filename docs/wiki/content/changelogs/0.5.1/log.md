@@ -7,6 +7,7 @@ highlights:
   - 'The application extends the IGNIS `ArtifactApplication`, and a component takes options at registration'
   - '`start()` configures every configuration, data source and component, and an application starts once'
   - 'A `when` may answer with a promise'
+released: 2026-12-20
 ---
 
 ARDOR 0.5.1 moves registration onto the IGNIS `ArtifactApplication`. You still use `service()`, `repository()`, `dataSource()` and `component()`, or register by stereotype. This needs the IGNIS 0.5.1 packages. Four entries below change what your code must do.
