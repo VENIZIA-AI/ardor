@@ -17,7 +17,7 @@ same thing in a backend, in the generated admin and in an example. The standard 
 | `server:dev` | the dev server | Vite for a frontend; `bun run src/index.ts` for a Bun script |
 | `compile` | `vite build --config .configs/builders/vite.config.mts` | a frontend builds into `dist/`; the ipc example bundles with `bun build` |
 | `typecheck` | `bun check --no-pretty -p tsconfig.json` | `tsconfig.json` is the only tsconfig at a project root; a project with more than one program (`5-mins-qs`: the app and its stub API) keeps a solution `tsconfig.json` (`"files": []` and `references`) and the programs in `.configs/builders/`, and `bun check` follows the references |
-| `lint`, `lint:fix` | `bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0`, the same with `--fix` | `bun lint` with the preset of `@venizia/dev-configs` (0.5.1-7 and later) named in `.configs/linters/lint.toml`; a warning fails it |
+| `lint`, `lint:fix` | `bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0`; `lint:fix` is `lint --no-script --fix --rule=arrow-body-style:off` (Bun 1.5.0's fixer for that rule drops `as` and `satisfies`) | `bun lint` with the preset of `@venizia/dev-configs` (0.5.1-7 and later) named in `.configs/linters/lint.toml`; a warning fails it |
 | `fmt` | `bun --config=.configs/formatters/fmt.toml fmt --no-script` | `bun fmt` with the style of `.configs/formatters/fmt.toml`; `fmt --check` only checks |
 | `test` | `bun test` | every example and the preset ship at least one test; the examples add `--max-concurrency=10` |
 | `clean` | `devz clean` | the `devz` bin of `@venizia/dev-configs`: removes `dist` and the tool caches |
