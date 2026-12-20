@@ -73,7 +73,9 @@ describe('DeclaredImports.undeclared', () => {
       },
     });
 
-    expect(await DeclaredImports.undeclared({ folder })).toEqual([]);
+    const found = await DeclaredImports.undeclared({ folder });
+
+    expect(found).toEqual([]);
   });
 
   test('an import the manifest does not declare is named with the file that has it', async () => {
@@ -85,10 +87,9 @@ describe('DeclaredImports.undeclared', () => {
       },
     });
 
-    expect(await DeclaredImports.undeclared({ folder })).toEqual([
-      '@tanstack/react-query (src/deep/b.ts)',
-      'lodash (src/a.ts)',
-    ]);
+    const found = await DeclaredImports.undeclared({ folder });
+
+    expect(found).toEqual(['@tanstack/react-query (src/deep/b.ts)', 'lodash (src/a.ts)']);
   });
 
   test('it finds a dynamic import, a require, a re-export and a config file in a dot folder', async () => {
@@ -102,7 +103,9 @@ describe('DeclaredImports.undeclared', () => {
       },
     });
 
-    expect(await DeclaredImports.undeclared({ folder })).toEqual([
+    const found = await DeclaredImports.undeclared({ folder });
+
+    expect(found).toEqual([
       'dyn-pkg (src/a.ts)',
       'plugin-pkg (.configs/builders/vite.config.mts)',
       'reexport-pkg (src/c.ts)',
@@ -119,7 +122,9 @@ describe('DeclaredImports.undeclared', () => {
       },
     });
 
-    expect(await DeclaredImports.undeclared({ folder })).toEqual([]);
+    const found = await DeclaredImports.undeclared({ folder });
+
+    expect(found).toEqual([]);
   });
 
   test('node_modules, dist, build and declaration files are not read, and the app may import itself', async () => {
@@ -134,6 +139,8 @@ describe('DeclaredImports.undeclared', () => {
       },
     });
 
-    expect(await DeclaredImports.undeclared({ folder })).toEqual([]);
+    const found = await DeclaredImports.undeclared({ folder });
+
+    expect(found).toEqual([]);
   });
 });

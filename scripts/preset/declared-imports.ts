@@ -101,6 +101,7 @@ export class DeclaredImports {
   static specifiers(opts: { node: Node }): string[] {
     const { node } = opts;
     const found: string[] = [];
+
     const add = (literal: Node | undefined) => {
       if (literal !== undefined && isStringLiteral(literal)) {
         found.push(literal.text);
