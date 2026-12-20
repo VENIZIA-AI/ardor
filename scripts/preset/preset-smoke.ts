@@ -569,6 +569,11 @@ const assertScriptStandard = (opts: { directory: string }) => {
     condition: !scripts.some((name) => FORBIDDEN_SCRIPTS.includes(name)),
     message: `package.json has none of: ${FORBIDDEN_SCRIPTS.join(', ')}`,
   });
+  assert({
+    condition:
+      isRecord(declared) && String(declared['lint:fix']).includes('--rule=arrow-body-style:off'),
+    message: 'lint:fix skips arrow-body-style, whose Bun 1.5.0 fixer drops as and satisfies',
+  });
 };
 
 const freePort = (): number => {
