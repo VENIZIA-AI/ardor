@@ -139,7 +139,7 @@ Do not list translation keys by hand. The message object is already the source o
 
 TypeScript merges interface declarations by module identity. `IUseTranslateKeysOverrides` is declared in `@venizia/ardor-admin`, and `@venizia/ardor` re-exports it with `export *`. TypeScript follows an `export *` chain to the module that declares an interface, so a `declare module '@venizia/ardor'` block merges into the real interface and `TUseTranslateKeys` sees your keys. `@venizia/ardor-admin` uses the same mechanism for the values of `CoreBindings` that live in it: it merges them into `ICoreBindingTypes` of the kernel in its own declaration files.
 
-With TypeScript 6 and either of Bun's linkers (`hoisted` and `isolated`), a declared key is accepted and an undeclared one is rejected.
+With TypeScript 7 and either of Bun's linkers (`hoisted` and `isolated`), a declared key is accepted and an undeclared one is rejected.
 
 ### Do
 
