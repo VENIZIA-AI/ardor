@@ -3,6 +3,7 @@ import {
   useCopyToClipboard,
 } from '#src/browser/use-copy-to-clipboard';
 import { act, cleanup, renderHook } from '@testing-library/react';
+import { FakeClipboard } from '@venizia/ardor-kernel/testing';
 import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test';
@@ -218,5 +219,127 @@ describe('useCopyToClipboard isCopied', () => {
     });
 
     expect(result.current.copy).toBe(before);
+  });
+});
+
+describe('useCopyToClipboard', () => {
+  const originalClipboard: Clipboard | undefined = navigator.clipboard;
+
+  const watchWarn = () => {
+    return spyOn(LoggerFactory.getLogger(['useCopyToClipboard']), 'warn').mockImplementation(() => {
+      return undefined;
+    });
+  };
+
+  let warn: ReturnType<typeof watchWarn>;
+
+  beforeEach(() => {
+    warn = watchWarn();
+  });
+
+  afterEach(() => {
+    warn.mockRestore();
+    Object.defineProperty(navigator, 'clipboard', {
+      value: originalClipboard,
+      configurable: true,
+      writable: true,
+    });
+  });
+
+  test('resolves true and writes text when navigator.clipboard.writeText exists', async () => {
+    const clipboard = new FakeClipboard();
+    clipboard.install();
+
+    const { result } = renderHook(() => {
+      return useCopyToClipboard();
+    });
+
+    let copyResult: boolean = false;
+    await act(async () => {
+      const result2 = await result.current.copy({ value: 'ARDOR text' });
+      copyResult = result2;
+    });
+
+    expect(copyResult).toBe(true);
+    expect(clipboard.written).toEqual(['ARDOR text']);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test('resolves false when navigator.clipboard is absent', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: undefined,
+      configurable: true,
+      writable: true,
+    });
+
+    const { result } = renderHook(() => {
+      return useCopyToClipboard();
+    });
+
+    let copyResult: boolean = true;
+    await act(async () => {
+      const result2 = await result.current.copy({ value: 'IGNIS text' });
+      copyResult = result2;
+    });
+
+    expect(copyResult).toBe(false);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('[copy] The clipboard did not take the text'),
+    );
+  });
+
+  test('resolves false, and does not throw, where navigator is not declared', async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    Reflect.deleteProperty(globalThis, 'navigator');
+
+    try {
+      const { result } = renderHook(() => {
+        return useCopyToClipboard();
+      });
+
+      let isCopied = true;
+      await act(async () => {
+        const result3 = await result.current.copy({ value: 'server text' });
+        isCopied = result3;
+      });
+
+      expect(isCopied).toBe(false);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('[copy] The clipboard did not take the text'),
+      );
+    } finally {
+      if (descriptor) {
+        Object.defineProperty(globalThis, 'navigator', descriptor);
+      }
+    }
+  });
+});
+
+describe('useCopyToClipboard logs through the application logger', () => {
+  test('useCopyToClipboard reports a failure through its scoped logger', async () => {
+    const consoleSpy = spyOn(console, 'warn').mockImplementation(() => {});
+    const clipboard = new FakeClipboard();
+    clipboard.isDenied = true;
+    const restore = clipboard.install();
+
+    try {
+      const { result } = renderHook(() => {
+        return useCopyToClipboard();
+      });
+      let copied = true;
+      await act(async () => {
+        const result2 = await result.current.copy({ value: 'x' });
+        copied = result2;
+      });
+
+      expect(copied).toBe(false);
+      expect(consoleSpy).toHaveBeenCalledTimes(1);
+      expect(String(consoleSpy.mock.calls[0]?.[0])).toContain('[useCopyToClipboard]');
+    } finally {
+      restore();
+      consoleSpy.mockRestore();
+    }
   });
 });
