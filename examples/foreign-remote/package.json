@@ -37,6 +37,7 @@
     "@types/react-dom": "catalog:",
     "@venizia/dev-configs": "catalog:",
     "@venizia/ignis-boot": "catalog:",
+    "@venizia/ignis-kernel": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "postcss": "catalog:",
     "tailwindcss": "catalog:",
