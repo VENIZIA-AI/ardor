@@ -13,7 +13,7 @@ ARDOR 0.5.2 moves to TypeScript 7, removes the `ardor` codemod bin, and makes ho
 
 ## Breaking
 
-- **The `ardor` bin and all codemods are removed** `ardor-codemod-removed` (`@venizia/ardor`, `@venizia/ardor-kernel`): the `ardor` binary and every codemod (`auth-options`, `base-application`, `build-info-options`, `default-providers`, `http-methods`, `namespace`, `no-auth`) are deleted. The optional `typescript` peer dependency of `@venizia/ardor` is removed with them, and the runtime error for removed `noAuth` options no longer mentions `bun run ardor codemod no-auth`. If you are upgrading from 0.5.0, upgrade to 0.5.1 first, run `bun run ardor codemod namespace` (use `--list` to see all codemods), and then upgrade to 0.5.2.
+- **The `ardor` bin and all codemods are removed** `ardor-codemod-removed` (`@venizia/ardor`, `@venizia/ardor-kernel`): the `ardor` binary and every codemod (`auth-options`, `base-application-import`, `build-info-options`, `default-providers`, `http-methods`, `namespace`, `no-auth`) are deleted. The optional `typescript` peer dependency of `@venizia/ardor` is removed with them, and the runtime error for removed `noAuth` options no longer mentions `bun run ardor codemod no-auth`. If you are upgrading from 0.5.0, upgrade to 0.5.1 first, run `bun run ardor codemod namespace` (use `--list` to see all codemods), and then upgrade to 0.5.2.
 - **TypeScript 7 is supported from 0.5.2** `typescript-7` (`@venizia/ardor-kernel`, `@venizia/ardor-react`, `@venizia/ardor-admin`, `@venizia/ardor`): ARDOR packages and presets move to TypeScript 7 (`^7.1.2`). The four packages declare no `typescript` peer; use `typescript` `^7.1.2`, the version they are built and tested on.
 
 ## Fixed
