@@ -1,8 +1,9 @@
 import React from 'react';
 
 import { BrowserClipboard } from '@venizia/ardor-kernel';
-import { DurationMultipliers, type IDuration } from '@venizia/ignis-helpers/common';
+import type { IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
+import { readDuration } from './read-duration.ts';
 
 const logger = LoggerFactory.getLogger(['useCopyToClipboard']);
 
@@ -50,14 +51,11 @@ const copyToClipboard = async (opts: { value: string }): Promise<boolean> => {
 export const useCopyToClipboard = (
   opts: IUseCopyToClipboardOptions = {},
 ): IUseCopyToClipboardReturn => {
-  const reset = opts.reset ?? null;
-  const resetMs =
-    reset === null
-      ? 0
-      : DurationMultipliers.requireMilliseconds({
-          duration: reset,
-          name: 'useCopyToClipboard reset',
-        });
+  const resetMs = readDuration({
+    name: 'useCopyToClipboard reset',
+    duration: opts.reset,
+    fallback: 0,
+  });
   const [isCopied, setCopied] = React.useState(false);
   const timerRef = React.useRef<ReturnType<typeof setTimeout>>(undefined);
 

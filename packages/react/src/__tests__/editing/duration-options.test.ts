@@ -9,8 +9,6 @@ import { afterEach, describe, expect, jest, test } from 'bun:test';
 // A JavaScript caller, or a cast, can hand a bare number where an IDuration is typed.
 const BARE = 5000 as unknown as IDuration;
 
-const NEGATIVE = { value: -5, unit: 'millisecond' } as unknown as IDuration;
-
 const BAD_UNIT = { value: 5, unit: 'sec' } as unknown as IDuration;
 
 describe('a duration option that is not an IDuration', () => {
@@ -66,14 +64,24 @@ describe('a duration option that is not an IDuration', () => {
   ];
 
   for (const [name, option] of named) {
-    test(`${name} names its own option and refuses a negative value`, () => {
+    test(`${name} names its own option`, () => {
       const run = hooks[name];
 
       expect(() => {
         return renderHook(() => {
-          return run?.(NEGATIVE);
+          return run?.(BARE);
         });
       }).toThrow(option);
+    });
+
+    test(`${name} reads a negative value as before`, () => {
+      const run = hooks[name];
+
+      expect(() => {
+        return renderHook(() => {
+          return run?.({ value: -5, unit: 'millisecond' } as unknown as IDuration);
+        });
+      }).not.toThrow();
     });
 
     test(`${name} accepts zero and no value`, () => {

@@ -6,7 +6,8 @@ import {
   StorageCodec,
   type TStorageArea,
 } from '@venizia/ardor-kernel';
-import { DurationMultipliers, type IDuration } from '@venizia/ignis-helpers/common';
+import type { IDuration } from '@venizia/ignis-helpers/common';
+import { readDuration } from './read-duration.ts';
 
 /** What `useStoredState` stores, where and how. */
 export interface IUseStoredStateOptions<TValue> {
@@ -92,14 +93,11 @@ export const useStoredState: IUseStoredState = <TValue>(
   opts: IUseStoredStateOptions<TValue>,
 ): IUseStoredStateReturn<TValue> => {
   const { key, defaultValue, storage, codec } = opts;
-  const writeDelay = opts.writeDelay ?? null;
-  const writeDelayMs =
-    writeDelay === null
-      ? 0
-      : DurationMultipliers.requireMilliseconds({
-          duration: writeDelay,
-          name: 'useStoredState writeDelay',
-        });
+  const writeDelayMs = readDuration({
+    name: 'useStoredState writeDelay',
+    duration: opts.writeDelay,
+    fallback: 0,
+  });
   const decoded = React.useRef<IDecoded<TValue>>(undefined);
   const keptRef = React.useRef<IKept<TValue>>(undefined);
   const timerRef = React.useRef<ReturnType<typeof setTimeout>>(undefined);
