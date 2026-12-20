@@ -52,8 +52,15 @@ export const createProvider = (host: IChargeHostContract) => {
       return host.token();
     }
 
-    protected override refreshToken(): Promise<boolean> {
-      return host.refresh();
+    protected override async refreshToken(): Promise<boolean> {
+      const isRefreshed = await host.refresh();
+
+      // The helper runs onAuthFailure only when refreshToken throws; a refused refresh the host answers with false.
+      if (!isRefreshed) {
+        throw new Error('[charge] the host could not refresh the session');
+      }
+
+      return true;
     }
 
     protected override onAuthFailure(): Promise<void> {

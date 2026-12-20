@@ -141,7 +141,19 @@ describe('one slice in three forms', () => {
         const errorsBefore = pageErrors.length;
 
         await page.goto(BASE_URL + entry.name + '.html#/home');
-        await page.getByTestId('host-home').waitFor();
+
+        try {
+          await page.getByTestId('host-home').waitFor({ timeout: 10_000 });
+        } catch {
+          report['entry ' + entry.name] = {
+            failed: 'the host page did not show',
+            errors: pageErrors.slice(errorsBefore),
+            body: (await page.locator('body').innerText()).slice(0, 300),
+          };
+
+          return;
+        }
+
         await page.waitForLoadState('networkidle');
 
         const atStart = await loaded();
@@ -152,7 +164,21 @@ describe('one slice in three forms', () => {
 
         if (entry.heading) {
           await page.getByRole('link', { name: 'Open' }).click();
-          await page.getByRole('heading', { name: entry.heading }).waitFor();
+
+          try {
+            await page.getByRole('heading', { name: entry.heading }).waitFor({ timeout: 10_000 });
+          } catch {
+            report['entry ' + entry.name] = {
+              failed: 'the slice did not show',
+              hash: await page.evaluate(() => {
+                return window.location.hash;
+              }),
+              errors: pageErrors.slice(errorsBefore),
+              body: (await page.locator('body').innerText()).slice(0, 300),
+            };
+
+            return;
+          }
 
           const after = await loaded();
 
