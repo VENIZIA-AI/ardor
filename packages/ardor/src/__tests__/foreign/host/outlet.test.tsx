@@ -1,6 +1,7 @@
 import { act, type ReactElement, StrictMode } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bun:test';
+import { createRoot, type Root } from 'react-dom/client';
 import type { IForeignIdentity, IForeignRemotesLike } from '../../../foreign/host/common/types.ts';
 import {
   ForeignHostContextProvider,

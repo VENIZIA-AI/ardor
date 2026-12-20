@@ -1,4 +1,5 @@
 import React from 'react';
+
 import { useTranslate } from '#src/i18n/use-translate';
 import { LinkBase, useBasename } from 'ra-core';
 

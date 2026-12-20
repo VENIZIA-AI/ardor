@@ -1,4 +1,5 @@
 import { useContext } from 'react';
+
 import { Feature, MountedFeaturesContext, type TFeature } from '#src/feature/registry';
 import { useApplicationContainer } from '@venizia/ardor-react';
 

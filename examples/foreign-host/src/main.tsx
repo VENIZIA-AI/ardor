@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
 import { useState } from 'react';
-import { createRoot } from 'react-dom/client';
+
 import { Application } from '#src/application';
 import {
   InventoryCommands,
@@ -13,6 +13,7 @@ import {
 import { ApplicationContext, ForeignHostProvider, IPCBindingKeys } from '@venizia/ardor';
 import { ForeignChannelHook, ForeignOutlet, type IForeignChannelHandle } from '@venizia/ardor/host';
 import { getError } from '@venizia/ignis-inversion';
+import { createRoot } from 'react-dom/client';
 
 const application = new Application();
 

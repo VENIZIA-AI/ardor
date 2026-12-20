@@ -1,11 +1,11 @@
 import './app.css';
 
-import { createRoot } from 'react-dom/client';
 import { InventoryApplication } from '#src/application';
 import { Inventory } from '#src/inventory';
 import { ForeignApplication } from '@venizia/ardor/remote';
 import { IPCChannelProvider } from '@venizia/ardor/remote/react';
 import { InventoryContract } from 'foreign-host/contract';
+import { createRoot } from 'react-dom/client';
 
 export default ForeignApplication.fromArdor({
   name: 'inventory',

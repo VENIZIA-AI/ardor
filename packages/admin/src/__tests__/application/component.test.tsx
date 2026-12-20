@@ -1,4 +1,5 @@
 import React from 'react';
+
 import { ActScreen } from '#src/__tests__/support/act-screen';
 import { ArdorApplication } from '#src/application/component';
 import type { TI18nSource } from '#src/common/index';

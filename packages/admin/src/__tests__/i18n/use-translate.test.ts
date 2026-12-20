@@ -1,4 +1,5 @@
 import React from 'react';
+
 import { DefaultI18nProvider } from '#src/i18n/provider';
 import { useTranslate, useUntypedTranslate } from '#src/i18n/use-translate';
 import { renderHook } from '@testing-library/react';

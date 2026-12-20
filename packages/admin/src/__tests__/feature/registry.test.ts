@@ -1,4 +1,5 @@
 import React from 'react';
+
 import { Feature, type TFeature } from '#src/feature/registry';
 import { useFeatures } from '#src/feature/use-features';
 import { cleanup, renderHook } from '@testing-library/react';

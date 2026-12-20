@@ -1,4 +1,5 @@
 import React from 'react';
+
 import { ApplicationContext, type IApplicationContextValue } from '#src/application/context';
 import {
   useApplicationContext,

@@ -1,4 +1,5 @@
 import React from 'react';
+
 import { useLocaleState } from 'ra-core';
 
 /**

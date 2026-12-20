@@ -1,4 +1,5 @@
 import React from 'react';
+
 import type { IMenuEntry, IRouteAccess } from '#src/feature/registry';
 import { useQueries } from '@tanstack/react-query';
 import { useAuthProvider } from 'ra-core';

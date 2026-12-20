@@ -1,6 +1,7 @@
 import { act, type ReactElement, StrictMode } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bun:test';
+import { createRoot, type Root } from 'react-dom/client';
 import type { IForeignOutletMountedOptions } from '../../../foreign/host/common/types.ts';
 import { ForeignHostContextProvider } from '../../../foreign/host/contexts/host.context.tsx';
 import { ForeignOutlet } from '../../../foreign/host/outlet/outlet.component.tsx';

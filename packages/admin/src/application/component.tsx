@@ -1,4 +1,5 @@
 import React from 'react';
+
 import { AccessDeniedPage } from '#src/auth/access-denied';
 import type { IArdorApplicationProps } from '#src/common/types';
 import {
