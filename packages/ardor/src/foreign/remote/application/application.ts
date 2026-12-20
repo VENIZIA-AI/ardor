@@ -239,7 +239,7 @@ export class ForeignApplication {
     };
   }
 
-  /** A provider for a remote that is an ARDOR application: starts it, renders, and stops it on destroy. */
+  /** A provider for a remote that is an ARDOR application: starts it, renders, and calls its `stop()` on destroy when it has one. */
   static fromArdor<A extends IForeignArdorApplication>(
     opts: IForeignApplicationFromArdorOptions<A>,
   ): TForeignProvider {
