@@ -18,7 +18,7 @@ which re-exports this package.
 |---|---|
 | Context | `ApplicationContext`, `useApplicationContext`, `useApplicationLogger` |
 | Injection | `useInjectable` - resolve a binding by key or by class; the artifact hooks `useApplicationContainer`, `useService`, `useProvider`, `useComponent`, `useConfiguration`, `useRepository` |
-| Redux | `DispatchHook.create`, `SelectorHook.create` - factories that bind your `RootState` and `AppDispatch` (the old `createAppDispatch` and `createAppSelectors` are removed; `bun run ardor codemod namespace` moves your code) |
+| Redux | `DispatchHook.create`, `SelectorHook.create` - factories that bind your `RootState` and `AppDispatch` (the old `createAppDispatch` and `createAppSelectors` are removed; the 0.5.1 codemod `bun run ardor codemod namespace` moved your code) |
 | UI hooks | `useDebounce`, `useAutosave`, `useConfirm`, `useBeforeUnload`, `useCopyToClipboard`, `useWindowDimensions`, `useElementSize`, `useResizeEffect`, `useIntersection`, `useStoredState`, `useMediaQuery`, `useBreakpoint`, `useDocumentVisibility`, `useOnlineStatus` |
 
 ## Typing your own binding keys

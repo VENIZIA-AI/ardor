@@ -460,8 +460,8 @@ const assertDeclaredDependenciesInstalled = (opts: { project: string; folder: st
 };
 
 /** A package the app imports must be declared in its package.json, not found above the scratch folder. */
-const assertImportsDeclared = (opts: { project: string; folder: string }): void => {
-  const undeclared = DeclaredImports.undeclared({ folder: join(opts.project, opts.folder) });
+const assertImportsDeclared = async (opts: { project: string; folder: string }): Promise<void> => {
+  const undeclared = await DeclaredImports.undeclared({ folder: join(opts.project, opts.folder) });
 
   assert({
     condition: undeclared.length === 0,
@@ -571,8 +571,8 @@ const assertScriptStandard = (opts: { directory: string }) => {
   });
   assert({
     condition:
-      isRecord(declared) && String(declared['lint:fix']).includes('--rule=arrow-body-style:off'),
-    message: 'lint:fix skips arrow-body-style, whose Bun 1.5.0 fixer drops as and satisfies',
+      isRecord(declared) && String(declared['lint:fix']).endsWith('lint --no-script --fix'),
+    message: 'lint:fix is the plain --fix: the house arrow-body-style rule keeps as and satisfies',
   });
 };
 
@@ -813,7 +813,7 @@ const install = async (opts: {
 
   for (const app of opts.apps) {
     assertDeclaredDependenciesInstalled({ project: opts.project, folder: app.folder });
-    assertImportsDeclared({ project: opts.project, folder: app.folder });
+    await assertImportsDeclared({ project: opts.project, folder: app.folder });
   }
 
   for (const app of opts.apps) {

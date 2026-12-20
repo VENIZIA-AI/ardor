@@ -10,7 +10,7 @@
 [![npm](https://img.shields.io/npm/v/@venizia/ardor.svg?style=flat-square&color=cb3837&label=@venizia/ardor)](https://www.npmjs.com/package/@venizia/ardor)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3DA639.svg?style=flat-square)](LICENSE.md)
 [![Bun](https://img.shields.io/badge/Bun-%E2%89%A51.5-f472b6.svg?style=flat-square&logo=bun&logoColor=white)](https://bun.sh)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178C6.svg?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3178C6.svg?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
 [Documentation](https://ardor.venizia.ai) &#8226;
 [Quickstart](https://ardor.venizia.ai/guides/get-started/5-minute-quickstart) &#8226;

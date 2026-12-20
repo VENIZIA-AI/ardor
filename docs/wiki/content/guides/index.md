@@ -82,7 +82,7 @@ ARDOR is before 1.0, and any release, a patch included, can break: read [where A
 </a>
 <a href="./migrations/upgrading-ardor" class="guide-card">
   <h3>Upgrading ARDOR</h3>
-  <p>Which changelog entry to read for your version, and the codemod that moves the removed names</p>
+  <p>Which changelog entry to read for your version, and the 0.5.1 codemod path for upgrading from 0.5.0</p>
 </a>
 </div>
 

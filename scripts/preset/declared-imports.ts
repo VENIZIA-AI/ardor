@@ -10,7 +10,19 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { join, relative } from 'node:path';
-import ts from 'typescript';
+import {
+  isCallExpression,
+  isExportDeclaration,
+  isExternalModuleReference,
+  isIdentifier,
+  isImportDeclaration,
+  isImportTypeNode,
+  isLiteralTypeNode,
+  isStringLiteralLikeNode,
+  type Node,
+  SyntaxKind,
+} from 'typescript/ast';
+import { API } from 'typescript/async';
 
 const SKIPPED_DIRECTORIES = new Set(['node_modules', 'dist', 'build', '.git']);
 const SOURCE_PATTERN = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
@@ -83,25 +95,65 @@ export class DeclaredImports {
   }
 
   /**
-   * The packages the app imports without declaring them, each with a file that imports it
-   * (`name (src/main.ts)`), sorted. Imports in comments and strings are not imports: the TypeScript
-   * scanner finds `import`, `export ... from`, `import()` and `require()`.
+   * The module names a source file imports: `import`, `export ... from`, `import x = require()`,
+   * `import()`, `require()` and `import('x')` types. Text in comments and strings is not an import.
    */
-  static undeclared(opts: { folder: string }): string[] {
+  static specifiers(opts: { node: Node }): string[] {
+    const { node } = opts;
+    const found: string[] = [];
+
+    const add = (literal: Node | undefined) => {
+      if (literal !== undefined && isStringLiteralLikeNode(literal)) {
+        found.push(literal.text);
+      }
+    };
+
+    if (isImportDeclaration(node) || isExportDeclaration(node)) {
+      add(node.moduleSpecifier);
+    } else if (isExternalModuleReference(node)) {
+      add(node.expression);
+    } else if (isImportTypeNode(node) && isLiteralTypeNode(node.argument)) {
+      add(node.argument.literal);
+    } else if (
+      isCallExpression(node) &&
+      (node.expression.kind === SyntaxKind.ImportKeyword ||
+        (isIdentifier(node.expression) && node.expression.text === 'require'))
+    ) {
+      add(node.arguments[0]);
+    }
+
+    node.forEachChild((child) => {
+      found.push(...DeclaredImports.specifiers({ node: child }));
+    });
+
+    return found;
+  }
+
+  /**
+   * The packages the app imports without declaring them, each with a file that imports it
+   * (`name (src/main.ts)`), sorted. Imports in comments and strings are not imports: the parser
+   * of TypeScript 7 (a child process, closed before this returns) finds them.
+   */
+  static async undeclared(opts: { folder: string }): Promise<string[]> {
     const declared = DeclaredImports.declared({ folder: opts.folder });
     const firstFile = new Map<string, string>();
+    const api = new API({ cwd: opts.folder });
 
-    // sorted, so the file named for a package is the same on every machine
-    for (const file of DeclaredImports.sources({ folder: opts.folder }).sort()) {
-      const { importedFiles } = ts.preProcessFile(readFileSync(file, 'utf8'), true, true);
+    try {
+      // sorted, so the file named for a package is the same on every machine
+      for (const file of DeclaredImports.sources({ folder: opts.folder }).sort()) {
+        const lease = await api.createSourceFile(file, readFileSync(file, 'utf8'));
 
-      for (const { fileName } of importedFiles) {
-        const name = DeclaredImports.packageOf({ specifier: fileName });
+        for (const specifier of DeclaredImports.specifiers({ node: lease.sourceFile })) {
+          const name = DeclaredImports.packageOf({ specifier });
 
-        if (name !== null && !declared.has(name) && !firstFile.has(name)) {
-          firstFile.set(name, relative(opts.folder, file));
+          if (name !== null && !declared.has(name) && !firstFile.has(name)) {
+            firstFile.set(name, relative(opts.folder, file));
+          }
         }
       }
+    } finally {
+      await api.close();
     }
 
     return [...firstFile].map(([name, file]) => `${name} (${file})`).sort();

@@ -1,0 +1,22 @@
+ardor-codemod-removed:
+  symbols: ['bin.ardor', 'peerDependencies.typescript']
+  upgrade:
+    steps:
+      - 'If your app is still on 0.5.0, upgrade to ARDOR 0.5.1 first.'
+      - 'Run `bun run ardor codemod namespace` (run with `--list` to view all 0.5.1 codemods) while on 0.5.1.'
+      - 'After the codemods finish and your code passes `bun check`, upgrade the four ARDOR packages to 0.5.2.'
+  downgrade:
+    steps:
+      - 'Stay on 0.5.1, or pin the four ARDOR packages back to 0.5.1 to run `bun run ardor codemod`.'
+  data: Nothing stored changes.
+
+typescript-7:
+  symbols: ['typescript']
+  upgrade:
+    steps:
+      - 'Raise `typescript` to `^7.1.2` when upgrading to ARDOR 0.5.2.'
+      - 'Run `bun check` and `tsc --noEmit` to verify your project compiles on TypeScript 7.'
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages back to 0.5.1 and restore `typescript` `^6.0.3`.'
+  data: Nothing stored changes.

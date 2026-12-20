@@ -57,10 +57,10 @@ redis-factory-per-topology:             # the item id
     steps:
       - Call RedisHelper.new() again
   data: Stored tokens keep the old prefix.   # optional: stored data that does not cross the boundary
-  codemod: namespace                         # optional: the name `ardor codemod --list` prints
+  codemod: namespace                         # optional: a historical `ardor codemod` name (0.5.1 and older; 0.5.2 has no codemods)
 ```
 
-List the symbols as the app spells them before the change (a removed or renamed name is not in the new exports, so the check does not look them up). `before`/`after` and `steps` are alternatives, never both, in `upgrade` and in `downgrade`. A plain YAML scalar that holds a colon followed by a space is read as a map: reword it or quote it. The codemod is named, never a command: `knowledge.codemodCommand` (`ardor codemod`) is the runner, and a name must be one of `ardor codemod --list`.
+List the symbols as the app spells them before the change (a removed or renamed name is not in the new exports, so the check does not look them up). `before`/`after` and `steps` are alternatives, never both, in `upgrade` and in `downgrade`. A plain YAML scalar that holds a colon followed by a space is read as a map: reword it or quote it. The `ardor codemod` runner was removed in 0.5.2; only entries of 0.5.1 and older carry a `codemod` name.
 
 ## Frozen once tagged
 

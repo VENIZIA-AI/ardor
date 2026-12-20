@@ -6,10 +6,21 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
 import { afterEach, describe, expect, jest, test } from 'bun:test';
 
-// A JavaScript caller, or a cast, can hand a bare number where an IDuration is typed.
-const BARE = 5000 as unknown as IDuration;
+const MS = DurationUnits.MILLISECOND;
 
-const BAD_UNIT = { value: 5, unit: 'sec' } as unknown as IDuration;
+// A JavaScript caller, or a cast, can hand any of these where an IDuration is typed.
+const UNREADABLE: Array<[string, unknown]> = [
+  ['a bare number', 5000],
+  ['an unknown unit', { value: 5, unit: 'sec' }],
+  ['NaN', { value: Number.NaN, unit: MS }],
+  ['Infinity', { value: Number.POSITIVE_INFINITY, unit: MS }],
+  ['false', false],
+  ['an empty string', ''],
+  ['a text value', { value: '5', unit: MS }],
+  ['a missing value', { unit: MS }],
+];
+
+const BARE = 5000 as unknown as IDuration;
 
 describe('a duration option that is not an IDuration', () => {
   afterEach(() => {
@@ -39,21 +50,15 @@ describe('a duration option that is not an IDuration', () => {
   const entries = Object.entries(hooks);
 
   for (const [name, run] of entries) {
-    test(`${name} refuses a bare number`, () => {
-      expect(() => {
-        return renderHook(() => {
-          return run(BARE);
-        });
-      }).toThrow();
-    });
-
-    test(`${name} refuses an unknown unit`, () => {
-      expect(() => {
-        return renderHook(() => {
-          return run(BAD_UNIT);
-        });
-      }).toThrow();
-    });
+    for (const [label, value] of UNREADABLE) {
+      test(`${name} refuses ${label}`, () => {
+        expect(() => {
+          return renderHook(() => {
+            return run(value as IDuration);
+          });
+        }).toThrow();
+      });
+    }
   }
 
   const named: Array<[string, string]> = [

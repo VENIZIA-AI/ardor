@@ -13,7 +13,7 @@ This page prepares a project for an ARDOR admin that you write by hand: Bun, a V
 |---|---|---|
 | **Bun** | 1.5 or newer | Installs dependencies and runs builds and type checks. |
 | **Vite** | 8.3.7 or newer | Builds the app. The `react-ts` template installs it. |
-| **TypeScript** | 6 | Type-checks the app. `@venizia/ardor` declares `^6.0.0`. |
+| **TypeScript** | 7 | Type-checks the app (`^7.1.2`). |
 | **Browser** | current | The packages target ES2025. |
 | **REST API** | any | Serves data and sign-in: an IGNIS backend, or the stub API of the [Quickstart](./5-minute-quickstart). |
 
@@ -44,12 +44,10 @@ cd my-admin
 
 ```bash
 bun add @venizia/ardor@next @venizia/ignis-inversion@next @venizia/ignis-filter@next @venizia/ignis-kernel@next @venizia/ignis-helpers@next @venizia/ignis-connectors@next ra-core ra-i18n-polyglot react react-dom react-redux @reduxjs/toolkit react-router-dom @tanstack/react-query reflect-metadata
-bun add -d @venizia/ignis-boot@next typescript@^6
+bun add -d @venizia/ignis-boot@next typescript@^7.1.2
 ```
 
 Everything after `@venizia/ardor` is a peer dependency, so your application decides the version of each. Two copies of React, `ra-core`, TanStack Query or an IGNIS package break React context and container resolution.
-
-The `react-ts` template installs TypeScript 7, and `@venizia/ardor` declares 6: the last command pins `typescript@^6`.
 
 Two of the peers you just installed are optional:
 

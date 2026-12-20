@@ -7,7 +7,7 @@
       "devDependencies": {
         "@types/bun": "catalog:",
         "@venizia/dev-configs": "catalog:",
-        "@venizia/vulcan": "0.5.1",
+        "@venizia/vulcan": "0.5.2-0",
         "playwright-core": "1.66.0",
         "typescript": "catalog:",
       },
@@ -296,10 +296,10 @@
       "peerDependencies": {
         "@reduxjs/toolkit": ">=2.13.0",
         "@tanstack/react-query": ">=5.104.5",
-        "@venizia/ignis-filter": "^0.5.1",
-        "@venizia/ignis-helpers": "^0.5.1",
-        "@venizia/ignis-inversion": "^0.5.1",
-        "@venizia/ignis-kernel": "^0.5.1",
+        "@venizia/ignis-filter": "^0.5.2-0",
+        "@venizia/ignis-helpers": "^0.5.2-0",
+        "@venizia/ignis-inversion": "^0.5.2-0",
+        "@venizia/ignis-kernel": "^0.5.2-0",
         "ra-core": ">=5.15.7",
         "ra-i18n-polyglot": ">=5.15.7",
         "react": ">=19.3.1",
@@ -312,9 +312,6 @@
     "packages/ardor": {
       "name": "@venizia/ardor",
       "version": "0.5.1",
-      "bin": {
-        "ardor": "./dist/codemod/cli/bin.js",
-      },
       "dependencies": {
         "@venizia/ardor-admin": "workspace:*",
         "@venizia/ardor-kernel": "workspace:*",
@@ -346,12 +343,12 @@
         "@module-federation/runtime": ">=2.9.7",
         "@reduxjs/toolkit": ">=2.13.0",
         "@tanstack/react-query": ">=5.104.5",
-        "@venizia/ignis-boot": "^0.5.1",
-        "@venizia/ignis-connectors": "^0.5.1",
-        "@venizia/ignis-filter": "^0.5.1",
-        "@venizia/ignis-helpers": "^0.5.1",
-        "@venizia/ignis-inversion": "^0.5.1",
-        "@venizia/ignis-kernel": "^0.5.1",
+        "@venizia/ignis-boot": "^0.5.2-0",
+        "@venizia/ignis-connectors": "^0.5.2-0",
+        "@venizia/ignis-filter": "^0.5.2-0",
+        "@venizia/ignis-helpers": "^0.5.2-0",
+        "@venizia/ignis-inversion": "^0.5.2-0",
+        "@venizia/ignis-kernel": "^0.5.2-0",
         "postcss": ">=8.5.0",
         "ra-core": ">=5.15.7",
         "ra-i18n-polyglot": ">=5.15.7",
@@ -360,7 +357,6 @@
         "react-redux": ">=9.3.0",
         "react-router-dom": ">=7.18.4",
         "reflect-metadata": ">=0.2.2",
-        "typescript": "^6.0.0",
         "vite": ">=8.3.7",
       },
       "optionalPeers": [
@@ -368,7 +364,6 @@
         "@venizia/ignis-boot",
         "@venizia/ignis-connectors",
         "postcss",
-        "typescript",
         "vite",
       ],
     },
@@ -389,11 +384,11 @@
         "typescript": "catalog:",
       },
       "peerDependencies": {
-        "@venizia/ignis-connectors": "^0.5.1",
-        "@venizia/ignis-filter": "^0.5.1",
-        "@venizia/ignis-helpers": "^0.5.1",
-        "@venizia/ignis-inversion": "^0.5.1",
-        "@venizia/ignis-kernel": "^0.5.1",
+        "@venizia/ignis-connectors": "^0.5.2-0",
+        "@venizia/ignis-filter": "^0.5.2-0",
+        "@venizia/ignis-helpers": "^0.5.2-0",
+        "@venizia/ignis-inversion": "^0.5.2-0",
+        "@venizia/ignis-kernel": "^0.5.2-0",
         "reflect-metadata": ">=0.2.2",
       },
       "optionalPeers": [
@@ -428,10 +423,10 @@
       },
       "peerDependencies": {
         "@reduxjs/toolkit": ">=2.13.0",
-        "@venizia/ignis-filter": "^0.5.1",
-        "@venizia/ignis-helpers": "^0.5.1",
-        "@venizia/ignis-inversion": "^0.5.1",
-        "@venizia/ignis-kernel": "^0.5.1",
+        "@venizia/ignis-filter": "^0.5.2-0",
+        "@venizia/ignis-helpers": "^0.5.2-0",
+        "@venizia/ignis-inversion": "^0.5.2-0",
+        "@venizia/ignis-kernel": "^0.5.2-0",
         "react": ">=19.3.1",
         "react-redux": ">=9.3.0",
         "reflect-metadata": ">=0.2.2",
@@ -460,13 +455,13 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@venizia/dev-configs": "^0.5.1",
-    "@venizia/ignis-boot": "^0.5.1",
-    "@venizia/ignis-connectors": "^0.5.1",
-    "@venizia/ignis-filter": "^0.5.1",
-    "@venizia/ignis-helpers": "^0.5.1",
-    "@venizia/ignis-inversion": "^0.5.1",
-    "@venizia/ignis-kernel": "^0.5.1",
+    "@venizia/dev-configs": "^0.5.2-0",
+    "@venizia/ignis-boot": "^0.5.2-0",
+    "@venizia/ignis-connectors": "^0.5.2-0",
+    "@venizia/ignis-filter": "^0.5.2-0",
+    "@venizia/ignis-helpers": "^0.5.2-0",
+    "@venizia/ignis-inversion": "^0.5.2-0",
+    "@venizia/ignis-kernel": "^0.5.2-0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitejs/plugin-vue": "^6.1.2",
     "class-variance-authority": "^0.7.1",
@@ -485,7 +480,7 @@
     "svelte": "^5.61.1",
     "tailwind-merge": "^3.7.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "vite": "^8.4.2",
     "vue": "^3.5.48",
     "vue-router": "^5.7.5",
@@ -1039,6 +1034,48 @@
 
     "@types/ws": ["@types/ws@8.18.1", "", { "dependencies": { "@types/node": "*" } }, "sha512-ThVF6DCVhA8kUGy+aazFQ4kXQ7E1Ty7A3ypFOe0IcJV8O/M511G99AW24irKrW56Wt44yG9+ij8FaqoBGkuBXg=="],
 
+    "@typescript/typescript-aix-ppc64": ["@typescript/typescript-aix-ppc64@7.1.2", "", { "os": "aix", "cpu": "ppc64" }, "sha512-YsNgZa+GznqU44qLeZgixR7cwSCJO9WHuI0bf7CtPV8Z1knfzy5kIU/I+P5b4BLtNNLyz6OAbDHLzCFN+jJLpg=="],
+
+    "@typescript/typescript-android-arm64": ["@typescript/typescript-android-arm64@7.1.2", "", { "os": "android", "cpu": "arm64" }, "sha512-n2PyVOnlJtU4vqVxi2U3DknIcKjuGwGgXBiOjo3UOmF2isK3a14iZGTeNBjUZSGcmaU2t8OBuEXOtq3oPv5Iqw=="],
+
+    "@typescript/typescript-darwin-arm64": ["@typescript/typescript-darwin-arm64@7.1.2", "", { "os": "darwin", "cpu": "arm64" }, "sha512-ROVgh8dtipoZEPF/9iT0KXjmSYYqEvJkE0lZ04hCOXuJM7aaZk/cqorkjTTxTg5flNNmgTkinIMKLso7xsqQAA=="],
+
+    "@typescript/typescript-darwin-x64": ["@typescript/typescript-darwin-x64@7.1.2", "", { "os": "darwin", "cpu": "x64" }, "sha512-M6lYqP/RRk/R7qhC1/1w529Ta9j+xPmPC07VVqJffPRDcSeV6gapFu3z6kpjv8pt5D3ukjjonG7OZ+6laa4A9Q=="],
+
+    "@typescript/typescript-freebsd-arm64": ["@typescript/typescript-freebsd-arm64@7.1.2", "", { "os": "freebsd", "cpu": "arm64" }, "sha512-HwXqnoIqGZw5Tqkg6rErOfs2LSsvQDJ1+QwoPVVVlS5UI9mUIc0/h+yAO6guvSn4gg9RqfcvxP2kcIIV4CxGGw=="],
+
+    "@typescript/typescript-freebsd-x64": ["@typescript/typescript-freebsd-x64@7.1.2", "", { "os": "freebsd", "cpu": "x64" }, "sha512-rrb0b6dPAgqvLCu6/dz7+urwmnikpWlbo7f75GjZTL1yZzM0KTiDH3o+2uKorWW0U2+EoUHnzDxMKKWOFXB/0A=="],
+
+    "@typescript/typescript-linux-arm": ["@typescript/typescript-linux-arm@7.1.2", "", { "os": "linux", "cpu": "arm" }, "sha512-FyanH4+/SarhqHEKDgTEObfKxoIWAlyMCwU37gAoZY9S3Fz6IOttqXQzL4QWac2hGZglbLw8RWyNiDcU9gGO0Q=="],
+
+    "@typescript/typescript-linux-arm64": ["@typescript/typescript-linux-arm64@7.1.2", "", { "os": "linux", "cpu": "arm64" }, "sha512-zq0kYEeJC23DfgGqh8muxOJEAhNxbWpsHpjz1iSex7sO7mX5tGZsLPmIGQO7IkJPQYNLxSQRX4FHpvH094uT1w=="],
+
+    "@typescript/typescript-linux-loong64": ["@typescript/typescript-linux-loong64@7.1.2", "", { "os": "linux", "cpu": "none" }, "sha512-0KSGwfqibTsLMvWZ7Y7jqZNeGYLpi8ckcbW9Ucm9/nuyIrbo305TcQcpDw0Cr+Mq5+LNnCLyYBjAsqtOb9q13w=="],
+
+    "@typescript/typescript-linux-mips64el": ["@typescript/typescript-linux-mips64el@7.1.2", "", { "os": "linux", "cpu": "none" }, "sha512-XOOBsphHfdsTli6N7YE7NjkEVimdEABnlM1uebgI7nkmPJfJNjWcx9+y90UnKL/vY6w84XriVtClZySTb4VUTQ=="],
+
+    "@typescript/typescript-linux-ppc64": ["@typescript/typescript-linux-ppc64@7.1.2", "", { "os": "linux", "cpu": "ppc64" }, "sha512-39qp4v0NxL4XMmTpFks6IMSgsDmJnXKXCF7X/QQav3saRdETDIqd2CVN+z3zr/h9xywlwSt3/d+Wf7lmcn3Yow=="],
+
+    "@typescript/typescript-linux-riscv64": ["@typescript/typescript-linux-riscv64@7.1.2", "", { "os": "linux", "cpu": "none" }, "sha512-DLoZiLLG20x0PijSJ6dNzxrrzyTNRSzxg5tJQitP1kUp7noNuaZgVR2LGBnv0/wZQzvTNJZZ1JY5Accsu5GLXQ=="],
+
+    "@typescript/typescript-linux-s390x": ["@typescript/typescript-linux-s390x@7.1.2", "", { "os": "linux", "cpu": "s390x" }, "sha512-QM2qw0r6ipAknjGP+MAudLz8A6AWOy+Omy0MI7sFGRfP4XqcHOStZLS4IQa24wyfB6IilEo0jBnEcBpmIcRwyQ=="],
+
+    "@typescript/typescript-linux-x64": ["@typescript/typescript-linux-x64@7.1.2", "", { "os": "linux", "cpu": "x64" }, "sha512-LSv/JtN5OWFCbptROBUlqgGaYF1f7oF8jDCvrZiGIUQJZZEfCWI6QPVzV3L/o8at0PavPSzrjVhfUPdpJvg0cg=="],
+
+    "@typescript/typescript-netbsd-arm64": ["@typescript/typescript-netbsd-arm64@7.1.2", "", { "os": "none", "cpu": "arm64" }, "sha512-SIdelBM3Ez7gnKRKX7E+G3amRZxOfFOXNBG1+ctQ2o1WwXu1xv9vFUJZMNtEphmAA+X/kn1qMICra3Ere6xnBw=="],
+
+    "@typescript/typescript-netbsd-x64": ["@typescript/typescript-netbsd-x64@7.1.2", "", { "os": "none", "cpu": "x64" }, "sha512-2ARc0RcV2C4ZMk5IGY2F7CwxQG109haDqKhW/ipjcqwcpirBA6Hsco80Fd1BEmEsEZZxRCNRsOTYDmry4hmvjg=="],
+
+    "@typescript/typescript-openbsd-arm64": ["@typescript/typescript-openbsd-arm64@7.1.2", "", { "os": "openbsd", "cpu": "arm64" }, "sha512-7jGJg4ONS55EDZ1XM9NjAh8KMzs12d8Z5D9fNmXZCENUV9w9DsbTi6+tuJkZz+duv/2qwG4DN/uAjl/Hjld/mw=="],
+
+    "@typescript/typescript-openbsd-x64": ["@typescript/typescript-openbsd-x64@7.1.2", "", { "os": "openbsd", "cpu": "x64" }, "sha512-9eVxgWWbFYKitj1QdWooGuGtkRi9/G0voRkavzDSofnCeKk66fGTRnpl77JoeQvrQURQu2NdbE6W+1giO6Mpnw=="],
+
+    "@typescript/typescript-sunos-x64": ["@typescript/typescript-sunos-x64@7.1.2", "", { "os": "sunos", "cpu": "x64" }, "sha512-o38jupUDH8Q+JE1i8CKZU4Qo54LTmpwXec0zajQ9L/hxSR/C/9NRYWa1oTM5KOBIAiPKThx5zCWNs0UNEfIeLg=="],
+
+    "@typescript/typescript-win32-arm64": ["@typescript/typescript-win32-arm64@7.1.2", "", { "os": "win32", "cpu": "arm64" }, "sha512-rX04yghyJ/j+MHeTZ4tF+UEGxJd5ou3vN8/MhEP1HyiGwxDx+di6AWv7jfQppBW5L31d9eIraIgkI64SDwYiFA=="],
+
+    "@typescript/typescript-win32-x64": ["@typescript/typescript-win32-x64@7.1.2", "", { "os": "win32", "cpu": "x64" }, "sha512-SNVdGaIOq1Ju3DwgbFp6ZgO3mLjR2Glav8VZkTVcfl3yrVVnU5XXKHLHzSNuuQzh/eB72A/+ekqeJ3vr8ofvgQ=="],
+
     "@ungap/structured-clone": ["@ungap/structured-clone@1.4.0", "", {}, "sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ=="],
 
     "@venizia/ardor": ["@venizia/ardor@workspace:packages/ardor"],
@@ -1051,25 +1088,25 @@
 
     "@venizia/ardor-react": ["@venizia/ardor-react@workspace:packages/react"],
 
-    "@venizia/dev-configs": ["@venizia/dev-configs@0.5.1", "", { "peerDependencies": { "eslint": "^9.0.0 || ^10.0.0", "typescript": "^6.0.0", "typescript-eslint": "^8.0.0" }, "optionalPeers": ["eslint", "typescript", "typescript-eslint"], "bin": { "devz": "dist/cli/index.js" } }, "sha512-D3FBQPjLjOI1CGkDWEbhgS+zLAGvgafVqwXU2A1NiwrJsyKzEXBvIXxwEZ41rUDsIg5L4T2ukNQohIvgS7pXfQ=="],
+    "@venizia/dev-configs": ["@venizia/dev-configs@0.5.2-0", "", { "dependencies": { "oxc-parser": "^0.163.0" }, "peerDependencies": { "eslint": "^9.0.0 || ^10.0.0" }, "optionalPeers": ["eslint"], "bin": { "devz": "dist/cli/index.js" } }, "sha512-e0aXk5fk8kOC3ucTCLrov7/79FoRdT4Rm2RWM4qt3HDHLdjGxbZkbeYVOyNDXfgGzRsoLsHvtIbf8ZCOc0gcSw=="],
 
-    "@venizia/ignis-boot": ["@venizia/ignis-boot@0.5.1", "", { "dependencies": { "@venizia/ignis-helpers": "0.5.1", "@venizia/ignis-inversion": "0.5.1", "oxc-parser": "^0.163.0", "oxc-resolver": "^11.25.0" } }, "sha512-pISzhWpjpYETFOvQDMTNdYY6rllD69Y7/Nyj5T1AyvJFo0duQ3wvnyfiK+LpYx+cbzxXiBSI3ErMThWsrxR3Lg=="],
+    "@venizia/ignis-boot": ["@venizia/ignis-boot@0.5.2-0", "", { "dependencies": { "@venizia/ignis-helpers": "0.5.2-0", "@venizia/ignis-inversion": "0.5.2-0", "oxc-parser": "^0.163.0", "oxc-resolver": "^11.25.0" } }, "sha512-tYm3obA6W+QGkyNorzegHMKXuiXTaw3bEjExv5lGSW/p9rRSkaF60i2K10N6wqoYwj0Yan1n+Z1aTQb0hwww+g=="],
 
-    "@venizia/ignis-connectors": ["@venizia/ignis-connectors@0.5.1", "", { "dependencies": { "@venizia/ignis-filter": "0.5.1", "@venizia/ignis-helpers": "0.5.1", "@venizia/ignis-inversion": "0.5.1", "@venizia/ignis-kernel": "0.5.1", "zod": "^4.6.7" }, "peerDependencies": { "@electric-sql/pglite": "^0.5.10 || ^0.6.1", "@hono/zod-openapi": "^1.6.3", "@libsql/client": "^0.17.4", "drizzle-orm": "^0.45.4", "drizzle-zod": "^0.8.3", "hono": "^5.0.1", "meilisearch": "^0.62.0 || ^0.63.0 || ^0.64.0", "pg": "^8.23.1", "postgres": "^4.3.0", "typesense": "^3.2.0" }, "optionalPeers": ["@electric-sql/pglite", "@hono/zod-openapi", "@libsql/client", "drizzle-orm", "drizzle-zod", "hono", "meilisearch", "pg", "postgres", "typesense"] }, "sha512-mgTF7RirU0xx46ah1FTVPzf7QaSQO5XkNZMqAWvnnHBZ26L4UmwnMuJlpd2eh4Ehq34TCCzauir8UVJ2jE6EAg=="],
+    "@venizia/ignis-connectors": ["@venizia/ignis-connectors@0.5.2-0", "", { "dependencies": { "@venizia/ignis-filter": "0.5.2-0", "@venizia/ignis-helpers": "0.5.2-0", "@venizia/ignis-inversion": "0.5.2-0", "@venizia/ignis-kernel": "0.5.2-0", "zod": "^4.6.7" }, "peerDependencies": { "@electric-sql/pglite": "^0.5.10 || ^0.6.1", "@hono/zod-openapi": "^1.6.3", "@libsql/client": "^0.17.4", "drizzle-orm": "^0.45.4", "drizzle-zod": "^0.8.3", "hono": "^5.0.1", "meilisearch": "^0.62.0 || ^0.63.0 || ^0.64.0", "pg": "^8.23.1", "postgres": "^4.3.0", "typesense": "^3.2.0" }, "optionalPeers": ["@electric-sql/pglite", "@hono/zod-openapi", "@libsql/client", "drizzle-orm", "drizzle-zod", "hono", "meilisearch", "pg", "postgres", "typesense"] }, "sha512-lAlISF7jXNsp7SOlk/m/unYkmcOFqNWJI3yAee9W3f0LRbvgwhlfjOeMbxZSR1MMCQ1Bi3j7iGmFo8gdCcQXXg=="],
 
-    "@venizia/ignis-filter": ["@venizia/ignis-filter@0.5.1", "", { "dependencies": { "@venizia/ignis-inversion": "0.5.1", "zod": "^4.6.7" } }, "sha512-wKkEHuXIpN1Q01REjExBEGPH8pqA4lZE4Olp9bMvx9gV+zzGyMmlwQZ/MOZzqU2pUfbjpImXiM6rLeWmHgDm1A=="],
+    "@venizia/ignis-filter": ["@venizia/ignis-filter@0.5.2-0", "", { "dependencies": { "@venizia/ignis-inversion": "0.5.2-0", "zod": "^4.6.7" } }, "sha512-YMjC8E2Q0kjAcwDLxL5hZkeMlGFMi8iPVJwARC/AhOIbm3J/ZE9F7AQ+UquN/uv7bntx8qLGvWHX5qMeYHwITw=="],
 
-    "@venizia/ignis-helpers": ["@venizia/ignis-helpers@0.5.1", "", { "dependencies": { "@venizia/ignis-inversion": "0.5.1", "reflect-metadata": "^0.2.2", "zod": "^4.6.7" }, "peerDependencies": { "@dotenvx/dotenvx": "^2.38.2", "@platformatic/kafka": "^2.14.0", "@socket.io/redis-adapter": "^8.3.0", "@socket.io/redis-emitter": "^5.1.0", "axios": "^1.21.1", "bullmq": "^6.4.0", "cron": "^4.4.0", "hono": "^5.0.1", "ioredis": "^6.0.0", "mqtt": "^5.16.1", "node-vault": "^0.13.0", "pino": "^10.4.0", "pino-pretty": "^13.2.0", "pino-roll": "^4.0.0", "socket.io": "^4.8.4", "socket.io-client": "^4.8.4", "winston": "^3.19.0", "winston-daily-rotate-file": "^5.0.0", "winston-transport": "^4.9.0" }, "optionalPeers": ["@dotenvx/dotenvx", "@platformatic/kafka", "@socket.io/redis-adapter", "@socket.io/redis-emitter", "axios", "bullmq", "cron", "hono", "ioredis", "mqtt", "node-vault", "pino", "pino-pretty", "pino-roll", "socket.io", "socket.io-client", "winston", "winston-daily-rotate-file", "winston-transport"] }, "sha512-bDUlJ0AJ8YFXTgdORPW1pYHbAN3LTNBZ2TmInX9TIqK3QAk7ngpVbHSHF3exqmbklLADctDyg7fs7DjSt1uwoA=="],
+    "@venizia/ignis-helpers": ["@venizia/ignis-helpers@0.5.2-0", "", { "dependencies": { "@venizia/ignis-inversion": "0.5.2-0", "reflect-metadata": "^0.2.2", "zod": "^4.6.7" }, "peerDependencies": { "@dotenvx/dotenvx": "^2.38.2", "@platformatic/kafka": "^2.14.0", "@socket.io/redis-adapter": "^8.3.0", "@socket.io/redis-emitter": "^5.1.0", "axios": "^1.21.1", "bullmq": "^6.4.0", "cron": "^4.4.0", "hono": "^5.0.1", "ioredis": "^6.0.0", "mqtt": "^5.16.1", "node-vault": "^0.13.0", "pino": "^10.4.0", "pino-pretty": "^13.2.0", "pino-roll": "^4.0.0", "socket.io": "^4.8.4", "socket.io-client": "^4.8.4", "winston": "^3.19.0", "winston-daily-rotate-file": "^5.0.0", "winston-transport": "^4.9.0" }, "optionalPeers": ["@dotenvx/dotenvx", "@platformatic/kafka", "@socket.io/redis-adapter", "@socket.io/redis-emitter", "axios", "bullmq", "cron", "hono", "ioredis", "mqtt", "node-vault", "pino", "pino-pretty", "pino-roll", "socket.io", "socket.io-client", "winston", "winston-daily-rotate-file", "winston-transport"] }, "sha512-kpu4WQ1Sr2splkJ1gPrb7JPe0NrJuunUjz6MOseMtrWVpsJi8u52Gjlh4elQKt7kA3gyzO7TqM/TPTO8iVrP4Q=="],
 
-    "@venizia/ignis-inversion": ["@venizia/ignis-inversion@0.5.1", "", { "dependencies": { "reflect-metadata": "^0.2.2" } }, "sha512-qX8tOrRY1iu/sNeBAKHp4o+kfrXXPDvR6VtXHlOItw/yiBpcelkAcRlDerH6gOd16hzXF16pFg3FFKcDoBhZHA=="],
+    "@venizia/ignis-inversion": ["@venizia/ignis-inversion@0.5.2-0", "", { "dependencies": { "reflect-metadata": "^0.2.2" } }, "sha512-4nsY5YHGAtz+1BotUkLl4KoiJnE/ME7ML0fzWVaPBvfaQ7MWNdZIbSyr9N+UD010JwjgwAlHH3N9gsZSIM0qNw=="],
 
-    "@venizia/ignis-kernel": ["@venizia/ignis-kernel@0.5.1", "", { "dependencies": { "@venizia/ignis-filter": "0.5.1", "@venizia/ignis-helpers": "0.5.1", "@venizia/ignis-inversion": "0.5.1", "reflect-metadata": "^0.2.2" }, "peerDependencies": { "@hono/zod-openapi": "^1.6.3", "casbin": "^5.51.1", "drizzle-orm": "^0.45.4", "hono": "^5.0.1", "jose": "^6.2.13" }, "optionalPeers": ["@hono/zod-openapi", "casbin", "drizzle-orm", "hono", "jose"] }, "sha512-djW0V3GOLFMakF4NaYO2i9oTHblJXPHBeMIIcC9Bcrn3ZwJXq61qxGjtwcxhSxAcuMJyG7x7Q5CcEvadoFUyxQ=="],
+    "@venizia/ignis-kernel": ["@venizia/ignis-kernel@0.5.2-0", "", { "dependencies": { "@venizia/ignis-filter": "0.5.2-0", "@venizia/ignis-helpers": "0.5.2-0", "@venizia/ignis-inversion": "0.5.2-0", "reflect-metadata": "^0.2.2" }, "peerDependencies": { "@hono/zod-openapi": "^1.6.3", "casbin": "^5.51.1", "drizzle-orm": "^0.45.4", "hono": "^5.0.1", "jose": "^6.2.13" }, "optionalPeers": ["@hono/zod-openapi", "casbin", "drizzle-orm", "hono", "jose"] }, "sha512-DL98uHNR1bYdlZ2RWZGbUGq7PiYomB13M6T6KJgctDg44xi/toqXT1IfPGQgc3PIPatWAaqByma23lz+ayr8tA=="],
 
-    "@venizia/vulcan": ["@venizia/vulcan@0.5.1", "", { "dependencies": { "@clack/prompts": "1.9.0", "@venizia/vulcan-atlas": "0.5.1", "@venizia/vulcan-okf": "0.5.1", "winston": "3.19.0", "zod": "^4.6.7" }, "bin": { "vulcan": "src/entry/cli.ts" } }, "sha512-1LfZjCel/HNrZ0s2H2w0z4w6sqjQ4dtkO7InzWuXVfXbhbmrY7RZ+OeUVFDJMkoX9BpgcSxmvXAqxILLu0uZgQ=="],
+    "@venizia/vulcan": ["@venizia/vulcan@0.5.2-0", "", { "dependencies": { "@clack/prompts": "1.9.0", "@venizia/vulcan-atlas": "0.5.2-0", "@venizia/vulcan-okf": "0.5.2-0", "typescript": "^7.1.2", "winston": "3.19.0", "zod": "^4.6.7" }, "bin": { "vulcan": "src/entry/cli.ts" } }, "sha512-kDQ0i+gYvCXw6OjKIPQUUA8GJ1o+QoItKer5ahT3dLVrGpqnJ2h3bJy4M+XN6iBmEt8iJPwP5SUaLa+z5PxgPw=="],
 
-    "@venizia/vulcan-atlas": ["@venizia/vulcan-atlas@0.5.1", "", { "dependencies": { "@venizia/vulcan-okf": "0.5.1", "typescript": "^6.0.3", "zod": "^4.6.7" }, "bin": { "vulcan-atlas": "dist/esm/cli/main.js" } }, "sha512-CQ/iAMUgc7ITfwejP3IFuUwsxwwAOTuiSnSUE5qBHaf4wc4LbRWxoqONH4/mVE5wd0bQbxTis4B//7jqJOcIhw=="],
+    "@venizia/vulcan-atlas": ["@venizia/vulcan-atlas@0.5.2-0", "", { "dependencies": { "@venizia/vulcan-okf": "0.5.2-0", "typescript": "^7.1.2", "zod": "^4.6.7" }, "bin": { "vulcan-atlas": "dist/esm/cli/main.js" } }, "sha512-UkhKhlJ/BWmfay3LWMperxQVKGLNklaAqV7QDoJTwqyU2I72pFkO189J5OEbKFySdr8i4m865Q37eHEhjwNd4w=="],
 
-    "@venizia/vulcan-okf": ["@venizia/vulcan-okf@0.5.1", "", { "bin": { "vulcan-okf": "src/entry/cli.ts" } }, "sha512-rAUk47wgHdmJvOFAvGU1kVWnTfrSNYgKVMIH5+LY1NOVVOb1Hlj3yz5kf4vBfHCHdgUE8SfXqY3S3gECNajvpQ=="],
+    "@venizia/vulcan-okf": ["@venizia/vulcan-okf@0.5.2-0", "", { "bin": { "vulcan-okf": "src/entry/cli.ts" } }, "sha512-OfhdLxG2AvyNhVwG5YWb3rVl8OuP7mguH+3DR0vqI1uuOza6z8cznKI0v8rkOfu5d0UUPiOd47+CpRw9IaLBuA=="],
 
     "@vitejs/plugin-react": ["@vitejs/plugin-react@6.3.1", "", { "dependencies": { "@rolldown/pluginutils": "^1.1.1" }, "peerDependencies": { "@rolldown/plugin-babel": "^0.1.7 || ^0.2.0 || ^0.3.0", "babel-plugin-react-compiler": "^1.0.0", "oxc-transform-react": ">=0.152.0 <0.157.0", "vite": "^8.0.0" }, "optionalPeers": ["@rolldown/plugin-babel", "babel-plugin-react-compiler", "oxc-transform-react"] }, "sha512-kYc/mQZ8hnpFXNJXdrbm6kUbLya+V+Q5o3V2j06tR+4lVSyY9Pgx0eBw+eYTVseNUiMY2hr/3PM/EHVOYNKuHw=="],
 
@@ -1523,7 +1560,7 @@
 
     "tslib": ["tslib@2.9.1", "", {}, "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA=="],
 
-    "typescript": ["typescript@6.0.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-y2TvuxSZPDyQakkFRPZHKFm+KKVqIisdg9/CZwm9ftvKXLP8NRWj38/ODjNbr43SsoXqNuAisEf1GdCxqWcdBw=="],
+    "typescript": ["typescript@7.1.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.1.2", "@typescript/typescript-android-arm64": "7.1.2", "@typescript/typescript-darwin-arm64": "7.1.2", "@typescript/typescript-darwin-x64": "7.1.2", "@typescript/typescript-freebsd-arm64": "7.1.2", "@typescript/typescript-freebsd-x64": "7.1.2", "@typescript/typescript-linux-arm": "7.1.2", "@typescript/typescript-linux-arm64": "7.1.2", "@typescript/typescript-linux-loong64": "7.1.2", "@typescript/typescript-linux-mips64el": "7.1.2", "@typescript/typescript-linux-ppc64": "7.1.2", "@typescript/typescript-linux-riscv64": "7.1.2", "@typescript/typescript-linux-s390x": "7.1.2", "@typescript/typescript-linux-x64": "7.1.2", "@typescript/typescript-netbsd-arm64": "7.1.2", "@typescript/typescript-netbsd-x64": "7.1.2", "@typescript/typescript-openbsd-arm64": "7.1.2", "@typescript/typescript-openbsd-x64": "7.1.2", "@typescript/typescript-sunos-x64": "7.1.2", "@typescript/typescript-win32-arm64": "7.1.2", "@typescript/typescript-win32-x64": "7.1.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog=="],
 
     "ufo": ["ufo@1.6.4", "", {}, "sha512-JFNbkD1Svwe0KvGi8GOeLcP4kAWQ609twvCdcHxq1oSL8svv39ZuSvajcD8B+5D0eL4+s1Is2D/O6KN3qcTeRA=="],
 

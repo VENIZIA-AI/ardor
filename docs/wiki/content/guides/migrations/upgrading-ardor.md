@@ -25,9 +25,12 @@ Every ARDOR release is listed in the [changelogs](../../changelogs/) with who is
 | 0.4.6 | 0.4.7 | [Everything since 0.4.6](../../changelogs/2026-11-02-batch-overview); run `ardor codemod namespace` below |
 | 0.4.7 | 0.4.8 | [ARDOR 0.4.8](../../changelogs/0.4.8); run the 0.4.8 codemods below |
 | 0.4.8 | 0.5.0 | [ARDOR 0.5.0](../../changelogs/0.5.0); needs the IGNIS 0.5 packages. Run `ardor codemod namespace`, `no-auth`, `build-info-options` and `http-methods` below |
-| 0.5.0 | 0.5.1 | [ARDOR 0.5.1](../../changelogs/0.5.1) (in progress); needs Bun 1.5, TypeScript 6 and an `artifacts()` that lists your classes. Run `ardor codemod namespace` first |
+| 0.5.0 | 0.5.1 | [ARDOR 0.5.1](../../changelogs/0.5.1); needs Bun 1.5, TypeScript 6 and an `artifacts()` that lists your classes. Run `ardor codemod namespace` first |
+| 0.5.1 | 0.5.2 | [ARDOR 0.5.2](../../changelogs/0.5.2); needs TypeScript 7 (`^7.1.2`). Upgrade from 0.5.0 to 0.5.1 first and run the codemods there; 0.5.2 has none |
 
 ## The codemods
+
+These codemods ship in `@venizia/ardor` 0.5.1 only (removed in 0.5.2); run them on 0.5.1 before upgrading to 0.5.2.
 
 `ardor codemod <name>` rewrites your source files. `ardor codemod --list` prints the name of each codemod, one per line, and exits 0.
 

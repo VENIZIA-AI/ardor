@@ -49,8 +49,36 @@ const readySchema = schemaOf<Record<string, never>>({
   },
 });
 
-/** The events of ARDOR's own between a host and a framed app; an app's own events go in its own contract. */
-export const ForeignContract = IPCContract.define({
+/**
+ * The events of ARDOR's own between a host and a framed app; an app's own events go in its own contract.
+ * The type is inline because a consumer's declaration file must be able to write it.
+ */
+export const ForeignContract: {
+  readonly version: '1';
+  readonly commands: {};
+  readonly events: {
+    readonly ROUTE: {
+      readonly event: typeof ForeignEvents.ROUTE;
+      readonly schema: IIPCSchema<{ path: string }, { path: string }>;
+    };
+    readonly NAVIGATE: {
+      readonly event: typeof ForeignEvents.NAVIGATE;
+      readonly schema: IIPCSchema<{ path: string }, { path: string }>;
+    };
+    readonly RESIZE: {
+      readonly event: typeof ForeignEvents.RESIZE;
+      readonly schema: IIPCSchema<{ height: number }, { height: number }>;
+    };
+    readonly ERROR: {
+      readonly event: typeof ForeignEvents.ERROR;
+      readonly schema: IIPCSchema<{ message: string }, { message: string }>;
+    };
+    readonly READY: {
+      readonly event: typeof ForeignEvents.READY;
+      readonly schema: IIPCSchema<Record<string, never>, Record<string, never>>;
+    };
+  };
+} = IPCContract.define({
   contract: {
     version: '1',
     commands: {},
