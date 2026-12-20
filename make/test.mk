@@ -32,6 +32,7 @@ test-examples:
 e2e-foreign:
 	@echo "🌐 Testing the foreign examples in Chrome..."
 	@bun test ./scripts/e2e/foreign.e2e.ts
+	@bun test ./scripts/e2e/local.e2e.ts
 
 # The framed ARDOR app of the foreign examples in one engine (scripts/e2e/frame.e2e.ts): E2E_ENGINE is chrome (the
 # default), chromium, msedge, firefox or webkit; the last two need `playwright-core install` of that browser.
