@@ -265,7 +265,7 @@
     },
     "packages/admin": {
       "name": "@venizia/ardor-admin",
-      "version": "0.5.1-7",
+      "version": "0.5.1",
       "dependencies": {
         "@venizia/ardor-kernel": "workspace:*",
         "@venizia/ardor-react": "workspace:*",
@@ -311,7 +311,7 @@
     },
     "packages/ardor": {
       "name": "@venizia/ardor",
-      "version": "0.5.1-7",
+      "version": "0.5.1",
       "bin": {
         "ardor": "./dist/codemod/cli/bin.js",
       },
@@ -374,7 +374,7 @@
     },
     "packages/kernel": {
       "name": "@venizia/ardor-kernel",
-      "version": "0.5.1-7",
+      "version": "0.5.1",
       "devDependencies": {
         "@size-limit/preset-small-lib": "catalog:",
         "@types/bun": "catalog:",
@@ -402,7 +402,7 @@
     },
     "packages/react": {
       "name": "@venizia/ardor-react",
-      "version": "0.5.1-7",
+      "version": "0.5.1",
       "dependencies": {
         "@venizia/ardor-kernel": "workspace:*",
       },
