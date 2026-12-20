@@ -56,7 +56,7 @@ describe('DeclaredImports.packageOf', () => {
 });
 
 describe('DeclaredImports.undeclared', () => {
-  test('an app that declares everything it imports has nothing undeclared', () => {
+  test('an app that declares everything it imports has nothing undeclared', async () => {
     const folder = createApp({
       manifest: {
         name: 'app',
@@ -73,10 +73,10 @@ describe('DeclaredImports.undeclared', () => {
       },
     });
 
-    expect(DeclaredImports.undeclared({ folder })).toEqual([]);
+    expect(await DeclaredImports.undeclared({ folder })).toEqual([]);
   });
 
-  test('an import the manifest does not declare is named with the file that has it', () => {
+  test('an import the manifest does not declare is named with the file that has it', async () => {
     const folder = createApp({
       manifest: { name: 'app', dependencies: { react: '1' } },
       files: {
@@ -85,13 +85,13 @@ describe('DeclaredImports.undeclared', () => {
       },
     });
 
-    expect(DeclaredImports.undeclared({ folder })).toEqual([
+    expect(await DeclaredImports.undeclared({ folder })).toEqual([
       '@tanstack/react-query (src/deep/b.ts)',
       'lodash (src/a.ts)',
     ]);
   });
 
-  test('it finds a dynamic import, a require, a re-export and a config file in a dot folder', () => {
+  test('it finds a dynamic import, a require, a re-export and a config file in a dot folder', async () => {
     const folder = createApp({
       manifest: { name: 'app' },
       files: {
@@ -102,7 +102,7 @@ describe('DeclaredImports.undeclared', () => {
       },
     });
 
-    expect(DeclaredImports.undeclared({ folder })).toEqual([
+    expect(await DeclaredImports.undeclared({ folder })).toEqual([
       'dyn-pkg (src/a.ts)',
       'plugin-pkg (.configs/builders/vite.config.mts)',
       'reexport-pkg (src/c.ts)',
@@ -110,7 +110,7 @@ describe('DeclaredImports.undeclared', () => {
     ]);
   });
 
-  test('an import in a comment or a string is not an import', () => {
+  test('an import in a comment or a string is not an import', async () => {
     const folder = createApp({
       manifest: { name: 'app' },
       files: {
@@ -119,10 +119,10 @@ describe('DeclaredImports.undeclared', () => {
       },
     });
 
-    expect(DeclaredImports.undeclared({ folder })).toEqual([]);
+    expect(await DeclaredImports.undeclared({ folder })).toEqual([]);
   });
 
-  test('node_modules, dist, build and declaration files are not read, and the app may import itself', () => {
+  test('node_modules, dist, build and declaration files are not read, and the app may import itself', async () => {
     const folder = createApp({
       manifest: { name: '@scope/app' },
       files: {
@@ -134,6 +134,6 @@ describe('DeclaredImports.undeclared', () => {
       },
     });
 
-    expect(DeclaredImports.undeclared({ folder })).toEqual([]);
+    expect(await DeclaredImports.undeclared({ folder })).toEqual([]);
   });
 });
