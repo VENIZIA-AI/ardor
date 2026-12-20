@@ -56,7 +56,7 @@ interface IForeignEvent<TName extends string, TData> {
 }
 
 /** The shape of `ForeignContract`, written out so `tsc` 6 and 7 emit the same `.d.ts`. */
-export interface IForeignContract {
+interface IForeignContract {
   readonly version: '1';
   readonly commands: {};
   readonly events: {
