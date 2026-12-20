@@ -57,7 +57,7 @@ lint:
 	@bun --config=../../.configs/formatters/fmt.toml fmt --no-script --check
 
 lint-fix:
-	@bun --config=.configs/linters/lint.toml lint --no-script --fix
+	@bun --config=.configs/linters/lint.toml lint --no-script --fix --rule=arrow-body-style:off
 	@bun --config=../../.configs/formatters/fmt.toml fmt --no-script
 
 # The test-only settings (B-08) are set here, in the test command, and the preload installs the package's DOM or

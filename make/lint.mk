@@ -11,7 +11,7 @@
 FILES_GLOBS := "package.json" ".github/**/*.{ts,mts,json,yml,yaml}" ".agents/**/*.{ts,mts,json}" ".configs/*.{ts,mts,json}" "presets/**/*.{ts,tsx,mts,js,mjs,json,css,html}" "examples/**/*.{ts,mts,tsx,js,mjs,json,yml,yaml,css,html,vue}"
 # $(1) project dir.
 LINT_PROJECT = cd $(1) && bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0 && bun --config=../../.configs/formatters/fmt.toml fmt --no-script --check
-FIX_PROJECT = cd $(1) && bun --config=.configs/linters/lint.toml lint --no-script --fix && bun --config=../../.configs/formatters/fmt.toml fmt --no-script
+FIX_PROJECT = cd $(1) && bun --config=.configs/linters/lint.toml lint --no-script --fix --rule=arrow-body-style:off && bun --config=../../.configs/formatters/fmt.toml fmt --no-script
 FMT_ROOT := --config=.configs/formatters/fmt.toml
 
 LINT_PKG_TARGETS := $(addprefix lint-,$(PACKAGES))
