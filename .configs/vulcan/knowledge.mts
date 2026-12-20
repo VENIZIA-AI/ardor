@@ -6,6 +6,7 @@ export const knowledge = {
   changelogs: 'docs/wiki/content/changelogs',
   // Version folders (changelogs/<X.Y.Z>/log.md and migration.yaml) are the changelog from 0.4.5 on; the dated files up to `datedUntil` are history.
   migrationFrom: '0.4.5',
+  codemodCommand: ['ardor', 'codemod'],
   datedUntil: '2026-11-15',
 
   okf: {
