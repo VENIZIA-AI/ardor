@@ -17,6 +17,9 @@
   },
   "devDependencies": {
     "@types/react": "catalog:",
-    "@types/react-dom": "catalog:"
+    "@types/react-dom": "catalog:",
+    "@types/bun": "catalog:",
+    "@venizia/dev-configs": "catalog:",
+    "typescript": "catalog:"
   }
 }

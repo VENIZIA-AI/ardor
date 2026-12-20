@@ -85,7 +85,10 @@
         "react": "catalog:",
       },
       "devDependencies": {
+        "@types/bun": "catalog:",
         "@types/react": "catalog:",
+        "@venizia/dev-configs": "catalog:",
+        "typescript": "catalog:",
       },
     },
     "examples/foreign-compare-remote": {
@@ -101,8 +104,11 @@
         "reflect-metadata": "catalog:",
       },
       "devDependencies": {
+        "@types/bun": "catalog:",
         "@types/react": "catalog:",
         "@types/react-dom": "catalog:",
+        "@venizia/dev-configs": "catalog:",
+        "typescript": "catalog:",
       },
     },
     "examples/foreign-host": {
