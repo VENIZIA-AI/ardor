@@ -1,4 +1,3 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 /**
  * Drives a remote written in another framework (E2E_REMOTE: vue, svelte, preact) next to the React remote in the foreign
  * host, in one browser engine: the channel works both ways, its CSS equals the React remote's under @scope, and a
@@ -13,6 +12,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
  *        E2E_ENGINE  the engine to drive (default: the installed Google Chrome); firefox and webkit need
  *                    `playwright-core install` of that browser first
  */
+
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

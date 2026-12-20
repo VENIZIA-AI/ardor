@@ -1,4 +1,3 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 /**
  * Drives the Quickstart example (examples/5-mins-qs) in one browser engine: the stub API runs on :3100, and the app is
  * opened first from `vite dev` (:5173), then from `vite build` + `vite preview` (:4173). In each mode the test signs in
@@ -9,6 +8,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
  *
  * Usage: E2E_ENGINE=chrome|chromium|msedge|firefox|webkit make e2e-quickstart   (default: the installed Google Chrome)
  */
+
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

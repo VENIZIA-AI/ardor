@@ -1,4 +1,3 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 /**
  * Drives the framed apps of the foreign examples (the React, Vue and Next.js apps) in one browser engine: the page
  * inside the iframe keeps its route, the host owns the address bar and the Back and Forward buttons, the host calls the
@@ -11,6 +10,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
  * Usage: E2E_ENGINE=chrome|chromium|msedge|firefox|webkit make e2e-frame   (default: the installed Google Chrome)
  * Env:   E2E_ENGINE  the engine to drive; firefox and webkit need `playwright-core install` of that browser first
  */
+
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

@@ -1,5 +1,4 @@
 #!/usr/bin/env bun
-import { PurityManifest } from '@venizia/dev-configs/checks';
 /**
  * Installs packed tarballs into empty projects (hoisted and isolated) and loads every published
  * sub-path with Bun, Node ESM and a browser build. Named packages are packed together and installed
@@ -7,6 +6,8 @@ import { PurityManifest } from '@venizia/dev-configs/checks';
  *
  * Usage: bun scripts/checks/clean-install/cli.ts [package ...] [--keep]
  */
+
+import { PurityManifest } from '@venizia/dev-configs/checks';
 import {
   existsSync,
   mkdtempSync,

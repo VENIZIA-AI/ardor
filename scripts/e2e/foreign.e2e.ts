@@ -1,5 +1,3 @@
-import type { Subprocess } from 'bun';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 /**
  * Drives the foreign-host and foreign-remote examples in Chrome: the host's dev server on :5173 loads the
  * remote from :5174, first from `vite build` + `vite preview`, then from `vite dev`. The ports are the
@@ -14,6 +12,9 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
  * Usage: make e2e-foreign
  * Env:   CHROME_BIN  the Chrome to launch (default: the installed Google Chrome, `channel: 'chrome'`)
  */
+
+import type { Subprocess } from 'bun';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
