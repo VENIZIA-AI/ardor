@@ -1,11 +1,4 @@
-import { service } from '@venizia/ardor';
 import type { Container } from '@venizia/ignis-inversion';
-
-@service()
-export class LocalHostMarker {}
-
-@service()
-export class LocalChargeMarker {}
 
 /** Whether the container holds a binding for the class: the probe of which artifacts each application registered. */
 export const isBoundIn = (opts: { container: Container; target: new () => object }): boolean => {
@@ -18,4 +11,9 @@ export const isBoundIn = (opts: { container: Container; target: new () => object
   } catch {
     return false;
   }
+};
+
+/** `?groups` in the address: each application lists its own folder as an artifact group instead of `AutoArtifacts`. */
+export const isGroupMode = (): boolean => {
+  return new URLSearchParams(window.location.search).has('groups');
 };

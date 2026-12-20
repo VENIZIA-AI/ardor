@@ -1,6 +1,8 @@
 import 'reflect-metadata';
 
-import { isBoundIn, LocalChargeMarker, LocalHostMarker } from '#src/local-services';
+import { LocalChargeMarker } from '#src/charge/charge-marker';
+import { LocalHostMarker } from '#src/host/host-marker';
+import { isBoundIn, isGroupMode } from '#src/local-services';
 import {
   ApplicationContext,
   ArdorApplication,
@@ -13,9 +15,12 @@ import {
 } from '@venizia/ardor';
 import { ForeignOutlet } from '@venizia/ardor/host';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
+import { ArtifactGroup } from '@venizia/ignis-kernel/metadata';
 import { getError } from '@venizia/ignis-inversion';
 import { createRoot } from 'react-dom/client';
 import { Link } from 'react-router-dom';
+
+const HostGroup = ArtifactGroup.define({ folder: 'host' });
 
 class HostApplication extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
@@ -23,7 +28,7 @@ class HostApplication extends BaseArdorApplication {
   }
 
   override artifacts(): TArtifactIndexInput {
-    return [AutoArtifacts];
+    return isGroupMode() ? [HostGroup] : [AutoArtifacts];
   }
 
   bindContext(): void {
@@ -44,6 +49,15 @@ const HostHome = () => {
     <section data-testid="host-home">
       <h2>Host home</h2>
       <Link to="/inventory/charge/charges">Charges</Link>
+      <Link to="/plain">Plain</Link>
+    </section>
+  );
+};
+
+const PlainPage = () => {
+  return (
+    <section data-testid="plain" className="charge-box">
+      <h2>Charges (plain route)</h2>
     </section>
   );
 };
@@ -74,7 +88,10 @@ createRoot(root).render(
         container={application}
         suspense={<p>Loading</p>}
         resources={[{ name: 'home', list: HostHome }]}
-        routes={[{ path: 'inventory/charge/*', element: <ChargePage /> }]}
+        routes={[
+          { path: 'inventory/charge/*', element: <ChargePage /> },
+          { path: 'plain', element: <PlainPage /> },
+        ]}
       />
     </ForeignHostProvider>
   </ApplicationContext.Provider>,
