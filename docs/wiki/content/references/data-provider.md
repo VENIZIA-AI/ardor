@@ -88,7 +88,14 @@ export const queryFilter = { where: { status: 'active' }, order: ['price DESC'],
 - **Extra params:** defined keys on `params` other than `pagination`, `sort`, `filter`, `meta`, and `signal` go into `filter`. They do not override existing `where` keys.
 - **References:** for `getManyReference`, `target` and `id` become `where[target] = id`.
 - **Unknown keys:** IGNIS refuses filter keys it does not know and `where` keys that are not model columns.
-- **Totals:** parsed from `Content-Range: <unit> <start>-<end>/<total>`. Cross-origin browsers need `Access-Control-Expose-Headers`. Missing or `*` totals fall back to `data.length`.
+
+## Totals from `Content-Range`
+
+`getList` and `getManyReference` read the total from the response header `Content-Range: <unit> <start>-<end>/<total>`.
+
+- A browser on another origin sees the header only when the server lists it in `Access-Control-Expose-Headers`.
+- A missing total, or `*`, falls back to `data.length`.
+- A backend that sends no `Content-Range`: use the [count provider](../extensions/count-provider), which asks `/{resource}/count`.
 
 ## Abort a request
 
