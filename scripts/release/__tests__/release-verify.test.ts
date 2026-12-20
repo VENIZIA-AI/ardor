@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-
 import { ReleaseVerify } from '../release-verify';
 
 const noSleep = async () => {};

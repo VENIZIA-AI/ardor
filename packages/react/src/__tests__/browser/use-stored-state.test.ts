@@ -1,6 +1,5 @@
-import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test';
+import { useStoredState } from '#src/browser/use-stored-state';
 import { act, cleanup, renderHook } from '@testing-library/react';
-
 import {
   BrowserStorage,
   type IStorageCodec,
@@ -8,8 +7,8 @@ import {
   StorageCodec,
 } from '@venizia/ardor-kernel';
 import { FakeStorage } from '@venizia/ardor-kernel/testing';
-import { useStoredState } from '#src/browser/use-stored-state';
 import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
+import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test';
 
 const millis = (value: number): IDuration => {
   return { value, unit: DurationUnits.MILLISECOND };

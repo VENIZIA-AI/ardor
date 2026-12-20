@@ -1,8 +1,6 @@
+import { getError } from '@venizia/ignis-inversion';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-
-import { getError } from '@venizia/ignis-inversion';
-
 import { REPOSITORY_ROOT } from '../../vite/fixture.ts';
 
 const MIGRATION_FILE = 'docs/wiki/content/changelogs/0.4.8/migration.yaml';

@@ -1,6 +1,5 @@
-import { join, resolve } from 'node:path';
-
 import type { Subprocess } from 'bun';
+import { join, resolve } from 'node:path';
 
 /** The folders, ports and Vite servers the foreign e2e files share. */
 export class E2EServers {

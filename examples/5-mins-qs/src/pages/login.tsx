@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
 import { useLogin, useNotify } from 'ra-core';
+import { type FormEvent, useState } from 'react';
 
 export const LoginPage = () => {
   const login = useLogin();

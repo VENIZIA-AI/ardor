@@ -1,8 +1,7 @@
+import { KernelUtilitiesTransform } from '#src/codemod/namespace/kernel-utilities.transform';
+import { Migration } from '#src/codemod/namespace/migration';
 import { describe, expect, test } from 'bun:test';
 import * as ts from 'typescript';
-
-import { Migration } from '#src/codemod/namespace/migration';
-import { KernelUtilitiesTransform } from '#src/codemod/namespace/kernel-utilities.transform';
 
 const run = (text: string) => {
   return KernelUtilitiesTransform.run({ ts, fileName: 'sample.ts', text, hooks: false });

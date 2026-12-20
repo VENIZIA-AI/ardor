@@ -1,8 +1,10 @@
-import { Parser } from '@venizia/ignis-helpers/core';
-import { type Container, inject } from '@venizia/ignis-inversion';
-import type { I18nProvider, TranslationMessages } from 'ra-core';
-import polyglotI18nProvider from 'ra-i18n-polyglot';
-
+import type { II18nProviderOptions } from '#src/common/index';
+import { FeatureMessagesHelper } from '#src/feature/messages.helper';
+import type { TFeature } from '#src/feature/registry';
+import { LazyLocale } from '#src/i18n/lazy-locale';
+import { LocaleSourcesHelper } from '#src/i18n/locale-sources.helper';
+import { englishMessages } from '#src/i18n/locales/index';
+import { mergeMessages } from '#src/i18n/merge-messages';
 import {
   BaseProvider,
   BrowserStorage,
@@ -11,13 +13,10 @@ import {
   LocalStorageKeys,
   StorageCodec,
 } from '@venizia/ardor-kernel';
-import type { II18nProviderOptions } from '#src/common/index';
-import { englishMessages } from '#src/i18n/locales/index';
-import { mergeMessages } from '#src/i18n/merge-messages';
-import type { TFeature } from '#src/feature/registry';
-import { FeatureMessagesHelper } from '#src/feature/messages.helper';
-import { LocaleSourcesHelper } from '#src/i18n/locale-sources.helper';
-import { LazyLocale } from '#src/i18n/lazy-locale';
+import { Parser } from '@venizia/ignis-helpers/core';
+import { type Container, inject } from '@venizia/ignis-inversion';
+import type { I18nProvider, TranslationMessages } from 'ra-core';
+import polyglotI18nProvider from 'ra-i18n-polyglot';
 
 /**
  * The options hold data (`i18nSources`, `languages`); the hooks are `resolveInitialLocale` and

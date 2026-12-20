@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-
 import { act, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ForeignHostContextProvider } from '../../../foreign/host/contexts/host.context.tsx';

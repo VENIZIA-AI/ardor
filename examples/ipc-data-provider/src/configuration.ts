@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 
+import { memoryTransport, TransportBindings, type TTransport } from '#src/transport';
 import {
   configuration,
   CoreBindings,
@@ -7,8 +8,6 @@ import {
   provide,
   type TAuthProviderOptions,
 } from '@venizia/ardor';
-
-import { memoryTransport, TransportBindings, type TTransport } from '#src/transport';
 
 // Listed by `AutoArtifacts`, never referenced by name: start() binds its @provide methods. It lives
 // apart from the entry because the scan imports it, and the entry starts the application.

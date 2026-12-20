@@ -1,9 +1,8 @@
+import Stock from '#src/stock.vue';
 import { AbstractForeignApplication, type IForeignDoMountOptions } from '@venizia/ardor/remote';
 import { getError } from '@venizia/ignis-inversion';
 import { InventoryCommands, InventoryContract, isCountArgs } from 'foreign-host/contract';
 import { type App, createApp } from 'vue';
-
-import Stock from '#src/stock.vue';
 
 const STOCK: Record<string, number> = { 'A-100': 8, 'V-200': 21 };
 

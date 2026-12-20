@@ -1,15 +1,15 @@
 import type { IDuration } from '@venizia/ignis-helpers/common';
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
-
 import { HTTP } from '@venizia/ignis-helpers/common';
+import { LoggerFactory, LogLevels } from '@venizia/ignis-helpers/core';
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { act, type ReactElement, StrictMode, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { ForeignHostContextProvider } from '../../../foreign/host/contexts/host.context.tsx';
 import {
   ForeignChannelHook,
   ForeignChannelLinks,
   type IChannelLink,
 } from '../../../foreign/host/channel/channel.hook.ts';
+import { ForeignHostContextProvider } from '../../../foreign/host/contexts/host.context.tsx';
 import { ForeignOutlet } from '../../../foreign/host/outlet/outlet.component.tsx';
 import {
   DirectIPCTransport,
@@ -21,7 +21,6 @@ import {
 import { ForeignCommands } from '../../../foreign/wire/index.ts';
 import { TestCommands, TestContract, TestEvents } from '../ipc/ipc.fixture.ts';
 import { expectIPCError, RecordingLogger, rejectionOf } from '../ipc/ipc.helper.ts';
-import { LoggerFactory, LogLevels } from '@venizia/ignis-helpers/core';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 import { makeProvider, makeRemotes } from '../support/mount.helper.ts';
 

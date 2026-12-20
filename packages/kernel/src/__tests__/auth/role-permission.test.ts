@@ -1,19 +1,18 @@
 import 'reflect-metadata';
 
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { BindingScopes } from '@venizia/ignis-inversion';
 import { restoreArtifactsAfterEach } from '#src/__tests__/support/artifact-registry';
-
 import { configuration, provide } from '#src/artifact/metadata';
 import { RolePermissionProvider } from '#src/auth/role-permission.provider';
 import { DefaultAuthService } from '#src/auth/service';
 import {
   CoreBindings,
   type IApplicationInfo,
-  LocalStorageKeys,
   type IPermissionProvider,
   type IRolePermissionProviderOptions,
+  LocalStorageKeys,
 } from '#src/common/index';
+import { BindingScopes } from '@venizia/ignis-inversion';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { DiscoveringTestApplication } from '../application/test-application.ts';
 
 class Roles {

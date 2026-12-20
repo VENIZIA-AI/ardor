@@ -1,5 +1,4 @@
 import type * as TS from 'typescript';
-
 import type { ICodemodInput, ICodemodResult } from '../cli/command.ts';
 import { CodemodSource, type ISourceEdit } from '../engine/source.ts';
 import type { IFinding, TTypeScript } from '../namespace/transform.ts';

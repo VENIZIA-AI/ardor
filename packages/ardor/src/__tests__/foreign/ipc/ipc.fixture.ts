@@ -1,5 +1,4 @@
 import { ConstClass } from '@venizia/ignis-helpers/common';
-
 import { type IIPCEvent, IPCContract } from '../../../foreign/ipc/index.ts';
 import { schemaOf } from './ipc.helper.ts';
 

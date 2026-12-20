@@ -1,6 +1,5 @@
 import type { Processor } from 'postcss';
 import type { Plugin } from 'vite';
-
 import { ForeignName } from '../foreign/wire/common/constants/index.ts';
 import { foreignScopeCss } from './foreign-scope-css.ts';
 

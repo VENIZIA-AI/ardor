@@ -1,12 +1,11 @@
 import 'reflect-metadata';
 
-import AutoArtifacts from '@venizia/ignis-boot/auto';
-
 import {
   BaseArdorApplication,
   type IApplicationInfo,
   type TArtifactIndexInput,
 } from '@venizia/ardor';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
 
 // The decorated classes live in their own files: the build lists every one under src/ in `AutoArtifacts`.
 export class FramedAdminApplication extends BaseArdorApplication {

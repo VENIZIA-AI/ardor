@@ -1,3 +1,5 @@
+import type { Subprocess } from 'bun';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 /**
  * Drives the foreign-host and foreign-remote examples in Chrome: the host's dev server on :5173 loads the
  * remote from :5174, first from `vite build` + `vite preview`, then from `vite dev`. The ports are the
@@ -15,11 +17,8 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-
-import type { Subprocess } from 'bun';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { E2EServers } from './servers.ts';
 import { type Browser, type CDPSession, chromium, type Page } from 'playwright-core';
+import { E2EServers } from './servers.ts';
 
 const { HOST_DIR, REMOTE_DIR, HOST_URL, MANIFEST_URL, SERVER_TIMEOUT } = E2EServers;
 const TOKEN = 'demo-token-for-inventory';

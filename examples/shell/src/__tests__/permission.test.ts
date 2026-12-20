@@ -1,12 +1,10 @@
 import 'reflect-metadata';
 
-import { afterEach, describe, expect, test } from 'bun:test';
-
+import { Roles } from '#src/constants/shell';
 import { CatalogAccess } from '@shell-example/catalog';
 import { OrdersAccess } from '@shell-example/orders';
 import { CoreBindings, type IPermissionProvider } from '@venizia/ardor';
-
-import { Roles } from '#src/constants/shell';
+import { afterEach, describe, expect, test } from 'bun:test';
 import { startShell } from './shell';
 
 const CHECKS = {

@@ -1,15 +1,13 @@
 import 'reflect-metadata';
 
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
-
 import {
   AbstractArdorApplication,
   CoreBindings,
   type IApplicationInfo,
 } from '@venizia/ardor-kernel';
 import type { TClass } from '@venizia/ignis-helpers/common';
-import { ControllerTransports, controller } from '@venizia/ignis-kernel/metadata';
-
+import { controller, ControllerTransports } from '@venizia/ignis-kernel/metadata';
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { BaseIPCController, IPCComponent } from '../../../foreign/controller/index.ts';
 import { ForeignMount, type IForeignMounted } from '../../../foreign/host/mount/mount.ts';
 import {

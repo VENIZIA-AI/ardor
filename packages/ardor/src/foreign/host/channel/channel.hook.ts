@@ -1,17 +1,17 @@
+import type { IDuration } from '@venizia/ignis-helpers/common';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
+import { useMemo, useState } from 'react';
+import type { IIPCContract } from '../../ipc/contracts/contract.ts';
+import type { IIPCChannelHandleOptions } from '../../ipc/handle/channel.handle.ts';
 import {
   type IIPCChannel,
   type IIPCChannelHandle,
   IPCChannelHandle,
   IPCChannelStatuses,
 } from '../../ipc/index.ts';
-import type { IIPCChannelHandleOptions } from '../../ipc/handle/channel.handle.ts';
-import type { IIPCContract } from '../../ipc/contracts/contract.ts';
 import { ForeignScopes } from '../../wire/common/constants/index.ts';
 import type { IForeignLeaveAnswer } from '../../wire/common/types.ts';
 import { checkLeave } from './leave.ts';
-import type { IDuration } from '@venizia/ignis-helpers/common';
-import { LoggerFactory } from '@venizia/ignis-helpers/core';
-import { useMemo, useState } from 'react';
 
 /** Options of `checkLeave` on a host handle. */
 export interface IForeignCheckLeaveOptions {

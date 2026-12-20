@@ -1,7 +1,7 @@
-import { afterEach, beforeEach } from 'bun:test';
 import type { IArtifactIndex } from '@venizia/ignis-kernel';
 import type { IArtifactMetadata } from '@venizia/ignis-kernel/metadata';
 import { ArtifactTypes, MetadataRegistry } from '@venizia/ignis-kernel/metadata';
+import { afterEach, beforeEach } from 'bun:test';
 
 /**
  * Puts the process-wide artifact list back after each test of the suite it is called in: a class a

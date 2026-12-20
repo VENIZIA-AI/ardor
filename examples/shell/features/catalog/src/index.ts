@@ -1,5 +1,4 @@
 import { Feature } from '@venizia/ardor';
-
 import {
   CatalogAccess,
   CatalogFeature,
@@ -10,8 +9,8 @@ import {
 import { CatalogDataSource } from './datasources/catalog.datasource';
 import { catalogEnglish } from './messages/en';
 import { catalogVietnamese } from './messages/vi';
-import { CatalogSharePage } from './pages/share';
 import { ProductListPage } from './pages/product-list';
+import { CatalogSharePage } from './pages/share';
 import { ProductRepository } from './repositories/product.repository';
 
 export { CatalogAccess, CatalogPaths, CatalogPermissions } from './common/constants';

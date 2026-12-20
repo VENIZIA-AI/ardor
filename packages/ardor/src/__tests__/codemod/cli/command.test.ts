@@ -1,13 +1,12 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { ArdorCli } from '#src/codemod/cli/ardor.cli';
 import {
   AuthOptionsCommand,
   BaseApplicationImportCommand,
   DefaultProvidersCommand,
 } from '#src/codemod/cli/commands';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { makeScratch, removeScratch, writeFiles } from '../../vite/fixture.ts';
 
 const git = (opts: { cwd: string; args: string[] }) => {

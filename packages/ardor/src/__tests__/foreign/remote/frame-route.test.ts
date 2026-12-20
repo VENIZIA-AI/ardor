@@ -1,10 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
-
 import { IPCChannel } from '../../../foreign/ipc/channel/channel.ts';
+import { ForeignEvents } from '../../../foreign/ipc/common/constants/index.ts';
+import { ForeignContract } from '../../../foreign/ipc/contracts/foreign.contract.ts';
 import { IPCContract } from '../../../foreign/ipc/index.ts';
 import { PortIPCTransport } from '../../../foreign/ipc/transports/port.transport.ts';
-import { ForeignContract } from '../../../foreign/ipc/contracts/foreign.contract.ts';
-import { ForeignEvents } from '../../../foreign/ipc/common/constants/index.ts';
 import { ForeignFrame } from '../../../foreign/remote/index.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 

@@ -1,10 +1,9 @@
-import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bun:test';
-
 import { DurationUnits } from '@venizia/ignis-helpers/common';
-import { ForeignCommands, ForeignFrame } from '../../../foreign/remote/index.ts';
+import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bun:test';
 import { IPCChannel } from '../../../foreign/ipc/channel/channel.ts';
-import { PortIPCTransport } from '../../../foreign/ipc/transports/port.transport.ts';
 import { IPCChannelStatuses, IPCPortMessageTypes } from '../../../foreign/ipc/index.ts';
+import { PortIPCTransport } from '../../../foreign/ipc/transports/port.transport.ts';
+import { ForeignCommands, ForeignFrame } from '../../../foreign/remote/index.ts';
 import { ForeignFrameMessageTypes } from '../../../foreign/wire/index.ts';
 import { rejectionOf } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';

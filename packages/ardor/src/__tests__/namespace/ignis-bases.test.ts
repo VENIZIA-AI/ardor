@@ -1,10 +1,9 @@
-import { describe, expect, test } from 'bun:test';
-
 import { ArtifactApplication, BaseComponent, BaseProvider, BaseService } from '#src/index';
 import { ArtifactApplication as IgnisArtifactApplication } from '@venizia/ignis-kernel/application';
 import { BaseComponent as IgnisBaseComponent } from '@venizia/ignis-kernel/component';
 import { BaseProvider as IgnisBaseProvider } from '@venizia/ignis-kernel/provider';
 import { BaseService as IgnisBaseService } from '@venizia/ignis-kernel/service';
+import { describe, expect, test } from 'bun:test';
 
 describe('ARDOR bases are the IGNIS bases', () => {
   test('BaseComponent is IGNIS BaseComponent', () => {

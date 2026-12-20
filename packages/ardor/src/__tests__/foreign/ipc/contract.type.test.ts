@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-
 import type {
   IIPCChannel,
-  IIPCServer,
   IIPCContract,
+  IIPCServer,
   TIPCCommandArgs,
   TIPCCommandResult,
   TIPCContract,

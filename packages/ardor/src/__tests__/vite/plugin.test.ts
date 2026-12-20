@@ -1,13 +1,10 @@
+import { buildInfoFile } from '#src/vite/build-info.plugin';
+import type { IBuildInfoFile } from '@venizia/ardor-kernel';
+import { BuildInfoEnvironmentKeys, BuildInfoResolver } from '@venizia/ignis-boot/build-info';
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-
-import type { IBuildInfoFile } from '@venizia/ardor-kernel';
-import { BuildInfoEnvironmentKeys, BuildInfoResolver } from '@venizia/ignis-boot/build-info';
 import { build, createServer, type ViteDevServer } from 'vite';
-
-import { buildInfoFile } from '#src/vite/build-info.plugin';
-
 import { makeScratch, removeScratch, writeFiles } from './fixture.ts';
 
 const appFiles = {

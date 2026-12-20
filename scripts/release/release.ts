@@ -31,13 +31,13 @@
 
 import { isTrustedPublishWorkflow } from './release-gates';
 import { type IPlannedPackage, ReleasePlan } from './release-plan';
+import { ReleaseVerify } from './release-verify';
 import {
   isReleaseVersion,
-  ReleaseKinds,
   readReleaseArgs,
+  ReleaseKinds,
   type TReleaseKind,
 } from './release-version';
-import { ReleaseVerify } from './release-verify';
 import { waitForCompletion } from './release-wait';
 
 interface IPackageState extends IPlannedPackage {

@@ -1,5 +1,3 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-
 import { DefaultAuthProvider, type TSessionClearReason } from '#src/auth/provider';
 import {
   BrowserStorage,
@@ -11,6 +9,7 @@ import {
 import { FakeStorage } from '@venizia/ardor-kernel/testing';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { BindingKey, Container } from '@venizia/ignis-inversion';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
 class RecordingAuthProvider extends DefaultAuthProvider {
   started: Array<{ token: IAuthTokenRecord; user: IStoredAuthUser }> = [];

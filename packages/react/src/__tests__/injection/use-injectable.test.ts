@@ -1,10 +1,5 @@
 import 'reflect-metadata';
 
-import { describe, expect, spyOn, test } from 'bun:test';
-import React from 'react';
-import { renderHook } from '@testing-library/react';
-import { BindingKey, BindingScopes, Container } from '@venizia/ignis-inversion';
-import { CoreBindings, service } from '@venizia/ardor-kernel';
 import { ApplicationContext } from '#src/application/context';
 import {
   type IUseInjectableByKey,
@@ -12,6 +7,11 @@ import {
   useApplicationContainer,
   useInjectable,
 } from '#src/injection/use-injectable';
+import { renderHook } from '@testing-library/react';
+import { CoreBindings, service } from '@venizia/ardor-kernel';
+import { BindingKey, BindingScopes, Container } from '@venizia/ignis-inversion';
+import { describe, expect, spyOn, test } from 'bun:test';
+import React from 'react';
 
 interface ITestApp {
   readonly id: string;

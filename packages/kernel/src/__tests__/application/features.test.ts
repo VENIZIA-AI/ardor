@@ -1,13 +1,11 @@
 import { BindingKey } from '@venizia/ignis-inversion';
 import 'reflect-metadata';
-import { BaseComponent } from '@venizia/ignis-kernel/component';
-
-import { describe, expect, test } from 'bun:test';
-
-import { TestArdorApplication } from './test-application.ts';
 import { component, configuration, provide, service } from '#src/artifact/metadata';
 import { CoreBindings, type IApplicationInfo, type IFeatureBase } from '#src/common/index';
 import { Rejection } from '@venizia/dev-configs/testing';
+import { BaseComponent } from '@venizia/ignis-kernel/component';
+import { describe, expect, test } from 'bun:test';
+import { TestArdorApplication } from './test-application.ts';
 
 @configuration()
 class InventoryConfiguration {

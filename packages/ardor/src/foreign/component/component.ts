@@ -4,12 +4,12 @@ import { HTTP, type IDuration, type TValueOrPromise } from '@venizia/ignis-helpe
 import type { IHTTPRetryOptions } from '@venizia/ignis-helpers/core';
 import { type Container, getError } from '@venizia/ignis-inversion';
 import { createElement, type ReactElement, type ReactNode } from 'react';
-import { ForeignDurations } from '../wire/durations.ts';
+import { IPCBindingKeys } from '../controller/common/keys.ts';
 import { preferDefined } from '../host/common/prefer-defined.ts';
+import type { IForeignFallback, IForeignIdentity } from '../host/common/types.ts';
 import { ForeignHostContextProvider } from '../host/contexts/host.context.tsx';
 import { ForeignRemotes } from '../host/remotes/remotes.ts';
-import type { IForeignFallback, IForeignIdentity } from '../host/common/types.ts';
-import { IPCBindingKeys } from '../controller/common/keys.ts';
+import { ForeignDurations } from '../wire/durations.ts';
 import { ForeignErrorCodes, type IForeignRemote, type TForeignHeartbeat } from '../wire/index.ts';
 
 /** Options of `ForeignComponent`: the remotes of the host, and what every outlet of the shell shares. */

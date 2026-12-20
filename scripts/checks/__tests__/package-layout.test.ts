@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-
 import { findLayoutViolations, MIGRATED } from '../package-layout';
 
 const ALL = ['kernel', 'react', 'admin', 'ardor'];

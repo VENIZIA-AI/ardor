@@ -1,3 +1,4 @@
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { IPCErrorCodes } from '../../ipc/common/constants/index.ts';
 import { IPCErrorFactory } from '../../ipc/common/errors.ts';
 import type {
@@ -14,7 +15,6 @@ import type {
   TIPCCommandHandler,
   TIPCEventHandler,
 } from '../../ipc/server/server.ts';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 
 /** What the handler of a command receives: the caller, the args as the schema parsed them, and the abort signal of the channel. */
 export interface IIPCRouteContext<C extends IIPCCommand> {

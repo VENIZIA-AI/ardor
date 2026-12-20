@@ -1,6 +1,5 @@
-import { getError } from '@venizia/ignis-inversion';
-
 import type { IStorageCodec } from '#src/common/index';
+import { getError } from '@venizia/ignis-inversion';
 
 /**
  * The codecs `BrowserStorage` takes, in place of its JSON default.

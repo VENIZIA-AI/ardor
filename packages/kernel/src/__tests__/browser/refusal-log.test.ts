@@ -1,9 +1,7 @@
-import { describe, expect, spyOn, test } from 'bun:test';
-
-import { LoggerFactory } from '@venizia/ignis-helpers/core';
-
-import { FakeStorage } from '#src/testing/index';
 import { BrowserClipboard, BrowserStorage } from '#src/browser/index';
+import { FakeStorage } from '#src/testing/index';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
+import { describe, expect, spyOn, test } from 'bun:test';
 
 describe('a refusal the browser utilities absorb', () => {
   test('BrowserStorage logs the error name at debug, never its message', () => {

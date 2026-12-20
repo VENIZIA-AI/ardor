@@ -1,6 +1,6 @@
-import { getError } from '@venizia/ignis-inversion';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import { Parser } from '@venizia/ignis-helpers/core';
+import { getError } from '@venizia/ignis-inversion';
 
 /**
  * The name `config.js` writes the runtime config under: `window.__APP_CONFIG__`, a record of strings.

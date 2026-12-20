@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import { ListFilterBuilder } from '#src/data/list-filter.builder';
+import { describe, expect, test } from 'bun:test';
 
 describe('ListFilterBuilder.build', () => {
   test('turns pagination, sort and plain filter keys into the IGNIS filter', () => {

@@ -1,6 +1,5 @@
-import type { TArtifactIndexInput } from '@venizia/ignis-kernel';
-
 import { AbstractArdorApplication } from '#src/application/abstract';
+import type { TArtifactIndexInput } from '@venizia/ignis-kernel';
 import { discoveredIndex } from '../support/artifact-registry.ts';
 
 /** The application the kernel tests extend: the kernel binds no default provider, so it adds nothing. It registers only what a test lists. */

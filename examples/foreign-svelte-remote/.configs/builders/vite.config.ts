@@ -1,6 +1,6 @@
 import { federation } from '@module-federation/vite';
-import { foreignScope } from '@venizia/ardor/vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { foreignScope } from '@venizia/ardor/vite';
 import { defineConfig } from 'vite';
 
 const PORT = 5176;

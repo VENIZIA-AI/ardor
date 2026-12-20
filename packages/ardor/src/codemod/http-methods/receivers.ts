@@ -1,6 +1,5 @@
-import type * as TS from 'typescript';
-
 import type { TConstValue } from '@venizia/ignis-helpers/common';
+import type * as TS from 'typescript';
 import { CodemodSource } from '../engine/source.ts';
 import type { TTypeScript } from '../namespace/transform.ts';
 

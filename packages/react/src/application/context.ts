@@ -1,8 +1,6 @@
-import React from 'react';
-
-import type { Container } from '@venizia/ignis-inversion';
-
 import type { ILogger } from '@venizia/ignis-helpers/core';
+import type { Container } from '@venizia/ignis-inversion';
+import React from 'react';
 
 /** What `ApplicationContext` carries; both are `null` outside a provider. */
 export interface IApplicationContextValue {

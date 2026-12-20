@@ -1,3 +1,5 @@
+import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { ForeignDurations } from '../../wire/durations.ts';
 import { IPCChannel } from '../channel/channel.ts';
 import { IPCChannelStatuses, IPCCloseReasons, IPCErrorCodes } from '../common/constants/index.ts';
 import { IPCErrorFactory } from '../common/errors.ts';
@@ -10,8 +12,6 @@ import type {
 } from '../common/types.ts';
 import type { IIPCCommand, IIPCContract, IIPCEvent } from '../contracts/contract.ts';
 import type { IIPCTransport } from '../transports/transport.ts';
-import { ForeignDurations } from '../../wire/durations.ts';
-import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
 
 /** What a command handler receives. On the validating side `args` has passed the contract's schema. */
 export interface IIPCCommandContext {

@@ -1,21 +1,19 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { join } from 'node:path';
-
-import * as admin from '@venizia/ardor-admin';
-import * as kernel from '@venizia/ardor-kernel';
-
 import * as umbrella from '#src/index';
 import {
   AbstractArdorApplication,
   Ardor,
   BaseArdorApplication,
   CoreBindings,
-  useInjectable,
-  useProvider,
   type IAuthProvider,
   type IDataProvider,
+  useInjectable,
+  useProvider,
 } from '#src/index';
-import { makeScratch, REPOSITORY_ROOT, removeScratch, writeFiles } from '../vite/fixture.ts';
+import * as admin from '@venizia/ardor-admin';
+import * as kernel from '@venizia/ardor-kernel';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { join } from 'node:path';
+import { makeScratch, removeScratch, REPOSITORY_ROOT, writeFiles } from '../vite/fixture.ts';
 
 const HOOK_NAME = /^use[A-Z]/;
 

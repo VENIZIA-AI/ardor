@@ -1,9 +1,8 @@
+import { Counter } from '#src/counter';
 import { AbstractForeignApplication, type IForeignDoMountOptions } from '@venizia/ardor/remote';
 import { getError } from '@venizia/ignis-inversion';
 import { InventoryCommands, InventoryContract, isCountArgs } from 'foreign-host/contract';
 import { h, render } from 'preact';
-
-import { Counter } from '#src/counter';
 
 const COUNTER: Record<string, number> = { 'A-100': 11, 'P-400': 2 };
 

@@ -1,5 +1,4 @@
 import { join } from 'node:path';
-
 import { build, type Plugin } from 'vite';
 
 // Builds the remote with its own Vite config into the folder given first. The second argument

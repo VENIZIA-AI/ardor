@@ -1,6 +1,5 @@
 import { Feature } from '@venizia/ardor';
 import { lazy } from 'react';
-
 import {
   OrdersAccess,
   OrdersFeature,

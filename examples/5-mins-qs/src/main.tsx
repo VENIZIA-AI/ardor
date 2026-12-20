@@ -1,12 +1,11 @@
 import 'reflect-metadata';
 
-import { ArdorApplication } from '@venizia/ardor';
-import { createRoot } from 'react-dom/client';
-import { ListBase } from 'ra-core';
-
 import { Application } from '#src/application';
 import { LoginPage } from '#src/pages/login';
 import { ProductList } from '#src/pages/product-list';
+import { ArdorApplication } from '@venizia/ardor';
+import { ListBase } from 'ra-core';
+import { createRoot } from 'react-dom/client';
 
 const application = new Application();
 

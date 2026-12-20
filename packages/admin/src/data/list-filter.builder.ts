@@ -1,8 +1,7 @@
+import type { ICustomParams } from '@venizia/ardor-kernel';
 import type { TFilter } from '@venizia/ignis-filter';
 import type { TExtraRequest } from '@venizia/ignis-kernel/repository';
 import type { GetListParams } from 'ra-core';
-
-import type { ICustomParams } from '@venizia/ardor-kernel';
 
 /**
  * The IGNIS filter a list request sends. IGNIS refuses a filter key it does not have.

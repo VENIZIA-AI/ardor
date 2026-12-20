@@ -1,9 +1,9 @@
 import {
   Ardor,
   BindingKey,
+  type TUseTranslateFn,
   useInjectable,
   useTranslate,
-  type TUseTranslateFn,
 } from '@venizia/ardor';
 
 // A type-level check, never imported or run: `tsc` (the `typecheck` script) is the test. The

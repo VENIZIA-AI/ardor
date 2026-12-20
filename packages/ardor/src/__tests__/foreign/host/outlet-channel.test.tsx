@@ -1,13 +1,12 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bun:test';
-
 import { act, type ReactElement, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { ForeignHostContextProvider } from '../../../foreign/host/contexts/host.context.tsx';
 import type { IForeignOutletMountedOptions } from '../../../foreign/host/common/types.ts';
+import { ForeignHostContextProvider } from '../../../foreign/host/contexts/host.context.tsx';
 import { ForeignOutlet } from '../../../foreign/host/outlet/outlet.component.tsx';
 import { IPCChannelStatuses, IPCServer } from '../../../foreign/ipc/index.ts';
-import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 import { TestCommands, type TestContract } from '../ipc/ipc.fixture.ts';
+import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 import { makeProvider, makeRemotes } from '../support/mount.helper.ts';
 
 beforeAll(() => {

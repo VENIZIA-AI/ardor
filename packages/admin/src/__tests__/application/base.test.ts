@@ -1,18 +1,9 @@
 import 'reflect-metadata';
 
-import { describe, expect, test } from 'bun:test';
-import {
-  BindingKey,
-  BindingScopes,
-  type Container,
-  inject,
-  type TClass,
-} from '@venizia/ignis-inversion';
 import { restoreArtifactsAfterEach } from '#src/__tests__/support/artifact-registry';
-
 import { BaseArdorApplication } from '#src/application/index';
-import type { IDataProvider } from '#src/common/index';
 import { ApplicationProvider } from '#src/application/providers';
+import type { IDataProvider } from '#src/common/index';
 import { CountRestDataProvider } from '#src/data/count-rest.provider';
 import {
   configuration,
@@ -23,6 +14,14 @@ import {
   provide,
   type TAuthProviderOptions,
 } from '@venizia/ardor-kernel';
+import {
+  BindingKey,
+  BindingScopes,
+  type Container,
+  inject,
+  type TClass,
+} from '@venizia/ignis-inversion';
+import { describe, expect, test } from 'bun:test';
 
 class Sources {
   static readonly PROVIDE = '@provide';

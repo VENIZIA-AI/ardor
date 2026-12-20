@@ -1,11 +1,9 @@
 import 'reflect-metadata';
 
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
-
-import { LocalStorageKeys } from '@venizia/ardor';
-
 import { Locales } from '#src/constants/shell';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { LocalStorageKeys } from '@venizia/ardor';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { blockNetwork, renderShell, startShell } from './shell';
 
 describe('the sign-in page', () => {

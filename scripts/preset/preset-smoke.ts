@@ -49,11 +49,9 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
-
 import { type BrowserContext, chromium } from 'playwright-core';
-
-import { isTarballLag, TARBALL_LAG_DELAYS_SECONDS } from '../release/release-gates';
 import type { TConstValue } from '../const-value';
+import { isTarballLag, TARBALL_LAG_DELAYS_SECONDS } from '../release/release-gates';
 import { makeScratch } from '../scratch';
 import { DeclaredImports } from './declared-imports';
 

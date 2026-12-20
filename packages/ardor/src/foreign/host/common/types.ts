@@ -1,3 +1,5 @@
+import type { IDuration } from '@venizia/ignis-helpers/common';
+import type { ReactNode } from 'react';
 import type { IIPCTypedChannel, ILooseIPCContract } from '../../ipc/common/types.ts';
 import type { IIPCContract } from '../../ipc/contracts/contract.ts';
 import type { IIPCServer } from '../../ipc/server/server.ts';
@@ -8,8 +10,6 @@ import type {
 } from '../../wire/common/types.ts';
 import type { IForeignChannelHandle } from '../channel/channel.hook.ts';
 import type { IForeignGetOptions, IForeignLoadOptions } from '../remotes/remotes.ts';
-import type { IDuration } from '@venizia/ignis-helpers/common';
-import type { ReactNode } from 'react';
 
 /** What the host needs of `ForeignRemotes`; the class satisfies it, a test can stand in. */
 export interface IForeignRemotesLike {

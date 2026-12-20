@@ -1,16 +1,14 @@
 import 'reflect-metadata';
 
-import { afterEach, describe, expect, test } from 'bun:test';
-
+import { AdminConfiguration } from '#src/configurations/admin.configuration';
 import {
   BaseArdorApplication,
   CoreBindings,
-  RUNTIME_CONFIG_GLOBAL,
   type IApplicationInfo,
   type IFeatureBase,
+  RUNTIME_CONFIG_GLOBAL,
 } from '@venizia/ardor';
-
-import { AdminConfiguration } from '#src/configurations/admin.configuration';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 // The class list is given by hand, so this test names exactly what it binds; boot.test.ts boots the real Application.
 class TestApplication extends BaseArdorApplication {

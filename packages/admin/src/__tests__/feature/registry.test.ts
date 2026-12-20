@@ -1,13 +1,12 @@
-import { afterEach, describe, expect, test } from 'bun:test';
-import React from 'react';
-import { cleanup, renderHook } from '@testing-library/react';
-
 import { Feature, type TFeature } from '#src/feature/registry';
 import { useFeatures } from '#src/feature/use-features';
-import { BaseHelper } from '@venizia/ignis-helpers/core';
+import { cleanup, renderHook } from '@testing-library/react';
 import { CoreBindings } from '@venizia/ardor-kernel';
 import { ApplicationContext } from '@venizia/ardor-react';
+import { BaseHelper } from '@venizia/ignis-helpers/core';
 import { Container } from '@venizia/ignis-inversion';
+import { afterEach, describe, expect, test } from 'bun:test';
+import React from 'react';
 
 const List = () => {
   return null;

@@ -1,8 +1,7 @@
-import { describe, expect, test } from 'bun:test';
-import * as ts from 'typescript';
-
 import { DurationTransform } from '#src/codemod/namespace/duration.transform';
 import { Migration } from '#src/codemod/namespace/migration';
+import { describe, expect, test } from 'bun:test';
+import * as ts from 'typescript';
 
 const run = (text: string) => {
   return DurationTransform.run({ ts, fileName: 'sample.ts', text, hooks: false });

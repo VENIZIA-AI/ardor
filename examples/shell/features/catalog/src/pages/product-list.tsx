@@ -1,6 +1,5 @@
 import { useTranslate } from '@venizia/ardor';
 import { ListBase, useListContext } from 'ra-core';
-
 import { CatalogAccess, type IProduct } from '../common/constants';
 
 const ProductRows = () => {

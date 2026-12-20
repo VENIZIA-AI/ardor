@@ -1,9 +1,8 @@
+import { CatalogAccess } from '@shell-example/catalog/constants';
+import { OrdersAccess, OrderStatuses } from '@shell-example/orders/constants';
 // A stand-in for the IGNIS API the shell talks to: sign-in for two users, and the two resources with the
 // list contract ARDOR's data provider reads (JSON rows + `content-range: records a-b/total`).
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { CatalogAccess } from '@shell-example/catalog/constants';
-import { OrdersAccess, OrderStatuses } from '@shell-example/orders/constants';
-
 import { Roles } from '../src/constants/shell';
 
 type TRow = Record<string, string | number>;

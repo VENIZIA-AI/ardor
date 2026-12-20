@@ -1,9 +1,3 @@
-import { describe, expect, test } from 'bun:test';
-import { dirname, join } from 'node:path';
-
-import * as umbrella from '#src/index';
-import * as repository from '#src/repository/index';
-import { Ardor } from '#src/index';
 import {
   ClassRenames,
   FunctionRenames,
@@ -12,6 +6,11 @@ import {
   MemberRenames,
   TypeExportRenames,
 } from '#src/codemod/namespace/renames';
+import * as umbrella from '#src/index';
+import { Ardor } from '#src/index';
+import * as repository from '#src/repository/index';
+import { describe, expect, test } from 'bun:test';
+import { dirname, join } from 'node:path';
 
 const exported: Record<string, unknown> = { ...umbrella, ...repository };
 

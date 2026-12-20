@@ -1,5 +1,5 @@
-import type { TIPCRateLimit } from '../types.ts';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
+import type { TIPCRateLimit } from '../types.ts';
 
 /** The limit of a channel, an app and a remote entry that name none: 100 messages in each second. */
 export class IPCRateLimits {

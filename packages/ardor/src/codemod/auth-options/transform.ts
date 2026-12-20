@@ -1,5 +1,4 @@
 import type * as TS from 'typescript';
-
 import type { ICodemodInput, ICodemodResult } from '../cli/command.ts';
 import { ProvideScan } from '../engine/provide-scan.ts';
 import { CodemodSource, type ISourceEdit } from '../engine/source.ts';

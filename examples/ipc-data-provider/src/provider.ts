@@ -1,9 +1,10 @@
+import { TransportBindings, type TTransport } from '#src/transport';
 import {
   CoreBindings,
   DefaultRestDataProvider,
   type IApplicationInfo,
-  inject,
   type INetworkResponse,
+  inject,
   type IResponseSchema,
   type IRestDataProviderOptions,
   type IRestRequestOptions,
@@ -11,8 +12,6 @@ import {
   RequestBodyEncoder,
 } from '@venizia/ardor';
 import { HTTPHeader } from '@venizia/ignis-helpers/core';
-
-import { TransportBindings, type TTransport } from '#src/transport';
 
 // --- the provider: only `request()` changes. Every react-admin method, `send()`, the filter mapping
 // and `value()` come from the base class and end in this one call.

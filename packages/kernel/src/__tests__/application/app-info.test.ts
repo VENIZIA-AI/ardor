@@ -1,7 +1,6 @@
-import { describe, expect, test } from 'bun:test';
-import { Rejection } from '@venizia/dev-configs/testing';
-
 import { CoreBindings, type IApplicationInfo, type TValueOrPromise } from '#src/common/index';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { describe, expect, test } from 'bun:test';
 import { TestArdorApplication } from './test-application.ts';
 
 class InfoApplication extends TestArdorApplication {

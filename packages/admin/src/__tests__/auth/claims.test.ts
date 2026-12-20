@@ -1,7 +1,6 @@
-import { describe, expect, spyOn, test } from 'bun:test';
-import { BaseHelper, type ILogger, LoggerFactory, LogLevels } from '@venizia/ignis-helpers/core';
-
 import { DefaultAuthProvider } from '#src/auth/provider';
+import { BaseHelper, type ILogger, LoggerFactory, LogLevels } from '@venizia/ignis-helpers/core';
+import { describe, expect, spyOn, test } from 'bun:test';
 
 interface IClaimsReader {
   logger: ILogger;

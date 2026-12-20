@@ -1,12 +1,11 @@
-import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test';
-import { act, cleanup, renderHook } from '@testing-library/react';
-import { LoggerFactory } from '@venizia/ignis-helpers/core';
-
 import {
   type IUseCopyToClipboardOptions,
   useCopyToClipboard,
 } from '#src/browser/use-copy-to-clipboard';
+import { act, cleanup, renderHook } from '@testing-library/react';
 import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
+import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test';
 
 const millis = (value: number): IDuration => {
   return { value, unit: DurationUnits.MILLISECOND };

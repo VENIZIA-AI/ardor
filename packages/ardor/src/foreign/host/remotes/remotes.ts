@@ -1,16 +1,16 @@
+import { DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
+import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { Retry } from '@venizia/ignis-helpers/core';
+import type { IHTTPRetryOptions } from '@venizia/ignis-helpers/core';
+import { getError } from '@venizia/ignis-inversion';
 import type { TIPCRateLimit } from '../../ipc/common/types.ts';
-import { ForeignDurations } from '../../wire/durations.ts';
 import { ForeignErrorCodes, ForeignName } from '../../wire/common/constants/index.ts';
 import type {
   IForeignProvider,
   IForeignRemote,
   TForeignProvider,
 } from '../../wire/common/types.ts';
-import { DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
-import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { Retry } from '@venizia/ignis-helpers/core';
-import type { IHTTPRetryOptions } from '@venizia/ignis-helpers/core';
-import { getError } from '@venizia/ignis-inversion';
+import { ForeignDurations } from '../../wire/durations.ts';
 
 /** Options of `ForeignRemotes`. */
 export interface IForeignRemotesOptions {

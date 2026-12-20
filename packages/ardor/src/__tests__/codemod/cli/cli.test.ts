@@ -1,3 +1,5 @@
+import { NamespaceCommand } from '#src/codemod/cli/commands';
+import { Migration } from '#src/codemod/namespace/migration';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import {
   chmodSync,
@@ -11,9 +13,6 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-
-import { NamespaceCommand } from '#src/codemod/cli/commands';
-import { Migration } from '#src/codemod/namespace/migration';
 import { makeScratch, removeScratch, writeFiles } from '../../vite/fixture.ts';
 
 const OLD =

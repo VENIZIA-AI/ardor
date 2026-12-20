@@ -1,7 +1,6 @@
+import { HTTPMethodsTransform } from '#src/codemod/http-methods/transform';
 import { describe, expect, test } from 'bun:test';
 import * as ts from 'typescript';
-
-import { HTTPMethodsTransform } from '#src/codemod/http-methods/transform';
 
 const run = (lines: string[]) => {
   return HTTPMethodsTransform.run({

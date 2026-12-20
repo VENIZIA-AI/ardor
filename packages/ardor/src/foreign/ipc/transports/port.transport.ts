@@ -1,7 +1,7 @@
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { IPCLogScopes, IPCMessageTypes, IPCPortMessageTypes } from '../common/constants/index.ts';
 import type { TIPCMessage } from '../common/types.ts';
 import { AbstractIPCTransport } from './transport.ts';
-import { LoggerFactory } from '@venizia/ignis-helpers/core';
 
 const isMessage = (value: unknown): value is TIPCMessage => {
   return (

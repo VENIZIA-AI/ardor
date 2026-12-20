@@ -1,3 +1,21 @@
+import { BaseArdorApplication } from '#src/application/index';
+import { DefaultAuthProvider, type ILoginParams } from '#src/auth/provider';
+import type { IAuthProvider, IDataProvider } from '#src/common/index';
+import { DefaultRestDataProvider } from '#src/data/rest.provider';
+import {
+  CoreBindings,
+  DefaultAuthService,
+  type IApplicationInfo,
+  type IPermissionProvider,
+  type ISignInSession,
+  LocalStorageKeys,
+  NETWORK_TIMEOUT_CODE,
+  SESSION_CHANGED_CODE,
+  type TAuthProviderOptions,
+} from '@venizia/ardor-kernel';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
+import { BindingKey, Container, getError, inject, type TClass } from '@venizia/ignis-inversion';
 import {
   afterAll,
   afterEach,
@@ -5,28 +23,9 @@ import {
   beforeEach,
   describe,
   expect,
-  test,
   spyOn,
+  test,
 } from 'bun:test';
-import { LoggerFactory } from '@venizia/ignis-helpers/core';
-import { BindingKey, Container, getError, inject, type TClass } from '@venizia/ignis-inversion';
-
-import type { IAuthProvider, IDataProvider } from '#src/common/index';
-import { DefaultAuthProvider, type ILoginParams } from '#src/auth/provider';
-import { DefaultRestDataProvider } from '#src/data/rest.provider';
-import { BaseArdorApplication } from '#src/application/index';
-import {
-  CoreBindings,
-  DefaultAuthService,
-  type IApplicationInfo,
-  type TAuthProviderOptions,
-  type ISignInSession,
-  type IPermissionProvider,
-  LocalStorageKeys,
-  NETWORK_TIMEOUT_CODE,
-  SESSION_CHANGED_CODE,
-} from '@venizia/ardor-kernel';
-import { Rejection } from '@venizia/dev-configs/testing';
 
 interface IRecordedRequest {
   readonly method: string;

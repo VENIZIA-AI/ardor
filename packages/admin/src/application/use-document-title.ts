@@ -1,5 +1,5 @@
-import React from 'react';
 import type { TNullable } from '@venizia/ignis-helpers/common';
+import React from 'react';
 
 type TDocumentTitleSegment = TNullable<string | false>;
 

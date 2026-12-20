@@ -1,6 +1,5 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test';
-
 import type { IDuration } from '@venizia/ignis-helpers/common';
+import { beforeEach, describe, expect, mock, test } from 'bun:test';
 
 interface IRegisterCall {
   remotes: unknown;

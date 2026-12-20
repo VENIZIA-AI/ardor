@@ -1,8 +1,3 @@
-import { describe, expect, spyOn, test } from 'bun:test';
-
-import { FetchSchemaError, LoggerFactory } from '@venizia/ignis-helpers/core';
-import { getError } from '@venizia/ignis-inversion';
-
 import {
   type IResponseSchema,
   RequestCountData,
@@ -10,6 +5,9 @@ import {
   type TRequestType,
 } from '#src/common/index';
 import { NetworkResponseReader } from '#src/network/response.reader';
+import { FetchSchemaError, LoggerFactory } from '@venizia/ignis-helpers/core';
+import { getError } from '@venizia/ignis-inversion';
+import { describe, expect, spyOn, test } from 'bun:test';
 
 const SECRET = 'a-token-from-the-body';
 

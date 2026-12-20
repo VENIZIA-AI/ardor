@@ -1,12 +1,10 @@
-import { HTTP } from '@venizia/ignis-helpers/common';
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
-
+import { type IAuthTokenRecord, RequestTypes } from '#src/common/index';
+import { DefaultNetworkRequestService } from '#src/network/request.service';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { HTTPDataSource } from '@venizia/ignis-connectors/http';
+import { HTTP } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-inversion';
-
-import { DefaultNetworkRequestService } from '#src/network/request.service';
-import { type IAuthTokenRecord, RequestTypes } from '#src/common/index';
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 
 /**
  * The second HTTP client of ARDOR, IGNIS \`HTTPDataSource\` spread with \`getDataSourceAuth()\`, next to

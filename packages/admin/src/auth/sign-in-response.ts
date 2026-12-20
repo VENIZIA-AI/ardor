@@ -1,7 +1,6 @@
+import { App, type ISignInSession } from '@venizia/ardor-kernel';
 import { Parser } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
-
-import { App, type ISignInSession } from '@venizia/ardor-kernel';
 
 /** What a sign-in answers: its session, the claims of its token and its role names. `DefaultAuthProvider` calls it from the hooks of the same names. */
 export class SignInResponse {

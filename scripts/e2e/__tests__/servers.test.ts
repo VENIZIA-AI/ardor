@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-
 import { E2EServers } from '../servers.ts';
 
 const stops: Array<() => void> = [];

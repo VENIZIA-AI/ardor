@@ -17,7 +17,6 @@
 
 import { readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
-
 import { makeScratch } from '../scratch';
 
 const ROOT = resolve(import.meta.dir, '..', '..');

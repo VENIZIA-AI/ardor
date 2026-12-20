@@ -1,8 +1,3 @@
-import type { TIPCErrorHandler, TIPCRateLimit } from '../../ipc/common/types.ts';
-import { IPCServer } from '../../ipc/server/server.ts';
-import type { IIPCServer } from '../../ipc/server/server.ts';
-import { IPCBindingKeys, IPCControllerErrorCodes } from '../common/keys.ts';
-import { BaseIPCController } from '../controllers/base.controller.ts';
 import { CoreBindings } from '@venizia/ardor-kernel';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { IDuration } from '@venizia/ignis-helpers/common';
@@ -13,9 +8,14 @@ import { BaseComponent } from '@venizia/ignis-kernel/component';
 import {
   BindingNamespaces,
   ControllerTransports,
-  MetadataRegistry,
   inject,
+  MetadataRegistry,
 } from '@venizia/ignis-kernel/metadata';
+import type { TIPCErrorHandler, TIPCRateLimit } from '../../ipc/common/types.ts';
+import { IPCServer } from '../../ipc/server/server.ts';
+import type { IIPCServer } from '../../ipc/server/server.ts';
+import { IPCBindingKeys, IPCControllerErrorCodes } from '../common/keys.ts';
+import { BaseIPCController } from '../controllers/base.controller.ts';
 
 /** Options of `IPCComponent`. */
 export interface IIPCComponentOptions {

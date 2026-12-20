@@ -1,6 +1,5 @@
-import { afterEach, describe, expect, spyOn, test } from 'bun:test';
-
 import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import {
   DirectIPCTransport,
   type IIPCCommand,

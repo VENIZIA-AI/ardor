@@ -1,8 +1,9 @@
 import 'reflect-metadata';
 
-import { beforeEach, describe, expect, test } from 'bun:test';
-
-import { DiscoveringTestApplication } from './test-application.ts';
+import { restoreArtifactsAfterEach } from '#src/__tests__/support/artifact-registry';
+import type { IApplicationInfo } from '#src/common/index';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { BindingKey, BindingScopes } from '@venizia/ignis-inversion';
 import {
   component,
   configuration,
@@ -10,10 +11,8 @@ import {
   provide,
   service,
 } from '@venizia/ignis-kernel/metadata';
-import { BindingKey, BindingScopes } from '@venizia/ignis-inversion';
-import type { IApplicationInfo } from '#src/common/index';
-import { Rejection } from '@venizia/dev-configs/testing';
-import { restoreArtifactsAfterEach } from '#src/__tests__/support/artifact-registry';
+import { beforeEach, describe, expect, test } from 'bun:test';
+import { DiscoveringTestApplication } from './test-application.ts';
 
 class TestApplication extends DiscoveringTestApplication {
   getAppInfo(): IApplicationInfo {

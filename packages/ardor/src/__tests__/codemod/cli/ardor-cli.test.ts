@@ -1,7 +1,6 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-
 import { ArdorCli } from '#src/codemod/cli/ardor.cli';
 import { NamespaceCommand } from '#src/codemod/cli/commands';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
 describe('ardor', () => {
   let output: string[] = [];

@@ -1,7 +1,6 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import postcss, { type Node } from 'postcss';
 
 const BUILD_SCRIPT = join(import.meta.dir, 'build-remote.ts');

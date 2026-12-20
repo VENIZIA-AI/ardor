@@ -1,3 +1,4 @@
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { IPCErrorCodes } from '../common/constants/index.ts';
 import { IPCErrorFactory } from '../common/errors.ts';
 import type {
@@ -10,7 +11,6 @@ import type {
   TIPCInvokeOptions,
 } from '../common/types.ts';
 import type { IIPCContract } from '../contracts/contract.ts';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 
 /** Options of `listen` on a handle. */
 export interface IIPCHandleListenOptions<T extends IIPCContract, N extends TIPCEventNames<T>> {

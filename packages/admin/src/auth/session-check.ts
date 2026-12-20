@@ -1,8 +1,7 @@
-import { ApplicationError } from '@venizia/ignis-inversion';
-
-import { SESSION_CHANGED_CODE } from '@venizia/ardor-kernel';
 import type { IDataProvider } from '#src/common/index';
 import { WireMethods } from '#src/common/wire-methods';
+import { SESSION_CHANGED_CODE } from '@venizia/ardor-kernel';
+import { ApplicationError } from '@venizia/ignis-inversion';
 
 /** The `checkAuth` request of `DefaultAuthProvider` and the reading of the errors it and `checkError` get; none of it needs the state of the provider. */
 export class SessionCheck {

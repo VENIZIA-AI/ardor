@@ -1,5 +1,4 @@
 import type { AtRule, ChildNode, PluginCreator, Root } from 'postcss';
-
 import { ForeignAttributes, ForeignName } from '../foreign/wire/common/constants/index.ts';
 
 /** The options of the PostCSS step `foreignScopeCss`. */

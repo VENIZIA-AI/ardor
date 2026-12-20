@@ -1,9 +1,9 @@
+import type { ICodemodInput, ICodemodResult } from '../cli/command.ts';
 import { ClassRenameTransform } from './class-rename.transform.ts';
 import { DurationTransform } from './duration.transform.ts';
 import { KernelUtilitiesTransform } from './kernel-utilities.transform.ts';
 import { LoggerTransform } from './logger.transform.ts';
 import { NamespaceTransform } from './transform.ts';
-import type { ICodemodInput, ICodemodResult } from '../cli/command.ts';
 
 /**
  * Every pass of `ardor codemod namespace` over one file: the renames to class members and plain

@@ -1,4 +1,5 @@
 #!/usr/bin/env bun
+import { PurityManifest } from '@venizia/dev-configs/checks';
 /**
  * Installs packed tarballs into empty projects (hoisted and isolated) and loads every published
  * sub-path with Bun, Node ESM and a browser build. Named packages are packed together and installed
@@ -18,7 +19,6 @@ import {
 import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
 import { makeScratch } from '../../scratch';
-import { PurityManifest } from '@venizia/dev-configs/checks';
 import { PURITY_CLAIMS } from '../purity/manifest';
 import {
   assertEveryPackageClaimed,

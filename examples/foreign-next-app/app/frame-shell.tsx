@@ -5,7 +5,6 @@ import { InventoryCommands, InventoryContract } from 'foreign-host/contract';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-
 import { keepFrameHistoryInPlace } from './frame-history';
 import { FrameRouter } from './frame-router';
 

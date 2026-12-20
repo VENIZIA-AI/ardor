@@ -1,12 +1,11 @@
-import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { useDocumentVisibility } from '#src/browser/use-document-visibility';
+import { useOnlineStatus } from '#src/browser/use-online-status';
+import { useMediaQuery } from '#src/viewport/use-media-query';
 import { act, cleanup, renderHook } from '@testing-library/react';
+import { FakeMatchMedia } from '@venizia/ardor-kernel/testing';
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-
-import { FakeMatchMedia } from '@venizia/ardor-kernel/testing';
-import { useDocumentVisibility } from '#src/browser/use-document-visibility';
-import { useMediaQuery } from '#src/viewport/use-media-query';
-import { useOnlineStatus } from '#src/browser/use-online-status';
 
 let visibility: DocumentVisibilityState = 'visible';
 

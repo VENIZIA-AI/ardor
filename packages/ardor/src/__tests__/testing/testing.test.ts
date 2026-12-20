@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
-import { afterEach, describe, expect, test } from 'bun:test';
-
+import * as Testing from '#src/testing/index';
+import { assertArdorApplicationBoots } from '#src/testing/index';
 import {
   BaseArdorApplication,
   DefaultAuthProvider,
@@ -11,13 +11,12 @@ import {
 import {
   AbstractArdorApplication,
   CoreBindings,
-  inject,
   type IApplicationInfo,
+  inject,
 } from '@venizia/ardor-kernel';
-import { BindingKey, Container, getError } from '@venizia/ignis-inversion';
 import * as Kernel from '@venizia/ardor-kernel/testing';
-import * as Testing from '#src/testing/index';
-import { assertArdorApplicationBoots } from '#src/testing/index';
+import { BindingKey, Container, getError } from '@venizia/ignis-inversion';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 class Dependency {}
 

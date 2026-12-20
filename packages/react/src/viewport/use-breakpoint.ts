@@ -1,5 +1,4 @@
 import React from 'react';
-
 import { MediaQueryStore } from './media-query.store.ts';
 
 /**

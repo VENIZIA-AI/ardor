@@ -1,5 +1,4 @@
-import { ControllerTransports, controller } from '@venizia/ignis-kernel/metadata';
-
+import { controller, ControllerTransports } from '@venizia/ignis-kernel/metadata';
 import { BaseIPCController } from '../../../foreign/controller/index.ts';
 import { GuardedContract, TestContract } from '../ipc/ipc.fixture.ts';
 

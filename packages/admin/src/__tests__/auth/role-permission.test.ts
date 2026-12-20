@@ -1,13 +1,9 @@
 import 'reflect-metadata';
 
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { BindingScopes } from '@venizia/ignis-inversion';
-import type { IArtifactIndex } from '@venizia/ignis-kernel';
 import {
   discoveredIndex,
   restoreArtifactsAfterEach,
 } from '#src/__tests__/support/artifact-registry';
-
 import { BaseArdorApplication } from '#src/application/index';
 import type { IAuthProvider } from '#src/common/index';
 import {
@@ -19,6 +15,9 @@ import {
   provide,
   RolePermissionProvider,
 } from '@venizia/ardor-kernel';
+import { BindingScopes } from '@venizia/ignis-inversion';
+import type { IArtifactIndex } from '@venizia/ignis-kernel';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 class Roles {
   static readonly EDITOR = 'editor';

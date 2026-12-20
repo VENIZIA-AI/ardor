@@ -1,10 +1,3 @@
-import { HTTP } from '@venizia/ignis-helpers/common';
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
-
-import { Rejection } from '@venizia/dev-configs/testing';
-import { getError, ApplicationError } from '@venizia/ignis-inversion';
-
-import { DefaultNetworkRequestService } from '#src/network/request.service';
 import {
   App,
   type IAuthTokenRecord,
@@ -14,6 +7,11 @@ import {
   RequestTypes,
   type TRequestType,
 } from '#src/common/index';
+import { DefaultNetworkRequestService } from '#src/network/request.service';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { ApplicationError, getError } from '@venizia/ignis-inversion';
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 
 /**
  * What `doRequest` puts on the wire and how it reads the answer, on the cases the other network

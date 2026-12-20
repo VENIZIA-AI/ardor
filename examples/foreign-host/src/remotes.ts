@@ -1,10 +1,8 @@
+import { InventoryContract } from '#src/contract';
 import { ForeignFederation } from '@venizia/ardor/federation';
 import { ForeignFrame } from '@venizia/ardor/frame';
 import type { IForeignRemote } from '@venizia/ardor/host';
-
 import { DurationUnits } from '@venizia/ignis-helpers/common';
-
-import { InventoryContract } from '#src/contract';
 
 /** The remote's dev server or preview; see the remote's README. */
 const INVENTORY_ENTRY = 'http://localhost:5174/mf-manifest.json';

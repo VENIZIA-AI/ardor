@@ -1,8 +1,8 @@
-import { IPCErrorCodes } from './constants/index.ts';
-import type { TIPCErrorCode } from './types.ts';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 import type { ApplicationError } from '@venizia/ignis-inversion';
+import { IPCErrorCodes } from './constants/index.ts';
+import type { TIPCErrorCode } from './types.ts';
 
 /** An error as an `ERROR` message carries it: serialisable, with nothing of the failing handler's own text. */
 export interface IIPCWireError {

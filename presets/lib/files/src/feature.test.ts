@@ -1,15 +1,14 @@
 import 'reflect-metadata';
 
-import { describe, expect, test } from 'bun:test';
+import { feature } from '#src/feature';
 import {
   BaseArdorApplication,
-  Feature,
   CoreBindings,
+  Feature,
   type IApplicationInfo,
   type IFeatureBase,
 } from '@venizia/ardor';
-
-import { feature } from '#src/feature';
+import { describe, expect, test } from 'bun:test';
 
 class ProbeApplication extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {

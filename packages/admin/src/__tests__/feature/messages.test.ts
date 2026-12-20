@@ -1,10 +1,9 @@
-import { beforeEach, describe, expect, mock, test } from 'bun:test';
-import { Container } from '@venizia/ignis-inversion';
-
-import { Feature } from '#src/feature/registry';
 import { FeatureMessagesHelper } from '#src/feature/messages.helper';
+import { Feature } from '#src/feature/registry';
 import { DefaultI18nProvider } from '#src/i18n/provider';
 import { Rejection } from '@venizia/dev-configs/testing';
+import { Container } from '@venizia/ignis-inversion';
+import { beforeEach, describe, expect, mock, test } from 'bun:test';
 
 beforeEach(() => {
   localStorage.clear();

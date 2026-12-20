@@ -1,10 +1,9 @@
-import { afterEach, describe, expect, test } from 'bun:test';
-import React from 'react';
-import { CoreAdminContext, useLocaleState } from 'ra-core';
-import { MemoryRouter } from 'react-router-dom';
-import { act, cleanup, renderHook } from '@testing-library/react';
-
 import { useHtmlLang } from '#src/i18n/use-html-lang';
+import { act, cleanup, renderHook } from '@testing-library/react';
+import { afterEach, describe, expect, test } from 'bun:test';
+import { CoreAdminContext, useLocaleState } from 'ra-core';
+import React from 'react';
+import { MemoryRouter } from 'react-router-dom';
 
 interface IWrapperProps {
   children?: React.ReactNode;

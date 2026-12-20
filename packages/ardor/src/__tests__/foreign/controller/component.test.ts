@@ -1,7 +1,5 @@
 import 'reflect-metadata';
 
-import { afterEach, describe, expect, mock, test } from 'bun:test';
-
 import {
   AbstractArdorApplication,
   CoreBindings,
@@ -9,8 +7,14 @@ import {
   type TArtifactIndexInput,
 } from '@venizia/ardor-kernel';
 import type { TClass } from '@venizia/ignis-helpers/common';
-import { ControllerTransports, controller, MetadataRegistry } from '@venizia/ignis-kernel/metadata';
-
+import { controller, ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel/metadata';
+import { afterEach, describe, expect, mock, test } from 'bun:test';
+import {
+  type IIPCComponentOptions,
+  IPCBindingKeys,
+  IPCComponent,
+  IPCControllerErrorCodes,
+} from '../../../foreign/controller/index.ts';
 import {
   DirectIPCTransport,
   type IIPCChannel,
@@ -18,12 +22,6 @@ import {
   IPCChannel,
   IPCCloseReasons,
 } from '../../../foreign/ipc/index.ts';
-import {
-  type IIPCComponentOptions,
-  IPCBindingKeys,
-  IPCComponent,
-  IPCControllerErrorCodes,
-} from '../../../foreign/controller/index.ts';
 import {
   GuardedContract,
   LooseThemeChanged,

@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-
 import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import {
   ForeignFrame,
   ForeignFrameSandboxes,
@@ -16,6 +15,7 @@ import {
 } from '../../../foreign/ipc/index.ts';
 import type { TIPCRateLimit } from '../../../foreign/ipc/index.ts';
 import { PortIPCTransport } from '../../../foreign/ipc/transports/port.transport.ts';
+import { ForeignDurations } from '../../../foreign/wire/durations.ts';
 import {
   ForeignFrameMessageTypes,
   type IForeignProvider,
@@ -23,7 +23,6 @@ import {
   type IForeignRenderOptions,
   type TForeignHeartbeat,
 } from '../../../foreign/wire/index.ts';
-import { ForeignDurations } from '../../../foreign/wire/durations.ts';
 import { flush, rejectionOf } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 

@@ -1,7 +1,6 @@
+import { TallyApplication } from '#src/application';
 import { ForeignApplication } from '@venizia/ardor/remote';
 import { InventoryContract } from 'foreign-host/contract';
-
-import { TallyApplication } from '#src/application';
 
 export default ForeignApplication.from({
   name: 'tally',

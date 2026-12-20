@@ -1,16 +1,15 @@
+import { BindingKey, BindingScopes } from '@venizia/ignis-inversion';
 import type { IArtifactGroup, IArtifactIndex, TArtifactIndexInput } from '@venizia/ignis-kernel';
 import { BaseComponent } from '@venizia/ignis-kernel/component';
 import { ArtifactTypes } from '@venizia/ignis-kernel/metadata';
-import { BindingKey, BindingScopes } from '@venizia/ignis-inversion';
 import 'reflect-metadata';
 
-import { afterEach, describe, expect, test } from 'bun:test';
-
-import { TestArdorApplication } from './test-application.ts';
-import { LogWatch } from '../support/log-watch.ts';
 import { component, service } from '#src/artifact/metadata';
 import type { IApplicationInfo } from '#src/common/index';
 import { Rejection } from '@venizia/dev-configs/testing';
+import { afterEach, describe, expect, test } from 'bun:test';
+import { LogWatch } from '../support/log-watch.ts';
+import { TestArdorApplication } from './test-application.ts';
 
 @service()
 class IndexedService {}

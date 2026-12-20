@@ -1,25 +1,23 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-
 import { makeScratch } from '../../scratch';
 import { ReleaseChain, type TStep } from '../release-chain';
-
 import {
   duplicateCopies,
-  lockedVersions,
   exportTargets,
   isTarballLag,
   isTrustedPublishWorkflow,
+  lockedVersions,
   missingExportTargets,
   missingFromRegistry,
   nextTagsToHeal,
   parseChainReleased,
+  parsePublished,
   prereleaseRanges,
   shouldMoveHighest,
   TARBALL_LAG_DELAYS_SECONDS,
   unresolvedProtocols,
-  parsePublished,
   withPublished,
   workspaceMembers,
   workspaceStrays,

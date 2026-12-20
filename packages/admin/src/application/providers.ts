@@ -1,8 +1,7 @@
+import type { IAuthProvider, IDataProvider } from '#src/common/index';
+import { CoreBindings, type TAuthProviderOptions } from '@venizia/ardor-kernel';
 import { type Container, getError } from '@venizia/ignis-inversion';
 import type { I18nProvider } from 'ra-core';
-
-import { CoreBindings, type TAuthProviderOptions } from '@venizia/ardor-kernel';
-import type { IAuthProvider, IDataProvider } from '#src/common/index';
 
 interface IResolvedProviders {
   dataProvider: IDataProvider;

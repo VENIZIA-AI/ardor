@@ -1,13 +1,12 @@
 import 'reflect-metadata';
 
-import { describe, expect, test } from 'bun:test';
+import { restoreArtifactsAfterEach } from '#src/__tests__/support/artifact-registry';
+import { BaseComponent } from '#src/artifact/bases';
+import { CoreBindings, type IApplicationInfo } from '#src/common/index';
 import { BindingKey, type Container, inject } from '@venizia/ignis-inversion';
 import { component } from '@venizia/ignis-kernel/metadata';
-
+import { describe, expect, test } from 'bun:test';
 import { DiscoveringTestApplication } from './test-application.ts';
-import { restoreArtifactsAfterEach } from '#src/__tests__/support/artifact-registry';
-import { CoreBindings, type IApplicationInfo } from '#src/common/index';
-import { BaseComponent } from '#src/artifact/bases';
 
 interface ILabelOptions {
   label: string;

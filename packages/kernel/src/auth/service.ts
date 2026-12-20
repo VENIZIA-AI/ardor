@@ -1,20 +1,19 @@
-import { Parser } from '@venizia/ignis-helpers/core';
-import { getError, inject } from '@venizia/ignis-inversion';
-
+import { BaseService } from '#src/artifact/bases';
+import { BrowserStorage } from '#src/browser/storage';
+import { StorageCodec } from '#src/browser/storage-codec';
 import {
   CoreBindings,
   type IApplicationInfo,
   type IAuthTokenRecord,
-  type IStoredAuthUser,
   type IdType,
-  type ISignInSession,
   type IScopedKeys,
+  type ISignInSession,
+  type IStoredAuthUser,
   LocalStorageKeys,
   StorageAreas,
 } from '#src/common/index';
-import { BaseService } from '#src/artifact/bases';
-import { BrowserStorage } from '#src/browser/storage';
-import { StorageCodec } from '#src/browser/storage-codec';
+import { Parser } from '@venizia/ignis-helpers/core';
+import { getError, inject } from '@venizia/ignis-inversion';
 import { AuthTokenStore } from './token.store.ts';
 
 /** What a subscriber of `DefaultAuthService` is told: `isExternal` is a change another tab of the application made. */

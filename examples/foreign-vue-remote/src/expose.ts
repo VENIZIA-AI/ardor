@@ -1,7 +1,6 @@
+import { StockApplication } from '#src/application';
 import { ForeignApplication } from '@venizia/ardor/remote';
 import { InventoryContract } from 'foreign-host/contract';
-
-import { StockApplication } from '#src/application';
 
 export default ForeignApplication.from({
   name: 'stock',
