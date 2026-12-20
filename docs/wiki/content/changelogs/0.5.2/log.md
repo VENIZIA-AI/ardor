@@ -1,0 +1,21 @@
+---
+title: 0.5.2
+version: 0.5.2
+packages: ['@venizia/ardor-kernel', '@venizia/ardor-react', '@venizia/ardor-admin', '@venizia/ardor']
+summary: 'ARDOR 0.5.2 moves to TypeScript 7, removes the ardor codemod bin, and makes hook duration options throw on invalid values.'
+highlights:
+  - 'TypeScript 7 (^7.1.2) is the supported TypeScript version'
+  - 'The ardor bin and all codemods are removed; upgrade from 0.5.0 through 0.5.1 first'
+  - 'Hook duration options throw on render when given an unreadable value instead of falling back silently'
+---
+
+ARDOR 0.5.2 moves to TypeScript 7, removes the `ardor` codemod bin, and makes hook duration options throw on unreadable values. An app on 0.5.0 goes to 0.5.1 first and runs the codemods there; 0.5.2 has none.
+
+## Breaking
+
+- **The `ardor` bin and all codemods are removed** `ardor-codemod-removed` (`@venizia/ardor`, `@venizia/ardor-kernel`): the `ardor` binary and every codemod (`auth-options`, `base-application`, `build-info-options`, `default-providers`, `http-methods`, `namespace`, `no-auth`) are deleted. The optional `typescript` peer dependency of `@venizia/ardor` is removed with them, and the runtime error for removed `noAuth` options no longer mentions `bun run ardor codemod no-auth`. If you are upgrading from 0.5.0, upgrade to 0.5.1 first, run `bun run ardor codemod namespace` (use `--list` to see all codemods), and then upgrade to 0.5.2.
+- **TypeScript 7 is supported from 0.5.2** `typescript-7` (`@venizia/ardor-kernel`, `@venizia/ardor-react`, `@venizia/ardor-admin`, `@venizia/ardor`): ARDOR packages and presets move to TypeScript 7 (`^7.1.2`). The four packages declare no `typescript` peer; use `typescript` `^7.1.2`, the version they are built and tested on.
+
+## Fixed
+
+- **Hook duration options throw on unreadable values** `hook-durations-throw` (`@venizia/ardor-react`, `@venizia/ardor`): `useDebounce` `delay`, `useAutosave` `interval`, `useStoredState` `writeDelay`, and `useCopyToClipboard` `reset` now throw on render when given a value that cannot be read as an `IDuration`. This includes a bare number, an unknown unit, `NaN`, `Infinity`, `false`, `''`, or an object with a missing or text `value`, even when `enabled` is `false`. The error names the option and the expected shape. Before, unreadable values silently fell back to defaults. Omitting the option or passing `null` still uses the default (`useAutosave` with `interval: null` now uses its own 2 s default instead of the 500 ms debounce default), and `0` or negative values keep their 0.5.1 behaviour.
