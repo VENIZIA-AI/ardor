@@ -49,27 +49,36 @@ const readySchema = schemaOf<Record<string, never>>({
   },
 });
 
-/** An event of ARDOR's own: its fixed name and the schema of its data. */
-interface IForeignEvent<TName extends string, TData> {
-  readonly event: TName;
-  readonly schema: IIPCSchema<TData, TData>;
-}
-
-/** The shape of `ForeignContract`, written out so `tsc` 6 and 7 emit the same `.d.ts`. */
-interface IForeignContract {
+/**
+ * The events of ARDOR's own between a host and a framed app; an app's own events go in its own contract.
+ * The type is inline because a consumer's declaration file must be able to write it.
+ */
+export const ForeignContract: {
   readonly version: '1';
   readonly commands: {};
   readonly events: {
-    readonly ROUTE: IForeignEvent<typeof ForeignEvents.ROUTE, { path: string }>;
-    readonly NAVIGATE: IForeignEvent<typeof ForeignEvents.NAVIGATE, { path: string }>;
-    readonly RESIZE: IForeignEvent<typeof ForeignEvents.RESIZE, { height: number }>;
-    readonly ERROR: IForeignEvent<typeof ForeignEvents.ERROR, { message: string }>;
-    readonly READY: IForeignEvent<typeof ForeignEvents.READY, Record<string, never>>;
+    readonly ROUTE: {
+      readonly event: typeof ForeignEvents.ROUTE;
+      readonly schema: IIPCSchema<{ path: string }, { path: string }>;
+    };
+    readonly NAVIGATE: {
+      readonly event: typeof ForeignEvents.NAVIGATE;
+      readonly schema: IIPCSchema<{ path: string }, { path: string }>;
+    };
+    readonly RESIZE: {
+      readonly event: typeof ForeignEvents.RESIZE;
+      readonly schema: IIPCSchema<{ height: number }, { height: number }>;
+    };
+    readonly ERROR: {
+      readonly event: typeof ForeignEvents.ERROR;
+      readonly schema: IIPCSchema<{ message: string }, { message: string }>;
+    };
+    readonly READY: {
+      readonly event: typeof ForeignEvents.READY;
+      readonly schema: IIPCSchema<Record<string, never>, Record<string, never>>;
+    };
   };
-}
-
-/** The events of ARDOR's own between a host and a framed app; an app's own events go in its own contract. */
-export const ForeignContract: IForeignContract = IPCContract.define({
+} = IPCContract.define({
   contract: {
     version: '1',
     commands: {},

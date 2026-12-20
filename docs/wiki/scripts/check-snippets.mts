@@ -309,7 +309,7 @@ for (const [page, pageSnippets] of byPage) {
   );
 
   const run = Bun.spawnSync([TSC, '-p', project, '--pretty', 'false'], { cwd: dir });
-  const output = `${run.stdout.toString()}${run.stderr.toString()}`;
+  const output = `${run.stdout.toString()}\n${run.stderr.toString()}`;
   const lines = output.split('\n');
   const before = problems.length;
 

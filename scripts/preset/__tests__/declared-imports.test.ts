@@ -113,6 +113,20 @@ describe('DeclaredImports.undeclared', () => {
     ]);
   });
 
+  test('it finds an import or a require whose argument is a template without substitutions', async () => {
+    const folder = createApp({
+      manifest: { name: 'app' },
+      files: {
+        'src/a.ts': 'export const load = () => import(`tpl-dyn`);\n',
+        'src/b.cjs': 'const r = require(`tpl-req`);\n',
+      },
+    });
+
+    const found = await DeclaredImports.undeclared({ folder });
+
+    expect(found).toEqual(['tpl-dyn (src/a.ts)', 'tpl-req (src/b.cjs)']);
+  });
+
   test('an import in a comment or a string is not an import', async () => {
     const folder = createApp({
       manifest: { name: 'app' },

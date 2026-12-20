@@ -18,7 +18,7 @@ import {
   isImportDeclaration,
   isImportTypeNode,
   isLiteralTypeNode,
-  isStringLiteral,
+  isStringLiteralLikeNode,
   type Node,
   SyntaxKind,
 } from 'typescript/ast';
@@ -103,7 +103,7 @@ export class DeclaredImports {
     const found: string[] = [];
 
     const add = (literal: Node | undefined) => {
-      if (literal !== undefined && isStringLiteral(literal)) {
+      if (literal !== undefined && isStringLiteralLikeNode(literal)) {
         found.push(literal.text);
       }
     };
