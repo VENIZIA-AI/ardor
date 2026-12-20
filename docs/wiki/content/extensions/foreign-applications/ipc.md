@@ -1,38 +1,25 @@
 ---
 title: Channel between host and remote
-description: Define a contract, serve commands and events on both sides, call across the channel and ask a remote before the user leaves.
+description: Define a contract, serve commands and events on both sides, and call across the typed IPC channel.
 ---
 
 # Channel between host and remote
 
-Host and remote talk over one typed channel of commands (a call with a result) and events (a one-way message). Each mount gets its own channel, so two outlets of the same remote have two channels. Both sides share one contract.
+Host and remote share one typed channel of commands (request/response) and events (one-way). Each mount gets its own channel.
 
 ## Define a contract
 
-A contract is a value with a `version`, the commands one side serves and the events one side sends. Each command has an `args` schema (leave out `request` when it takes none) and a `response` schema. Each event has one schema. Names live in `ConstClass` classes, the IGNIS base class for groups of string constants.
-
-Put the contracts in one file that both sides import. Here the host serves `GET_AUTH_TOKEN` and sends `THEME_CHANGED`. The remote serves `COUNT_ITEMS` and sends `ITEM_SELECTED`.
+Put shared contracts in a file both sides import. Any Standard Schema library works (zod shown; ARDOR depends on none). Names live in `ConstClass` subclasses:
 
 ```ts file=contracts.ts
 import { IPCContract } from '@venizia/ardor/host';
 import { ConstClass } from '@venizia/ignis-helpers/common';
 import { z } from 'zod';
 
-export class ShellCommands extends ConstClass {
-  static readonly GET_AUTH_TOKEN = 'shell.get_auth_token';
-}
-
-export class ShellEvents extends ConstClass {
-  static readonly THEME_CHANGED = 'shell.theme_changed';
-}
-
-export class InventoryCommands extends ConstClass {
-  static readonly COUNT_ITEMS = 'inventory.count_items';
-}
-
-export class InventoryEvents extends ConstClass {
-  static readonly ITEM_SELECTED = 'inventory.item_selected';
-}
+export class ShellCommands extends ConstClass { static readonly GET_AUTH_TOKEN = 'shell.get_auth_token'; }
+export class ShellEvents extends ConstClass { static readonly THEME_CHANGED = 'shell.theme_changed'; }
+export class InventoryCommands extends ConstClass { static readonly COUNT_ITEMS = 'inventory.count_items'; }
+export class InventoryEvents extends ConstClass { static readonly ITEM_SELECTED = 'inventory.item_selected'; }
 
 export const ShellContract = IPCContract.define({
   contract: {
@@ -62,34 +49,24 @@ export const InventoryContract = IPCContract.define({
       },
     },
     events: {
-      ITEM_SELECTED: {
-        event: InventoryEvents.ITEM_SELECTED,
-        schema: z.object({ sku: z.string() }),
-      },
+      ITEM_SELECTED: { event: InventoryEvents.ITEM_SELECTED, schema: z.object({ sku: z.string() }) },
     },
   },
 });
 ```
 
-The other examples on this page import from this file. Any Standard Schema library works in place of zod, such as Valibot or ArkType. ARDOR depends on none of them. `IPCContract.define` keeps the literal names, so the compiler infers each command's `args` and result and each event's `data`.
-
-| Entry of a command | Meaning |
+| Command entry | Meaning |
 |---|---|
-| `command` | The name that crosses the channel. |
-| `request.args` | The schema of the args. |
-| `response.schema` | The schema of the result. |
-| `authorize.remotes` | The remotes that may call it. Any other remote gets `403 ipc.command_forbidden`. Absent: every remote may call it. |
-| `rateLimit` | Optional limit for this command: `{ use: false }` or `{ use: true, limit, window }`. |
+| `command` | Wire name |
+| `request.args` / `response.schema` | Argument (omit if none) and result schemas |
+| `authorize.remotes` | Allowed remotes (others get `403 ipc.command_forbidden`; omitted allows all) |
+| `rateLimit` | `{ use: false }` or `{ use: true, limit, window }` |
 
-An event entry has `event` (the name) and `schema`. Put each event in the contract of the side that sends it.
-
-Change a contract only by adding entries, and raise `version` when you do. Nothing reads `version` by itself. The host compares the `contractVersion` of the [list entry](./host#list-the-remotes) with the one the remote states, so pass `ShellContract.version` to both.
-
-The side that serves a command checks its args and returns `422 ipc.invalid` on a mismatch. The error names the failing paths, never the values. The host also checks the data of the events it receives. A remote does not. Nobody checks a result.
+Event entries hold `{ event, schema }` on the sending side. Only add entries and bump `version` (pass `ShellContract.version` to both the host's [list entry](./host#list-the-remotes) and the remote). Servers validate command args (`422 ipc.invalid`, paths only, never values); the host validates incoming event data (remotes do not); results are not validated.
 
 ## Serve commands in the host
 
-Extend `BaseIPCController` and mark the class with `@controller({ transport: ControllerTransports.IPC, contract })`. Bind each command in `bindRoutes()` with `bindRoute` and each event in `bindEvents()` with `bindEvent`. A command handler receives `remote` (the caller's name), the parsed `args` and a `signal` that aborts when the channel closes. An event handler receives `remote` and `data`.
+Extend `BaseIPCController`, decorate with `@controller({ transport: ControllerTransports.IPC, contract })`, bind commands with `bindRoute` in `bindRoutes()`, and bind events with `bindEvent` in `bindEvents()`. Handlers receive `{ remote, args, signal }` (commands) or `{ remote, data }` (events).
 
 ```ts
 import {
@@ -104,106 +81,74 @@ import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 import { InventoryContract, ShellContract } from './contracts';
 
+declare const application: AbstractArdorApplication;
+declare const reportError: (error: Error) => void;
+
 @controller({ transport: ControllerTransports.IPC, contract: ShellContract })
 class ShellController extends BaseIPCController {
-  private readonly selected = new Map<string, string>();
-
   override bindRoutes(): void {
     this.bindRoute({ configs: ShellContract.commands.GET_AUTH_TOKEN }).to({
-      handler: ({ remote, args }) => {
-        return { token: `${remote}:${args.scope}` };
-      },
+      handler: ({ remote, args }) => ({ token: `${remote}:${args.scope}` }),
     });
   }
 
   override bindEvents(): void {
     this.bindEvent({ configs: InventoryContract.events.ITEM_SELECTED }).to({
       handler: ({ remote, data }) => {
-        this.selected.set(remote, data.sku);
+        // Handle event from `remote` with validated `data.sku`.
       },
     });
   }
 }
 
-// Your own application class, see the smallest host.
-declare const Application: new () => AbstractArdorApplication;
-
-const application = new Application();
-
 application.controller(ShellController);
-
 application.component(IPCComponent, {
   options: {
     timeout: { unit: DurationUnits.SECOND, value: 5 },
-    onError: ({ remote, error }) => {
-      reportError(getError({ message: `channel of ${remote} failed`, cause: error }));
-    },
+    onError: ({ remote, error }) => reportError(getError({ message: `channel of ${remote} failed`, cause: error })),
   },
 });
-
 await application.start();
-
 export const server = application.get({ key: IPCBindingKeys.SERVER });
 ```
 
-`IPCComponent` finds every controller that names the IPC transport, builds one `IPCServer`, binds it under `IPCBindingKeys.SERVER` and gives it each controller. Its `timeout` is the default for calls on every channel, and a [list entry](./host#list-the-remotes) `timeout` replaces it. A framed page sets its own default in `ForeignFrame.connect`. `IPCComponent` also takes `rateLimit`, the default for every channel (100 a second). A list entry narrows it, and a command entry narrows it further. The schemas come from `bindRoute` and `bindEvent`. The `contract` of `@controller` is not read by `IPCComponent`.
+`IPCComponent` binds one `IPCServer` at `IPCBindingKeys.SERVER` with default `rateLimit` (100 calls and events per second) and `timeout` (10 s when absent; a remote list entry or `ForeignFrame.connect` overrides it). Schemas come from `bindRoute`/`bindEvent`; `@controller`'s `contract` is not read by `IPCComponent`.
 
 | Rule | Detail |
 |---|---|
-| One handler per command | Binding a command twice throws `ipc.command_duplicate`. |
-| Many handlers per event | Each `bindEvent` adds one. |
-| A class that is not a `BaseIPCController` | Throws `ipc.controller_invalid` when the component starts. |
-| A handler that throws | The caller gets `500 ipc.handler_failed` with a fixed text, never your error's. `onError` receives the error. |
-| `authorize.remotes` | Checked before the handler runs. |
+| Duplicate command | Throws `ipc.command_duplicate` |
+| Multiple event handlers | Each `bindEvent` adds one |
+| Non-`BaseIPCController` | Throws `ipc.controller_invalid` at start |
+| Handler throws | Caller receives fixed `500 ipc.handler_failed` (never your message); `onError` gets the error |
+| `authorize.remotes` | Checked before the handler runs |
 
 ## Serve commands in the remote
 
-A remote that is an ARDOR app uses the same `BaseIPCController` and `IPCComponent`. `ForeignApplication.fromArdor` finds the `IPCServer` under `IPCBindingKeys.SERVER` and serves every controller on the channel the host handed over, before `render` runs. Inside a remote controller, `remote` is `'host'`, and `authorize.remotes` works as in the host.
+ARDOR remotes use the same `BaseIPCController` and `IPCComponent`: `ForeignApplication.fromArdor` serves `IPCBindingKeys.SERVER` before `render` (`remote` is `'host'`). `bindRoute` validates incoming args against `configs.request.args`; host events are not validated on the remote.
 
-```ts
-import { BaseIPCController, controller, ControllerTransports } from '@venizia/ardor';
-import { InventoryContract } from './contracts';
-
-@controller({ transport: ControllerTransports.IPC, contract: InventoryContract })
-export class InventoryController extends BaseIPCController {
-  override bindRoutes(): void {
-    this.bindRoute({ configs: InventoryContract.commands.COUNT_ITEMS }).to({
-      handler: ({ args }) => {
-        return { sku: args.sku, count: 42 };
-      },
-    });
-  }
-
-  override bindEvents(): void {}
-}
-```
-
-`bindRoute({ configs })` checks the host's args against `configs.request.args`, so the remote's bundle carries the schemas of the commands it serves. The events the host sends are not checked in the remote.
-
-A remote that is not an ARDOR app serves a command with `ipc.bind({ command, schema, handler })` on the `opts.ipc` its `doMount` receives. `schema` is the contract entry of the command, and the channel checks the args against it before your handler runs. `ipc.handle({ command, handler })` is the same without a schema and checks nothing.
+Non-ARDOR remotes use `opts.ipc.bind({ command, schema, handler })` (validates args) or `opts.ipc.handle({ command, handler })` (no validation) inside `doMount`:
 
 ```ts
 import type { IForeignDoMountOptions } from '@venizia/ardor/remote';
 import { InventoryContract } from './contracts';
 
-export const serve = (opts: IForeignDoMountOptions): void => {
+export const mountInventory = (opts: IForeignDoMountOptions) => {
   opts.ipc?.bind({
     command: InventoryContract.commands.COUNT_ITEMS.command,
     schema: InventoryContract.commands.COUNT_ITEMS,
-    handler: () => {
-      return { sku: 'A1', count: 42 };
-    },
+    handler: () => ({ sku: 'A1', count: 42 }),
   });
 };
 ```
 
 ## Call a command of the remote
 
-The host reaches a mount through a handle that `ForeignChannelHook` makes. Declare the hook once with the contract of the host (`source`) and of the remote (`target`), call it in the component that shows the outlet, and pass the handle to the outlet as `channel`. The compiler then checks the command name, the args and the result type.
+Create a typed hook with `ForeignChannelHook.create<{ source, target }>()`, call it in the component rendering `<ForeignOutlet>`, and pass the handle as `channel`:
 
 ```tsx
+import React, { useEffect, useState } from 'react';
+
 import { ForeignChannelHook, ForeignOutlet } from '@venizia/ardor/host';
-import { useEffect, useState } from 'react';
 import { InventoryContract, ShellContract } from './contracts';
 
 const useShellToInventoryChannel = ForeignChannelHook.create<{
@@ -212,75 +157,43 @@ const useShellToInventoryChannel = ForeignChannelHook.create<{
 }>();
 
 export const Inventory = () => {
-  const inventory = useShellToInventoryChannel();
   const [selected, setSelected] = useState('');
-  const [counted, setCounted] = useState(0);
+  const inventory = useShellToInventoryChannel();
+  useEffect(() => inventory.listen({
+    event: InventoryContract.events.ITEM_SELECTED.event,
+    handler: ({ data }) => setSelected(data.sku),
+  }), [inventory]);
 
-  useEffect(() => {
-    return inventory.listen({
-      event: InventoryContract.events.ITEM_SELECTED.event,
-      handler: ({ data }) => {
-        setSelected(data.sku);
-      },
-    });
-  }, [inventory]);
-
-  const count = async (): Promise<void> => {
-    const result = await inventory.invoke({
-      command: InventoryContract.commands.COUNT_ITEMS.command,
-      args: { sku: 'A1' },
-    });
-
-    setCounted(result.count);
-  };
-
+  const count = () => inventory.invoke({ command: InventoryContract.commands.COUNT_ITEMS.command, args: { sku: 'A1' } });
+  const dark = () => inventory.emit({ configs: ShellContract.events.THEME_CHANGED, data: { mode: 'dark' } });
   return (
     <>
-      <button
-        onClick={async () => {
-          await count();
-        }}
-      >
-        Count
-      </button>
-      <button
-        onClick={() => {
-          inventory.emit({ configs: ShellContract.events.THEME_CHANGED, data: { mode: 'dark' } });
-        }}
-      >
-        Dark
-      </button>
-      <p>Selected: {selected}</p>
-      <p>Counted: {counted}</p>
+      <p>{selected}</p>
+      <button onClick={count}>Count</button>
+      <button onClick={dark}>Dark</button>
       <ForeignOutlet remote="inventory" basePath="/inventory" channel={inventory} />
     </>
   );
 };
 ```
 
-| Method of the handle | What it does |
-|---|---|
-| `invoke({ command, args })` | Calls a command of the remote and returns its result. |
-| `emit({ configs, data })` | Sends an event of the host's contract. |
-| `listen({ event, handler })` | Receives an event of the remote's contract. Returns the function that removes the handler. |
-| `checkLeave()` | Asks the remote whether the user may leave, see [Ask before the user leaves](./leave-check). |
+Handle methods: `invoke({ command, args })`, `emit({ configs, data })`, `listen({ event, handler })` (returns unsubscribe), and `checkLeave()` (see [Ask before the user leaves](./leave-check)).
 
-- The outlet fills the handle each time the remote mounts and empties it when the remote unmounts. Before the mount and after the unmount, `invoke` rejects with `503 ipc.channel_closed`, `emit` drops the event and `listen` does nothing. Without `IPCComponent` there is no channel and the handle stays empty.
-- One handle serves one outlet. Two outlets of one remote each call the hook. Giving one handle to both logs a warning and the first outlet keeps it.
-- The handle changes when a channel arrives or leaves, so list it in the dependencies of an effect that calls `listen`. A callback with an empty dependency list keeps the first handle and goes stale.
-- An event the remote sends while it renders, before the host's effect has called `listen` again, is not received. Have the remote return the data from a command, or send the event after its first render.
-- `onMounted({ channel })` of the outlet runs once for each mount with the host's end of the channel. Use that argument inside `onMounted`: the handle is filled just after it returns.
-- Without a type argument, the handle accepts any command name and any args, and the result is `unknown`.
+- Before mount, after unmount, or without `IPCComponent`, `invoke` rejects with `503 ipc.channel_closed`, `emit` drops, and `listen` is a no-op.
+- One handle per outlet (reusing logs a warning; the first outlet keeps it).
+- Include the handle in `useEffect` deps; events emitted during render before `listen` re-subscribes are missed.
+- Inside `onMounted({ channel })`, use the argument (the handle fills right after `onMounted` returns).
+- Without a type argument, any command/args are accepted and results are `unknown`.
 
 ## Call the host from the remote
 
-In a React remote, `IPCChannelHook.create` returns a hook typed by two contracts. `target` is the host's: its commands the remote calls and its events the remote receives. `source` is the remote's own: its events the remote emits. Wrap the remote's root in `IPCChannelProvider` with the channel that `render` received (the `ipc` option), or that `ForeignFrame.connect` returned.
+In React remotes, create a hook with `IPCChannelHook.create<{ source, target }>()` (`target` = host, `source` = remote) and wrap the root in `<IPCChannelProvider channel={props.ipc}>`. Calling the hook outside the provider throws `ipc.provider_missing`; without a channel (plain Module Federation host or standalone page), `invoke` rejects with `503 ipc.channel_closed`, `emit` drops, and `listen` does nothing.
 
 ```tsx
+import React from 'react';
+
 import { IPCChannelHook, IPCChannelProvider } from '@venizia/ardor/remote/react';
 import type { IForeignDoMountOptions } from '@venizia/ardor/remote';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
-import { useEffect, useState } from 'react';
 import { InventoryContract, ShellContract } from './contracts';
 
 const useInventoryToShellChannel = IPCChannelHook.create<{
@@ -289,65 +202,29 @@ const useInventoryToShellChannel = IPCChannelHook.create<{
 }>();
 
 const Picker = () => {
-  const channel = useInventoryToShellChannel();
-  const [token, setToken] = useState('');
-
-  useEffect(() => {
-    return channel.listen({
-      event: ShellContract.events.THEME_CHANGED.event,
-      handler: ({ data }) => {
-        document.documentElement.dataset.theme = data.mode;
-      },
-    });
-  }, [channel]);
-
-  const pick = async (): Promise<void> => {
-    const result = await channel.invoke({
-      command: ShellContract.commands.GET_AUTH_TOKEN.command,
-      args: { scope: 'inventory' },
-      timeout: { unit: DurationUnits.SECOND, value: 3 },
-    });
-
-    setToken(result.token);
-    channel.emit({ configs: InventoryContract.events.ITEM_SELECTED, data: { sku: 'A-100' } });
-  };
+  const shell = useInventoryToShellChannel();
 
   return (
-    <button
-      onClick={async () => {
-        await pick();
-      }}
-    >
-      Pick {token}
+    <button onClick={() => shell.invoke({ command: ShellContract.commands.GET_AUTH_TOKEN.command, args: { scope: 'read' } })}>
+      Token
     </button>
   );
 };
 
-export const Root = (props: { ipc: IForeignDoMountOptions['ipc'] }) => {
-  return (
-    <IPCChannelProvider channel={props.ipc}>
-      <Picker />
-    </IPCChannelProvider>
-  );
-};
+export const Root = (props: { ipc: IForeignDoMountOptions['ipc'] }) => (
+  <IPCChannelProvider channel={props.ipc}>
+    <Picker />
+  </IPCChannelProvider>
+);
 ```
-
-With no channel (a plain Module Federation host, or the remote's own page opened alone), `invoke` rejects with `503 ipc.channel_closed`, `emit` drops the event and `listen` does nothing. The hook throws `ipc.provider_missing` only outside `IPCChannelProvider`. Only `ForeignOutlet` opens a channel, so a remote loaded by a plain host always runs without one.
 
 ## Closing, errors and timeouts
 
-A channel is `CONNECTED` or `CLOSED`. It closes with a reason: `HOST_CLOSED` when this end closed it, `TARGET_CLOSED` when the other end did, `PING_TIMEOUT` when a [framed page stopped answering](./frame-options#heartbeat). When one end closes, the other closes at once, and each call still waiting gets `503 ipc.channel_closed`.
+Channel state is `CONNECTED` or `CLOSED`, with close reasons `HOST_CLOSED`, `TARGET_CLOSED`, or `PING_TIMEOUT` (see [heartbeat](./frame-options#heartbeat)). Closing one end closes the other and rejects pending calls with `503 ipc.channel_closed`.
 
-Some errors have no caller to reply to, and the channel hands them to the `onError` option of `IPCComponent`. It is called with `{ remote, error, event?, command? }`:
+Errors without a caller (invalid event data, thrown event handler, or thrown command handler) go to `IPCComponent`'s `onError({ remote, error, event?, command? })`; without it, ARDOR logs them without data (errors thrown inside `onError` are logged and swallowed).
 
-- Event data that fails its schema.
-- An event handler that throws.
-- A command handler that throws. The caller still gets `500 ipc.handler_failed`.
-
-Without `onError`, ARDOR logs these errors with the remote and the event or command name, never the data. With it, your function replaces that log. An error thrown inside `onError` is logged and not thrown again.
-
-- A timeout or an abort only stops the caller from waiting. The handler on the other side keeps running, and no cancel message is sent.
-- In a remote, `remote` is `'host'`. In the host, it is the remote's name from the list.
-- In-page remotes (federated and from the host's own build) use `DirectIPCTransport`, which passes args, results and event data by reference. A mutation on one side shows on the other. Frames use a `MessagePort` instead.
-
-The codes of the channel are in the [reference](./reference#error-codes).
+- Timeouts and aborts only stop waiting; the remote handler keeps running (no cancel message).
+- `remote` is `'host'` in a remote and the remote's name in the host.
+- In-page remotes use `DirectIPCTransport` (passes objects by reference, so mutations leak across sides); frames use `MessagePort`.
+- Full error codes: [reference](./reference#error-codes).
