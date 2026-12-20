@@ -1,8 +1,16 @@
-import React from 'react';
-
-import { LoggerFactory } from '@venizia/ignis-helpers/core';
-import { Container } from '@venizia/ignis-inversion';
+import { AccessDeniedPage } from '#src/auth/access-denied';
+import type { IArdorApplicationProps } from '#src/common/types';
+import {
+  Feature,
+  MountedFeaturesContext,
+  type TArdorRoute,
+  type TFeature,
+} from '#src/feature/registry';
 import { QueryClient } from '@tanstack/react-query';
+import { CoreBindings, type DefaultAuthService } from '@venizia/ardor-kernel';
+import { ApplicationContext } from '@venizia/ardor-react';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
+import { Container, getError } from '@venizia/ignis-inversion';
 import {
   Authenticated,
   CanAccess,
@@ -14,20 +22,9 @@ import {
   type ResourceProps,
   useBasename,
 } from 'ra-core';
+import React from 'react';
 import { Provider as ReduxProvider } from 'react-redux';
 import { Outlet, Route } from 'react-router-dom';
-
-import {
-  type TArdorRoute,
-  type TFeature,
-  Feature,
-  MountedFeaturesContext,
-} from '#src/feature/registry';
-import { getError } from '@venizia/ignis-inversion';
-import { CoreBindings, type DefaultAuthService } from '@venizia/ardor-kernel';
-import { ApplicationContext } from '@venizia/ardor-react';
-import type { IArdorApplicationProps } from '#src/common/types';
-import { AccessDeniedPage } from '#src/auth/access-denied';
 import { ApplicationProvider } from './providers.ts';
 
 /** Sends a user who may not open a route to the access-denied page, where a denied resource lands too. */

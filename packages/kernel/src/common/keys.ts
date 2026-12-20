@@ -1,8 +1,6 @@
-import { BindingKey, getError, type TBindingKey } from '@venizia/ignis-inversion';
-
 import type { AbstractArdorApplication } from '#src/application/abstract';
 import type { DefaultAuthService } from '#src/auth/service';
-
+import { BindingKey, getError, type TBindingKey } from '@venizia/ignis-inversion';
 import type {
   IApplicationInfo,
   IFeatureBase,

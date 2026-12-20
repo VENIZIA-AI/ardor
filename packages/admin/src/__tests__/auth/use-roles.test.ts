@@ -1,11 +1,10 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import React from 'react';
+import { useRoles } from '#src/auth/use-roles';
 import { act, renderHook } from '@testing-library/react';
-import { Container } from '@venizia/ignis-inversion';
 import { CoreBindings, DefaultAuthService } from '@venizia/ardor-kernel';
 import { ApplicationContext } from '@venizia/ardor-react';
-
-import { useRoles } from '#src/auth/use-roles';
+import { Container } from '@venizia/ignis-inversion';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import React from 'react';
 
 class Roles {
   static readonly ADMIN = 'admin';

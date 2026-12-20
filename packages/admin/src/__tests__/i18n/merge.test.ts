@@ -1,7 +1,6 @@
+import { mergeMessages } from '#src/i18n/merge-messages';
 import { describe, expect, test } from 'bun:test';
 import type { StringMap } from 'ra-core';
-
-import { mergeMessages } from '#src/i18n/merge-messages';
 
 const merge = (...sources: object[]) => {
   const target: StringMap = {};

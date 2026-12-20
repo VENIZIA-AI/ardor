@@ -1,5 +1,4 @@
 import { BaseService, inject, service } from '@venizia/ardor';
-
 import { OrderStatuses } from '../common/constants';
 import { OrderRepository } from '../repositories/order.repository';
 

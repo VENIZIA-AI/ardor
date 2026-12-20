@@ -12,14 +12,14 @@
  * Usage: make e2e-foreign
  * Env:   CHROME_BIN  the Chrome to launch (default: the installed Google Chrome, `channel: 'chrome'`)
  */
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 
 import type { Subprocess } from 'bun';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { E2EServers } from './servers.ts';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { type Browser, type CDPSession, chromium, type Page } from 'playwright-core';
+import { E2EServers } from './servers.ts';
 
 const { HOST_DIR, REMOTE_DIR, HOST_URL, MANIFEST_URL, SERVER_TIMEOUT } = E2EServers;
 const TOKEN = 'demo-token-for-inventory';
@@ -415,9 +415,18 @@ for (const mode of modes) {
           throw new Error('[e2e] the framed page is not among the frames');
         }
 
+        // The old page still shows its heading: wait for the new document first, then for its heading, which
+        // appears only after the page has connected and bound its command.
+        const reloaded = page.waitForEvent('framenavigated', {
+          predicate: (candidate) => {
+            return candidate === frame;
+          },
+        });
+
         await frame.evaluate(() => {
           location.reload();
         });
+        await reloaded;
         await inFrame.getByRole('heading', { name: 'Notes (framed ARDOR remote)' }).waitFor();
         await page.getByRole('button', { name: 'Count the items of the remote' }).click();
         await page.getByText('Stock of A-100: 3', { exact: true }).waitFor();

@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-
 import { manifestFilesOf, prereleaseRanges } from '../../release/release-gates';
 
 const ROOT = resolve(import.meta.dir, '..', '..', '..');

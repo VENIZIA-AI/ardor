@@ -1,9 +1,9 @@
 import 'reflect-metadata';
 
-import { describe, expect, test } from 'bun:test';
+import { restoreArtifactsAfterEach } from '#src/__tests__/support/artifact-registry';
 import type { IArtifactMetadata } from '@venizia/ignis-kernel/metadata';
 import { MetadataRegistry, service } from '@venizia/ignis-kernel/metadata';
-import { restoreArtifactsAfterEach } from '#src/__tests__/support/artifact-registry';
+import { describe, expect, test } from 'bun:test';
 
 describe('restoreArtifactsAfterEach', () => {
   const { artifacts } = MetadataRegistry.getInstance();

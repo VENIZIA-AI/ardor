@@ -1,9 +1,8 @@
 import 'reflect-metadata';
 
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { cleanup, screen } from '@testing-library/react';
-
 import { Roles, ShellTestIds } from '#src/constants/shell';
+import { cleanup, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { blockNetwork, renderShell, startShell } from './shell';
 
 describe('the routes of the features', () => {

@@ -1,5 +1,3 @@
-import { describe, expect, test } from 'bun:test';
-
 import { StorageAreas } from '#src/common/index';
 import {
   FakeClipboard,
@@ -8,6 +6,7 @@ import {
   FakeResizeObserver,
   FakeStorage,
 } from '#src/testing/index';
+import { describe, expect, test } from 'bun:test';
 
 const targetOf = (): Element => {
   const target: unknown = { tagName: 'DIV' };

@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test';
-
 import { strays, type TManifest } from '../catalog-scope';
 
 const CASES: Array<{ name: string; manifest: TManifest; expected: string[] }> = [

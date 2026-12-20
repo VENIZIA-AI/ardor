@@ -1,10 +1,8 @@
-import React from 'react';
-
-import { useQueryClient } from '@tanstack/react-query';
-import { useAuthProvider } from 'ra-core';
-
-import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import type { IAuthProvider } from '#src/common/index';
+import { useQueryClient } from '@tanstack/react-query';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
+import { useAuthProvider } from 'ra-core';
+import React from 'react';
 
 const logger = LoggerFactory.getLogger(['useRefreshToken']);
 

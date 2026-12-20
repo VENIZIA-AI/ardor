@@ -1,9 +1,7 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-
 import { makeScratch } from '../../scratch';
-
 import { buildPreset } from '../vulcan-preset';
 
 const roots: string[] = [];

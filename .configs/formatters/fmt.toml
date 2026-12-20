@@ -7,3 +7,22 @@ flavor = "oxfmt"
 
 # Markdown is not formatted: a page keeps its own table layout.
 ignorePatterns = ["**/*.md"]
+
+[fmt.sortImports]
+newlinesBetween = false
+groups = [
+  [
+    "subpath",
+    "internal",
+  ],
+  [
+    "builtin",
+    "external",
+  ],
+  [
+    "parent",
+    "sibling",
+    "index",
+  ],
+  "unknown",
+]

@@ -1,15 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-
 import {
   assertAbove,
   isReleaseVersion,
-  NpmTags,
   npmTagFor,
+  NpmTags,
   packagesForVersion,
-  ReleaseModes,
   readReleaseArgs,
+  ReleaseModes,
 } from '../release-version';
 
 const ROOT = resolve(import.meta.dir, '..', '..', '..');

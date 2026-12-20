@@ -1,7 +1,6 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TValueOrPromise } from '@venizia/ignis-inversion';
-import type { IForeignProvider } from '../../../foreign/wire/index.ts';
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { checkLeave } from '../../../foreign/host/channel/leave.ts';
 import {
   DirectIPCTransport,
@@ -19,6 +18,7 @@ import {
   type IForeignApplication,
   type IForeignDoMountOptions,
 } from '../../../foreign/remote/common/types.ts';
+import type { IForeignProvider } from '../../../foreign/wire/index.ts';
 import {
   ForeignAttributes,
   ForeignErrorCodes,

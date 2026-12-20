@@ -1,6 +1,6 @@
+import { GLOBAL_PATTERNS, PurityProbe } from '@venizia/dev-configs/checks';
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
-import { GLOBAL_PATTERNS, PurityProbe } from '@venizia/dev-configs/checks';
 
 const PROCESS_PATTERN = GLOBAL_PATTERNS.find((g) => g.name === 'process')!;
 

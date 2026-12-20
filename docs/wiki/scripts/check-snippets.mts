@@ -14,9 +14,9 @@
  * Usage: bun scripts/check-snippets.mts   (from docs/wiki; exit 1 on the first failing snippet)
  */
 import { Glob } from 'bun';
-import ts from 'typescript';
 import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import ts from 'typescript';
 import { makeScratch } from '../../../scripts/scratch';
 
 const WIKI = resolve(import.meta.dir, '..');

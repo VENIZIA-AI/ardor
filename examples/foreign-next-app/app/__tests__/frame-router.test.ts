@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-
 import { FrameRouter } from '../frame-router';
 
 const make = () => {

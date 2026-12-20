@@ -1,9 +1,7 @@
+import { getError } from '@venizia/ignis-inversion';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-
-import { getError } from '@venizia/ignis-inversion';
-
 import {
   buildFixture,
   linkAllInstalledPackages,

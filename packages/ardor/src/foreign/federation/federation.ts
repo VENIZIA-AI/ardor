@@ -1,7 +1,7 @@
 import { createInstance } from '@module-federation/runtime';
 import { HTTP, type IDuration } from '@venizia/ignis-helpers/common';
-import type { TIPCRateLimit } from '../ipc/common/types.ts';
 import { getError } from '@venizia/ignis-inversion';
+import type { TIPCRateLimit } from '../ipc/common/types.ts';
 import { ForeignErrorCodes, type IForeignRemote } from '../wire/index.ts';
 
 /** What `ForeignFederation.remote` takes. */

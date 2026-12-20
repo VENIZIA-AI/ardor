@@ -1,7 +1,6 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import postcss, { type Node } from 'postcss';
 
 const ROOT = join(import.meta.dir, '..', '..');

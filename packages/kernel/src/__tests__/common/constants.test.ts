@@ -1,4 +1,3 @@
-import { describe, expect, test } from 'bun:test';
 import {
   App,
   Environments,
@@ -8,6 +7,7 @@ import {
   RequestTypes,
 } from '#src/common/constants';
 import { CoreBindings, LocalStorageKeys } from '#src/common/keys';
+import { describe, expect, test } from 'bun:test';
 
 describe('RequestTypes scheme validation and members', () => {
   test('RequestTypes.isValid accepts every declared request type and rejects foreign strings', () => {

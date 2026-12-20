@@ -1,5 +1,5 @@
-import { IPCServerKeys } from '../../ipc/common/keys.ts';
 import { ConstClass } from '@venizia/ignis-helpers/common';
+import { IPCServerKeys } from '../../ipc/common/keys.ts';
 
 /** The container keys of the IPC component. */
 export class IPCBindingKeys extends ConstClass {

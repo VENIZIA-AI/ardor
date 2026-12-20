@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-
 import {
   type IChainOptions,
-  type IChainPorts,
   type IChainPackage,
+  type IChainPorts,
   ReleaseChain,
   runChain,
 } from '../release-chain';

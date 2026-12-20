@@ -1,9 +1,6 @@
 import 'reflect-metadata';
 
-import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { HTTP } from '@venizia/ignis-helpers/common';
-import { BindingScopes, getError } from '@venizia/ignis-inversion';
-
+import { IPCDataProvider } from '#src/provider';
 import {
   BaseArdorApplication,
   CoreBindings,
@@ -12,8 +9,9 @@ import {
   type IResponseSchema,
   type TArtifactIndexInput,
 } from '@venizia/ardor';
-
-import { IPCDataProvider } from '#src/provider';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { BindingScopes, getError } from '@venizia/ignis-inversion';
 
 // --- the schemas: `send` types the data a schema checked, and a zod schema would do the same.
 interface IDrink {

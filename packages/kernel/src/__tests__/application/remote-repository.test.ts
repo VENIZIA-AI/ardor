@@ -1,12 +1,11 @@
 import 'reflect-metadata';
 
-import { describe, expect, test } from 'bun:test';
-import { BindingKey, inject } from '@venizia/ignis-inversion';
-
-import { DiscoveringTestApplication } from './test-application.ts';
 import { datasource, repository, RepositoryTypes } from '#src/artifact/metadata';
-import { HTTPDataSource, HTTPRepository } from '#src/repository/index';
 import type { IApplicationInfo } from '#src/common/index';
+import { HTTPDataSource, HTTPRepository } from '#src/repository/index';
+import { BindingKey, inject } from '@venizia/ignis-inversion';
+import { describe, expect, test } from 'bun:test';
+import { DiscoveringTestApplication } from './test-application.ts';
 
 @datasource()
 class CatalogDataSource extends HTTPDataSource {

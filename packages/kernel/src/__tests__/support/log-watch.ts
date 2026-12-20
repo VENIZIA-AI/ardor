@@ -1,6 +1,5 @@
-import { spyOn } from 'bun:test';
-
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
+import { spyOn } from 'bun:test';
 
 /** Silences one logger method for the running test, so the test asserts the calls instead. */
 export class LogWatch {

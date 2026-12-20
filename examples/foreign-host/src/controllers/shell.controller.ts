@@ -1,6 +1,5 @@
-import { BaseIPCController, controller, ControllerTransports } from '@venizia/ardor';
-
 import { ShellContract } from '#src/contract';
+import { BaseIPCController, controller, ControllerTransports } from '@venizia/ardor';
 
 @controller({ transport: ControllerTransports.IPC, contract: ShellContract })
 export class ShellController extends BaseIPCController {

@@ -1,17 +1,15 @@
 import 'reflect-metadata';
 
-import { describe, expect, test } from 'bun:test';
-import React from 'react';
+import { ApplicationContext } from '#src/application/context';
+import { useComponent, useProvider, useRepository, useService } from '#src/injection/use-artifact';
 import { renderHook } from '@testing-library/react';
-
-import { BindingKey, BindingScopes, Container } from '@venizia/ignis-inversion';
 // From ARDOR's own surface, not `@venizia/ignis-kernel/metadata` directly: this is the import a
 // consumer writes, so the test fails if the re-export ever stops carrying the stereotypes.
 import { component, datasource, repository, RepositoryTypes, service } from '@venizia/ardor-kernel';
 import { HTTPDataSource, HTTPRepository } from '@venizia/ardor-kernel/repository';
-
-import { ApplicationContext } from '#src/application/context';
-import { useComponent, useProvider, useRepository, useService } from '#src/injection/use-artifact';
+import { BindingKey, BindingScopes, Container } from '@venizia/ignis-inversion';
+import { describe, expect, test } from 'bun:test';
+import React from 'react';
 
 @service()
 class AuditService {

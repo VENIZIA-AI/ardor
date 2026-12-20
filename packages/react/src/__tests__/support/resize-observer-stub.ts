@@ -1,5 +1,4 @@
 import { act } from '@testing-library/react';
-
 import { FakeResizeObserver } from '@venizia/ardor-kernel/testing';
 
 export const observerAt = (index: number): FakeResizeObserver => {

@@ -1,13 +1,11 @@
-import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import type { TI18nSource } from '#src/common/index';
+import { Feature, type TFeature } from '#src/feature/index';
+import { englishMessages } from '#src/i18n/locales/index';
+import { DefaultI18nProvider } from '#src/i18n/provider';
+import { CoreBindings, LocalStorageKeys } from '@venizia/ardor-kernel';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { Container } from '@venizia/ignis-inversion';
-
-import { CoreBindings, LocalStorageKeys } from '@venizia/ardor-kernel';
-
-import type { TI18nSource } from '#src/common/index';
-import { englishMessages } from '#src/i18n/locales/index';
-import { Feature, type TFeature } from '#src/feature/index';
-import { DefaultI18nProvider } from '#src/i18n/provider';
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 
 beforeEach(() => {
   localStorage.clear();

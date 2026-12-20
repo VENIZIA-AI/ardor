@@ -1,8 +1,7 @@
-import { afterAll, beforeAll, describe, test } from 'bun:test';
-
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { IPCErrorCodes, IPCServer } from '../../../foreign/ipc/index.ts';
+import { afterAll, beforeAll, describe, test } from 'bun:test';
 import { ForeignMount } from '../../../foreign/host/mount/mount.ts';
+import { IPCErrorCodes, IPCServer } from '../../../foreign/ipc/index.ts';
 import { expectIPCError } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 import { makeProvider, makeRemotes } from '../support/mount.helper.ts';

@@ -1,9 +1,8 @@
+import Tally from '#src/tally.svelte';
 import { AbstractForeignApplication, type IForeignDoMountOptions } from '@venizia/ardor/remote';
 import { getError } from '@venizia/ignis-inversion';
 import { InventoryCommands, InventoryContract, isCountArgs } from 'foreign-host/contract';
 import { mount, unmount } from 'svelte';
-
-import Tally from '#src/tally.svelte';
 
 const TALLY: Record<string, number> = { 'A-100': 5, 'S-300': 12 };
 

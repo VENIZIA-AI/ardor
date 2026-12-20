@@ -9,7 +9,6 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { relative, resolve } from 'node:path';
-
 import { CodemodFile } from '../engine/files.ts';
 import type { IFinding, TTypeScript } from '../namespace/transform.ts';
 

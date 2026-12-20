@@ -1,11 +1,10 @@
-import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { SelectorHook } from '#src/redux/use-app-selector';
 import { configureStore, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { getError } from '@venizia/ignis-inversion';
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import React from 'react';
 import { Provider } from 'react-redux';
-
-import { SelectorHook } from '#src/redux/use-app-selector';
 
 interface IState {
   tick: number;

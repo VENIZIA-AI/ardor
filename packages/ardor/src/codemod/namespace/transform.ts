@@ -1,5 +1,7 @@
 import type * as TS from 'typescript';
-
+import type { ICodemodInput, ICodemodResult } from '../cli/command.ts';
+import { CodemodSource, type ISourceEdit } from '../engine/source.ts';
+import { RemovedMembers } from './removed-members.ts';
 import {
   FunctionRenames,
   HookRenames,
@@ -9,9 +11,6 @@ import {
   TypeExportRenames,
   TypeRenames,
 } from './renames.ts';
-import type { ICodemodInput, ICodemodResult } from '../cli/command.ts';
-import { RemovedMembers } from './removed-members.ts';
-import { CodemodSource, type ISourceEdit } from '../engine/source.ts';
 
 export type TTypeScript = typeof TS;
 

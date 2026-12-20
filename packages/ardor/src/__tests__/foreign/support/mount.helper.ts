@@ -1,14 +1,12 @@
-import { mock } from 'bun:test';
-
 import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
-
+import { mock } from 'bun:test';
+import type { IForeignRemotesLike } from '../../../foreign/host/common/types.ts';
 import type {
   IForeignDestroyOptions,
   IForeignProvider,
   IForeignRemote,
   IForeignRenderOptions,
 } from '../../../foreign/wire/index.ts';
-import type { IForeignRemotesLike } from '../../../foreign/host/common/types.ts';
 
 /** A provider that records its calls; `onRender` runs inside `render`. */
 export const makeProvider = (opts: {

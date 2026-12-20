@@ -1,17 +1,17 @@
-import type { IIPCChannel, ILooseIPCContract } from '../../ipc/common/types.ts';
-import type { IIPCContract } from '../../ipc/contracts/contract.ts';
-import { ForeignScopes } from '../../wire/common/constants/index.ts';
-import { preferDefined } from '../common/prefer-defined.ts';
-import { ForeignChannelLinks } from '../channel/channel.hook.ts';
-import type { IForeignOutletProps } from '../common/types.ts';
-import { useForeignHost } from '../contexts/host.context.tsx';
-import { ForeignMount } from '../mount/mount.ts';
-import type { IForeignMounted } from '../mount/mount.ts';
 import { ConstClass, type IDuration } from '@venizia/ignis-helpers/common';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
+import type { IIPCChannel, ILooseIPCContract } from '../../ipc/common/types.ts';
+import type { IIPCContract } from '../../ipc/contracts/contract.ts';
+import { ForeignScopes } from '../../wire/common/constants/index.ts';
+import { ForeignChannelLinks } from '../channel/channel.hook.ts';
+import { preferDefined } from '../common/prefer-defined.ts';
+import type { IForeignOutletProps } from '../common/types.ts';
+import { useForeignHost } from '../contexts/host.context.tsx';
+import { ForeignMount } from '../mount/mount.ts';
+import type { IForeignMounted } from '../mount/mount.ts';
 
 class ForeignOutletPhases extends ConstClass {
   static readonly LOADING = 'LOADING';

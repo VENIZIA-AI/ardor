@@ -1,7 +1,6 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-
 import { makeScratch } from '../../scratch';
 import type { TGh } from '../github-release';
 import { GithubRelease, GithubReleaseConstants } from '../github-release';

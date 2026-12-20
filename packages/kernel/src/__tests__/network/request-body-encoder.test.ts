@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test';
 import { RequestBodyTypes } from '#src/common/index';
 import { RequestBodyEncoder } from '#src/network/request-body.encoder';
+import { describe, expect, test } from 'bun:test';
 
 describe('RequestBodyEncoder.encode', () => {
   test('a JSON body passes through as it is, with the JSON content type', () => {

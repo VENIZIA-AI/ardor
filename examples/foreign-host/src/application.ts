@@ -1,7 +1,6 @@
 import 'reflect-metadata';
 
-import AutoArtifacts from '@venizia/ignis-boot/auto';
-
+import { remotes } from '#src/remotes';
 import {
   AbstractArdorApplication,
   ForeignComponent,
@@ -9,8 +8,7 @@ import {
   IPCComponent,
   type TArtifactIndexInput,
 } from '@venizia/ardor';
-
-import { remotes } from '#src/remotes';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
 
 export class Application extends AbstractArdorApplication {
   getAppInfo(): IApplicationInfo {

@@ -1,9 +1,8 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
-import type { IApplicationInfo, IRestDataProviderOptions } from '@venizia/ardor-kernel';
-
-import { Rejection } from '@venizia/dev-configs/testing';
 import { CountRestDataProvider } from '#src/data/count-rest.provider';
 import { DefaultRestDataProvider } from '#src/data/rest.provider';
+import type { IApplicationInfo, IRestDataProviderOptions } from '@venizia/ardor-kernel';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 
 const applicationInfo: IApplicationInfo = {
   name: 'ardor-admin-failure-test',

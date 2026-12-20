@@ -1,7 +1,6 @@
+import type { INetworkResponse, TRequestType } from '@venizia/ardor';
 import { HTTP, type THTTPMethod } from '@venizia/ignis-helpers/common';
 import { BindingKey, getError } from '@venizia/ignis-inversion';
-
-import type { INetworkResponse, TRequestType } from '@venizia/ardor';
 
 /** What the provider hands to the transport, the contract of the custom-transport page. */
 export interface ITransportRequest {

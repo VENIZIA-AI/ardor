@@ -1,8 +1,7 @@
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
-import { ForeignEventData } from '../ipc/contracts/foreign.event.ts';
-import { ForeignEvents } from '../ipc/common/constants/index.ts';
-import { IPCMessageTypes } from '../ipc/common/constants/index.ts';
+import { ForeignEvents, IPCMessageTypes } from '../ipc/common/constants/index.ts';
 import { type TIPCMessage } from '../ipc/common/types.ts';
+import { ForeignEventData } from '../ipc/contracts/foreign.event.ts';
 import { ForeignScopes } from '../wire/common/constants/index.ts';
 
 /** How long a refused history write waits before it is tried again, in milliseconds. */

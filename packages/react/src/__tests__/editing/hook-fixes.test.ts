@@ -1,11 +1,11 @@
-import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test';
-import { act, renderHook } from '@testing-library/react';
-import { FakeClipboard } from '@venizia/ardor-kernel/testing';
+import { useCopyToClipboard } from '#src/browser/use-copy-to-clipboard';
 import { useAutosave } from '#src/editing/use-autosave';
 import { useConfirm } from '#src/editing/use-confirm';
-import { useCopyToClipboard } from '#src/browser/use-copy-to-clipboard';
 import { useWindowDimensions } from '#src/viewport/use-window-dimensions';
+import { act, renderHook } from '@testing-library/react';
+import { FakeClipboard } from '@venizia/ardor-kernel/testing';
 import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
+import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test';
 
 const millis = (value: number): IDuration => {
   return { value, unit: DurationUnits.MILLISECOND };

@@ -1,7 +1,6 @@
-import React from 'react';
-
 import { CoreBindings, type DefaultAuthService } from '@venizia/ardor-kernel';
 import { useApplicationContainer } from '@venizia/ardor-react';
+import React from 'react';
 
 const NO_ROLES: ReadonlySet<string> = new Set<string>();
 

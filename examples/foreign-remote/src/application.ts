@@ -1,13 +1,12 @@
 import 'reflect-metadata';
 
-import AutoArtifacts from '@venizia/ignis-boot/auto';
-
 import {
   AbstractArdorApplication,
   type IApplicationInfo,
   IPCComponent,
   type TArtifactIndexInput,
 } from '@venizia/ardor';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
 
 export class InventoryApplication extends AbstractArdorApplication {
   getAppInfo(): IApplicationInfo {

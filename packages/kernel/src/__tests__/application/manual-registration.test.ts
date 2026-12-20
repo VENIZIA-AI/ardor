@@ -1,12 +1,11 @@
 import 'reflect-metadata';
 
-import { describe, expect, test } from 'bun:test';
-import { BindingKey, BindingScopes, inject } from '@venizia/ignis-inversion';
-
-import { TestArdorApplication } from './test-application.ts';
 import { service } from '#src/artifact/metadata';
-import { HTTPDataSource, HTTPRepository } from '#src/repository/index';
 import type { IApplicationInfo } from '#src/common/index';
+import { HTTPDataSource, HTTPRepository } from '#src/repository/index';
+import { BindingKey, BindingScopes, inject } from '@venizia/ignis-inversion';
+import { describe, expect, test } from 'bun:test';
+import { TestArdorApplication } from './test-application.ts';
 
 class APIClient extends HTTPDataSource {
   constructor() {

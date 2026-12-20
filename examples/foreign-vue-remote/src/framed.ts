@@ -1,13 +1,12 @@
+import AboutPage from '#src/about-page.vue';
+import FramedApp from '#src/framed-app.vue';
+import LedgerPage from '#src/ledger-page.vue';
+import OrdersPage from '#src/orders-page.vue';
 import { ForeignFrame, type IForeignFrameRouter } from '@venizia/ardor/remote';
 import { getError } from '@venizia/ignis-inversion';
 import { InventoryCommands, InventoryContract } from 'foreign-host/contract';
 import { createApp } from 'vue';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
-
-import FramedApp from '#src/framed-app.vue';
-import LedgerPage from '#src/ledger-page.vue';
-import OrdersPage from '#src/orders-page.vue';
-import AboutPage from '#src/about-page.vue';
 
 // The page of an untrusted remote: it runs in the host's iframe and talks to it only through the channel.
 const root = document.getElementById('root');

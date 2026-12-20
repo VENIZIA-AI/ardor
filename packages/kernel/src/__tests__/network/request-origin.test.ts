@@ -1,14 +1,12 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-
+import { LogWatch } from '#src/__tests__/support/log-watch';
+import { DefaultAuthService } from '#src/auth/service';
+import { RequestTypes } from '#src/common/index';
+import { DefaultNetworkRequestService, SESSION_CHANGED_CODE } from '#src/network/request.service';
+import { FakeStorage } from '#src/testing/index';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { HTTPDataSource } from '@venizia/ignis-connectors/http';
 import { ApplicationError, getError } from '@venizia/ignis-inversion';
-
-import { DefaultAuthService } from '#src/auth/service';
-import { DefaultNetworkRequestService, SESSION_CHANGED_CODE } from '#src/network/request.service';
-import { RequestTypes } from '#src/common/index';
-import { FakeStorage } from '#src/testing/index';
-import { LogWatch } from '#src/__tests__/support/log-watch';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 const OWN = 'https://api.a.test';
 

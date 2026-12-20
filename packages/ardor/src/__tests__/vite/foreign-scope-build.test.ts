@@ -1,11 +1,8 @@
+import { foreignScope } from '#src/vite/foreign-scope.plugin';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { build, createServer } from 'vite';
-
-import { foreignScope } from '#src/vite/foreign-scope.plugin';
-
 import { makeScratch, removeScratch } from './fixture.ts';
 
 const SCOPE = '@scope ([data-foreign-scope="inventory"])';

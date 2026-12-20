@@ -17,7 +17,6 @@
  */
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
-
 import { isReleaseVersion, NpmTags, type TNpmTag } from './release-version';
 
 const SIBLING_PREFIX = '@venizia/ardor';

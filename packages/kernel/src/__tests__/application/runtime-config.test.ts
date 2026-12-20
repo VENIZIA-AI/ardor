@@ -1,12 +1,12 @@
-import { afterEach, describe, expect, test } from 'bun:test';
-import { Parser } from '@venizia/ignis-helpers/core';
-import { ApplicationError } from '@venizia/ignis-inversion';
 import {
   RUNTIME_CONFIG_GLOBAL,
   RUNTIME_CONFIG_INVALID_CODE,
   RUNTIME_CONFIG_REQUIRED_CODE,
   RuntimeConfig,
 } from '#src/application/runtime-config';
+import { Parser } from '@venizia/ignis-helpers/core';
+import { ApplicationError } from '@venizia/ignis-inversion';
+import { afterEach, describe, expect, test } from 'bun:test';
 
 const setRuntimeConfig = (value: unknown) => {
   Reflect.set(globalThis, RUNTIME_CONFIG_GLOBAL, value);

@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 import { resolve } from 'node:path';
-
 import { findViolations, LAYER_RULES } from '../layer-boundaries';
 
 const REPO = resolve('/repo');

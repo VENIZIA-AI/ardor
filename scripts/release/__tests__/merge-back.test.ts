@@ -1,9 +1,7 @@
 import { afterAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-
 import { makeScratch } from '../../scratch';
-
 import { MergeBackConstants, ReleaseMergeBack } from '../merge-back';
 import { captureConsole } from './console-capture';
 

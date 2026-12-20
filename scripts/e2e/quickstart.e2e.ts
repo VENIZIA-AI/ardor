@@ -8,13 +8,12 @@
  *
  * Usage: E2E_ENGINE=chrome|chromium|msedge|firefox|webkit make e2e-quickstart   (default: the installed Google Chrome)
  */
+
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { Browser, Page } from 'playwright-core';
-
 import { E2EEngine } from './engine.ts';
 import { E2EServers } from './servers.ts';
 

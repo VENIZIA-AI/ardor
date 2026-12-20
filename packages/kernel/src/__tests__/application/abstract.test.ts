@@ -1,8 +1,5 @@
 import 'reflect-metadata';
 
-import { describe, expect, test } from 'bun:test';
-import { BindingKey, type Binding, BindingScopes } from '@venizia/ignis-inversion';
-
 import { AbstractArdorApplication } from '#src/application/abstract';
 import { configuration, provide } from '#src/artifact/metadata';
 import {
@@ -12,6 +9,8 @@ import {
   type TValueOrPromise,
 } from '#src/common/index';
 import { Rejection } from '@venizia/dev-configs/testing';
+import { type Binding, BindingKey, BindingScopes } from '@venizia/ignis-inversion';
+import { describe, expect, test } from 'bun:test';
 import { DiscoveringTestApplication } from './test-application.ts';
 
 class LifecycleSteps {

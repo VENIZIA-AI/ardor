@@ -1,13 +1,3 @@
-import { ContentDispositionTypes, HTTP } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-inversion';
-import {
-  FetchSchemaError,
-  HTTPResponseReader,
-  type IFetchSchemaIssue,
-  LoggerFactory,
-  Parser,
-} from '@venizia/ignis-helpers/core';
-
 import {
   type INetworkResponse,
   type IResponseSchema,
@@ -16,6 +6,15 @@ import {
   type TRequestCountData,
   type TRequestType,
 } from '#src/common/index';
+import { ContentDispositionTypes, HTTP } from '@venizia/ignis-helpers/common';
+import {
+  FetchSchemaError,
+  HTTPResponseReader,
+  type IFetchSchemaIssue,
+  LoggerFactory,
+  Parser,
+} from '@venizia/ignis-helpers/core';
+import { getError } from '@venizia/ignis-inversion';
 
 /** A list body that carries its rows and its total: `{ data, count }`. Null and primitives are not one. */
 const isCountedBody = (value: unknown): value is { data: unknown; count?: unknown } => {

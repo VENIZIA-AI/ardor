@@ -1,6 +1,6 @@
-import type { TValueOrPromise } from '@venizia/ignis-inversion';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { Execution } from '@venizia/ignis-helpers/core';
+import type { TValueOrPromise } from '@venizia/ignis-inversion';
 
 /**
  * Runs the session hooks of `DefaultAuthProvider` one after the other, so a slow `onSessionStarted`

@@ -1,3 +1,4 @@
+import type { IDuration, TConstValue, TToggle } from '@venizia/ignis-helpers/common';
 import type {
   IIPCContract,
   IIPCEvent,
@@ -20,7 +21,6 @@ import type {
   IPCMessageTypes,
 } from './constants/index.ts';
 import type { IIPCWireError } from './errors.ts';
-import type { IDuration, TConstValue, TToggle } from '@venizia/ignis-helpers/common';
 
 /** One of the channel statuses. */
 export type TIPCChannelStatus = TConstValue<typeof IPCChannelStatuses>;

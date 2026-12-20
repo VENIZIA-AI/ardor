@@ -40,20 +40,19 @@
 
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-
 import { GithubRelease, GithubReleaseConstants } from './github-release';
-import { fetchDistTags } from './release-gates';
 import {
   MergeBackConstants,
   ReleaseMergeBack,
   ReleaseStampConstants,
   ReleaseStampText,
 } from './merge-back';
+import { fetchDistTags } from './release-gates';
 import {
   isReleaseMode,
   isReleaseVersion,
-  ReleaseKinds,
   readReleaseArgs,
+  ReleaseKinds,
   type TReleaseKind,
   type TReleaseTarget,
 } from './release-version';

@@ -1,7 +1,7 @@
+import type { IDuration, TToggle, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IIPCChannel, TIPCCloseReason, TIPCRateLimit } from '../../ipc/common/types.ts';
 import type { IIPCTransport } from '../../ipc/transports/transport.ts';
 import type { ForeignFrameMessageTypes } from './constants/index.ts';
-import type { IDuration, TToggle, TValueOrPromise } from '@venizia/ignis-helpers/common';
 
 /** Keep-alive of a framed page: the host pings, the page answers; `{ use: false }` is the default and sends nothing. */
 export type TForeignHeartbeat = TToggle<{ interval?: IDuration; timeout?: IDuration }>;

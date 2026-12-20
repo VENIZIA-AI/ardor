@@ -1,6 +1,5 @@
-import { getError } from '@venizia/ignis-inversion';
-
 import { LocalStorageKeys } from '#src/common/index';
+import { getError } from '@venizia/ignis-inversion';
 
 /** Checks the `IApplicationInfo` that `getAppInfo()` returned, so `start()` rejects a bad one at boot. */
 export class ApplicationInfoGuard {

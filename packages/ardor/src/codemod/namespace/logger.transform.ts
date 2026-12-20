@@ -1,9 +1,8 @@
 import type * as TS from 'typescript';
-
-import { type IFinding, NamespaceTransform, type TTypeScript } from './transform.ts';
-import { LoggerRenames } from './renames.ts';
 import type { ICodemodResult } from '../cli/command.ts';
 import { CodemodSource, type IArdorImport, type ISourceEdit } from '../engine/source.ts';
+import { LoggerRenames } from './renames.ts';
+import { type IFinding, NamespaceTransform, type TTypeScript } from './transform.ts';
 
 /**
  * Moves a project off the kernel logger, which IGNIS's `ILogger` replaces:

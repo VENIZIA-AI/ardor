@@ -1,7 +1,5 @@
-import { afterEach, describe, expect, spyOn, test } from 'bun:test';
-
 import { DurationUnits, HTTP, type IDuration } from '@venizia/ignis-helpers/common';
-
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { BaseIPCController } from '../../../foreign/controller/index.ts';
 import { checkLeave } from '../../../foreign/host/channel/leave.ts';
 import {
@@ -14,8 +12,8 @@ import {
   IPCErrorCodes,
   IPCServer,
 } from '../../../foreign/ipc/index.ts';
-import { expectIPCError, rejectionOf } from '../ipc/ipc.helper.ts';
 import { ForeignCommands, ForeignScopes } from '../../../foreign/wire/index.ts';
+import { expectIPCError, rejectionOf } from '../ipc/ipc.helper.ts';
 
 const opened: IIPCChannel[] = [];
 

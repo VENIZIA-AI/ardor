@@ -1,4 +1,4 @@
-import { act, screen, type ByRoleOptions } from '@testing-library/react';
+import { act, type ByRoleOptions, screen } from '@testing-library/react';
 
 const MAX_TURNS = 200;
 

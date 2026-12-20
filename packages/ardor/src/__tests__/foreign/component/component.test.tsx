@@ -2,27 +2,25 @@ import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { rejectionOf } from '../ipc/ipc.helper.ts';
 import 'reflect-metadata';
 
-import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
-
 import { AbstractArdorApplication, type IApplicationInfo } from '@venizia/ardor-kernel';
 import { ApplicationContext } from '@venizia/ardor-react';
+import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { act, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-
 import {
   ForeignComponent,
   ForeignHostProvider,
   type IForeignComponentOptions,
 } from '../../../foreign/component/index.ts';
 import { IPCComponent } from '../../../foreign/controller/index.ts';
+import type { IForeignRemotesLike } from '../../../foreign/host/common/types.ts';
+import { useForeignHost } from '../../../foreign/host/contexts/host.context.tsx';
+import { ForeignOutlet } from '../../../foreign/host/outlet/outlet.component.tsx';
 import { IPCChannelStatuses } from '../../../foreign/ipc/index.ts';
 import { ForeignErrorCodes, ForeignScopes } from '../../../foreign/wire/index.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 import { makeProvider, makeRemotes } from '../support/mount.helper.ts';
-import { useForeignHost } from '../../../foreign/host/contexts/host.context.tsx';
-import type { IForeignRemotesLike } from '../../../foreign/host/common/types.ts';
-import { ForeignOutlet } from '../../../foreign/host/outlet/outlet.component.tsx';
 
 const boot = async (opts: {
   options?: IForeignComponentOptions;

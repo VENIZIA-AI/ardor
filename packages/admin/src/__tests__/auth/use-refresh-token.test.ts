@@ -1,12 +1,11 @@
-import { describe, test, expect, beforeAll, afterAll, afterEach, mock, spyOn } from 'bun:test';
+import { useRefreshToken } from '#src/auth/use-refresh-token';
+import type { IAuthProvider } from '#src/common/index';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
+import { Rejection } from '@venizia/dev-configs/testing';
+import { afterAll, afterEach, beforeAll, describe, expect, mock, spyOn, test } from 'bun:test';
 import { AuthContext } from 'ra-core';
 import React, { type ReactNode } from 'react';
-
-import type { IAuthProvider } from '#src/common/index';
-import { useRefreshToken } from '#src/auth/use-refresh-token';
-import { Rejection } from '@venizia/dev-configs/testing';
 
 interface ICreateMockAuthProviderOptions {
   readonly refreshToken?: () => Promise<boolean>;

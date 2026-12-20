@@ -1,3 +1,6 @@
+import type { IDuration } from '@venizia/ignis-helpers/common';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
+import { ForeignDurations } from '../../wire/durations.ts';
 import {
   IPCChannelStatuses,
   IPCCloseReasons,
@@ -28,10 +31,7 @@ import type { IIPCCommand, IIPCEvent } from '../contracts/contract.ts';
 import { IPCSchema } from '../contracts/schema.ts';
 import type { IIPCCommandBinding, TIPCEventHandler } from '../server/server.ts';
 import type { IIPCTransport } from '../transports/transport.ts';
-import { ForeignDurations } from '../../wire/durations.ts';
 import { IPCRateCounter } from './rate-limit.ts';
-import type { IDuration } from '@venizia/ignis-helpers/common';
-import { LoggerFactory } from '@venizia/ignis-helpers/core';
 
 interface IPendingCall {
   command: string;

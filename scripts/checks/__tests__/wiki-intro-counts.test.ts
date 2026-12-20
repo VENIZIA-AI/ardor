@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { join } from 'node:path';
-
 import { COUNTS, HOME } from '../../../docs/wiki/site/.vitepress/theme/home-content';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');

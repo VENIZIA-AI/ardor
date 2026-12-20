@@ -1,10 +1,9 @@
+import type { TFeature } from '#src/feature/registry';
+import { unwrapMessages } from '#src/i18n/locale-sources.helper';
+import { mergeMessages } from '#src/i18n/merge-messages';
 import { BaseHelper, Parser } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
 import type { StringMap } from 'ra-core';
-
-import { mergeMessages } from '#src/i18n/merge-messages';
-import type { TFeature } from '#src/feature/registry';
-import { unwrapMessages } from '#src/i18n/locale-sources.helper';
 
 interface IFeatureBundle {
   feature: string;

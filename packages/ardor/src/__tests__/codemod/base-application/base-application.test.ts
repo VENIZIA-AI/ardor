@@ -1,7 +1,6 @@
+import { BaseApplicationTransform } from '#src/codemod/base-application/transform';
 import { describe, expect, test } from 'bun:test';
 import * as ts from 'typescript';
-
-import { BaseApplicationTransform } from '#src/codemod/base-application/transform';
 import { readUpgradeBlock } from '../support/migration-block.ts';
 
 const run = (text: string) => {

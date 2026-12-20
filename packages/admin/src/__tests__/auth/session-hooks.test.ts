@@ -1,23 +1,22 @@
-import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { LoggerFactory } from '@venizia/ignis-helpers/core';
-import { BindingKey, Container, getError } from '@venizia/ignis-inversion';
-
-import type { IAuthProvider, IAuthRejection } from '#src/common/index';
 import {
   DefaultAuthProvider,
   SessionClearReasons,
   type TSessionClearReason,
 } from '#src/auth/provider';
+import type { IAuthProvider, IAuthRejection } from '#src/common/index';
 import {
   CoreBindings,
   DefaultAuthService,
   type IAuthTokenRecord,
-  type IStoredAuthUser,
   type ISignInSession,
+  type IStoredAuthUser,
   LocalStorageKeys,
   SESSION_CHANGED_CODE,
 } from '@venizia/ardor-kernel';
 import { Rejection } from '@venizia/dev-configs/testing';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
+import { BindingKey, Container, getError } from '@venizia/ignis-inversion';
+import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
 interface IStartedCall {
   readonly token: IAuthTokenRecord;

@@ -1,3 +1,4 @@
+import { getError } from '@venizia/ignis-inversion';
 import {
   mkdirSync,
   mkdtempSync,
@@ -8,8 +9,6 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-
-import { getError } from '@venizia/ignis-inversion';
 import { build, type InlineConfig, type PluginOption } from 'vite';
 
 export const REPOSITORY_ROOT = resolve(import.meta.dir, '../../../../..');

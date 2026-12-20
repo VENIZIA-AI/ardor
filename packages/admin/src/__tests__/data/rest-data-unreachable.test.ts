@@ -1,5 +1,5 @@
-import type { TCPSocketListener } from 'bun';
-import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { DefaultAuthProvider } from '#src/auth/provider';
+import { DefaultRestDataProvider } from '#src/data/rest.provider';
 import {
   DefaultAuthService,
   DefaultNetworkRequestService,
@@ -9,8 +9,8 @@ import {
 import { Rejection } from '@venizia/dev-configs/testing';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { ApplicationError, Container, getError } from '@venizia/ignis-inversion';
-import { DefaultAuthProvider } from '#src/auth/provider';
-import { DefaultRestDataProvider } from '#src/data/rest.provider';
+import type { TCPSocketListener } from 'bun';
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
 const info = { name: 'ardor-admin-test', version: '1.0.0', description: 'x' };
 

@@ -1,10 +1,9 @@
 import {
-  ArtifactBindingKey,
-  ArtifactTypes,
-  MetadataRegistry,
-} from '@venizia/ignis-kernel/metadata';
-import type { BaseConfiguration, IArtifactIndex, TArtifactIndexInput } from '@venizia/ignis-kernel';
-import { ArtifactApplication } from '@venizia/ignis-kernel/application';
+  CoreBindings,
+  type IApplicationInfo,
+  type IFeatureBase,
+  type TValueOrPromise,
+} from '#src/common/index';
 import {
   type Binding,
   BindingKey,
@@ -14,13 +13,13 @@ import {
   type TBindingScope,
   type TClass,
 } from '@venizia/ignis-inversion';
-
+import type { BaseConfiguration, IArtifactIndex, TArtifactIndexInput } from '@venizia/ignis-kernel';
+import { ArtifactApplication } from '@venizia/ignis-kernel/application';
 import {
-  CoreBindings,
-  type IApplicationInfo,
-  type IFeatureBase,
-  type TValueOrPromise,
-} from '#src/common/index';
+  ArtifactBindingKey,
+  ArtifactTypes,
+  MetadataRegistry,
+} from '@venizia/ignis-kernel/metadata';
 import { ApplicationInfoGuard } from './info.guard.ts';
 
 /** IGNIS lets any class with a `configure()` on its prototype through as a configuration, and a component or a data source has one, so the stereotype decides. */

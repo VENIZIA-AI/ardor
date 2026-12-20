@@ -1,12 +1,11 @@
-import { LoggerFactory } from '@venizia/ignis-helpers/core';
-import { getError } from '@venizia/ignis-inversion';
-
 import {
   type IAuthTokenRecord,
   type IdType,
   type ISignInSession,
   LocalStorageKeys,
 } from '#src/common/index';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
+import { getError } from '@venizia/ignis-inversion';
 
 /**
  * The one place that reads and writes the stored auth token, with the browser guard.

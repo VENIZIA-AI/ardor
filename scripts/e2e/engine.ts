@@ -1,4 +1,4 @@
-import { chromium, firefox, type Browser, webkit } from 'playwright-core';
+import { type Browser, chromium, firefox, webkit } from 'playwright-core';
 
 /** The browser engine an e2e file drives, chosen by `E2E_ENGINE`: chrome (the default), chromium, msedge, firefox or webkit. */
 export class E2EEngine {

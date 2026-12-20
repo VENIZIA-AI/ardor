@@ -2,8 +2,8 @@ import { type IForeignDoMountOptions, IPCChannelHandle } from '@venizia/ardor/re
 import {
   type InventoryContract,
   ShellCommands,
-  ShellEvents,
   type ShellContract,
+  ShellEvents,
   ShellThemes,
 } from 'foreign-host/contract';
 import { useEffect, useMemo, useState } from 'preact/hooks';

@@ -1,6 +1,6 @@
-import { ForeignAttributes, ForeignErrorCodes } from '../../wire/common/constants/index.ts';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
+import { ForeignAttributes, ForeignErrorCodes } from '../../wire/common/constants/index.ts';
 
 /** What a remote tells `ForeignStylesheets` about itself. */
 export interface IForeignStylesheetsOptions {

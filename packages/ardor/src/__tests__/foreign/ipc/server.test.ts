@@ -1,15 +1,13 @@
-import { afterEach, describe, expect, test } from 'bun:test';
-
 import { HTTP } from '@venizia/ignis-helpers/common';
-
+import { afterEach, describe, expect, test } from 'bun:test';
 import {
   DirectIPCTransport,
-  type IIPCTransport,
   type IIPCChannel,
   type IIPCCommandBinding,
   type IIPCEventBinding,
   type IIPCHandlerSource,
   type IIPCServer,
+  type IIPCTransport,
   IPCChannel,
   IPCChannelStatuses,
   IPCCloseReasons,

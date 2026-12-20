@@ -1,8 +1,8 @@
-import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
+import { CountRestDataProvider } from '#src/data/count-rest.provider';
 import type { IApplicationInfo, IRestDataProviderOptions } from '@venizia/ardor-kernel';
 import { getError } from '@venizia/ignis-inversion';
+import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import type { RaRecord } from 'ra-core';
-import { CountRestDataProvider } from '#src/data/count-rest.provider';
 
 class TestResources {
   public static readonly BOOKS = 'books';

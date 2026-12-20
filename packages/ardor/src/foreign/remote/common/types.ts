@@ -1,9 +1,9 @@
+import type { TConstValue, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IPCServerKeys } from '../../ipc/common/keys.ts';
 import type { IIPCChannel } from '../../ipc/common/types.ts';
 import type { IIPCServer } from '../../ipc/server/server.ts';
 import type { IForeignMountOptions } from '../../wire/common/types.ts';
 import type { ForeignStatuses } from './constants/index.ts';
-import type { TConstValue, TValueOrPromise } from '@venizia/ignis-helpers/common';
 
 /** One of the foreign application statuses. */
 export type TForeignStatus = TConstValue<typeof ForeignStatuses>;

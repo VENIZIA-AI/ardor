@@ -1,6 +1,5 @@
 import { useTranslate } from '@venizia/ardor';
 import { LinkBase, ListBase, useCreatePath, useListContext } from 'ra-core';
-
 import { type IOrder, OrdersAccess } from '../common/constants';
 
 const OrderRows = () => {

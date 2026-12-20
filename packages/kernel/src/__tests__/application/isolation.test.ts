@@ -1,12 +1,11 @@
-import type { TArtifactIndexInput } from '@venizia/ignis-kernel';
 import { BindingKey } from '@venizia/ignis-inversion';
+import type { TArtifactIndexInput } from '@venizia/ignis-kernel';
 import 'reflect-metadata';
 
-import { describe, expect, test } from 'bun:test';
-
-import { TestArdorApplication } from './test-application.ts';
 import { service } from '#src/artifact/metadata';
 import type { IApplicationInfo } from '#src/common/index';
+import { describe, expect, test } from 'bun:test';
+import { TestArdorApplication } from './test-application.ts';
 
 @service()
 class ShellLedgerService {}

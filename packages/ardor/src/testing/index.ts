@@ -1,8 +1,7 @@
-import * as inversion from '@venizia/ignis-inversion';
-import type { TValueOrAsyncResolver } from '@venizia/ignis-inversion';
-
 import { ApplicationProvider, Feature, type II18nProviderOptions } from '@venizia/ardor-admin';
 import { type AbstractArdorApplication, CoreBindings } from '@venizia/ardor-kernel';
+import * as inversion from '@venizia/ignis-inversion';
+import type { TValueOrAsyncResolver } from '@venizia/ignis-inversion';
 
 // The browser fakes live in the kernel, so the React and admin tests can use them without a cycle.
 export * from '@venizia/ardor-kernel/testing';

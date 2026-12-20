@@ -1,6 +1,5 @@
-import { useService, useTranslate } from '@venizia/ardor';
 import { useQuery } from '@tanstack/react-query';
-
+import { useService, useTranslate } from '@venizia/ardor';
 import { OrderService } from '../services/order.service';
 
 const OrderSummaryPage = () => {

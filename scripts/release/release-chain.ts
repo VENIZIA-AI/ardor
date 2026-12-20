@@ -44,7 +44,6 @@
 
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-
 import { GithubRelease } from './github-release';
 import { MergeBackConstants, ReleaseStampConstants } from './merge-back';
 import { npmTagFor } from './release-version';

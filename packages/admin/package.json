@@ -128,7 +128,7 @@
         "react-router-dom",
         "reflect-metadata"
       ],
-      "limit": "15590 B"
+      "limit": "15700 B"
     },
     {
       "name": "dist/index.js (empty import)",

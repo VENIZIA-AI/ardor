@@ -1,7 +1,6 @@
+import { BuildInfoOptionsTransform } from '#src/codemod/build-info-options/transform';
 import { describe, expect, test } from 'bun:test';
 import * as ts from 'typescript';
-
-import { BuildInfoOptionsTransform } from '#src/codemod/build-info-options/transform';
 
 const run = (text: string) => {
   return BuildInfoOptionsTransform.run({ ts, fileName: 'vite.config.ts', text, hooks: false });

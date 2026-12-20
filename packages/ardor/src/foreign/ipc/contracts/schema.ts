@@ -1,6 +1,6 @@
+import type { TValueOrPromise } from '@venizia/ignis-inversion';
 import { IPCErrorCodes } from '../common/constants/index.ts';
 import { IPCErrorFactory } from '../common/errors.ts';
-import type { TValueOrPromise } from '@venizia/ignis-inversion';
 
 /** One segment of an issue's path, as Standard Schema v1 writes it. */
 export type TIPCSchemaPathSegment = PropertyKey | { readonly key: PropertyKey };

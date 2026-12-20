@@ -1,3 +1,4 @@
+import { APIPaths, Locales } from '#src/constants/shell';
 import { OrdersPaths } from '@shell-example/orders';
 import {
   configuration,
@@ -9,8 +10,6 @@ import {
   type TFullPaths,
   vietnameseMessages,
 } from '@venizia/ardor';
-
-import { APIPaths, Locales } from '#src/constants/shell';
 
 const shellEnglish = {
   shell: {

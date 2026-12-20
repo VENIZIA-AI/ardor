@@ -1,6 +1,6 @@
-import type { TIPCRateLimit } from '../common/types.ts';
 import { DurationMultipliers, HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
+import type { TIPCRateLimit } from '../common/types.ts';
 
 /** A fixed window: counts what arrives and says whether the next message is over the limit. */
 export class IPCRateCounter {

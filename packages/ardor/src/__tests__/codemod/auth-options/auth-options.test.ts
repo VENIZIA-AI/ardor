@@ -1,9 +1,7 @@
+import { AuthOptionsTransform } from '#src/codemod/auth-options/transform';
+import { CoreBindings } from '@venizia/ardor-kernel';
 import { describe, expect, test } from 'bun:test';
 import * as ts from 'typescript';
-
-import { CoreBindings } from '@venizia/ardor-kernel';
-
-import { AuthOptionsTransform } from '#src/codemod/auth-options/transform';
 import { readUpgradeBlock } from '../support/migration-block.ts';
 
 const run = (text: string) => {
