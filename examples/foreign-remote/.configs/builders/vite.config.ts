@@ -17,7 +17,7 @@ export default defineConfig({
   build: {
     target: 'esnext',
     rollupOptions: {
-      input: { main: 'index.html', framed: 'framed.html', adminFramed: 'admin-framed.html', local: 'local.html', shared: 'shared.html' },
+      input: { main: 'index.html', framed: 'framed.html', adminFramed: 'admin-framed.html', local: 'local.html', shared: 'shared.html', mixedAuto: 'mixed-auto.html', mixedGroups: 'mixed-groups.html' },
     },
   },
   plugins: [

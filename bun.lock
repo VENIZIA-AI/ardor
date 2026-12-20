@@ -94,6 +94,22 @@
         "typescript": "catalog:",
       },
     },
+    "examples/foreign-package-remote": {
+      "name": "foreign-package-remote",
+      "version": "0.0.0",
+      "dependencies": {
+        "@venizia/ardor": "workspace:*",
+        "@venizia/ignis-kernel": "catalog:",
+        "react": "catalog:",
+        "react-dom": "catalog:",
+        "react-router-dom": "catalog:",
+        "reflect-metadata": "catalog:",
+      },
+      "devDependencies": {
+        "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
+      },
+    },
     "examples/foreign-preact-remote": {
       "name": "foreign-preact-remote",
       "version": "0.0.0",
@@ -121,6 +137,7 @@
         "@venizia/ignis-helpers": "catalog:",
         "@venizia/ignis-inversion": "catalog:",
         "foreign-host": "workspace:*",
+        "foreign-package-remote": "workspace:*",
         "ra-core": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
@@ -1277,6 +1294,8 @@
     "foreign-host": ["foreign-host@workspace:examples/foreign-host"],
 
     "foreign-next-app": ["foreign-next-app@workspace:examples/foreign-next-app"],
+
+    "foreign-package-remote": ["foreign-package-remote@workspace:examples/foreign-package-remote"],
 
     "foreign-preact-remote": ["foreign-preact-remote@workspace:examples/foreign-preact-remote"],
 
