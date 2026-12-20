@@ -180,11 +180,18 @@ const isExcerpt = async (opts: { api: API; code: string }): Promise<boolean> => 
 };
 
 const excerptApi = new API({ cwd: REPO });
+
 const abused: TSnippet[] = [];
 
 try {
   for (const snippet of snippets) {
-    if (snippet.noCheck && !(await isExcerpt({ api: excerptApi, code: snippet.code }))) {
+    if (!snippet.noCheck) {
+      continue;
+    }
+
+    const isExcerptCode = await isExcerpt({ api: excerptApi, code: snippet.code });
+
+    if (!isExcerptCode) {
       abused.push(snippet);
     }
   }
@@ -309,11 +316,11 @@ for (const [page, pageSnippets] of byPage) {
   for (const line of lines) {
     const found = DIAGNOSTIC.exec(line);
 
-    if (!found) {
-      if (/error TS/.test(line)) {
-        problems.push(`${page}: ${line}`);
-      }
+    if (!found && /error TS/.test(line)) {
+      problems.push(`${page}: ${line}`);
+    }
 
+    if (!found) {
       continue;
     }
 
