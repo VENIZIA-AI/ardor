@@ -1,3 +1,4 @@
+import React from 'react';
 import { ActScreen } from '#src/__tests__/support/act-screen';
 import { ArdorApplication } from '#src/application/component';
 import type { TI18nSource } from '#src/common/index';
@@ -15,7 +16,6 @@ import { type ILogger, LoggerFactory, LogLevels } from '@venizia/ignis-helpers/c
 import { BindingKey, Container } from '@venizia/ignis-inversion';
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { type AuthProvider, useEditController, useShowController, useTranslate } from 'ra-core';
-import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
 const ReportList = () => {

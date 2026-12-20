@@ -1,7 +1,7 @@
+import React from 'react';
 import type { IMenuEntry, IRouteAccess } from '#src/feature/registry';
 import { useQueries } from '@tanstack/react-query';
 import { useAuthProvider } from 'ra-core';
-import React from 'react';
 import { useFeatures } from './use-features.ts';
 
 /** A menu entry with the name of the feature that declares it. */

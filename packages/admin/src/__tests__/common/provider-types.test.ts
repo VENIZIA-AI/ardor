@@ -1,3 +1,4 @@
+import React from 'react';
 import type {
   IAuthProvider,
   IDataProvider,
@@ -11,7 +12,6 @@ import { ApplicationContext, useInjectable, useProvider } from '@venizia/ardor-r
 import { BindingKey, Container } from '@venizia/ignis-inversion';
 import { describe, expect, test } from 'bun:test';
 import type { AuthProvider, DataProvider, I18nProvider } from 'ra-core';
-import React from 'react';
 
 type TDataMethods =
   | 'getList'

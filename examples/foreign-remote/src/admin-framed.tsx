@@ -1,9 +1,9 @@
+import { createRoot } from 'react-dom/client';
 import { FramedAdminApplication } from '#src/admin-application';
 import { ArdorApplication } from '@venizia/ardor';
 import { ForeignFrame } from '@venizia/ardor/remote';
 import { getError } from '@venizia/ignis-inversion';
 import { InventoryContract } from 'foreign-host/contract';
-import { createRoot } from 'react-dom/client';
 import { createMemoryRouter, Link, RouterProvider } from 'react-router-dom';
 
 const root = document.getElementById('root');

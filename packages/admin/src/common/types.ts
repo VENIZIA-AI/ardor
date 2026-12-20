@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { TArdorRoute, TFeature } from '#src/feature/registry';
 import type { Store } from '@reduxjs/toolkit';
 import type {
@@ -21,7 +22,6 @@ import type {
   Locale,
   ResourceProps,
 } from 'ra-core';
-import type { ReactNode } from 'react';
 
 /** What `DefaultRestDataProvider.request` sends: every react-admin method goes through it. */
 export interface IRestRequestOptions<TResource extends string = string> {

@@ -1,3 +1,4 @@
+import React from 'react';
 import { ErrorText } from '#src/error/text';
 import { useNotifyError } from '#src/error/use-notify-error';
 import { englishMessages } from '#src/i18n/locales/index';
@@ -6,7 +7,6 @@ import { act, renderHook } from '@testing-library/react';
 import { Container, getError } from '@venizia/ignis-inversion';
 import { describe, expect, test } from 'bun:test';
 import { I18nContextProvider, NotificationContextProvider, useNotificationContext } from 'ra-core';
-import React from 'react';
 
 type TNotifyError = Parameters<ReturnType<typeof useNotifyError>>[0];
 

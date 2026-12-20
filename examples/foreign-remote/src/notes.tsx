@@ -1,6 +1,6 @@
+import { useEffect, useState } from 'react';
 import { useInventoryToShellChannel } from '#src/channel';
 import { ShellCommands, ShellEvents, ShellThemes, type TShellTheme } from 'foreign-host/contract';
-import { useEffect, useState } from 'react';
 
 export const Notes = () => {
   const channel = useInventoryToShellChannel();

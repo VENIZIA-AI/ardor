@@ -1,7 +1,7 @@
-import { useInventoryToShellChannel } from '#src/channel';
-import { ShellCommands, ShellEvents, ShellThemes, type TShellTheme } from 'foreign-host/contract';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useInventoryToShellChannel } from '#src/channel';
+import { ShellCommands, ShellEvents, ShellThemes, type TShellTheme } from 'foreign-host/contract';
 
 export const Inventory = (props: { portalContainer: HTMLElement }) => {
   const channel = useInventoryToShellChannel();

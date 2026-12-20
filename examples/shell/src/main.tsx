@@ -1,12 +1,12 @@
 import 'reflect-metadata';
 
+import { createRoot } from 'react-dom/client';
 import { Application } from '#src/application';
 import { ShellLayout } from '#src/components/shell-layout';
 import { HomePage } from '#src/pages/home';
 import { LoginPage } from '#src/pages/login';
 import { ArdorApplication } from '@venizia/ardor';
 import { getError } from '@venizia/ignis-inversion';
-import { createRoot } from 'react-dom/client';
 
 const application = new Application();
 

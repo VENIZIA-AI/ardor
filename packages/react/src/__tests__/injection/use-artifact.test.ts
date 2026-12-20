@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 
+import React from 'react';
 import { ApplicationContext } from '#src/application/context';
 import { useComponent, useProvider, useRepository, useService } from '#src/injection/use-artifact';
 import { renderHook } from '@testing-library/react';
@@ -9,7 +10,6 @@ import { component, datasource, repository, RepositoryTypes, service } from '@ve
 import { HTTPDataSource, HTTPRepository } from '@venizia/ardor-kernel/repository';
 import { BindingKey, BindingScopes, Container } from '@venizia/ignis-inversion';
 import { describe, expect, test } from 'bun:test';
-import React from 'react';
 
 @service()
 class AuditService {

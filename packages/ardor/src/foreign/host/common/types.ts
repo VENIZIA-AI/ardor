@@ -1,5 +1,5 @@
-import type { IDuration } from '@venizia/ignis-helpers/common';
 import type { ReactNode } from 'react';
+import type { IDuration } from '@venizia/ignis-helpers/common';
 import type { IIPCTypedChannel, ILooseIPCContract } from '../../ipc/common/types.ts';
 import type { IIPCContract } from '../../ipc/contracts/contract.ts';
 import type { IIPCServer } from '../../ipc/server/server.ts';

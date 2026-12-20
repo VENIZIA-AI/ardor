@@ -2,12 +2,12 @@ import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { rejectionOf } from '../ipc/ipc.helper.ts';
 import 'reflect-metadata';
 
-import { AbstractArdorApplication, type IApplicationInfo } from '@venizia/ardor-kernel';
-import { ApplicationContext } from '@venizia/ardor-react';
-import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { act, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
+import { AbstractArdorApplication, type IApplicationInfo } from '@venizia/ardor-kernel';
+import { ApplicationContext } from '@venizia/ardor-react';
+import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import {
   ForeignComponent,
   ForeignHostProvider,

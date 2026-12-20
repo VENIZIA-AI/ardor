@@ -1,7 +1,7 @@
+import { useEffect, useState } from 'react';
 import { type IProduct, ProductRepository } from '#src/repositories/product.repository';
 import { Ardor } from '@venizia/ardor';
 import { useListContext, useLogout } from 'ra-core';
-import { useEffect, useState } from 'react';
 
 // react-admin's list context holds the page the data provider fetched; the repository answers a
 // question the page alone cannot.
