@@ -311,7 +311,7 @@
     },
     "packages/ardor": {
       "name": "@venizia/ardor",
-      "version": "0.5.1-7",
+      "version": "0.5.1",
       "bin": {
         "ardor": "./dist/codemod/cli/bin.js",
       },
