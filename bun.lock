@@ -50,6 +50,61 @@
         "vite": "catalog:",
       },
     },
+    "examples/foreign-compare": {
+      "name": "foreign-compare",
+      "version": "0.0.0",
+      "dependencies": {
+        "@venizia/ardor": "workspace:*",
+        "@venizia/ignis-inversion": "catalog:",
+        "foreign-compare-feature": "workspace:*",
+        "foreign-compare-remote": "workspace:*",
+        "ra-core": "catalog:",
+        "react": "catalog:",
+        "react-dom": "catalog:",
+        "react-router-dom": "catalog:",
+        "reflect-metadata": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
+        "@venizia/dev-configs": "catalog:",
+        "@venizia/ignis-boot": "catalog:",
+        "@venizia/ignis-kernel": "catalog:",
+        "@vitejs/plugin-react": "catalog:",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+      },
+    },
+    "examples/foreign-compare-feature": {
+      "name": "foreign-compare-feature",
+      "version": "0.0.0",
+      "dependencies": {
+        "@venizia/ardor": "workspace:*",
+        "@venizia/ignis-kernel": "catalog:",
+        "react": "catalog:",
+      },
+      "devDependencies": {
+        "@types/react": "catalog:",
+      },
+    },
+    "examples/foreign-compare-remote": {
+      "name": "foreign-compare-remote",
+      "version": "0.0.0",
+      "dependencies": {
+        "@venizia/ardor": "workspace:*",
+        "@venizia/ignis-inversion": "catalog:",
+        "@venizia/ignis-kernel": "catalog:",
+        "react": "catalog:",
+        "react-dom": "catalog:",
+        "react-router-dom": "catalog:",
+        "reflect-metadata": "catalog:",
+      },
+      "devDependencies": {
+        "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
+      },
+    },
     "examples/foreign-host": {
       "name": "foreign-host",
       "version": "0.0.0",
@@ -94,22 +149,6 @@
         "typescript": "catalog:",
       },
     },
-    "examples/foreign-package-remote": {
-      "name": "foreign-package-remote",
-      "version": "0.0.0",
-      "dependencies": {
-        "@venizia/ardor": "workspace:*",
-        "@venizia/ignis-kernel": "catalog:",
-        "react": "catalog:",
-        "react-dom": "catalog:",
-        "react-router-dom": "catalog:",
-        "reflect-metadata": "catalog:",
-      },
-      "devDependencies": {
-        "@types/react": "catalog:",
-        "@types/react-dom": "catalog:",
-      },
-    },
     "examples/foreign-preact-remote": {
       "name": "foreign-preact-remote",
       "version": "0.0.0",
@@ -137,7 +176,6 @@
         "@venizia/ignis-helpers": "catalog:",
         "@venizia/ignis-inversion": "catalog:",
         "foreign-host": "workspace:*",
-        "foreign-package-remote": "workspace:*",
         "ra-core": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
@@ -1291,11 +1329,15 @@
 
     "focus-trap": ["focus-trap@7.8.0", "", { "dependencies": { "tabbable": "^6.4.0" } }, "sha512-/yNdlIkpWbM0ptxno3ONTuf+2g318kh2ez3KSeZN5dZ8YC6AAmgeWz+GasYYiBJPFaYcSAPeu4GfhUaChzIJXA=="],
 
+    "foreign-compare": ["foreign-compare@workspace:examples/foreign-compare"],
+
+    "foreign-compare-feature": ["foreign-compare-feature@workspace:examples/foreign-compare-feature"],
+
+    "foreign-compare-remote": ["foreign-compare-remote@workspace:examples/foreign-compare-remote"],
+
     "foreign-host": ["foreign-host@workspace:examples/foreign-host"],
 
     "foreign-next-app": ["foreign-next-app@workspace:examples/foreign-next-app"],
-
-    "foreign-package-remote": ["foreign-package-remote@workspace:examples/foreign-package-remote"],
 
     "foreign-preact-remote": ["foreign-preact-remote@workspace:examples/foreign-preact-remote"],
 

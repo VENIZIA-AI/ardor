@@ -1,0 +1,36 @@
+{
+  "name": "foreign-compare",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A probe: one slice in three forms (a feature, a local remote, a remote in its own package) in one host",
+  "type": "module",
+  "imports": {
+    "#src/*": "./src/*.js"
+  },
+  "scripts": {
+    "typecheck": "bun check --no-pretty -p tsconfig.json",
+    "build": "vite build --config .configs/builders/vite.config.ts"
+  },
+  "dependencies": {
+    "@venizia/ardor": "workspace:*",
+    "@venizia/ignis-inversion": "catalog:",
+    "foreign-compare-feature": "workspace:*",
+    "foreign-compare-remote": "workspace:*",
+    "ra-core": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router-dom": "catalog:",
+    "reflect-metadata": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@venizia/dev-configs": "catalog:",
+    "@venizia/ignis-boot": "catalog:",
+    "@venizia/ignis-kernel": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

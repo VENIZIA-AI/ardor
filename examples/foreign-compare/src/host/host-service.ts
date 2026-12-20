@@ -1,7 +1,7 @@
 import { service } from '@venizia/ignis-kernel/metadata';
 
 @service()
-export class MixedHostService {
+export class HostChargeService {
   name(): string {
     return 'host';
   }

@@ -16,8 +16,6 @@ import { E2EServers } from './servers.ts';
 
 const { REMOTE_DIR, SERVER_TIMEOUT } = E2EServers;
 const PAGE_URL = 'http://localhost:5174/local.html';
-const MIXED_AUTO_URL = 'http://localhost:5174/mixed-auto.html';
-const MIXED_GROUPS_URL = 'http://localhost:5174/mixed-groups.html';
 const SHARED_URL = 'http://localhost:5174/shared.html';
 const GROUPS_URL = 'http://localhost:5174/local.html?groups';
 const WARMUP = 5;
@@ -746,115 +744,6 @@ describe('a remote loaded by a local import', () => {
         await page.unroute(/\/(charge-)?api\//);
       },
       TEST_TIMEOUT * 2,
-    );
-  }
-
-  for (const entry of [
-    { name: 'the host reads src with AutoArtifacts', url: MIXED_AUTO_URL },
-    { name: 'the host lists its own folder group', url: MIXED_GROUPS_URL },
-  ]) {
-    test(
-      'Q9 a remote with its own folder group, and a remote in a workspace package: ' + entry.name,
-      async () => {
-        const loaded = async () => {
-          const names: Array<string> = await page.evaluate(() => {
-            return performance.getEntriesByType('resource').map((item) => {
-              return item.name;
-            });
-          });
-          const rows = await page.evaluate(async (urls) => {
-            const out: Array<{ name: string; bytes: number; gzip: number; marks: Array<string> }> =
-              [];
-
-            for (const url of urls.filter((item) => {
-              return item.endsWith('.js');
-            })) {
-              const text = await (await fetch(url)).text();
-              const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
-              const gzip = (await new Response(stream).arrayBuffer()).byteLength;
-
-              out.push({
-                name: url.split('/').pop() ?? url,
-                bytes: text.length,
-                gzip,
-                marks: ['HEAVY-MIXED-', 'HEAVY-PACKAGE-'].filter((mark) => {
-                  return text.includes(mark);
-                }),
-              });
-            }
-
-            return out;
-          }, names);
-          const sum = (field: 'bytes' | 'gzip') => {
-            return rows.reduce((total, row) => {
-              return total + row[field];
-            }, 0);
-          };
-
-          return {
-            files: rows.map((row) => {
-              return (
-                row.name +
-                ' ' +
-                row.bytes +
-                'B gzip ' +
-                row.gzip +
-                'B' +
-                (row.marks.length ? ' [' + row.marks.join(',') + ']' : '')
-              );
-            }),
-            totalBytes: sum('bytes'),
-            totalGzip: sum('gzip'),
-          };
-        };
-        const errorsBefore = pageErrors.length;
-
-        await page.goto(entry.url + '#/home');
-        await page.getByTestId('host-home').waitFor();
-        await page.waitForLoadState('networkidle');
-
-        const atStart = await loaded();
-        const hostProbe = await page.evaluate(() => {
-          return Reflect.get(window, '__hostProbe');
-        });
-
-        await page.getByRole('link', { name: 'Mixed' }).click();
-        await page.getByRole('heading', { name: 'Charges (mixed remote)' }).waitFor();
-
-        const afterMixed = await loaded();
-        const mixedProbe = await page.evaluate(() => {
-          return Reflect.get(window, '__mixedProbe');
-        });
-
-        await page.evaluate(() => {
-          window.location.hash = '#/home';
-        });
-        await page.getByTestId('host-home').waitFor();
-        await page.getByRole('link', { name: 'Package' }).click();
-        await page.getByRole('heading', { name: 'Charges (package remote)' }).waitFor();
-
-        const afterPackage = await loaded();
-        const packageProbe = await page.evaluate(() => {
-          return Reflect.get(window, '__packageProbe');
-        });
-
-        report['q9 ' + entry.name] = {
-          hostProbe,
-          mixedProbe,
-          packageProbe,
-          atStart,
-          afterMixed: { totalBytes: afterMixed.totalBytes, totalGzip: afterMixed.totalGzip },
-          afterPackage: { totalBytes: afterPackage.totalBytes, totalGzip: afterPackage.totalGzip },
-          addedByMixed: afterMixed.files.filter((file) => {
-            return !atStart.files.includes(file);
-          }),
-          addedByPackage: afterPackage.files.filter((file) => {
-            return !afterMixed.files.includes(file);
-          }),
-          errors: pageErrors.slice(errorsBefore),
-        };
-      },
-      TEST_TIMEOUT,
     );
   }
 

@@ -1,0 +1,17 @@
+{
+  "name": "foreign-compare-feature",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@venizia/ardor": "workspace:*",
+    "@venizia/ignis-kernel": "catalog:",
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:"
+  }
+}

@@ -1,8 +1,8 @@
 import { service } from '@venizia/ignis-kernel/metadata';
-import { HEAVY } from '../heavy';
+import { HEAVY } from './heavy';
 
 @service()
-export class PackageChargeService {
+export class ChargeRemoteService {
   weigh(): number {
     return HEAVY.length;
   }

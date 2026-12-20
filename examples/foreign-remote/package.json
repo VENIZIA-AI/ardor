@@ -24,7 +24,6 @@
     "@venizia/ignis-helpers": "catalog:",
     "@venizia/ignis-inversion": "catalog:",
     "foreign-host": "workspace:*",
-    "foreign-package-remote": "workspace:*",
     "ra-core": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
