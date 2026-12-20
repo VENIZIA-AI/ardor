@@ -54,7 +54,7 @@ ARDOR 0.5.1 moves registration onto the IGNIS `ArtifactApplication`. You still u
 
 ## Changed
 - **`bun fmt` sorts imports in the app preset** `fmt-sort-imports` (`@venizia/ardor`): `.configs/formatters/fmt.toml` in the app preset now includes `[fmt.sortImports]`.
-  - Order: `react` and `react-dom` first, then `#src` and `@/`, then `node:` builtins and external packages, then relative imports (no blank lines between groups). `import React from 'react'` is always the first import.
+  - Order: `react` and `react-dom` first, then `#src` and `@/`, then `node:` builtins and external packages, then relative imports (no blank lines between groups). `import React from 'react'` is the first import, after any side-effect import such as `import 'reflect-metadata'`, which keeps its place.
   - Leave one blank line between a file-header comment and the first import, or `bun fmt` treats it as that import's comment and moves it.
   - Reaches new apps created from the preset only; existing projects keep their `.configs/formatters/fmt.toml`.
   - To enable in an existing project, add the block below to `.configs/formatters/fmt.toml` and run `bun run fmt` in its own commit (delete the block and run `bun run fmt` to turn it off):
