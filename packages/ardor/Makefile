@@ -1,5 +1,6 @@
 EXTRA_BUILD_TSCONFIGS := .configs/builders/tsconfig.vite.build.json
 TEST_PATHS := ./src
+BUN_TEST_FLAGS := --path-ignore-patterns='**/codemod/**'
 
 include ../../make/project.mk
 
