@@ -487,205 +487,265 @@ describe('a remote loaded by a local import', () => {
     TEST_TIMEOUT,
   );
 
-  test(
-    'Q8 the remote on the host instances, sign-in on: refresh, sign-out, listeners, request service',
-    async () => {
-      const api = {
-        valid: 'valid-1',
-        canRefresh: true,
-        refreshCalls: 0,
-        hits: [] as Array<Record<string, string | null>>,
-      };
+  for (const mode of [
+    { name: 'the host guards its pages', query: '' },
+    { name: 'the host guards nothing and asks nothing', query: '?quiet' },
+  ]) {
+    test(
+      'Q8 the remote on the host instances, sign-in on: ' + mode.name,
+      async () => {
+        const api = {
+          valid: 'valid-1',
+          canRefresh: true,
+          refreshCalls: 0,
+          hits: [] as Array<Record<string, string | null>>,
+        };
 
-      await page.route(/\/(charge-)?api\//, async (route) => {
-        const url = new URL(route.request().url());
-        const headers = route.request().headers();
+        await page.route(/\/(charge-)?api\//, async (route) => {
+          const url = new URL(route.request().url());
+          const headers = route.request().headers();
 
-        if (url.pathname === '/api/auth/sign-in') {
-          return route.fulfill({
-            json: { userId: 1, token: { value: api.valid, type: 'Bearer' } },
-          });
-        }
-
-        if (url.pathname === '/api/auth/refresh') {
-          api.refreshCalls += 1;
-          await new Promise((resolve) => {
-            setTimeout(resolve, 150);
-          });
-
-          if (!api.canRefresh) {
-            return route.fulfill({ status: 401, json: { message: 'refused' } });
+          if (url.pathname === '/api/auth/sign-in') {
+            return route.fulfill({
+              json: { userId: 1, token: { value: api.valid, type: 'Bearer' } },
+            });
           }
 
-          api.valid = 'valid-r' + api.refreshCalls;
+          if (url.pathname === '/api/auth/refresh') {
+            api.refreshCalls += 1;
+            await new Promise((resolve) => {
+              setTimeout(resolve, 150);
+            });
 
-          return route.fulfill({ json: { token: { value: api.valid, type: 'Bearer' } } });
-        }
+            if (!api.canRefresh) {
+              return route.fulfill({ status: 401, json: { message: 'refused' } });
+            }
 
-        api.hits.push({
-          path: url.pathname,
-          authorization: headers.authorization ?? null,
-          merchant: headers['x-merchant'] ?? null,
+            api.valid = 'valid-r' + api.refreshCalls;
+
+            return route.fulfill({ json: { token: { value: api.valid, type: 'Bearer' } } });
+          }
+
+          api.hits.push({
+            path: url.pathname,
+            authorization: headers.authorization ?? null,
+            merchant: headers['x-merchant'] ?? null,
+          });
+
+          if (headers.authorization !== 'Bearer ' + api.valid) {
+            return route.fulfill({ status: 401, json: { message: 'expired' } });
+          }
+
+          return route.fulfill({
+            json: [{ id: 1 }],
+            headers: { 'content-range': 'items 0-0/1' },
+          });
         });
 
-        if (headers.authorization !== 'Bearer ' + api.valid) {
-          return route.fulfill({ status: 401, json: { message: 'expired' } });
-        }
+        const host = <T>(code: string): Promise<T> => {
+          return page.evaluate(code) as Promise<T>;
+        };
+        const flags = () => {
+          return page.evaluate(() => {
+            return {
+              hash: window.location.hash,
+              hostLogin: document.querySelectorAll('[data-testid="host-login"]').length,
+              remoteLogin: document.querySelectorAll('[data-testid="remote-login"]').length,
+              cleared: Reflect.get(window, '__host').probe.cleared.length,
+              started: Reflect.get(window, '__host').probe.started,
+              heard: Reflect.get(window, '__remote')?.heard.length ?? null,
+            };
+          });
+        };
+        const openShared = async () => {
+          await page.getByRole('link', { name: 'Charges' }).click();
+          await page.getByRole('heading', { name: 'Charges (shared remote)' }).waitFor();
+        };
+        const settle = async () => {
+          await page.waitForTimeout(400);
+        };
+        const storageListeners = async (): Promise<number> => {
+          return page.evaluate(() => {
+            return (
+              Reflect.get(window, '__listeners')() as Array<{ owner: string; type: string }>
+            ).filter((entry) => {
+              return entry.owner === 'window' && entry.type === 'storage';
+            }).length;
+          });
+        };
+        const q8: Record<string, unknown> = {};
 
-        return route.fulfill({
-          json: [{ id: 1 }],
-          headers: { 'content-range': 'items 0-0/1' },
+        report['q8 ' + mode.name] = q8;
+        await page.goto(SHARED_URL + mode.query + '#/home');
+        await page.waitForFunction(() => {
+          return Reflect.get(window, '__host') !== undefined;
         });
-      });
+        await host('window.__host.signIn()');
+        await page.goto(SHARED_URL + mode.query + '#/home');
+        await page.getByTestId('host-home').waitFor();
+        await openShared();
+        await settle();
 
-      const host = <T>(code: string): Promise<T> => {
-        return page.evaluate(code) as Promise<T>;
-      };
-      const flags = () => {
-        return page.evaluate(() => {
+        // 1. the instances the remote holds
+        q8.sameInstances = await page.evaluate(() => {
+          const remote = Reflect.get(window, '__remote');
+
           return {
-            hash: window.location.hash,
-            hostLogin: document.querySelectorAll('[data-testid="host-login"]').length,
-            remoteLogin: document.querySelectorAll('[data-testid="remote-login"]').length,
-            cleared: Reflect.get(window, '__host').probe.cleared.length,
-            started: Reflect.get(window, '__host').probe.started,
-            heard: Reflect.get(window, '__remote')?.heard.length ?? null,
+            authService: remote.isSameAuthService,
+            authProvider: remote.isSameAuthProvider,
+            requestService: remote.isSameRequestService,
           };
         });
-      };
-      const openShared = async () => {
-        await page.getByRole('link', { name: 'Charges' }).click();
-        await page.getByRole('heading', { name: 'Charges (shared remote)' }).waitFor();
-      };
-      const settle = async () => {
-        await page.waitForTimeout(400);
-      };
-      const storageListeners = async (): Promise<number> => {
-        return page.evaluate(() => {
-          return (
-            Reflect.get(window, '__listeners')() as Array<{ owner: string; type: string }>
-          ).filter((entry) => {
-            return entry.owner === 'window' && entry.type === 'storage';
-          }).length;
+
+        // 5. base URL and headers of the host, at the moment of the request
+        await host('window.__host.setMerchant("m-2")');
+        api.hits.length = 0;
+        await host('window.__remote.fetchCharges()');
+        q8.requestFromRemote = api.hits.slice();
+        q8.chargeApiHits = api.hits.filter((hit) => {
+          return hit.path?.startsWith('/charge-api');
+        }).length;
+
+        // 3. two 401 at once, one in each application
+        api.valid = 'valid-9';
+        api.refreshCalls = 0;
+        api.hits.length = 0;
+        q8.twoAtOnce = await page.evaluate(async () => {
+          const host = Reflect.get(window, '__host');
+          const remote = Reflect.get(window, '__remote');
+          const results = await Promise.allSettled([host.fetchThings(), remote.fetchCharges()]);
+
+          return results.map((entry) => {
+            return entry.status;
+          });
         });
-      };
-      const q8: Record<string, unknown> = {};
+        q8.twoAtOnceRefreshCalls = api.refreshCalls;
+        q8.twoAtOnceTokenKept = await page.evaluate(() => {
+          return Reflect.get(window, '__remote').isSameAuthService;
+        });
 
-      report.q8 = q8;
-      await page.goto(SHARED_URL + '#/home');
-      await page.waitForFunction(() => {
-        return Reflect.get(window, '__host') !== undefined;
-      });
-      await host('window.__host.signIn()');
-      await page.goto(SHARED_URL + '#/home');
-      await page.getByTestId('host-home').waitFor();
-      await openShared();
-      await settle();
-
-      // 1. the instances the remote holds
-      q8.sameInstances = await page.evaluate(() => {
-        const remote = Reflect.get(window, '__remote');
-
-        return {
-          authService: remote.isSameAuthService,
-          authProvider: remote.isSameAuthProvider,
-          requestService: remote.isSameRequestService,
+        // 2a. sign out in the host
+        const trace = async () => {
+          return page.evaluate(() => {
+            return Reflect.get(window, '__trace').splice(0);
+          });
         };
-      });
 
-      // 5. base URL and headers of the host, at the moment of the request
-      await host('window.__host.setMerchant("m-2")');
-      api.hits.length = 0;
-      await host('window.__remote.fetchCharges()');
-      q8.requestFromRemote = api.hits.slice();
-      q8.chargeApiHits = api.hits.filter((hit) => {
-        return hit.path?.startsWith('/charge-api');
-      }).length;
-
-      // 3. two 401 at once, one in each application
-      api.valid = 'valid-9';
-      api.refreshCalls = 0;
-      api.hits.length = 0;
-      q8.twoAtOnce = await page.evaluate(async () => {
-        const host = Reflect.get(window, '__host');
-        const remote = Reflect.get(window, '__remote');
-        const results = await Promise.allSettled([host.fetchThings(), remote.fetchCharges()]);
-
-        return results.map((entry) => {
-          return entry.status;
-        });
-      });
-      q8.twoAtOnceRefreshCalls = api.refreshCalls;
-      q8.twoAtOnceTokenKept = await page.evaluate(() => {
-        return Reflect.get(window, '__remote').isSameAuthService;
-      });
-
-      // 2a. sign out in the host
-      const beforeOut = await flags();
-
-      await host('window.__host.signOut()');
-      await settle();
-      q8.hostSignOut = { before: beforeOut, after: await flags() };
-
-      // 2b. a 401 with a refused refresh, inside the remote's page
-      api.valid = 'valid-20';
-      await host('window.__host.signIn()');
-      await page.goto(SHARED_URL + '#/home');
-      await page.getByTestId('host-home').waitFor();
-      await openShared();
-      await settle();
-
-      const beforeRefused = await flags();
-
-      api.valid = 'rotated-away';
-      api.canRefresh = false;
-      await host('window.__remoteRefetch()');
-      await settle();
-      q8.remoteRefusedRefresh = { before: beforeRefused, after: await flags() };
-      api.canRefresh = true;
-
-      // 4. open and close the remote: nothing stays on the host's auth service
-      api.valid = 'valid-30';
-      await host('window.__host.signIn()');
-      await page.goto(SHARED_URL + '#/home');
-      await page.getByTestId('host-home').waitFor();
-
-      const cycle = async () => {
-        await openShared();
         await page.evaluate(() => {
-          window.location.hash = '#/home';
+          const host = Reflect.get(window, '__host');
+          const log: Array<{ name: string; stack: string }> = [];
+
+          Reflect.set(window, '__trace', log);
+
+          const wrap = (target: Record<string, unknown>, name: string) => {
+            const original = target[name];
+
+            if (typeof original !== 'function') {
+              return;
+            }
+
+            target[name] = (...args: Array<unknown>) => {
+              log.push({
+                name,
+                stack: (new Error().stack ?? '')
+                  .split('\n')
+                  .slice(2, 5)
+                  .map((line) => {
+                    return line.trim().replace(/https?:\/\/[^/]+\//, '');
+                  })
+                  .join(' < '),
+              });
+
+              return original.apply(target, args);
+            };
+          };
+
+          wrap(host.authService, 'cleanUp');
+          wrap(host.authProvider, 'logout');
+          wrap(host.authProvider, 'checkError');
+          wrap(host.authProvider, 'checkAuth');
         });
+        api.hits.length = 0;
+
+        const beforeOut = await flags();
+
+        await host('window.__host.signOut()');
+        await settle();
+        q8.hostSignOut = {
+          before: beforeOut,
+          after: await flags(),
+          calls: await trace(),
+          requestsAfter: api.hits.length,
+        };
+
+        // 2b. a 401 with a refused refresh, inside the remote's page
+        api.valid = 'valid-20';
+        await host('window.__host.signIn()');
+        await page.goto(SHARED_URL + mode.query + '#/home');
         await page.getByTestId('host-home').waitFor();
-      };
+        await openShared();
+        await settle();
 
-      for (let index = 0; index < WARMUP; index += 1) {
-        await cycle();
-      }
+        await trace();
+        api.hits.length = 0;
 
-      const listenersBefore = await storageListeners();
-      const clearedBefore = await flags();
+        const beforeRefused = await flags();
 
-      for (let index = 0; index < CYCLES; index += 1) {
-        await cycle();
-      }
+        api.valid = 'rotated-away';
+        api.canRefresh = false;
+        await host('window.__remoteRefetch()');
+        await settle();
+        q8.remoteRefusedRefresh = {
+          before: beforeRefused,
+          after: await flags(),
+          calls: await trace(),
+          requestsAfter: api.hits.length,
+        };
+        api.canRefresh = true;
 
-      const listenersAfter = await storageListeners();
+        // 4. open and close the remote: nothing stays on the host's auth service
+        api.valid = 'valid-30';
+        await host('window.__host.signIn()');
+        await page.goto(SHARED_URL + mode.query + '#/home');
+        await page.getByTestId('host-home').waitFor();
 
-      await host('window.__host.signOut()');
-      await settle();
+        const cycle = async () => {
+          await openShared();
+          await page.evaluate(() => {
+            window.location.hash = '#/home';
+          });
+          await page.getByTestId('host-home').waitFor();
+        };
 
-      const clearedAfter = await flags();
+        for (let index = 0; index < WARMUP; index += 1) {
+          await cycle();
+        }
 
-      q8.cycles = {
-        warmup: WARMUP,
-        cycles: CYCLES,
-        windowStorageListeners: { before: listenersBefore, after: listenersAfter },
-        hostClearedByOneSignOutAfterCycles: clearedAfter.cleared - clearedBefore.cleared,
-      };
-      await page.unroute(/\/(charge-)?api\//);
-    },
-    TEST_TIMEOUT * 2,
-  );
+        const listenersBefore = await storageListeners();
+        const clearedBefore = await flags();
+
+        for (let index = 0; index < CYCLES; index += 1) {
+          await cycle();
+        }
+
+        const listenersAfter = await storageListeners();
+
+        await host('window.__host.signOut()');
+        await settle();
+
+        const clearedAfter = await flags();
+
+        q8.cycles = {
+          warmup: WARMUP,
+          cycles: CYCLES,
+          windowStorageListeners: { before: listenersBefore, after: listenersAfter },
+          hostClearedByOneSignOutAfterCycles: clearedAfter.cleared - clearedBefore.cleared,
+        };
+        await page.unroute(/\/(charge-)?api\//);
+      },
+      TEST_TIMEOUT * 2,
+    );
+  }
 
   test(
     'Q2 the same page built without the scope plugin: the remote css is global',

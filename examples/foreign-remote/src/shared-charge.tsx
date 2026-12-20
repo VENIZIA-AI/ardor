@@ -5,26 +5,16 @@ import {
   ArdorApplication,
   BaseArdorApplication,
   CoreBindings,
-  DefaultRestDataProvider,
   englishMessages,
   type IApplicationInfo,
   type IAuthProvider,
   type IDataProvider,
   type DefaultAuthService,
-  type DefaultNetworkRequestService,
 } from '@venizia/ardor';
 import { ForeignApplication } from '@venizia/ardor/remote';
-import { BindingScopes } from '@venizia/ignis-inversion';
 import { useGetList } from 'ra-core';
 import { createRoot } from 'react-dom/client';
 import { createHashRouter, Link, RouterProvider } from 'react-router-dom';
-
-/** The remote's own data provider, on the host's request service: the host's base URL, headers and refresh. */
-class SharedRestDataProvider extends DefaultRestDataProvider {
-  protected override createNetworkService(): DefaultNetworkRequestService {
-    return requireHost().dataProvider.getNetworkService();
-  }
-}
 
 export class ChargeApplication extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
@@ -37,11 +27,7 @@ export class ChargeApplication extends BaseArdorApplication {
     this.bind({ key: CoreBindings.DEFAULT_AUTH_SERVICE }).toValue(host.authService);
     this.bind({ key: CoreBindings.AUTH_PROVIDER_OPTIONS }).toValue({ use: true });
     this.bind({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }).toValue(host.authProvider);
-    // The remote's own options: its base URL is never used, the host's request service sends.
-    this.bind({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }).toValue({ url: '/charge-api' });
-    this.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })
-      .toProvider(SharedRestDataProvider)
-      .setScope(BindingScopes.SINGLETON);
+    this.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER }).toValue(host.dataProvider);
     this.bind({ key: CoreBindings.I18N_PROVIDER_OPTIONS }).toValue({
       i18nSources: { en: englishMessages },
       languages: [{ locale: 'en', name: 'English' }],

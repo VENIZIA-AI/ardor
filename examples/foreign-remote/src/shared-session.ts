@@ -8,6 +8,11 @@ export const hostInstances: {
   authProvider?: IAuthProvider;
 } = {};
 
+/** `?quiet` in the address: the host guards no page and asks nothing from the API, so only the remote reacts to the end of a session. */
+export const isQuietHost = (): boolean => {
+  return new URLSearchParams(window.location.search).has('quiet');
+};
+
 /** What the host's auth provider counted: the starts and the clears of the session, each clear with its reason. */
 export const sessionProbe: { started: number; cleared: Array<string> } = { started: 0, cleared: [] };
 

@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import { hostInstances, sessionProbe } from '#src/shared-session';
+import { hostInstances, isQuietHost, sessionProbe } from '#src/shared-session';
 import {
   ApplicationContext,
   ArdorApplication,
@@ -71,16 +71,20 @@ class SharedHostApplication extends BaseArdorApplication {
   }
 }
 
-const HostHome = () => {
-  const { data } = useGetList('things', { pagination: { page: 1, perPage: 5 } });
-
+const HostLinks = (props: { count?: number }) => {
   return (
     <section data-testid="host-home">
       <h2>Host home</h2>
-      <p data-testid="host-count">{data?.length ?? 'none'}</p>
+      <p data-testid="host-count">{props.count ?? 'none'}</p>
       <Link to="/inventory/charge/charges">Charges</Link>
     </section>
   );
+};
+
+const HostHome = () => {
+  const { data } = useGetList('things', { pagination: { page: 1, perPage: 5 } });
+
+  return <HostLinks count={data?.length} />;
 };
 
 const HostLogin = () => {
@@ -103,6 +107,8 @@ Object.assign(hostInstances, { authService, dataProvider, authProvider });
 
 Reflect.set(window, '__host', {
   probe: sessionProbe,
+  authService,
+  authProvider,
   signIn: () => {
     return authProvider.login({ username: 'user', password: 'secret' });
   },
@@ -129,9 +135,9 @@ createRoot(root).render(
       <ArdorApplication
         container={application}
         suspense={<p>Loading</p>}
-        requireAuth
+        requireAuth={!isQuietHost()}
         loginPage={HostLogin}
-        resources={[{ name: 'home', list: HostHome }]}
+        resources={[{ name: 'home', list: isQuietHost() ? HostLinks : HostHome }]}
         routes={[{ path: 'inventory/charge/*', element: <ChargePage /> }]}
       />
     </ForeignHostProvider>
