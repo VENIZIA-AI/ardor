@@ -53,6 +53,33 @@ ARDOR 0.5.1 moves registration onto the IGNIS `ArtifactApplication`. You still u
 - **`ForeignFederation.remote` takes `rateLimit`** `foreign-federation-rate-limit` (`@venizia/ardor`): `rateLimit`, the option a remote list entry has, is also on `ForeignFederation.remote`.
 
 ## Changed
+- **`bun fmt` sorts imports in the app preset** `fmt-sort-imports` (`@venizia/ardor`): `.configs/formatters/fmt.toml` in the app preset now includes `[fmt.sortImports]`.
+  - Order: `#src` and `@/` first, then `node:` builtins and external packages, then relative imports (no blank lines between groups).
+  - Leave one blank line between a file-header comment and the first import, or `bun fmt` treats it as that import's comment and moves it.
+  - Reaches new apps created from the preset only; existing projects keep their `.configs/formatters/fmt.toml`.
+  - To enable in an existing project, add the block below to `.configs/formatters/fmt.toml` and run `bun run fmt` in its own commit (delete the block and run `bun run fmt` to turn it off):
+
+  ```toml
+  [fmt.sortImports]
+  newlinesBetween = false
+  groups = [
+    [
+      "subpath",
+      "internal",
+    ],
+    [
+      "builtin",
+      "external",
+    ],
+    [
+      "parent",
+      "sibling",
+      "index",
+    ],
+    "unknown",
+  ]
+  ```
+- **Get the old English priority back with `i18nSources`** `i18n-keep-english-first` (`@venizia/ardor`): to keep the built-in English above what a feature translates for a `ra.*` key, as before `i18n-default-source-order`, pass `i18nSources: { en: englishMessages }`.
 - **ARDOR needs IGNIS 0.5.1-7** `ignis-0-5-1-5` (`@venizia/ardor`, `@venizia/ardor-kernel`, `@venizia/ardor-react`, `@venizia/ardor-admin`): the packages now resolve `@venizia/ignis-helpers`, `-kernel` and `-connectors` 0.5.1-7, `@venizia/ignis-boot` 0.5.1-8, `@venizia/dev-configs` 0.5.1-7, and `@venizia/ignis-inversion` and `-filter` 0.5.1-4. An app on an older IGNIS prerelease gets two copies of an IGNIS package: move it to these versions. The peer ranges of the four packages ask for the same versions, so npm and pnpm warn when an app is behind. The duration and quantity changes of IGNIS 0.5.1 are in the IGNIS changelog.
 - **ARDOR needs IGNIS 0.5.1-8, and boot 0.5.1-9** `ignis-0-5-1-8` (`@venizia/ardor`, `@venizia/ardor-kernel`, `@venizia/ardor-react`, `@venizia/ardor-admin`): the packages now resolve `@venizia/dev-configs`, `@venizia/ignis-helpers`, `-kernel` and `-connectors` 0.5.1-8 and `@venizia/ignis-boot` 0.5.1-9; `@venizia/ignis-inversion` and `-filter` stay 0.5.1-4. Move an app on 0.5.1-7 to these versions, or it gets two copies of an IGNIS package. `configurations` in a hand-written index takes a plain `@configuration()` class. The `ignis-artifacts` command is gone, see the IGNIS item `ignis-artifacts-removed`.
 - **A new app formats and lints with Bun** `preset-bun-lint` (`@venizia/ardor`): the app and feature package presets run `bun lint` and `bun fmt`. They have a `fmt` script, `.configs/linters/lint.toml`, `.configs/linters/oxlint.config.ts` and `.configs/formatters/fmt.toml`, and `lint` fails on a warning. They come with `@venizia/dev-configs` 0.5.1-7. An app you already created is not touched.
