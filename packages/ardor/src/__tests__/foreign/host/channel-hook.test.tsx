@@ -1,9 +1,10 @@
 import { act, type ReactElement, StrictMode, useEffect } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
+
 import type { IDuration } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { LoggerFactory, LogLevels } from '@venizia/ignis-helpers/core';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { createRoot, type Root } from 'react-dom/client';
 import {
   ForeignChannelHook,
   ForeignChannelLinks,

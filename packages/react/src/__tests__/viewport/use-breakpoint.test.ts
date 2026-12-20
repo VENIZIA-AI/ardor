@@ -1,9 +1,10 @@
 import React from 'react';
-import { renderToString } from 'react-dom/server';
+
 import { DefaultBreakpoints, useBreakpoint } from '#src/viewport/use-breakpoint';
 import { act, renderHook } from '@testing-library/react';
 import { FakeMatchMedia } from '@venizia/ardor-kernel/testing';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { renderToString } from 'react-dom/server';
 
 let restoreMatchMedia: (() => void) | undefined;
 

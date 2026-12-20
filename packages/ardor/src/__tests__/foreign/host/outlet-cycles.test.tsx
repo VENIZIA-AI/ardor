@@ -1,6 +1,7 @@
 import { act, type ReactElement } from 'react';
-import { createRoot } from 'react-dom/client';
+
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { createRoot } from 'react-dom/client';
 import { ForeignHostContextProvider } from '../../../foreign/host/contexts/host.context.tsx';
 import { ForeignOutlet } from '../../../foreign/host/outlet/outlet.component.tsx';
 import { type IIPCChannel, IPCChannelStatuses, IPCServer } from '../../../foreign/ipc/index.ts';

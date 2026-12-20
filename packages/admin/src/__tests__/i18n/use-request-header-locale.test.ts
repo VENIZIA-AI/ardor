@@ -1,4 +1,5 @@
 import React from 'react';
+
 import { useRequestHeaderLocale } from '#src/i18n/use-request-header-locale';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { CoreBindings } from '@venizia/ardor-kernel';

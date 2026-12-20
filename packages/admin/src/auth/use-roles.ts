@@ -1,4 +1,5 @@
 import React from 'react';
+
 import { CoreBindings, type DefaultAuthService } from '@venizia/ardor-kernel';
 import { useApplicationContainer } from '@venizia/ardor-react';
 

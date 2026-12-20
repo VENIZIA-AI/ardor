@@ -12,6 +12,7 @@ ignorePatterns = ["**/*.md"]
 newlinesBetween = false
 groups = [
   "react",
+  { newlinesBetween = true },
   [
     "subpath",
     "internal",
@@ -30,4 +31,4 @@ groups = [
 
 [[fmt.sortImports.customGroups]]
 groupName = "react"
-elementNamePattern = ["react", "react-dom", "react-dom/**", "react/**"]
+elementNamePattern = ["react"]

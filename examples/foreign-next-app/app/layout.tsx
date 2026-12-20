@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+
 import { FrameShell } from './frame-shell';
 
 export const metadata = { title: 'ARDOR - foreign Next.js app in a frame' };

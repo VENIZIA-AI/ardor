@@ -1,6 +1,7 @@
 'use client';
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
+
 import { ForeignFrame } from '@venizia/ardor/remote';
 import { InventoryCommands, InventoryContract } from 'foreign-host/contract';
 import Link from 'next/link';

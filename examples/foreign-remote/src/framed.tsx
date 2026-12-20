@@ -1,10 +1,10 @@
-import { createRoot } from 'react-dom/client';
 import { About, FramedLayout, Orders } from '#src/framed-pages';
 import { Notes } from '#src/notes';
 import { ForeignFrame } from '@venizia/ardor/remote';
 import { IPCChannelProvider } from '@venizia/ardor/remote/react';
 import { getError } from '@venizia/ignis-inversion';
 import { InventoryCommands, InventoryContract } from 'foreign-host/contract';
+import { createRoot } from 'react-dom/client';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 
 // The page of an untrusted remote: it runs in the host's iframe and talks to it only through the channel.

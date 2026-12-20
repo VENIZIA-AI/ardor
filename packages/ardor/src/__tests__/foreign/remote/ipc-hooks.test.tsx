@@ -1,8 +1,9 @@
 import { act, createElement, type ReactElement } from 'react';
-import { createRoot } from 'react-dom/client';
-import { renderToString } from 'react-dom/server';
+
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { createRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { DirectIPCTransport, IPCChannel, IPCErrorCodes } from '../../../foreign/ipc/index.ts';
 import {
   type IIPCChannelHandle,
