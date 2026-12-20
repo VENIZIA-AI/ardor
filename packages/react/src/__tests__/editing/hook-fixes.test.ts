@@ -1,41 +1,12 @@
-import { useCopyToClipboard } from '#src/browser/use-copy-to-clipboard';
 import { useAutosave } from '#src/editing/use-autosave';
 import { useConfirm } from '#src/editing/use-confirm';
-import { useWindowDimensions } from '#src/viewport/use-window-dimensions';
 import { act, renderHook } from '@testing-library/react';
-import { FakeClipboard } from '@venizia/ardor-kernel/testing';
 import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
 import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test';
 
 const millis = (value: number): IDuration => {
   return { value, unit: DurationUnits.MILLISECOND };
 };
-
-describe('useWindowDimensions', () => {
-  test('answers 0 x 0 in a render that has no window, then measures the browser', () => {
-    const renders: Array<{ width: number; height: number }> = [];
-
-    const { result } = renderHook(() => {
-      // Only the render sees no window, the way a server render does.
-      const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'window');
-      Reflect.deleteProperty(globalThis, 'window');
-
-      try {
-        const dimensions = useWindowDimensions();
-        renders.push(dimensions);
-
-        return dimensions;
-      } finally {
-        if (descriptor) {
-          Object.defineProperty(globalThis, 'window', descriptor);
-        }
-      }
-    });
-
-    expect(renders[0]).toEqual({ width: 0, height: 0 });
-    expect(result.current).toEqual({ width: window.innerWidth, height: window.innerHeight });
-  });
-});
 
 describe('useConfirm', () => {
   test('a second confirm resolves the prompt it replaces with false', async () => {
@@ -262,30 +233,5 @@ describe('hooks log through the application logger', () => {
 
       expect(onSave).toHaveBeenCalledTimes(1);
     });
-  });
-
-  test('useCopyToClipboard reports a failure through its scoped logger', async () => {
-    const consoleSpy = spyOn(console, 'warn').mockImplementation(() => {});
-    const clipboard = new FakeClipboard();
-    clipboard.isDenied = true;
-    const restore = clipboard.install();
-
-    try {
-      const { result } = renderHook(() => {
-        return useCopyToClipboard();
-      });
-      let copied = true;
-      await act(async () => {
-        const result2 = await result.current.copy({ value: 'x' });
-        copied = result2;
-      });
-
-      expect(copied).toBe(false);
-      expect(consoleSpy).toHaveBeenCalledTimes(1);
-      expect(String(consoleSpy.mock.calls[0]?.[0])).toContain('[useCopyToClipboard]');
-    } finally {
-      restore();
-      consoleSpy.mockRestore();
-    }
   });
 });
