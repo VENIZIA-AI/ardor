@@ -415,9 +415,18 @@ for (const mode of modes) {
           throw new Error('[e2e] the framed page is not among the frames');
         }
 
+        // The old page still shows its heading: wait for the new document first, then for its heading, which
+        // appears only after the page has connected and bound its command.
+        const reloaded = page.waitForEvent('framenavigated', {
+          predicate: (candidate) => {
+            return candidate === frame;
+          },
+        });
+
         await frame.evaluate(() => {
           location.reload();
         });
+        await reloaded;
         await inFrame.getByRole('heading', { name: 'Notes (framed ARDOR remote)' }).waitFor();
         await page.getByRole('button', { name: 'Count the items of the remote' }).click();
         await page.getByText('Stock of A-100: 3', { exact: true }).waitFor();
