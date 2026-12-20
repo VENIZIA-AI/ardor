@@ -1,3 +1,4 @@
+import React from 'react';
 import { AccessDeniedPage } from '#src/auth/access-denied';
 import type { IArdorApplicationProps } from '#src/common/types';
 import {
@@ -22,7 +23,6 @@ import {
   type ResourceProps,
   useBasename,
 } from 'ra-core';
-import React from 'react';
 import { Provider as ReduxProvider } from 'react-redux';
 import { Outlet, Route } from 'react-router-dom';
 import { ApplicationProvider } from './providers.ts';

@@ -1,10 +1,10 @@
+import React from 'react';
 import {
   type IUseDocumentTitleOptions,
   useDocumentTitle,
 } from '#src/application/use-document-title';
 import { cleanup, render, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import React from 'react';
 
 const ORIGINAL_TITLE = 'index.html title';
 

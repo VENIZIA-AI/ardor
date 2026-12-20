@@ -1,8 +1,8 @@
+import { act, type ReactElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import { DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bun:test';
-import { act, type ReactElement } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
 import { ForeignFrame } from '../../../foreign/frame/index.ts';
 import { ForeignHostContextProvider } from '../../../foreign/host/contexts/host.context.tsx';
 import { ForeignMount } from '../../../foreign/host/mount/mount.ts';

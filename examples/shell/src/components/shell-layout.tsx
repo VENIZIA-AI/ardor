@@ -1,7 +1,7 @@
+import type { ReactNode } from 'react';
 import { Locales, ShellTestIds } from '#src/constants/shell';
 import { Ardor } from '@venizia/ardor';
 import { LinkBase, useLocaleState, useLogout } from 'ra-core';
-import type { ReactNode } from 'react';
 
 export const ShellLayout = (props: { children?: ReactNode }) => {
   const entries = Ardor.useMenuEntries();

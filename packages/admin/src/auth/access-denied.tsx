@@ -1,6 +1,6 @@
+import React from 'react';
 import { useTranslate } from '#src/i18n/use-translate';
 import { LinkBase, useBasename } from 'ra-core';
-import React from 'react';
 
 /**
  * The page `ArdorApplication` mounts at `/access-denied` unless the application passes its own

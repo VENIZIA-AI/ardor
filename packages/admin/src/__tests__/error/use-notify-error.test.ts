@@ -1,3 +1,4 @@
+import React from 'react';
 import { useNotifyError } from '#src/error/use-notify-error';
 import { englishMessages, vietnameseMessages } from '#src/i18n/locales/index';
 import { DefaultI18nProvider } from '#src/i18n/provider';
@@ -11,7 +12,6 @@ import {
   NotificationContextProvider,
   useNotificationContext,
 } from 'ra-core';
-import React from 'react';
 
 type TNotifyError = Parameters<ReturnType<typeof useNotifyError>>[0];
 

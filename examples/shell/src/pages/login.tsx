@@ -1,6 +1,6 @@
+import { type FormEvent, useState } from 'react';
 import { useTranslate } from '@venizia/ardor';
 import { useLogin } from 'ra-core';
-import { type FormEvent, useState } from 'react';
 
 export const LoginPage = () => {
   const login = useLogin();

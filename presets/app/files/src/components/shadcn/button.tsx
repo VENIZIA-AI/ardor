@@ -1,6 +1,6 @@
+import type { ComponentProps } from 'react';
 import { cn } from '#src/themes/cn';
 import { cva, type VariantProps } from 'class-variance-authority';
-import type { ComponentProps } from 'react';
 
 // Also applied to a router `Link`, so a link can look like a button.
 export const buttonVariants = cva(

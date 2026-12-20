@@ -1,3 +1,4 @@
+import React from 'react';
 import { ActScreen } from '#src/__tests__/support/act-screen';
 import { ArdorApplication } from '#src/application/component';
 import { Feature, type TFeature } from '#src/feature/index';
@@ -7,7 +8,6 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { CoreBindings } from '@venizia/ardor-kernel';
 import { BindingKey, Container } from '@venizia/ignis-inversion';
 import { afterEach, describe, expect, mock, test } from 'bun:test';
-import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 
 type TCanAccess = (params: { resource: string; action: string }) => Promise<boolean>;

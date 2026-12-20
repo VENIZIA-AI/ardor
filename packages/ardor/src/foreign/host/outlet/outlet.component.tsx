@@ -1,8 +1,8 @@
+import { useEffect, useRef, useState } from 'react';
+import type { ReactElement } from 'react';
 import { ConstClass, type IDuration } from '@venizia/ignis-helpers/common';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
-import { useEffect, useRef, useState } from 'react';
-import type { ReactElement } from 'react';
 import type { IIPCChannel, ILooseIPCContract } from '../../ipc/common/types.ts';
 import type { IIPCContract } from '../../ipc/contracts/contract.ts';
 import { ForeignScopes } from '../../wire/common/constants/index.ts';

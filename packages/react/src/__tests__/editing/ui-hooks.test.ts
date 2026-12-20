@@ -1,3 +1,4 @@
+import React from 'react';
 import { useCopyToClipboard } from '#src/browser/use-copy-to-clipboard';
 import { type IUseAutosaveOptions, useAutosave } from '#src/editing/use-autosave';
 import { type IUseBeforeUnloadOptions, useBeforeUnload } from '#src/editing/use-before-unload';
@@ -12,7 +13,6 @@ import { FakeClipboard } from '@venizia/ardor-kernel/testing';
 import { DurationUnits, type IDuration, type TNullable } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { afterEach, beforeEach, describe, expect, jest, mock, spyOn, test } from 'bun:test';
-import React from 'react';
 import { Provider } from 'react-redux';
 
 const millis = (value: number): IDuration => {

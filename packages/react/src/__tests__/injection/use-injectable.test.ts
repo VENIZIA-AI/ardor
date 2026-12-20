@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 
+import React from 'react';
 import { ApplicationContext } from '#src/application/context';
 import {
   type IUseInjectableByKey,
@@ -11,7 +12,6 @@ import { renderHook } from '@testing-library/react';
 import { CoreBindings, service } from '@venizia/ardor-kernel';
 import { BindingKey, BindingScopes, Container } from '@venizia/ignis-inversion';
 import { describe, expect, spyOn, test } from 'bun:test';
-import React from 'react';
 
 interface ITestApp {
   readonly id: string;
