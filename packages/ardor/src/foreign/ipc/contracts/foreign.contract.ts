@@ -49,8 +49,27 @@ const readySchema = schemaOf<Record<string, never>>({
   },
 });
 
+/** An event of ARDOR's own: its fixed name and the schema of its data. */
+interface IForeignEvent<TName extends string, TData> {
+  readonly event: TName;
+  readonly schema: IIPCSchema<TData, TData>;
+}
+
+/** The shape of `ForeignContract`, written out so `tsc` 6 and 7 emit the same `.d.ts`. */
+export interface IForeignContract {
+  readonly version: '1';
+  readonly commands: {};
+  readonly events: {
+    readonly ROUTE: IForeignEvent<typeof ForeignEvents.ROUTE, { path: string }>;
+    readonly NAVIGATE: IForeignEvent<typeof ForeignEvents.NAVIGATE, { path: string }>;
+    readonly RESIZE: IForeignEvent<typeof ForeignEvents.RESIZE, { height: number }>;
+    readonly ERROR: IForeignEvent<typeof ForeignEvents.ERROR, { message: string }>;
+    readonly READY: IForeignEvent<typeof ForeignEvents.READY, Record<string, never>>;
+  };
+}
+
 /** The events of ARDOR's own between a host and a framed app; an app's own events go in its own contract. */
-export const ForeignContract = IPCContract.define({
+export const ForeignContract: IForeignContract = IPCContract.define({
   contract: {
     version: '1',
     commands: {},
