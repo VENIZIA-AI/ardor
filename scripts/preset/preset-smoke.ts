@@ -571,8 +571,8 @@ const assertScriptStandard = (opts: { directory: string }) => {
   });
   assert({
     condition:
-      isRecord(declared) && String(declared['lint:fix']).includes('--rule=arrow-body-style:off'),
-    message: 'lint:fix skips arrow-body-style, whose Bun 1.5.0 fixer drops as and satisfies',
+      isRecord(declared) && String(declared['lint:fix']).endsWith('lint --no-script --fix'),
+    message: 'lint:fix is the plain --fix: the house arrow-body-style rule keeps as and satisfies',
   });
 };
 

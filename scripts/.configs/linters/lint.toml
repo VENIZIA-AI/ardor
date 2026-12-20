@@ -8,7 +8,7 @@ ignorePatterns = ["**/*.d.ts"]
 [lint.rules]
 "no-console" = "off"
 "typescript/consistent-type-assertions" = "off"
-"arrow-body-style" = "off"
+"@venizia/arrow-body-style" = "off"
 "@venizia/blank-line-between-declarations" = "off"
 "@venizia/no-call-in-loop-head" = "off"
 "max-depth" = "off"
