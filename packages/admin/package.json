@@ -98,7 +98,7 @@
     "@venizia/ignis-filter": "^0.5.2-0",
     "@venizia/ignis-helpers": "^0.5.2-0",
     "@venizia/ignis-inversion": "^0.5.2-0",
-    "@venizia/ignis-kernel": "^0.5.2-0",
+    "@venizia/ignis-kernel": "^0.5.2-1",
     "ra-core": ">=5.15.7",
     "ra-i18n-polyglot": ">=5.15.7",
     "react": ">=19.3.1",
