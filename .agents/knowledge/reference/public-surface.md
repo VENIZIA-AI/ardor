@@ -265,7 +265,7 @@ generated:
 
 ## ardor
 
-### `@venizia/ardor` (222)
+### `@venizia/ardor` (226)
 
 - `AbstractArdorApplication` class
 - `AccessDeniedPage` const
@@ -342,8 +342,11 @@ generated:
 - `IGetRequestPropsParams` interface
 - `IGetRequestPropsResult` interface
 - `II18nProviderOptions` interface
+- `IIPCCommandDescription` interface
 - `IIPCComponentOptions` interface
+- `IIPCContractDescription` interface
 - `IIPCControllerMetadata` interface
+- `IIPCEventDescription` interface
 - `IIPCServer` interface
 - `IIPCServerDescription` interface
 - `IListFilter` interface
@@ -431,6 +434,7 @@ generated:
 - `TFeatureMessages` type
 - `TFullPaths` type
 - `TI18nSource` type
+- `TIPCJSONSchema` type
 - `TNoAuthPathRegex` type
 - `TNumberConstValue` type
 - `TPaths` type

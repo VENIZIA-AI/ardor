@@ -157,6 +157,82 @@ describe('a direct remote that states its contract', () => {
     expect(server.describe().remotes).toEqual({});
   });
 
+  test('keeps only the known fields of an answer, as a new object', async () => {
+    const server = new IPCServer({ contract: ShellContract });
+    const answer = {
+      ...IPCContract.describe({ contract: ShopContract }),
+      secret: 'x',
+      commands: [
+        { name: 'shop.count', description: 'counts', output: true, extra: 1, callers: ['host'] },
+      ],
+    };
+    const { provider } = makeProvider({
+      onRender: (render) => {
+        render.ipc?.handle({
+          command: ForeignCommands.DESCRIBE,
+          handler: () => {
+            return answer;
+          },
+        });
+      },
+    });
+
+    await mountAll({ server, providers: { shop: provider }, remote: 'shop' });
+    await flush();
+
+    const kept = server.describe().remotes.shop;
+
+    expect(kept).toEqual({
+      version: '7',
+      description: 'what the shop serves',
+      commands: [{ name: 'shop.count', description: 'counts', output: true, callers: ['host'] }],
+      events: [],
+    });
+    expect(kept).not.toBe(answer);
+  });
+
+  test('refuses a cycle, a BigInt, a Map, a blank name, a stray extra shape and a text too large', async () => {
+    const valid = IPCContract.describe({ contract: ShopContract });
+    const cycle: Record<string, unknown> = { ...valid };
+
+    cycle.self = cycle;
+
+    const answers: Record<string, unknown> = {
+      cycle,
+      bigint: { ...valid, version: 1n },
+      map: new Map([['version', '1']]),
+      blank: { ...valid, commands: [{ name: ' ', description: 'x', output: true }] },
+      callers: {
+        ...valid,
+        commands: [{ name: 'a', description: 'x', output: true, callers: [1] }],
+      },
+      schema: { ...valid, events: [{ name: 'a', description: 'x', data: 'text' }] },
+      huge: { ...valid, description: 'x'.repeat(70_000) },
+    };
+    const server = new IPCServer({ contract: ShellContract });
+
+    const entries = Object.entries(answers);
+
+    for (const [name, answer] of entries) {
+      const { provider } = makeProvider({
+        onRender: (render) => {
+          render.ipc?.handle({
+            command: ForeignCommands.DESCRIBE,
+            handler: () => {
+              return answer;
+            },
+          });
+        },
+      });
+
+      await mountAll({ server, providers: { [name]: provider }, remote: name });
+    }
+
+    await flush();
+
+    expect(server.describe().remotes).toEqual({});
+  });
+
   test('an answer of the wrong shape, or too large, is not kept', async () => {
     const server = new IPCServer({ contract: ShellContract });
 
@@ -223,6 +299,22 @@ describe('what the host tells a remote that asks foreign.describe', () => {
     expect(Object.keys(Reflect.get(Object(cartAnswer), 'remotes'))).toEqual(['shop']);
   });
 
+  test('shows another remote only the commands it may call, and never who may', async () => {
+    const server = new IPCServer({ contract: ShellContract });
+    const shop = fromContract({ contract: ShopContract });
+    const cart = fromContract({ contract: CartContract });
+
+    await mountAll({ server, providers: { shop: shop.provider }, remote: 'shop' });
+    await mountAll({ server, providers: { cart: cart.provider }, remote: 'cart' });
+    await flush();
+
+    const result = await ask({ ipc: cart.seen.ipc });
+    const seenByCart = JSON.stringify(result);
+
+    expect(seenByCart).not.toContain('shop.count');
+    expect(seenByCart).not.toContain('callers');
+  });
+
   test('is refused when the server is told not to describe', async () => {
     const server = new IPCServer({ contract: ShellContract, describe: { use: false } });
     const shop = fromContract({ contract: ShopContract });
@@ -286,7 +378,7 @@ describe('a frame remote', () => {
   test('reads the other remotes when the server allows it', async () => {
     const server = new IPCServer({
       contract: ShellContract,
-      describe: { use: true, isFrameSeeingRemotes: true },
+      describe: { use: true, canFrameSeeRemotes: true },
     });
     const cart = fromContract({ contract: CartContract });
     const shop = frameOf({ contract: ShopContract });
