@@ -574,8 +574,10 @@ generated:
 - `IForeignTunnelServeOptions` interface
 - `IPCTunnelNames` class
 
-### `@venizia/ardor/remote/react` (4)
+### `@venizia/ardor/remote/react` (6)
 
+- `ForeignReact` class
+- `IForeignReactProps` interface
 - `IIPCChannelHandle` interface
 - `IIPCChannelProviderProps` interface
 - `IPCChannelHook` class

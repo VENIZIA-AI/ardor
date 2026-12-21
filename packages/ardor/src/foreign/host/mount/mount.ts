@@ -252,6 +252,8 @@ export class ForeignMount {
         'Destroy after a failed render failed | Error: %o',
         error,
       );
+    } finally {
+      container.replaceChildren();
     }
   }
 
@@ -267,6 +269,8 @@ export class ForeignMount {
     try {
       await provider.destroy({ dom: container });
     } finally {
+      // A remote that forgot its cleanup leaves nothing on screen.
+      container.replaceChildren();
       ForeignMount.close({ remote, ends, server });
     }
   }
