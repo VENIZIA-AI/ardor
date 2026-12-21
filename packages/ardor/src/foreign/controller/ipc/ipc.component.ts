@@ -12,8 +12,9 @@ import {
   MetadataRegistry,
 } from '@venizia/ignis-kernel/metadata';
 import type { TIPCErrorHandler, TIPCRateLimit } from '../../ipc/common/types.ts';
+import type { IIPCContract } from '../../ipc/contracts/contract.ts';
 import { IPCServer } from '../../ipc/server/server.ts';
-import type { IIPCServer } from '../../ipc/server/server.ts';
+import type { IIPCServer, IIPCServerOptions } from '../../ipc/server/server.ts';
 import { IPCBindingKeys, IPCControllerErrorCodes } from '../common/keys.ts';
 import { BaseIPCController } from '../controllers/base.controller.ts';
 
@@ -25,6 +26,10 @@ export interface IIPCComponentOptions {
   rateLimit?: TIPCRateLimit;
   /** Handed to the server and every channel: hears the errors no caller sees (see `TIPCErrorHandler`). */
   onError?: TIPCErrorHandler;
+  /** The shell's contract: `IPCServer.describe()` answers it and `foreign.describe` serves it to a remote. */
+  contract?: IIPCContract;
+  /** Whether the server serves `foreign.describe`, see `IIPCServerOptions.describe`. @default { use: true } */
+  describe?: IIPCServerOptions['describe'];
 }
 
 /**
@@ -67,6 +72,8 @@ export class IPCComponent extends BaseComponent<IIPCComponentOptions> {
       timeout: this.options?.timeout,
       rateLimit: this.options?.rateLimit,
       onError: this.options?.onError,
+      contract: this.options?.contract,
+      describe: this.options?.describe,
     });
 
     this.application.bind({ key: IPCBindingKeys.SERVER }).toValue(server);
