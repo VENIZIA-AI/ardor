@@ -98,7 +98,7 @@ Every entry also takes these fields, checked when the list is read:
 | Field | Default | Rule |
 |---|---|---|
 | `name` | required | Unique. A lowercase letter, then lowercase letters, digits, `_` or `-`. |
-| `contractVersion` | none | A string. The remote must state the same one, see [Show a remote](#show-a-remote). |
+| `contractVersion` | none | A string. The remote must state the same one (via `contract.version` or `contractVersion`), see [Show a remote](#show-a-remote). |
 | `timeout` | 10 seconds | An `IDuration` (`{ value, unit }`) above zero: how long a call on this remote's channel waits. |
 | `rateLimit` | 100 a second | `{ use: false }` or `{ use: true, limit, window }`: the limit of this remote's channel. |
 | `leaveTimeout` | 3 seconds | An `IDuration`: how long the remote has to answer the [leave check](./leave-check). |
@@ -143,7 +143,16 @@ On each load try the host calls `load({ isFresh })`. `isFresh` is true on a forc
 
 The outlet remounts the remote when `remote`, the tenant or the user changes, because its key is `remote:tenantId:userId`. A new `basePath` loads the remote again. A new `props` or `onMounted` does not remount. The `retry` of the error fallback loads the remote again with `isFresh`.
 
-When an entry has a `contractVersion`, the remote must state the same one (the `contractVersion` option of `ForeignApplication`). If it differs, nothing renders and the outlet fails with `409 foreign.contract_mismatch`. An entry without `contractVersion` is not checked.
+When an entry has a `contractVersion`, the remote must state the same one (through `contract.version` when passing `contract`, or `contractVersion` otherwise). If it differs, nothing renders and the outlet fails with `409 foreign.contract_mismatch`. An entry without `contractVersion` is not checked.
+
+## Contract discovery
+
+When a remote mounts through `IPCServer`, the host invokes `foreign.describe` after `render` succeeds, sanitizes the answer (65 536-character cap, known fields only), and stores it in memory under the remote's list name until the last open channel of that remote closes. Discovery runs asynchronously, so the entry appears shortly after `mount` returns; remotes without a contract mount cleanly with no entry.
+
+- Call `server.describe()` on the host to read `{ host?, remotes }` with `callers` included.
+- When a remote invokes `foreign.describe` on the host, the response filters commands by `authorize.remotes`, strips `callers`, and hides other remotes from frames unless `describe: { use: true, canFrameSeeRemotes: true }` is set on `IPCServer` / `IPCComponent`.
+
+See [Describe and discover contracts](./ipc#describe-and-discover-contracts) for the full shape, sanitizer rules, and limits.
 
 ## Errors
 

@@ -13,7 +13,11 @@ Save this entry as `src/expose.ts`. `fromArdor` starts your application and call
 
 ```ts
 import type { AbstractArdorApplication } from '@venizia/ardor';
-import { ForeignApplication } from '@venizia/ardor/remote';
+import { ForeignApplication, IPCContract } from '@venizia/ardor/remote';
+
+const InventoryContract = IPCContract.define({
+  contract: { version: '1', description: 'What the inventory app serves.', commands: {}, events: {} },
+});
 
 // Your own factory, such as `() => new MyApplication()`.
 declare function createApplication(): AbstractArdorApplication;
@@ -21,7 +25,7 @@ declare function createApplication(): AbstractArdorApplication;
 export default ForeignApplication.fromArdor({
   name: 'inventory',
   expose: './application',
-  contractVersion: '1',
+  contract: InventoryContract,
   createApplication,
   render: ({ container }) => {
     container.textContent = 'Inventory';
@@ -33,13 +37,14 @@ export default ForeignApplication.fromArdor({
 });
 ```
 
-`render` receives `container`, `portalContainer`, `basePath`, `props` and `ipc`, the remote's end of the [channel](./ipc) (absent when the host opens none). It returns a function that removes what it rendered. If the host destroys the remote while `render` still runs, the removal waits for `render` to finish. If `render` failed, there is nothing to remove. The `contractVersion` must match the one of the host's list entry.
+`render` receives `container`, `portalContainer`, `basePath`, `props` and `ipc`, the remote's end of the [channel](./ipc) (absent when the host opens none). It returns a function that removes what it rendered. If the host destroys the remote while `render` still runs, the removal waits for `render` to finish. If `render` failed, there is nothing to remove. With `contract`, the remote takes its version from `contract.version` (`contractVersion` is ignored) and serves `foreign.describe` with `IPCContract.describe`; without a contract, `contractVersion` must match the host's list entry and `foreign.describe` is not served.
 
 | Option | Default | Meaning |
 |---|---|---|
 | `name` | required | The federation name of this remote, as in its Vite config. It also names the CSS scope. |
 | `expose` | required | The key of this module under `exposes` in the Vite config. |
-| `contractVersion` | none | The contract version this remote was built for. |
+| `contract` | none | The remote's `IIPCContract`: sets the version (`contract.version`) and serves `foreign.describe`. |
+| `contractVersion` | none | The contract version this remote was built for; used only when `contract` is absent. |
 | `canLeave` | none | Returns whether the user may leave, see [the leave check](./leave-check). |
 | `createApplication` | required | `fromArdor` only: makes the ARDOR application. |
 | `render` | required | `fromArdor` only: renders into `container` and returns the function that removes it. |
@@ -82,6 +87,31 @@ export default defineConfig({
 | `cssInjection: 'manual'` | The CSS stays in files, so ARDOR can attach it. |
 
 Leave `filename` out. `@module-federation/vite` then names the entry `remoteEntry-[hash]`, and the hash changes when the output changes. The ARDOR plugin cannot set these federation options for you.
+
+### Write `foreign-contract.json`
+
+Add `foreignContract({ contract })` from `@venizia/ardor/vite` to emit `foreign-contract.json` into the build output: `IPCContract.describe` of the contract without `callers` (the file is served at the deployed URL). It runs when the plugin is created, so a blank description fails the Vite config immediately.
+
+- Keep the contract file pure (schemas and constants only, no app code) because the Vite config imports it.
+- Build only: there is no dev-server route and no `fileName` option.
+
+```ts file=src/contract.ts
+import { IPCContract } from '@venizia/ardor/remote';
+
+export const InventoryContract = IPCContract.define({
+  contract: { version: '1', description: 'What the inventory app serves.', commands: {}, events: {} },
+});
+```
+
+```ts
+import { foreignContract, foreignScope } from '@venizia/ardor/vite';
+import { defineConfig } from 'vite';
+import { InventoryContract } from './src/contract';
+
+export default defineConfig({
+  plugins: [foreignScope({ name: 'inventory' }), foreignContract({ contract: InventoryContract })],
+});
+```
 
 ## Scope the remote's CSS
 
@@ -155,7 +185,7 @@ class WidgetApplication extends AbstractForeignApplication {
 export default ForeignApplication.from({
   name: 'widget',
   expose: './application',
-  contractVersion: '1',
+  contractVersion: '1', // or pass `contract` instead
   create: (opts) => {
     return new WidgetApplication(opts);
   },

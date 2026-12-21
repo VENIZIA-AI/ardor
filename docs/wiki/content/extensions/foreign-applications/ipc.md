@@ -70,11 +70,12 @@ export const InventoryContract = IPCContract.define({
 | Command entry | Meaning |
 |---|---|
 | `command` | Wire name |
+| `description` | Required non-blank text of what the command is for (`IPCContract.define` throws `422 ipc.invalid` when blank) |
 | `request.args` / `response.schema` | Argument (omit if none) and result schemas |
 | `authorize.remotes` | Allowed remotes (others get `403 ipc.command_forbidden`; omitted allows all) |
 | `rateLimit` | `{ use: false }` or `{ use: true, limit, window }` |
 
-Event entries hold `{ event, schema }` on the sending side. Only add entries and bump `version` (pass `ShellContract.version` to both the host's [list entry](./host#list-the-remotes) and the remote). Servers validate command args (`422 ipc.invalid`, paths only, never values); the host validates incoming event data (remotes do not); results are not validated.
+The contract itself also requires a non-blank `description`, and event entries hold `{ event, description, schema }` on the sending side. Only add entries and bump `version`. With `contract` passed to the remote, its version comes from `contract.version` (no `contractVersion` needed); pass `ShellContract.version` on the host's [list entry](./host#list-the-remotes). Servers validate command args (`422 ipc.invalid`, paths only, never values); the host validates incoming event data (remotes do not); results are not validated.
 
 ## Serve commands in the host
 
@@ -124,7 +125,7 @@ await application.start();
 export const server = application.get({ key: IPCBindingKeys.SERVER });
 ```
 
-`IPCComponent` binds one `IPCServer` at `IPCBindingKeys.SERVER` with default `rateLimit` (100 calls and events per second) and `timeout` (10 s when absent; a remote list entry or `ForeignFrame.connect` overrides it). Schemas come from `bindRoute`/`bindEvent`; `@controller`'s `contract` is not read by `IPCComponent`.
+`IPCComponent` binds one `IPCServer` at `IPCBindingKeys.SERVER` with default `rateLimit` (100 calls and events per second) and `timeout` (10 s when absent; a remote list entry or `ForeignFrame.connect` overrides it). It also accepts `contract` (the shell's contract) and `describe` (`{ use: true }` by default; `{ use: false }` turns `foreign.describe` off; `{ use: true, canFrameSeeRemotes: true }` lets frames read other remotes). If a server is already bound at `IPCBindingKeys.SERVER`, `IPCComponent` leaves it unchanged. Schemas come from `bindRoute`/`bindEvent`; `@controller`'s `contract` is not read by `IPCComponent`.
 
 | Rule | Detail |
 |---|---|
@@ -229,6 +230,53 @@ export const Root = (props: { ipc: IForeignDoMountOptions['ipc'] }) => (
   </IPCChannelProvider>
 );
 ```
+
+## Describe and discover contracts
+
+`IPCContract.describe({ contract })` returns plain JSON (no functions): `{ version, description, commands, events }`, matching `IIPCContractDescription`. Each command has `name` (wire name), `description`, `input` (omitted when the command has no `request`), `output`, and `callers` (from `authorize.remotes`, omitted when absent). Each event has `name`, `description`, and `data`.
+
+- Schemas use Standard JSON Schema draft 2020-12 (`~standard.jsonSchema.input` / `output`, which zod 4 provides). When a schema has no `jsonSchema` member or conversion throws (for example `z.custom()`), the value is `true` (JSON Schema "any value").
+- Both `IPCContract.define` and `IPCContract.describe` throw `422 ipc.invalid` synchronously when any `description` is blank, naming every blank entry.
+- `IIPCContractDescription`, `IIPCCommandDescription`, `IIPCEventDescription`, and `TIPCJSONSchema` are exported from `@venizia/ardor`, `@venizia/ardor/host`, and `@venizia/ardor/remote`. See the [0.5.2 changelog](../../changelogs/0.5.2/log.md) for migration notes.
+
+```ts
+import { type AbstractArdorApplication, IPCComponent } from '@venizia/ardor';
+import { IPCContract } from '@venizia/ardor/host';
+import { ForeignCommands, type IForeignDoMountOptions } from '@venizia/ardor/remote';
+import { InventoryContract, ShellContract } from './contracts';
+
+declare const application: AbstractArdorApplication;
+application.component(IPCComponent, {
+  options: { contract: ShellContract, describe: { use: true, canFrameSeeRemotes: true } },
+});
+
+const description = IPCContract.describe({ contract: InventoryContract });
+// On a mounted remote's channel:
+export const discover = (ipc: IForeignDoMountOptions['ipc']) =>
+  ipc?.invoke({ command: ForeignCommands.DESCRIBE });
+export const countInput = description.commands[0]?.input;
+```
+
+### Built-in `foreign.describe` command
+
+- **Host asks the remote:** after `render` succeeds on a mount through `IPCServer`, the host invokes `foreign.describe` (`IPCServer.discover`) and stores the sanitized description under the list name until the last open channel for that remote closes (in memory only; no persistence). The call is not awaited by `mount`, so the description appears shortly after `mount` returns. Missing (`501 ipc.command_unknown`) or invalid (`422 ipc.invalid`) answers are logged at debug level and never fail the mount. Both direct and frame remotes use this path.
+- **Remote asks the host:** every channel opened by `IPCServer` serves `foreign.describe` unless `describe: { use: false }` is set. The response (`IIPCServerDescription`) contains `{ host?, remotes }` (`host` is omitted when the server has no `contract`):
+
+| Caller | `host` | `remotes` |
+|---|---|---|
+| Direct remote | Commands this remote may call (`authorize.remotes`), all events, no `callers` | Other mounted remotes (not itself), filtered per caller, no `callers` |
+| Frame remote (default) | Same as direct | `{}` |
+| Frame remote with `describe: { use: true, canFrameSeeRemotes: true }` | Same as direct | Same as direct |
+
+On the host itself, `server.describe()` returns `IIPCServerDescription` with `callers` included for both `host` and every discovered remote.
+
+### Sanitizer limits
+
+Because a frame is untrusted and its description can be shown to other remotes, `IPCServer.discover` runs every answer through a sanitizer:
+
+- Must succeed with `JSON.stringify` (cycles or `BigInt` throw and reject `discover`) and be at most 65 536 characters.
+- Parsed into a new object containing only `version`, `description`, `commands[{ name, description, input?, output, callers? }]`, and `events[{ name, description, data }]`. Extra keys are dropped.
+- Strings must be non-blank, `callers` must be a string array, and schemas must be a plain object or `true` (missing `output`/`data` becomes `true`). Anything else fails with `422 ipc.invalid`.
 
 ## Closing, errors and timeouts
 

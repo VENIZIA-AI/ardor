@@ -51,6 +51,7 @@ The options of the host's entry and of the page are in [Frame options](./frame-o
 - The host accepts the first message from the frame's own origin and window only, then hands it one `MessagePort`. Every call after that runs on the port.
 - The host's `IPCServer` checks calls from the frame (schemas, `authorize`, timeout) as for a federated remote. The page checks the commands it serves.
 - Nobody checks what a frame returns to a host call. Check a result before you use it.
+- A frame's `foreign.describe` answer is treated as untrusted: JSON-sanitized, capped at 65 536 characters, and rebuilt from known fields only. When a frame asks the host's `foreign.describe`, it sees only the shell commands it may call (no other remotes, no `callers`) unless the server sets `describe: { use: true, canFrameSeeRemotes: true }`. Frame discovery is tested with a relay provider and `ForeignFrame.connect({ contract })` unit tests; there is no end-to-end test in a real iframe yet.
 - A frame that reloads connects again and replaces the old port. Call `connect` once in a page.
 - The frame shares no cookies or storage with the host. Ask the host for a token with a command.
 - Servers decide who may frame whom. The host's `Content-Security-Policy` `frame-src` lists the frame's origin, and the frame's `frame-ancestors` lists the host. The page does not know the host's origin, so its `frame-ancestors` header is what keeps other sites from framing it.
@@ -58,7 +59,7 @@ The options of the host's entry and of the page are in [Frame options](./frame-o
 
 ## The framed page
 
-`ForeignFrame.connect` returns the channel. Give it the contract version the page was built for, and answer the host's [leave check](./leave-check) with `canLeave`:
+`ForeignFrame.connect` returns the channel. Pass `contract` so the version comes from `contract.version` and the page serves `foreign.describe` (or pass `contractVersion` without a contract), and answer the host's [leave check](./leave-check) with `canLeave`:
 
 ```ts
 import { ForeignFrame, IPCContract } from '@venizia/ardor/remote';
@@ -71,7 +72,7 @@ const InventoryContract = IPCContract.define({
 declare const form: { isDirty: boolean };
 
 export const channel = await ForeignFrame.connect({
-  contractVersion: InventoryContract.version,
+  contract: InventoryContract,
   canLeave: () => {
     return !form.isDirty;
   },
@@ -79,7 +80,7 @@ export const channel = await ForeignFrame.connect({
 });
 ```
 
-A framed page that does not use React needs nothing from `@venizia/ardor/host`. `@venizia/ardor/remote` also exports `ForeignContract`, `ForeignCommands`, `ForeignEvents`, `IPCContract` and `IPCChannelHandle`. The package still lists React as a peer, so a package manager installs it for a Vue, Svelte or Preact page too.
+A framed page that does not use React needs nothing from `@venizia/ardor/host`. `@venizia/ardor/remote` also exports `ForeignContract`, `ForeignCommands`, `ForeignEvents`, `IPCContract`, `IPCChannelHandle`, `IIPCContractDescription`, `IIPCCommandDescription`, `IIPCEventDescription`, and `TIPCJSONSchema`. The package still lists React as a peer, so a package manager installs it for a Vue, Svelte or Preact page too.
 
 In a React page in development, an effect runs twice. Call `connect` once per page, because a second call makes the host close the first channel.
 
