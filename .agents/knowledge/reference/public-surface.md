@@ -565,9 +565,10 @@ generated:
 - `TIPCContract` type
 - `TIPCJSONSchema` type
 
-### `@venizia/ardor/remote/tunnel` (5)
+### `@venizia/ardor/remote/tunnel` (6)
 
 - `ForeignTunnel` class
+- `IForeignTunnelHandle` interface
 - `IForeignTunnelOpened` interface
 - `IForeignTunnelOpenOptions` interface
 - `IForeignTunnelServeOptions` interface
