@@ -59,13 +59,18 @@ describe('ForeignFrame.connect', () => {
     });
   });
 
-  test('says CONNECT with its contract version and answers a channel on the port it gets', async () => {
+  test('says CONNECT with its contract and answers a channel on the port it gets', async () => {
     framed();
 
-    const connecting = ForeignFrame.connect({ contractVersion: '3' });
+    const contract = IPCContract.define({
+      contract: { version: '3', description: 'the page contract', commands: {}, events: {} },
+    });
+    const connecting = ForeignFrame.connect({ contract });
     const pair = new MessageChannel();
 
-    expect(posted).toEqual([{ type: ForeignFrameMessageTypes.CONNECT, contractVersion: '3' }]);
+    expect(posted).toEqual([
+      { type: ForeignFrameMessageTypes.CONNECT, contract: IPCContract.describe({ contract }) },
+    ]);
 
     deliver({
       data: { type: ForeignFrameMessageTypes.CONNECTED },
@@ -80,33 +85,51 @@ describe('ForeignFrame.connect', () => {
     channel.close({ reason: 'HOST_CLOSED' });
   });
 
-  test('takes the contract version from a contract and serves its description', async () => {
+  test('a page without a contract says CONNECT with none', async () => {
     framed();
 
-    const contract = IPCContract.define({
-      contract: { version: '5', description: 'the page contract', commands: {}, events: {} },
-    });
-    const connecting = ForeignFrame.connect({ contract, contractVersion: '3' });
-    const pair = new MessageChannel();
+    const connecting = ForeignFrame.connect();
 
-    expect(posted).toEqual([{ type: ForeignFrameMessageTypes.CONNECT, contractVersion: '5' }]);
+    expect(posted).toEqual([{ type: ForeignFrameMessageTypes.CONNECT, contract: undefined }]);
+    deliver({
+      data: { type: ForeignFrameMessageTypes.CONNECT_ERROR, message: 'refused' },
+      source: fakeParent,
+    });
+
+    await rejectionOf({ task: connecting });
+  });
+
+  test('rejects with 422 when the host refuses the contract as invalid', async () => {
+    framed();
+
+    const connecting = ForeignFrame.connect();
 
     deliver({
-      data: { type: ForeignFrameMessageTypes.CONNECTED },
+      data: {
+        type: ForeignFrameMessageTypes.CONNECT_ERROR,
+        code: 'ipc.invalid',
+        message: 'wrong shape',
+      },
       source: fakeParent,
-      ports: [pair.port2],
     });
 
-    const channel = await connecting;
-    const host = new IPCChannel({
-      remote: 'frame',
-      transport: new PortIPCTransport({ port: pair.port1 }),
+    const result6 = await rejectionOf({ task: connecting });
+    expect(result6).toMatchObject({
+      statusCode: 422,
+      normalized: { code: 'ipc.invalid' },
     });
+  });
 
-    const result6 = await host.invoke({ command: ForeignCommands.DESCRIBE });
-    expect(result6).toEqual(IPCContract.describe({ contract }));
-    host.close({ reason: 'HOST_CLOSED' });
-    channel.close({ reason: 'HOST_CLOSED' });
+  test('a contract that cannot be described rejects before it says CONNECT or starts a timer', async () => {
+    framed();
+
+    const blank = { version: '1', description: ' ', commands: {}, events: {} };
+
+    const result7 = await rejectionOf({ task: ForeignFrame.connect({ contract: blank }) });
+    expect(result7).toMatchObject({
+      statusCode: 422,
+    });
+    expect(posted).toEqual([]);
   });
 
   test('ignores a message that does not come from the parent', async () => {
@@ -143,7 +166,7 @@ describe('ForeignFrame.connect', () => {
   test('rejects with 409 when the host refuses the contract version', async () => {
     framed();
 
-    const connecting = ForeignFrame.connect({ contractVersion: '1' });
+    const connecting = ForeignFrame.connect();
 
     deliver({
       data: {

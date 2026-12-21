@@ -11,7 +11,7 @@ import { ForeignOutlet } from '../../../foreign/host/outlet/outlet.component.tsx
 import { ForeignErrorCodes } from '../../../foreign/wire/index.ts';
 import { rejectionOf } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
-import { makeProvider, makeRemotes } from '../support/mount.helper.ts';
+import { described, makeProvider, makeRemotes } from '../support/mount.helper.ts';
 
 beforeAll(() => {
   registerDom({ stylesheetsLoad: true });
@@ -407,7 +407,7 @@ describe('ForeignOutlet edge cases', () => {
   });
 
   test('a contract mismatch reaches the error fallback', async () => {
-    const { provider, render } = makeProvider({ contractVersion: '1' });
+    const { provider, render } = makeProvider({ contract: described('1') });
     const remotes = makeRemotes({
       providers: { shop: provider },
       contractVersions: { shop: '2' },

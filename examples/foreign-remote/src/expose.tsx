@@ -10,7 +10,7 @@ import { createRoot } from 'react-dom/client';
 export default ForeignApplication.fromArdor({
   name: 'inventory',
   expose: './application',
-  contractVersion: InventoryContract.version,
+  contract: InventoryContract,
   createApplication: () => {
     return new InventoryApplication();
   },

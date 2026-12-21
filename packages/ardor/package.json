@@ -198,7 +198,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "8800 B"
+      "limit": "8900 B"
     },
     {
       "path": "dist/foreign/host/index.js",
@@ -227,7 +227,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "7500 B"
+      "limit": "8000 B"
     },
     {
       "path": "dist/foreign/federation/index.js",
@@ -285,7 +285,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "5400 B"
+      "limit": "5450 B"
     },
     {
       "path": "dist/foreign/remote/index.js",
@@ -314,7 +314,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "7950 B"
+      "limit": "7850 B"
     },
     {
       "path": "dist/foreign/remote/react/index.js",
@@ -430,7 +430,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "3200 B"
+      "limit": "1900 B"
     },
     {
       "name": "dist/index.js (empty import)",

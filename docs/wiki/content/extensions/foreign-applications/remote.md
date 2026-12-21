@@ -37,14 +37,13 @@ export default ForeignApplication.fromArdor({
 });
 ```
 
-`render` receives `container`, `portalContainer`, `basePath`, `props` and `ipc`, the remote's end of the [channel](./ipc) (absent when the host opens none). It returns a function that removes what it rendered. If the host destroys the remote while `render` still runs, the removal waits for `render` to finish. If `render` failed, there is nothing to remove. With `contract`, the remote takes its version from `contract.version` (`contractVersion` is ignored) and serves `foreign.describe` with `IPCContract.describe`; without a contract, `contractVersion` must match the host's list entry and `foreign.describe` is not served.
+`render` receives `container`, `portalContainer`, `basePath`, `props` and `ipc`, the remote's end of the [channel](./ipc) (absent when the host opens none). It returns a function that removes what it rendered. If the host destroys the remote while `render` still runs, the removal waits for `render` to finish. If `render` failed, there is nothing to remove. With `contract`, the provider carries the contract (with its version in `contract.version`) and the host reads it before render; without one, the host has no contract for the remote (and rejects the mount with `409 foreign.contract_mismatch` if the list entry sets `contractVersion`).
 
 | Option | Default | Meaning |
 |---|---|---|
 | `name` | required | The federation name of this remote, as in its Vite config. It also names the CSS scope. |
 | `expose` | required | The key of this module under `exposes` in the Vite config. |
-| `contract` | none | The remote's `IIPCContract`: sets the version (`contract.version`) and serves `foreign.describe`. |
-| `contractVersion` | none | The contract version this remote was built for; used only when `contract` is absent. |
+| `contract` | none | The remote's `IIPCContract`: the provider carries it, the host reads it before render and compares `contract.version` with its list entry. |
 | `canLeave` | none | Returns whether the user may leave, see [the leave check](./leave-check). |
 | `createApplication` | required | `fromArdor` only: makes the ARDOR application. |
 | `render` | required | `fromArdor` only: renders into `container` and returns the function that removes it. |
@@ -88,31 +87,6 @@ export default defineConfig({
 
 Leave `filename` out. `@module-federation/vite` then names the entry `remoteEntry-[hash]`, and the hash changes when the output changes. The ARDOR plugin cannot set these federation options for you.
 
-### Write `foreign-contract.json`
-
-Add `foreignContract({ contract })` from `@venizia/ardor/vite` to emit `foreign-contract.json` into the build output: `IPCContract.describe` of the contract without `callers` (the file is served at the deployed URL). It runs when the plugin is created, so a blank description fails the Vite config immediately.
-
-- Keep the contract file pure (schemas and constants only, no app code) because the Vite config imports it.
-- Build only: there is no dev-server route and no `fileName` option.
-
-```ts file=src/contract.ts
-import { IPCContract } from '@venizia/ardor/remote';
-
-export const InventoryContract = IPCContract.define({
-  contract: { version: '1', description: 'What the inventory app serves.', commands: {}, events: {} },
-});
-```
-
-```ts
-import { foreignContract, foreignScope } from '@venizia/ardor/vite';
-import { defineConfig } from 'vite';
-import { InventoryContract } from './src/contract';
-
-export default defineConfig({
-  plugins: [foreignScope({ name: 'inventory' }), foreignContract({ contract: InventoryContract })],
-});
-```
-
 ## Scope the remote's CSS
 
 A remote's CSS must not leak into the host. `foreignScope` wraps each stylesheet in native `@scope ([data-foreign-scope="inventory"])` at build time, in dev and in the build. This keeps styles apart; it is not a security boundary. `name` follows the [list name rules](./host#list-the-remotes). The plugin needs `postcss`, a peer dependency you install.
@@ -152,7 +126,12 @@ import {
   AbstractForeignApplication,
   ForeignApplication,
   type IForeignDoMountOptions,
+  IPCContract,
 } from '@venizia/ardor/remote';
+
+const WidgetContract = IPCContract.define({
+  contract: { version: '1', description: 'The widget app.', commands: {}, events: {} },
+});
 
 // Stands for your framework: it renders into an element and returns an object that removes it.
 const startApp = (element: HTMLElement): { unmount(): void } => {
@@ -185,7 +164,7 @@ class WidgetApplication extends AbstractForeignApplication {
 export default ForeignApplication.from({
   name: 'widget',
   expose: './application',
-  contractVersion: '1', // or pass `contract` instead
+  contract: WidgetContract,
   create: (opts) => {
     return new WidgetApplication(opts);
   },

@@ -1,5 +1,6 @@
 import type { IDuration, TToggle, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IIPCChannel, TIPCCloseReason, TIPCRateLimit } from '../../ipc/common/types.ts';
+import type { IIPCContractDescription } from '../../ipc/contracts/contract.ts';
 import type { IIPCTransport } from '../../ipc/transports/transport.ts';
 import type { ForeignFrameMessageTypes } from './constants/index.ts';
 
@@ -34,6 +35,11 @@ export interface IForeignRenderOptions {
   heartbeat?: TForeignHeartbeat;
   /** Given with `transport`: the provider calls it once when the remote is lost for good, before it closes `transport`. */
   onDisconnect?: (opts: { reason: TIPCCloseReason; error?: unknown }) => void;
+  /**
+   * Given with `transport`: the provider calls it with the contract its page stated in the handshake (`undefined` when it
+   * stated none). It keeps the contract in the host's server and throws when its shape is wrong or its text too large; the provider then refuses the page.
+   */
+  onContract?: (opts: { contract: unknown }) => IIPCContractDescription | undefined;
   /** Aborts when the host no longer wants this render (the outlet unmounted or its remote changed); a provider may stop waiting. */
   signal?: AbortSignal;
   [key: string]: unknown;
@@ -47,8 +53,12 @@ export interface IForeignDestroyOptions {
 
 /** The wire of the ecosystem: what every remote exposes, built with the bridge or not. */
 export interface IForeignProvider {
-  /** The version of the contract the remote was built against; the host compares it with the list entry. */
-  contractVersion?: string;
+  /**
+   * The contract the remote states, as `IPCContract.describe` writes it (callers included). Before it renders, the host
+   * reads it (`IPCDescription.parse`), compares its version with the list entry's and keeps it in its server. A relay provider
+   * leaves it out: its page states the contract in its handshake.
+   */
+  contract?: unknown;
   /** Asks the host for the raw transport in place of a channel: the provider passes the wire on to a frame. */
   isRelay?: boolean;
   render(opts: IForeignRenderOptions): TValueOrPromise<void>;

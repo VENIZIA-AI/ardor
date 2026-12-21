@@ -15,7 +15,7 @@ iframe as the remote `console` (`ForeignFrame.remote`, port 5178). It is the fra
 - **Why a frame.** Module Federation has no App Router support: the Module Federation guide for Next.js is titled "App
   Router Not Supported" and says Next.js support is ending (web search on 2026-12-18; not run here).
 - **The channel.** `app/frame-shell.tsx` is a client component in the root layout. In an effect it calls
-  `ForeignFrame.connect({ contractVersion: '1' })`, answers `COUNT_ITEMS` with `channel.handle` and calls
+  `ForeignFrame.connect({ contract: InventoryContract })`, answers `COUNT_ITEMS` with `channel.handle` and calls
   `ForeignFrame.syncRoute` straight after the channel resolves.
 - **The router adapter.** `app/frame-router.ts` is a `IForeignFrameRouter`: `state` is the last pathname, `subscribe`
   keeps listeners, `navigate` calls `router.push`; the shell calls `update` with `usePathname()` and `useRouter().push`

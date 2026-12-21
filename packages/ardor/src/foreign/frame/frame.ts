@@ -96,7 +96,10 @@ interface IConnectionOptions {
   /** The origin the frame's messages state, and the one they are posted to: `'null'` and `'*'` for an isolated page. */
   sender: string;
   target: string;
+  /** The version the list entry expects of the page's contract; absent when the entry states none. */
   contractVersion: string | undefined;
+  /** Reads and keeps the contract the page states in its handshake (`IForeignRenderOptions.onContract`); answers it. */
+  onContract: IForeignRenderOptions['onContract'];
   connectTimeout: number;
   frame: HTMLIFrameElement;
   transport: IIPCTransport;
@@ -236,7 +239,7 @@ class FrameConnection {
 
   private onMessage(opts: { event: MessageEvent }): void {
     const { event } = opts;
-    const { sender, target, frame, contractVersion, name } = this.opts;
+    const { sender, target, frame } = this.opts;
 
     if (!frame.contentWindow || event.source !== frame.contentWindow || event.origin !== sender) {
       return;
@@ -252,22 +255,20 @@ class FrameConnection {
       return;
     }
 
-    const stated: unknown = Reflect.get(data, 'contractVersion');
+    const error = this.refuse({ stated: Reflect.get(data, 'contract') });
 
-    if (contractVersion !== undefined && stated !== contractVersion) {
-      const error = getError({
-        statusCode: HTTP.ResultCodes.RS_4.Conflict,
-        messageCode: ForeignErrorCodes.CONTRACT_MISMATCH,
-        message: `[ForeignFrame] "${name}" was built for contract "${typeof stated === 'string' ? stated : 'none'}" but the remote list states "${contractVersion}" | redeploy the remote or fix the list`,
-      });
+    if (error !== undefined) {
       const refusal: IForeignFrameConnectErrorMessage = {
         type: ForeignFrameMessageTypes.CONNECT_ERROR,
-        code: ForeignErrorCodes.CONTRACT_MISMATCH,
-        message: error.message,
+        code: String(
+          Reflect.get(Object(Reflect.get(Object(error), 'normalized')), 'code') ??
+            ForeignErrorCodes.CONTRACT_MISMATCH,
+        ),
+        message: String(Reflect.get(Object(error), 'message')),
       };
 
       frame.contentWindow?.postMessage(refusal, target);
-      this.logger.warn('%s', error.message);
+      this.logger.warn('%s', refusal.message);
 
       if (this.settle) {
         this.settle.reject(error);
@@ -279,6 +280,31 @@ class FrameConnection {
     }
 
     this.attach();
+  }
+
+  /**
+   * Reads what the page stated in its handshake and compares its version with the list entry's. Answers the error that
+   * refuses the page (`422 ipc.invalid` for a wrong shape, `409 foreign.contract_mismatch` for another version), or nothing.
+   */
+  private refuse(opts: { stated: unknown }): unknown {
+    const { contractVersion, name, onContract } = this.opts;
+    const { stated } = opts;
+
+    try {
+      const description = onContract?.({ contract: stated });
+
+      if (contractVersion === undefined || description?.version === contractVersion) {
+        return undefined;
+      }
+
+      return getError({
+        statusCode: HTTP.ResultCodes.RS_4.Conflict,
+        messageCode: ForeignErrorCodes.CONTRACT_MISMATCH,
+        message: `[ForeignFrame] "${name}" was built for contract "${description?.version ?? 'none'}" but the remote list states "${contractVersion}" | redeploy the remote or fix the list`,
+      });
+    } catch (error) {
+      return error;
+    }
   }
 
   /** The calls the old page never answered: a reload would leave them waiting for the timeout. */
@@ -464,7 +490,6 @@ export class ForeignFrame {
       let frame: HTMLIFrameElement | undefined;
 
       return {
-        contractVersion,
         isRelay: true,
         render: async (renderOptions: IForeignRenderOptions) => {
           const { dom, transport, basename, signal } = renderOptions;
@@ -492,6 +517,7 @@ export class ForeignFrame {
             sender: isFullyIsolated ? 'null' : origin,
             target: isFullyIsolated ? '*' : origin,
             contractVersion,
+            onContract: renderOptions.onContract,
             connectTimeout,
             frame: element,
             transport,

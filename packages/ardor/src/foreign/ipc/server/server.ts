@@ -1,4 +1,10 @@
-import type { IDuration, TToggle, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import {
+  type IDuration,
+  type ISize,
+  SizeMultipliers,
+  type TToggle,
+  type TValueOrPromise,
+} from '@venizia/ignis-helpers/common';
 import { ForeignCommands } from '../../wire/common/constants/index.ts';
 import { ForeignDurations } from '../../wire/durations.ts';
 import { IPCChannel } from '../channel/channel.ts';
@@ -13,14 +19,12 @@ import type {
 } from '../common/types.ts';
 import {
   type IIPCCommand,
-  type IIPCCommandDescription,
   type IIPCContract,
   type IIPCContractDescription,
   type IIPCEvent,
-  type IIPCEventDescription,
   IPCContract,
-  type TIPCJSONSchema,
 } from '../contracts/contract.ts';
+import { IPCDescription } from '../contracts/description.ts';
 import type { IIPCTransport } from '../transports/transport.ts';
 
 /** What a command handler receives. On the validating side `args` has passed the contract's schema. */
@@ -80,121 +84,6 @@ export interface IIPCServerDescription {
   remotes: Record<string, IIPCContractDescription>;
 }
 
-/** The longest description of a remote the host keeps, as JSON text: a frame is untrusted. */
-const MAX_DESCRIPTION_LENGTH = 65_536;
-
-const isObject = (value: unknown): value is Record<string, unknown> => {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-};
-
-const toText = (value: unknown): string | undefined => {
-  return typeof value === 'string' && value.trim() !== '' ? value : undefined;
-};
-
-/** A JSON Schema is a plain object or `true`; an absent one means any value. */
-const toSchema = (value: unknown): TIPCJSONSchema | undefined => {
-  return value === undefined || value === true ? true : isObject(value) ? value : undefined;
-};
-
-const toCommand = (value: unknown): IIPCCommandDescription | undefined => {
-  if (!isObject(value)) {
-    return undefined;
-  }
-
-  const name = toText(value.name);
-  const description = toText(value.description);
-  const output = toSchema(value.output);
-  const input = value.input === undefined ? undefined : toSchema(value.input);
-  const { callers } = value;
-  const isCallersValid =
-    callers === undefined ||
-    (Array.isArray(callers) &&
-      callers.every((caller) => {
-        return typeof caller === 'string';
-      }));
-
-  if (
-    name === undefined ||
-    description === undefined ||
-    output === undefined ||
-    (input === undefined && value.input !== undefined) ||
-    !isCallersValid
-  ) {
-    return undefined;
-  }
-
-  return {
-    name,
-    description,
-    ...(input !== undefined && { input }),
-    output,
-    ...(Array.isArray(callers) && { callers: callers.map(String) }),
-  };
-};
-
-const toEvent = (value: unknown): IIPCEventDescription | undefined => {
-  if (!isObject(value)) {
-    return undefined;
-  }
-
-  const name = toText(value.name);
-  const description = toText(value.description);
-  const data = toSchema(value.data);
-
-  return name === undefined || description === undefined || data === undefined
-    ? undefined
-    : { name, description, data };
-};
-
-const toList = <T>(opts: {
-  value: unknown;
-  convert: (value: unknown) => T | undefined;
-}): T[] | undefined => {
-  const { value, convert } = opts;
-
-  if (!Array.isArray(value)) {
-    return undefined;
-  }
-
-  const items = value.map(convert);
-
-  return items.every((item) => {
-    return item !== undefined;
-  })
-    ? items
-    : undefined;
-};
-
-/**
- * Reads what an untrusted remote answered as a description: a JSON round trip (a cycle or a BigInt makes `JSON.stringify` throw, so `discover` rejects),
- * at most `MAX_DESCRIPTION_LENGTH` characters, then a new object of the known fields only.
- */
-const toDescription = (value: unknown): IIPCContractDescription | undefined => {
-  const text = JSON.stringify(value);
-
-  if (text === undefined || text.length > MAX_DESCRIPTION_LENGTH) {
-    return undefined;
-  }
-
-  const copy: unknown = JSON.parse(text);
-
-  if (!isObject(copy)) {
-    return undefined;
-  }
-
-  const version = toText(copy.version);
-  const description = toText(copy.description);
-  const commands = toList({ value: copy.commands, convert: toCommand });
-  const events = toList({ value: copy.events, convert: toEvent });
-
-  return version === undefined ||
-    description === undefined ||
-    commands === undefined ||
-    events === undefined
-    ? undefined
-    : { version, description, commands, events };
-};
-
 /** What `remote` may read of a description: only the commands it may call, and never who may call them. */
 const redact = (opts: {
   description: IIPCContractDescription;
@@ -228,10 +117,11 @@ export interface IIPCServerOptions {
   onError?: TIPCErrorHandler;
   /**
    * Serves `ForeignCommands.DESCRIBE` on every channel. `{ use: false }` turns it off; `canFrameSeeRemotes`
-   * lets a framed page read the other remotes too, where by default it reads only the shell.
-   * @default { use: true }
+   * lets a framed page read the other remotes too, where by default it reads only the shell. `maxSize` caps the
+   * contract a remote states (as JSON text) before the host keeps it, whatever `use` says: with `use: false` the default applies.
+   * @default { use: true, maxSize: { value: 1, unit: 'megabyte' } }
    */
-  describe?: TToggle<{ canFrameSeeRemotes?: boolean }>;
+  describe?: TToggle<{ canFrameSeeRemotes?: boolean; maxSize?: ISize }>;
 }
 
 /** Options of `IPCServer.connect`. */
@@ -287,14 +177,17 @@ export interface IIPCServer {
   broadcast<E extends IIPCEvent>(opts: IIPCEmitOptions<E>): void;
   /**
    * The shell's contract and the description of every mounted remote that stated one, `callers` included. A remote's
-   * description appears shortly after the mount, not when `mount` returns.
+   * description is there from the moment its mount registered it, before the remote renders.
    */
   describe(): IIPCServerDescription;
   /**
-   * Asks the remote end of a channel this server opened for its description (`foreign.describe`) and keeps it
-   * under the remote's name until the channel closes. Rejects when the remote gives none, or one of the wrong shape or too large (`422 ipc.invalid`).
+   * Reads the contract a remote stated (`IPCDescription.parse`, capped by `describe.maxSize`) and keeps it under the
+   * remote's name until `channel` closes; answers what it kept. An `undefined` description (a page that reloaded without a contract) drops the one kept before. Throws `422 ipc.invalid` for a wrong shape or a text too large.
    */
-  discover(opts: { channel: IIPCChannel }): Promise<void>;
+  register(opts: {
+    channel: IIPCChannel;
+    description: unknown;
+  }): IIPCContractDescription | undefined;
   /** Closes every channel with `HOST_CLOSED`. */
   close(): void;
 }
@@ -308,6 +201,7 @@ export class IPCServer implements IIPCServer {
   private readonly onError: TIPCErrorHandler | undefined;
   private readonly isDescribing: boolean;
   private readonly canFrameSeeRemotes: boolean;
+  private readonly maxSize: ISize | undefined;
   private readonly registry = new Map<string, IIPCChannel[]>();
   private readonly descriptions = new Map<IIPCChannel, IIPCContractDescription>();
 
@@ -323,6 +217,12 @@ export class IPCServer implements IIPCServer {
     this.isDescribing = opts.describe?.use !== false;
     this.canFrameSeeRemotes =
       opts.describe?.use === true && opts.describe.canFrameSeeRemotes === true;
+
+    this.maxSize = opts.describe?.use === true ? opts.describe.maxSize : undefined;
+
+    if (this.maxSize) {
+      SizeMultipliers.requireBytes({ size: this.maxSize, name: 'IPCServer describe.maxSize' });
+    }
 
     const sources = opts.sources ?? [];
 
@@ -447,7 +347,7 @@ export class IPCServer implements IIPCServer {
 
   /**
    * The shell's contract and the description of every mounted remote that stated one, `callers` included. A remote's
-   * description appears shortly after the mount, not when `mount` returns.
+   * description is there from the moment its mount registered it, before the remote renders.
    */
   describe(): IIPCServerDescription {
     const remotes: Record<string, IIPCContractDescription> = {};
@@ -468,24 +368,28 @@ export class IPCServer implements IIPCServer {
   }
 
   /**
-   * Asks the remote end of a channel this server opened for its description (`foreign.describe`) and keeps it
-   * under the remote's name until the channel closes. Rejects when the remote gives none, or one of the wrong shape or too large (`422 ipc.invalid`).
+   * Reads the contract a remote stated (`IPCDescription.parse`, capped by `describe.maxSize`) and keeps it under the
+   * remote's name until `channel` closes; answers what it kept. Throws `422 ipc.invalid` for a wrong shape or a text too large.
    */
-  async discover(opts: { channel: IIPCChannel }): Promise<void> {
+  register(opts: {
+    channel: IIPCChannel;
+    description: unknown;
+  }): IIPCContractDescription | undefined {
     const { channel } = opts;
-    const answer: unknown = await channel.invoke({ command: ForeignCommands.DESCRIBE });
-    const description = toDescription(answer);
 
-    if (!description) {
-      throw IPCErrorFactory.create({
-        code: IPCErrorCodes.INVALID,
-        message: `[IPCServer] the description of '${channel.remote}' has the wrong shape or is too large | send what IPCContract.describe answers`,
-      });
+    if (opts.description === undefined) {
+      this.descriptions.delete(channel);
+
+      return undefined;
     }
+
+    const description = IPCDescription.parse({ value: opts.description, maxSize: this.maxSize });
 
     if (channel.status !== IPCChannelStatuses.CLOSED) {
       this.descriptions.set(channel, description);
     }
+
+    return description;
   }
 
   /** Closes every channel with `HOST_CLOSED`. */
