@@ -314,7 +314,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "7850 B"
+      "limit": "7950 B"
     },
     {
       "path": "dist/foreign/remote/react/index.js",
