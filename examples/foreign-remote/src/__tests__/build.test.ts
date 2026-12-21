@@ -1,4 +1,6 @@
+import { IPCContract } from '@venizia/ardor/remote';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { InventoryContract } from 'foreign-host/contract';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import postcss, { type Node } from 'postcss';
@@ -154,6 +156,18 @@ describe('the remote build', () => {
   test('gives a new entry name when the source changes', () => {
     expect(changed.exposeChunks).not.toEqual(first.exposeChunks);
     expect(changed.entryName).not.toBe(first.entryName);
+  });
+});
+
+describe('the remote contract file', () => {
+  test('foreign-contract.json equals IPCContract.describe of the inventory contract', () => {
+    const written: unknown = JSON.parse(
+      readFileSync(join(first.outDir, 'foreign-contract.json'), 'utf8'),
+    );
+
+    expect(written).toEqual(
+      JSON.parse(JSON.stringify(IPCContract.describe({ contract: InventoryContract }))),
+    );
   });
 });
 

@@ -1,8 +1,9 @@
 import { federation } from '@module-federation/vite';
 import tailwindcss from '@tailwindcss/vite';
-import { foreignScope } from '@venizia/ardor/vite';
+import { foreignContract, foreignScope } from '@venizia/ardor/vite';
 import { IgnisArtifactsVitePlugin } from '@venizia/ignis-boot/vite';
 import react from '@vitejs/plugin-react';
+import { InventoryContract } from 'foreign-host/contract';
 import { defineConfig } from 'vite';
 
 const PORT = 5174;
@@ -22,6 +23,7 @@ export default defineConfig({
   },
   plugins: [
     foreignScope({ name: 'inventory' }),
+    foreignContract({ contract: InventoryContract }),
     IgnisArtifactsVitePlugin.create(),
     tailwindcss(),
     react(),
