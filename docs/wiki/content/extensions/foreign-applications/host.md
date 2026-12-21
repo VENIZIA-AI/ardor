@@ -69,7 +69,7 @@ export const Page = () => {
 };
 ```
 
-The provider gives its outlets the loader and what to show while a remote loads or fails. Without `IPCComponent` a remote gets no channel.
+The provider gives its outlets the loader and what to show while a remote loads or fails. Without `IPCComponent` a remote gets no channel. `IPCComponent` also accepts `grants` (an `IPCGrantRules`, any `IIPCGrantProvider`, or a `BaseIPCGrantProvider` class built through DI) to grant scopes for scoped shell commands; without `grants`, scoped commands answer `403 ipc.command_forbidden`, see [Scopes and grants](./ipc#scopes-and-grants).
 
 ## List the remotes
 
@@ -151,8 +151,8 @@ The host reads each remote's contract at load, before render: from the provider 
 
 - Wrong shape or size fails the mount before render with `422 ipc.invalid`.
 - If the remote's `contract.version` differs from the list entry's `contractVersion` (or the remote states no contract when `contractVersion` is set), nothing renders and the mount fails with `409 foreign.contract_mismatch`.
-- Call `server.describe()` on the host to read `{ host?, remotes }` with `callers` included.
-- When a remote invokes `foreign.describe` on the host, the response filters commands by `authorize.remotes`, strips `callers`, and hides other remotes from frames unless `describe: { use: true, canFrameSeeRemotes: true }` is set on `IPCServer` / `IPCComponent`.
+- Call `server.describe()` on the host to read `{ host?, remotes }` with each command's `scope`.
+- When a remote invokes `foreign.describe` on the host, the response shows every command with its `scope`, and hides other remotes from frames unless `describe: { use: true, canFrameSeeRemotes: true }` is set on `IPCServer` / `IPCComponent`.
 
 See [Describe and discover contracts](./ipc#describe-and-discover-contracts) for the full shape, parser rules, and limits.
 

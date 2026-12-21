@@ -31,7 +31,7 @@ export const ShellContract = IPCContract.define({
         description: 'Gives a remote a token for a scope.',
         request: { args: z.object({ scope: z.string() }) },
         response: { schema: z.object({ token: z.string() }) },
-        authorize: { remotes: ['inventory'] },
+        scope: { values: ['shell.token'] },
       },
     },
     events: {
@@ -72,14 +72,15 @@ export const InventoryContract = IPCContract.define({
 | `command` | Wire name |
 | `description` | Required non-blank text of what the command is for (`IPCContract.define` throws `422 ipc.invalid` when blank) |
 | `request.args` / `response.schema` | Argument (omit if none) and result schemas |
-| `authorize.remotes` | Allowed remotes (others get `403 ipc.command_forbidden`; omitted allows all) |
+| `scope.mode` | `IPCScopeModes.ANY` (default: some value granted) or `IPCScopeModes.ALL` (every value granted) |
+| `scope.values` | Required non-empty list of non-blank scope strings (callers short of the scope get `403 ipc.command_forbidden`; omit `scope` to open the command to every mounted remote) |
 | `rateLimit` | `{ use: false }` or `{ use: true, limit, window }` |
 
 The contract itself also requires a non-blank `description`, and event entries hold `{ event, description, schema }` on the sending side. Only add entries and bump `version`. A remote states its version through `contract.version`; pass the matching version as `contractVersion` on the host's [list entry](./host#list-the-remotes). Servers validate command args (`422 ipc.invalid`, paths only, never values); the host validates incoming event data (remotes do not); results are not validated.
 
 ## Serve commands in the host
 
-Extend `BaseIPCController`, decorate with `@controller({ transport: ControllerTransports.IPC, contract })`, bind commands with `bindRoute` in `bindRoutes()`, and bind events with `bindEvent` in `bindEvents()`. Handlers receive `{ remote, args, signal }` (commands) or `{ remote, data }` (events).
+Extend `BaseIPCController`, decorate with `@controller({ transport: ControllerTransports.IPC, contract })`, bind commands with `bindRoute` in `bindRoutes()`, and bind events with `bindEvent` in `bindEvents()`. Handlers receive one context: `context.req.valid('args')` and `context.json(result)` for commands, or `context.req.valid('data')` for events.
 
 ```ts
 import {
@@ -101,14 +102,20 @@ declare const reportError: (error: Error) => void;
 class ShellController extends BaseIPCController {
   override bindRoutes(): void {
     this.bindRoute({ configs: ShellContract.commands.GET_AUTH_TOKEN }).to({
-      handler: ({ remote, args }) => ({ token: `${remote}:${args.scope}` }),
+      handler: (context) => {
+        const { scope } = context.req.valid('args');
+
+        return context.json({ token: `${context.req.from}:${scope}` });
+      },
     });
   }
 
   override bindEvents(): void {
     this.bindEvent({ configs: InventoryContract.events.ITEM_SELECTED }).to({
-      handler: ({ remote, data }) => {
-        // Handle event from `remote` with validated `data.sku`.
+      handler: ({ req }) => {
+        const data = req.valid('data');
+        // Handle event from `req.from` with validated `data.sku`.
+        void data.sku;
       },
     });
   }
@@ -125,7 +132,7 @@ await application.start();
 export const server = application.get({ key: IPCBindingKeys.SERVER });
 ```
 
-`IPCComponent` binds one `IPCServer` at `IPCBindingKeys.SERVER` with default `rateLimit` (100 calls and events per second) and `timeout` (10 s when absent; a remote list entry or `ForeignFrame.connect` overrides it). It also accepts `contract` (the shell's contract) and `describe` (`{ use: true }` by default; `{ use: false }` turns `foreign.describe` off; `canFrameSeeRemotes: true` lets frames read other remotes; `maxSize` is an `ISize` capping a remote's contract at load, default 1 MiB). If a server is already bound at `IPCBindingKeys.SERVER`, `IPCComponent` leaves it unchanged. Schemas come from `bindRoute`/`bindEvent`; `@controller`'s `contract` is not read by `IPCComponent`.
+`IPCComponent` binds one `IPCServer` at `IPCBindingKeys.SERVER` with default `rateLimit` (100 calls and events per second) and `timeout` (10 s when absent; a remote list entry or `ForeignFrame.connect` overrides it). It also accepts `contract` (the shell's contract), `grants` (an `IPCGrantRules`, any `IIPCGrantProvider`, or a `BaseIPCGrantProvider` class), and `describe` (`{ use: true }` by default; `{ use: false }` turns `foreign.describe` off; `canFrameSeeRemotes: true` lets frames read other remotes; `maxSize` is an `ISize` capping a remote's contract at load, default 1 MiB). If a server is already bound at `IPCBindingKeys.SERVER`, `IPCComponent` leaves it unchanged. Schemas come from `bindRoute`/`bindEvent`; `@controller`'s `contract` is not read by `IPCComponent`.
 
 | Rule | Detail |
 |---|---|
@@ -133,11 +140,68 @@ export const server = application.get({ key: IPCBindingKeys.SERVER });
 | Multiple event handlers | Each `bindEvent` adds one |
 | Non-`BaseIPCController` | Throws `ipc.controller_invalid` at start |
 | Handler throws | Caller receives fixed `500 ipc.handler_failed` (never your message); `onError` gets the error |
-| `authorize.remotes` | Checked before the handler runs |
+| `scope` | Checked before the handler runs against what the grant provider answers |
+
+## Scopes and grants
+
+Each command may declare `scope: { mode?, values }`. `mode` is `IPCScopeModes.ANY` (default: at least one listed scope must be granted) or `IPCScopeModes.ALL` (every listed scope must be granted). `values` must be non-empty with no blank text, or `IPCContract.define` and `IPCDescription.parse` throw `422 ipc.invalid`.
+
+Set `grants` on `IPCComponent` or `IPCServer`:
+
+- `new IPCGrantRules({ rules: [{ from, to, scope: [...] }] })`: a fixed list matched exactly (no wildcards; `to` is `'host'` for shell commands). Blank names or scopes throw `422 ipc.invalid`.
+- A `BaseIPCGrantProvider` subclass implementing `resolve({ from, to })`: `IPCComponent` builds it through the container as a singleton, so it may `@inject` dependencies.
+
+The shell asks `grants` on every call of a scoped command (no per-channel cache, so changes take effect at once; a slow provider caches inside itself). Granted scopes are kept to those some shell command asks for. Without `grants`, every scoped command answers `403 ipc.command_forbidden`; commands without `scope` stay open to every mounted remote.
+
+```ts
+import {
+  type AbstractArdorApplication,
+  BaseIPCGrantProvider,
+  type IIPCGrantQuery,
+  IPCComponent,
+  IPCGrantRules,
+} from '@venizia/ardor';
+import { inject } from '@venizia/ignis-inversion';
+import { ShellContract } from './contracts';
+
+declare const application: AbstractArdorApplication;
+
+// Static rules (exact match, no wildcards):
+const rules = new IPCGrantRules({
+  rules: [{ from: 'inventory', to: 'host', scope: ['shell.token'] }],
+});
+
+// Or a DI-managed provider:
+declare class PolicyService {
+  scopesFor(opts: IIPCGrantQuery): string[];
+}
+
+class PolicyGrantProvider extends BaseIPCGrantProvider {
+  constructor(@inject({ target: PolicyService }) private policy: PolicyService) {
+    super();
+  }
+
+  override resolve(opts: IIPCGrantQuery): string[] {
+    return this.policy.scopesFor(opts);
+  }
+}
+
+application.component(IPCComponent, {
+  options: { contract: ShellContract, grants: PolicyGrantProvider },
+});
+export { rules };
+```
+
+### The handler context
+
+Handlers receive one context object shaped like an IGNIS HTTP handler's:
+
+- **Commands:** `context.req` carries `command`, `from` (the old `remote`), `to`, `via` (`'host'`), `scope` (the granted scopes kept for this side; `[]` for an unscoped command), `id`, `requestedAt` (ms since the epoch), `signal`, and `valid('args')`. Return `context.json(result)`.
+- **Events:** `{ req }` carries `event`, `from`, `to`, `via`, and `valid('data')`.
 
 ## Serve commands in the remote
 
-ARDOR remotes use the same `BaseIPCController` and `IPCComponent`: `ForeignApplication.fromArdor` serves `IPCBindingKeys.SERVER` before `render` (`remote` is `'host'`). `bindRoute` validates incoming args against `configs.request.args`; host events are not validated on the remote.
+ARDOR remotes use the same `BaseIPCController` and `IPCComponent`: `ForeignApplication.fromArdor` serves `IPCBindingKeys.SERVER` before `render` (`req.from` is `'host'`). `bindRoute` validates incoming args against `configs.request.args`; host events are not validated on the remote.
 
 Non-ARDOR remotes use `opts.ipc.bind({ command, schema, handler })` (validates args) or `opts.ipc.handle({ command, handler })` (no validation) inside `doMount`:
 
@@ -149,7 +213,7 @@ export const mountInventory = (opts: IForeignDoMountOptions) => {
   opts.ipc?.bind({
     command: InventoryContract.commands.COUNT_ITEMS.command,
     schema: InventoryContract.commands.COUNT_ITEMS,
-    handler: () => ({ sku: 'A1', count: 42 }),
+    handler: (context) => context.json({ sku: 'A1', count: 42 }),
   });
 };
 ```
@@ -174,7 +238,7 @@ export const Inventory = () => {
   const inventory = useShellToInventoryChannel();
   useEffect(() => inventory.listen({
     event: InventoryContract.events.ITEM_SELECTED.event,
-    handler: ({ data }) => setSelected(data.sku),
+    handler: ({ req }) => { setSelected(req.valid('data').sku); },
   }), [inventory]);
 
   const count = () => inventory.invoke({ command: InventoryContract.commands.COUNT_ITEMS.command, args: { sku: 'A1' } });
@@ -233,11 +297,11 @@ export const Root = (props: { ipc: IForeignDoMountOptions['ipc'] }) => (
 
 ## Describe and discover contracts
 
-`IPCContract.describe({ contract })` returns plain JSON (no functions): `{ version, description, commands, events }`, matching `IIPCContractDescription`. Each command has `name` (wire name), `description`, `input` (omitted when the command has no `request`), `output`, and `callers` (from `authorize.remotes`, omitted when absent). Each event has `name`, `description`, and `data`.
+`IPCContract.describe({ contract })` returns plain JSON (no functions): `{ version, description, commands, events }`, matching `IIPCContractDescription`. Each command has `name` (wire name), `description`, `input` (omitted when the command has no `request`), `output`, and `scope` (`{ mode, values }`, omitted when every remote may call the command). Each event has `name`, `description`, and `data`.
 
 - Schemas use Standard JSON Schema draft 2020-12 (`~standard.jsonSchema.input` / `output`, which zod 4 provides). When a schema has no `jsonSchema` member or conversion throws (for example `z.custom()`), the value is `true` (JSON Schema "any value").
 - Both `IPCContract.define` and `IPCContract.describe` throw `422 ipc.invalid` synchronously when any `description` is blank, naming every blank entry.
-- `IIPCContractDescription`, `IIPCCommandDescription`, `IIPCEventDescription`, and `TIPCJSONSchema` are exported from `@venizia/ardor`, `@venizia/ardor/host`, and `@venizia/ardor/remote`. See the [0.5.2 changelog](../../changelogs/0.5.2/log.md) for migration notes.
+- `IIPCContractDescription`, `IIPCCommandDescription`, `IIPCEventDescription`, and `TIPCJSONSchema` are exported from `@venizia/ardor`, `@venizia/ardor/host`, and `@venizia/ardor/remote`. `IPCScopeModes` and `IIPCScope` are exported from `@venizia/ardor/host` and `@venizia/ardor/remote`; `IPCGrantRules`, `BaseIPCGrantProvider`, `IIPCGrantProvider`, `IIPCGrantRule`, and `IIPCGrantQuery` are exported from `@venizia/ardor`. See the [0.5.2 changelog](../../changelogs/0.5.2/log.md) for migration notes.
 
 ```ts
 import { type AbstractArdorApplication, IPCComponent } from '@venizia/ardor';
@@ -259,19 +323,19 @@ The host reads each remote's contract at load (before render) from the provider 
 
 | Caller | `host` | `remotes` |
 |---|---|---|
-| Direct remote | Commands this remote may call (`authorize.remotes`), all events, no `callers` | Other mounted remotes (not itself), filtered per caller, no `callers` |
+| Direct remote | Every shell command with its `scope`, all events | Other mounted remotes (not itself), complete with each command's `scope` |
 | Frame remote (default) | Same as direct | `{}` |
 | Frame remote with `describe: { use: true, canFrameSeeRemotes: true }` | Same as direct | Same as direct |
 
-On the host itself, `server.describe()` returns `IIPCServerDescription` with `callers` included for both `host` and every loaded remote.
+On the host itself, `server.describe()` returns `IIPCServerDescription` with each command's `scope` for both `host` and every loaded remote.
 
 ### Contract parsing limits (`IPCDescription.parse`)
 
 Because a remote or frame contract is untrusted and can be shown to other remotes, the host parses it at load with `IPCDescription.parse`:
 
 - Must succeed with `JSON.stringify` (cycles or `BigInt` throw) and fit within `describe.maxSize` (an `ISize`, default 1 MiB of UTF-8 JSON bytes).
-- Parsed into a new object containing only `version`, `description`, `commands[{ name, description, input?, output, callers? }]`, and `events[{ name, description, data }]`. Extra keys are dropped.
-- Strings must be non-blank, `callers` must be a string array, and schemas must be a plain object or `true` (missing `output`/`data` becomes `true`). Anything else fails the mount before render with `422 ipc.invalid`.
+- Parsed into a new object containing only `version`, `description`, `commands[{ name, description, input?, output, scope? }]`, and `events[{ name, description, data }]`. Extra keys are dropped.
+- Strings must be non-blank, `scope.mode` must be `'any'` or `'all'` and `scope.values` must be non-empty strings without blank text, and schemas must be a plain object or `true` (missing `output`/`data` becomes `true`). Anything else fails the mount before render with `422 ipc.invalid`.
 
 ## Closing, errors and timeouts
 
@@ -280,6 +344,6 @@ Channel state is `CONNECTED` or `CLOSED`, with close reasons `HOST_CLOSED`, `TAR
 Errors without a caller (invalid event data, thrown event handler, or thrown command handler) go to `IPCComponent`'s `onError({ remote, error, event?, command? })`; without it, ARDOR logs them without data (errors thrown inside `onError` are logged and swallowed).
 
 - Timeouts and aborts only stop waiting; the remote handler keeps running (no cancel message).
-- `remote` is `'host'` in a remote and the remote's name in the host.
+- `req.from` is `'host'` in a remote and the remote's name in the host.
 - In-page remotes use `DirectIPCTransport` (passes objects by reference, so mutations leak across sides); frames use `MessagePort`.
 - Full error codes: [reference](./reference#error-codes).

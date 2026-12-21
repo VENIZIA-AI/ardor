@@ -30,6 +30,7 @@ Use this page to look up defaults, fixed limits, error codes and what is not bui
 | Serve `foreign.describe` on host channels | `{ use: true }` (on) | `describe` | `IPCComponent`, `IPCServer` |
 | Let frames read other remotes in `foreign.describe` | `false` (off) | `describe.canFrameSeeRemotes` | `IPCComponent`, `IPCServer` |
 | Max size of a remote's contract at load | 1 MiB (bytes of JSON text) | `describe.maxSize` | `IPCComponent`, `IPCServer` |
+| Scopes granted to a remote | none (scoped commands answer `403`) | `grants` | `IPCComponent`, `IPCServer` |
 
 ## Fixed values
 
@@ -68,15 +69,22 @@ Errors carry a `normalized.code`. They cross the [channel](./ipc) with their cod
 | `foreign.application_not_mounted` | 409 | An unmount while the application is not mounted |
 | `ipc.channel_closed` | 503 | The channel is closed, or closes while a call waits |
 | `ipc.command_unknown` | 501 | No handler serves the command |
-| `ipc.command_forbidden` | 403 | The remote is not in `authorize.remotes` of the command |
+| `ipc.command_forbidden` | 403 | The remote is not granted the `scope` of the command |
 | `ipc.handler_failed` | 500 | The handler threw. The caller gets a fixed text, never the handler's |
 | `ipc.timeout` | 504 | No answer in time |
 | `ipc.cancelled` | 499 | The `signal` of the call aborted |
-| `ipc.invalid` | 422 | Args or event data do not match their schema (a remote checks args only), a contract/command/event `description` is blank, or a remote's contract at load fails `IPCDescription.parse` (wrong shape or over `describe.maxSize`) |
+| `ipc.invalid` | 422 | Args or event data do not match their schema (a remote checks args only), a contract/command/event `description` is blank, a `scope` or `IPCGrantRules` entry is empty or blank, or a remote's contract at load fails `IPCDescription.parse` (wrong shape or over `describe.maxSize`) |
 | `ipc.rate_limited` | 429 | A call went over the channel limit. An event over it is dropped. |
 | `ipc.command_duplicate` | 500 | A command is bound twice |
 | `ipc.controller_invalid` | 500 | A controller is not a `BaseIPCController` |
 | `ipc.provider_missing` | 500 | A remote's channel hook ran outside `IPCChannelProvider` |
+
+## Grant and scope exports
+
+| Entry | Exports |
+|---|---|
+| `@venizia/ardor` | `IPCGrantRules`, `BaseIPCGrantProvider`, `IIPCGrantProvider`, `IIPCGrantRule`, `IIPCGrantQuery` |
+| `@venizia/ardor/host`, `@venizia/ardor/remote` | `IPCScopeModes`, `IIPCScope` |
 
 ## Not built
 

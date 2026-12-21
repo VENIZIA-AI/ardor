@@ -186,7 +186,7 @@ ForeignFederation.remote({
 });
 ```
 
-Add the name to `authorize.remotes` of every command the remote may call, and show it with `ForeignOutlet` from `@venizia/ardor/host`.
+Grant the remote the scope of every command it may call (an `IPCGrantRules` rule with its list name as `from`), and show it with `ForeignOutlet` from `@venizia/ardor/host`.
 
 ## Steps for a frame
 
