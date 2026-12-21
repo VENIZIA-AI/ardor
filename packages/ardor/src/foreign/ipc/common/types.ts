@@ -66,6 +66,8 @@ export interface IIPCChannelOptions {
   remote: string;
   /** The name of this side, `context.req.to` of the calls it serves: `host` when absent. */
   name?: string;
+  /** The road the channel runs on: `host` when absent. A `tunnel` serves only commands with a scope and checks the results it receives. */
+  via?: TIPCVia;
   /** Answers what `from` holds on this side; without it a command with a `scope` answers `403`. */
   grants?: TIPCGrants;
   transport: IIPCTransport;

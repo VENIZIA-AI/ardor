@@ -26,4 +26,5 @@ export {
   type TIPCJSONSchema,
 } from '../ipc/index.ts';
 export { IPCChannelHandle, type IIPCChannelHandle } from '../ipc/handle/index.ts';
+export type { TForeignTunnelServe } from './common/types.ts';
 export type { TForeignProvider } from '../wire/index.ts';

@@ -23,7 +23,9 @@ import {
   IPCChannel,
   IPCCloseReasons,
   IPCContract,
+  IPCErrorCodes,
 } from '../../../foreign/ipc/index.ts';
+import { IPCTunnelNames, IPCTunnels } from '../../../foreign/tunnel/index.ts';
 import { ForeignCommands } from '../../../foreign/wire/index.ts';
 import {
   GuardedContract,
@@ -208,6 +210,31 @@ describe('IPCComponent', () => {
       task: refused.invoke({ command }),
       statusCode: 403,
       code: 'ipc.command_forbidden',
+    });
+  });
+
+  test('the tunnel option turns foreign.tunnel on; without it the command is unknown', async () => {
+    const on = await boot({
+      controllers: [TokenController],
+      options: { tunnel: IPCTunnels.with() },
+    });
+    const off = await boot({ controllers: [TokenController] });
+
+    await expectIPCError({
+      task: connect({ server: on, remote: 'billing' }).invoke({
+        command: IPCTunnelNames.TUNNEL,
+        args: { to: 'reports' },
+      }),
+      statusCode: 404,
+      code: IPCErrorCodes.TUNNEL_NOT_FOUND,
+    });
+    await expectIPCError({
+      task: connect({ server: off, remote: 'billing' }).invoke({
+        command: IPCTunnelNames.TUNNEL,
+        args: { to: 'reports' },
+      }),
+      statusCode: 501,
+      code: 'ipc.command_unknown',
     });
   });
 

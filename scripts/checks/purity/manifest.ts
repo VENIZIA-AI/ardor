@@ -56,8 +56,10 @@ export const PURITY_CLAIMS: IPurityClaim[] = [
       './host',
       './remote',
       './remote/react',
+      './remote/tunnel',
       './repository',
       './testing',
+      './tunnel',
     ],
     external: {
       '.': ARDOR_EXTERNAL,

@@ -30,6 +30,7 @@ import {
 import { IPCDescription } from '../contracts/description.ts';
 import type { IIPCGrantProvider } from '../grants/grants.ts';
 import type { IIPCTransport } from '../transports/transport.ts';
+import type { IIPCTunnels, TIPCTunnelsFactory } from './tunnels.ts';
 
 /** The call a command handler serves. */
 export interface IIPCRequest {
@@ -126,6 +127,12 @@ export interface IIPCServerOptions {
    */
   grants?: IIPCGrantProvider;
   /**
+   * Lets a remote ask for a tunnel to another remote (`foreign.tunnel`): `IPCTunnels.with()`, from `@venizia/ardor/tunnel`
+   * (a shell that opens none does not carry the code). The shell allocates a `MessageChannel`, a ticket and the granted
+   * scopes, and keeps no end. A frame is given none.
+   */
+  tunnel?: TIPCTunnelsFactory;
+  /**
    * Serves `ForeignCommands.DESCRIBE` on every channel. `{ use: false }` turns it off; `canFrameSeeRemotes`
    * lets a framed page read the other remotes too, where by default it reads only the shell. `maxSize` caps the
    * contract a remote states (as JSON text) before the host keeps it, whatever `use` says: with `use: false` the default applies.
@@ -210,6 +217,8 @@ export class IPCServer implements IIPCServer {
   readonly rateLimit?: TIPCRateLimit;
   private readonly onError: TIPCErrorHandler | undefined;
   private readonly grants: IIPCGrantProvider | undefined;
+  private readonly tunnels: IIPCTunnels | undefined;
+  private readonly frames = new WeakSet<IIPCChannel>();
   private readonly isDescribing: boolean;
   private readonly canFrameSeeRemotes: boolean;
   private readonly maxSize: ISize | undefined;
@@ -226,6 +235,19 @@ export class IPCServer implements IIPCServer {
     this.rateLimit = opts.rateLimit;
     this.onError = opts.onError;
     this.grants = opts.grants;
+    this.tunnels = opts.tunnel?.({
+      grants: opts.grants,
+      find: ({ remote }) => {
+        return this.openOf({ remote });
+      },
+      describe: ({ channel }) => {
+        return this.descriptions.get(channel);
+      },
+      isFrame: ({ channel }) => {
+        return this.frames.has(channel);
+      },
+      onError: opts.onError,
+    });
     this.isDescribing = opts.describe?.use !== false;
     this.canFrameSeeRemotes =
       opts.describe?.use === true && opts.describe.canFrameSeeRemotes === true;
@@ -277,23 +299,18 @@ export class IPCServer implements IIPCServer {
     }
 
     const merged = IPCServer.merge({ sources: this.sources });
-    const commands: IIPCHandlerSource = this.isDescribing
-      ? {
-          events: merged.events,
-          commands: new Map([
-            ...merged.commands,
-            [
-              ForeignCommands.DESCRIBE,
-              {
-                command: ForeignCommands.DESCRIBE,
-                handler: (context: IIPCCommandContext) => {
-                  return this.answer({ remote: context.req.from, isFrame: opts.isFrame === true });
-                },
-              },
-            ],
-          ]),
-        }
-      : merged;
+    const builtIns = new Map(merged.commands);
+
+    if (this.isDescribing) {
+      builtIns.set(ForeignCommands.DESCRIBE, {
+        command: ForeignCommands.DESCRIBE,
+        handler: (context: IIPCCommandContext) => {
+          return this.answer({ remote: context.req.from, isFrame: opts.isFrame === true });
+        },
+      });
+    }
+
+    const commands: IIPCHandlerSource = { events: merged.events, commands: builtIns };
 
     const channel: IIPCChannel = new IPCChannel({
       remote,
@@ -306,6 +323,12 @@ export class IPCServer implements IIPCServer {
       commands,
       onError: this.onError,
     });
+
+    this.tunnels?.attach({ channel });
+
+    if (opts.isFrame) {
+      this.frames.add(channel);
+    }
 
     this.registry.set(remote, [...this.openOf({ remote }), channel]);
     transport.onClose({
@@ -495,6 +518,7 @@ export class IPCServer implements IIPCServer {
   private forget(opts: { remote: string; channel: IIPCChannel }): void {
     const { remote, channel } = opts;
     this.descriptions.delete(channel);
+    this.tunnels?.forget({ channel });
 
     const rest = (this.registry.get(remote) ?? []).filter((held) => {
       return held !== channel;
