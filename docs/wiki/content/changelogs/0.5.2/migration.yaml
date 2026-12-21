@@ -10,6 +10,17 @@ ardor-codemod-removed:
       - 'Stay on 0.5.1, or pin the four ARDOR packages back to 0.5.1 to run `bun run ardor codemod`.'
   data: Nothing stored changes.
 
+foreign-remote-contract-version:
+  symbols: [ForeignApplication.from, ForeignApplication.fromArdor, ForeignFrame.connect]
+  upgrade:
+    steps:
+      - 'Replace `contractVersion: InventoryContract.version` with `contract: InventoryContract` in `ForeignApplication.from`, `ForeignApplication.fromArdor` and `ForeignFrame.connect`.'
+      - 'Keep `contractVersion` on the host: the list entry still states the version the host expects.'
+  downgrade:
+    steps:
+      - 'Replace `contract: InventoryContract` with `contractVersion: InventoryContract.version` when you pin the four ARDOR packages back to 0.5.1; there `contract` is an unknown option.'
+  data: Nothing stored changes.
+
 typescript-7:
   symbols: ['typescript']
   upgrade:

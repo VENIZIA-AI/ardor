@@ -7,6 +7,7 @@ import {
   type IIPCChannel,
   IPCChannel,
   IPCCloseReasons,
+  IPCContract,
   IPCServer,
 } from '../../../foreign/ipc/index.ts';
 import {
@@ -212,7 +213,9 @@ describe('ForeignApplication', () => {
     const provider = ForeignApplication.from({
       name: NAME,
       expose: EXPOSE,
-      contractVersion: '2',
+      contract: IPCContract.define({
+        contract: { version: '2', description: 'the remote contract', commands: {}, events: {} },
+      }),
       create: (opts) => {
         const application = new RecordingApplication(opts);
 
@@ -223,7 +226,12 @@ describe('ForeignApplication', () => {
     })();
     const dom = newContainer();
 
-    expect(provider.contractVersion).toBe('2');
+    expect(provider.contract).toEqual({
+      version: '2',
+      description: 'the remote contract',
+      commands: [],
+      events: [],
+    });
 
     await provider.render({ dom, basename: '/inventory' });
 

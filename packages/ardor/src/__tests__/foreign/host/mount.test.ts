@@ -12,7 +12,7 @@ import {
 import { ForeignErrorCodes } from '../../../foreign/wire/index.ts';
 import { expectIPCError, flush, rejectionOf } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
-import { makeProvider, makeRemotes } from '../support/mount.helper.ts';
+import { described, makeProvider, makeRemotes } from '../support/mount.helper.ts';
 
 beforeAll(() => {
   registerDom({ stylesheetsLoad: true });
@@ -89,7 +89,7 @@ describe('ForeignMount', () => {
   });
 
   test('a different contract version rejects with 409 and never renders', async () => {
-    const { provider, render } = makeProvider({ contractVersion: '1' });
+    const { provider, render } = makeProvider({ contract: described('1') });
     const remotes = makeRemotes({
       providers: { shop: provider },
       contractVersions: { shop: '2' },
@@ -113,7 +113,7 @@ describe('ForeignMount', () => {
   });
 
   test('equal versions mount', async () => {
-    const { provider, render } = makeProvider({ contractVersion: '2' });
+    const { provider, render } = makeProvider({ contract: described('2') });
     const remotes = makeRemotes({
       providers: { shop: provider },
       contractVersions: { shop: '2' },

@@ -14,7 +14,7 @@ if (!root) {
   throw getError({ message: '[framed] The page has no #root element' });
 }
 
-const channel = await ForeignFrame.connect({ contractVersion: InventoryContract.version });
+const channel = await ForeignFrame.connect({ contract: InventoryContract });
 
 channel.bind({
   command: InventoryCommands.COUNT_ITEMS,

@@ -1,6 +1,7 @@
+import { SizeUnits } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 import { z } from 'zod';
-import { type IIPCSchema, IPCContract } from '../../../foreign/ipc/index.ts';
+import { type IIPCSchema, IPCContract, IPCDescription } from '../../../foreign/ipc/index.ts';
 import { TestContract } from './ipc.fixture.ts';
 import { schemaOf } from './ipc.helper.ts';
 
@@ -234,5 +235,57 @@ describe('IPCContract.describe with zod', () => {
 
   test('writes a type zod cannot turn into JSON Schema as true', () => {
     expect(commands[1]).toMatchObject({ input: true, output: true });
+  });
+});
+
+describe('IPCDescription.parse', () => {
+  const valid = IPCContract.describe({ contract: TestContract });
+
+  test('keeps the known fields, as a new object', () => {
+    const parsed = IPCDescription.parse({ value: { ...valid, secret: 'x' } });
+
+    expect(parsed).toEqual(valid);
+    expect(parsed).not.toBe(valid);
+  });
+
+  test('reads a description of 70 000 characters by default', () => {
+    expect(() => {
+      return IPCDescription.parse({ value: { ...valid, description: 'x'.repeat(70_000) } });
+    }).not.toThrow();
+  });
+
+  test('refuses a text over the default of 1 MiB and one over maxSize, with 422', () => {
+    const large = { ...valid, description: 'x'.repeat(1_048_576) };
+    const small = { ...valid, description: 'x'.repeat(2_000) };
+
+    expect(() => {
+      return IPCDescription.parse({ value: large });
+    }).toThrow(expect.objectContaining({ statusCode: 422 }));
+    expect(() => {
+      return IPCDescription.parse({
+        value: small,
+        maxSize: { value: 1, unit: SizeUnits.KILOBYTE },
+      });
+    }).toThrow(expect.objectContaining({ statusCode: 422 }));
+  });
+
+  test('counts bytes, not characters', () => {
+    const wide = { ...valid, description: 'é'.repeat(600) };
+
+    expect(() => {
+      return IPCDescription.parse({ value: wide, maxSize: { value: 1, unit: SizeUnits.KILOBYTE } });
+    }).toThrow(expect.objectContaining({ statusCode: 422 }));
+  });
+
+  test('refuses a value that is not JSON', () => {
+    const cycle: Record<string, unknown> = { ...valid };
+
+    cycle.self = cycle;
+    expect(() => {
+      return IPCDescription.parse({ value: cycle });
+    }).toThrow(expect.objectContaining({ statusCode: 422 }));
+    expect(() => {
+      return IPCDescription.parse({ value: undefined });
+    }).toThrow(expect.objectContaining({ statusCode: 422 }));
   });
 });

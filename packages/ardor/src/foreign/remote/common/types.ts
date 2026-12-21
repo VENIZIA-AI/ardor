@@ -35,9 +35,7 @@ export interface IForeignDoMountOptions extends IForeignMountOptions {
 export interface IForeignApplicationFromOptions {
   name: string;
   expose: string;
-  /** The version of the contract the remote was built against; used only when `contract` is absent. */
-  contractVersion?: string;
-  /** The contract the remote exposes: its `version` is the contract version, and the host reads its description. */
+  /** The contract the remote exposes: its `version` is the contract version the host compares with its list entry, and the host keeps its description before it renders. */
   contract?: IIPCContract;
   /** Answers whether the user may leave the remote; the host asks before it navigates away. Without it the user may always leave. */
   canLeave?: () => TValueOrPromise<boolean>;
@@ -70,9 +68,7 @@ export interface IForeignArdorRenderOptions<A extends IForeignArdorApplication> 
 export interface IForeignApplicationFromArdorOptions<A extends IForeignArdorApplication> {
   name: string;
   expose: string;
-  /** The version of the contract the remote was built against; used only when `contract` is absent. */
-  contractVersion?: string;
-  /** The contract the remote exposes: its `version` is the contract version, and the host reads its description. */
+  /** The contract the remote exposes: its `version` is the contract version the host compares with its list entry, and the host keeps its description before it renders. */
   contract?: IIPCContract;
   /** Answers whether the user may leave the remote; the host asks before it navigates away. Without it the user may always leave. */
   canLeave?: () => TValueOrPromise<boolean>;

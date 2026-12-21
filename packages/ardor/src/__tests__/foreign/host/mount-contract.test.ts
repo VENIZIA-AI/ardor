@@ -1,3 +1,4 @@
+import { SizeUnits } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { ForeignMount } from '../../../foreign/host/mount/mount.ts';
 import {
@@ -14,7 +15,6 @@ import {
   type IForeignProvider,
   type IForeignRenderOptions,
 } from '../../../foreign/wire/index.ts';
-import { ForeignWire } from '../../../foreign/wire/wire.ts';
 import { expectIPCError, flush, schemaOf } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 import { makeProvider, makeRemotes } from '../support/mount.helper.ts';
@@ -113,34 +113,45 @@ const mountAll = async (opts: {
   });
 };
 
-describe('a direct remote that states its contract', () => {
+describe('a federated remote that states its contract', () => {
+  /** A provider the way a remote makes it: `contract` is plain JSON. */
+  const stating = (opts: { contract: unknown }): IForeignProvider => {
+    return makeProvider({ contract: opts.contract }).provider;
+  };
+
   test('takes its contract version from the contract', () => {
     const { provider } = fromContract({ contract: ShopContract });
 
-    expect(provider.contractVersion).toBe('7');
+    expect(Reflect.get(Object(provider.contract), 'version')).toBe('7');
   });
 
-  test('the host keeps its description under the list name', async () => {
+  test('the host holds its description before the first render', async () => {
     const server = new IPCServer({ contract: ShellContract });
-    const { provider } = fromContract({ contract: ShopContract });
+    const held: unknown[] = [];
+    const { provider } = makeProvider({
+      contract: IPCContract.describe({ contract: ShopContract }),
+      onRender: () => {
+        held.push(server.describe().remotes.shop);
+      },
+    });
 
     await mountAll({ server, providers: { shop: provider }, remote: 'shop' });
-    await flush();
 
+    expect(held).toEqual([IPCContract.describe({ contract: ShopContract })]);
     expect(server.describe()).toEqual({
       host: IPCContract.describe({ contract: ShellContract }),
       remotes: { shop: IPCContract.describe({ contract: ShopContract }) },
     });
   });
 
-  test('drops it when the last mount of that remote is destroyed', async () => {
+  test('keeps callers on the host and drops it when the last mount of that remote is destroyed', async () => {
     const server = new IPCServer({ contract: ShellContract });
     const { provider } = fromContract({ contract: ShopContract });
     const second = fromContract({ contract: ShopContract });
     const first = await mountAll({ server, providers: { shop: provider }, remote: 'shop' });
     const other = await mountAll({ server, providers: { shop: second.provider }, remote: 'shop' });
 
-    await flush();
+    expect(JSON.stringify(server.describe().remotes.shop)).toContain('callers');
     await first.destroy();
     expect(Object.keys(server.describe().remotes)).toEqual(['shop']);
     await other.destroy();
@@ -152,12 +163,11 @@ describe('a direct remote that states its contract', () => {
     const { provider } = makeProvider({});
 
     await mountAll({ server, providers: { plain: provider }, remote: 'plain' });
-    await flush();
 
     expect(server.describe().remotes).toEqual({});
   });
 
-  test('keeps only the known fields of an answer, as a new object', async () => {
+  test('keeps only the known fields, as a new object', async () => {
     const server = new IPCServer({ contract: ShellContract });
     const answer = {
       ...IPCContract.describe({ contract: ShopContract }),
@@ -166,19 +176,8 @@ describe('a direct remote that states its contract', () => {
         { name: 'shop.count', description: 'counts', output: true, extra: 1, callers: ['host'] },
       ],
     };
-    const { provider } = makeProvider({
-      onRender: (render) => {
-        render.ipc?.handle({
-          command: ForeignCommands.DESCRIBE,
-          handler: () => {
-            return answer;
-          },
-        });
-      },
-    });
 
-    await mountAll({ server, providers: { shop: provider }, remote: 'shop' });
-    await flush();
+    await mountAll({ server, providers: { shop: stating({ contract: answer }) }, remote: 'shop' });
 
     const kept = server.describe().remotes.shop;
 
@@ -191,7 +190,7 @@ describe('a direct remote that states its contract', () => {
     expect(kept).not.toBe(answer);
   });
 
-  test('refuses a cycle, a BigInt, a Map, a blank name, a stray extra shape and a text too large', async () => {
+  test('a cycle, a BigInt, a Map, a blank name, a wrong shape or a text too large renders nothing and fails with 422', async () => {
     const valid = IPCContract.describe({ contract: ShopContract });
     const cycle: Record<string, unknown> = { ...valid };
 
@@ -207,58 +206,102 @@ describe('a direct remote that states its contract', () => {
         commands: [{ name: 'a', description: 'x', output: true, callers: [1] }],
       },
       schema: { ...valid, events: [{ name: 'a', description: 'x', data: 'text' }] },
-      huge: { ...valid, description: 'x'.repeat(70_000) },
+      huge: { ...valid, description: 'x'.repeat(1_100_000) },
     };
     const server = new IPCServer({ contract: ShellContract });
 
     const entries = Object.entries(answers);
 
     for (const [name, answer] of entries) {
-      const { provider } = makeProvider({
-        onRender: (render) => {
-          render.ipc?.handle({
-            command: ForeignCommands.DESCRIBE,
-            handler: () => {
-              return answer;
-            },
-          });
-        },
-      });
+      const { provider, render } = makeProvider({ contract: answer });
 
-      await mountAll({ server, providers: { [name]: provider }, remote: name });
+      await expectIPCError({
+        task: mountAll({ server, providers: { [name]: provider }, remote: name }),
+        statusCode: 422,
+        code: 'ipc.invalid',
+      });
+      expect(render).not.toHaveBeenCalled();
     }
 
-    await flush();
-
     expect(server.describe().remotes).toEqual({});
+    expect(server.channels).toHaveLength(0);
   });
 
-  test('an answer of the wrong shape, or too large, is not kept', async () => {
+  test('a version other than the list entry renders nothing and fails with 409', async () => {
     const server = new IPCServer({ contract: ShellContract });
+    const { provider, render } = makeProvider({
+      contract: IPCContract.describe({ contract: ShopContract }),
+    });
 
-    const answering = (answer: unknown): IForeignProvider => {
-      return makeProvider({
-        onRender: (render) => {
-          render.ipc?.handle({
-            command: ForeignCommands.DESCRIBE,
-            handler: () => {
-              return answer;
-            },
-          });
-        },
-      }).provider;
-    };
-
-    const huge = {
-      ...IPCContract.describe({ contract: ShopContract }),
-      description: 'x'.repeat(70_000),
-    };
-
-    await mountAll({ server, providers: { junk: answering({ version: 1 }) }, remote: 'junk' });
-    await mountAll({ server, providers: { huge: answering(huge) }, remote: 'huge' });
-    await flush();
-
+    await expect(
+      ForeignMount.mount({
+        remotes: makeRemotes({ providers: { shop: provider }, contractVersions: { shop: '8' } }),
+        remote: 'shop',
+        container: document.createElement('div'),
+        basePath: '/',
+        ipc: server,
+      }),
+    ).rejects.toMatchObject({
+      statusCode: 409,
+      normalized: { code: 'foreign.contract_mismatch' },
+    });
+    expect(render).not.toHaveBeenCalled();
     expect(server.describe().remotes).toEqual({});
+    expect(server.channels).toHaveLength(0);
+  });
+
+  test('a list entry that expects a version refuses a remote that states no contract', async () => {
+    const server = new IPCServer({ contract: ShellContract });
+    const { provider } = makeProvider({});
+
+    await expect(
+      ForeignMount.mount({
+        remotes: makeRemotes({ providers: { shop: provider }, contractVersions: { shop: '7' } }),
+        remote: 'shop',
+        container: document.createElement('div'),
+        basePath: '/',
+        ipc: server,
+      }),
+    ).rejects.toMatchObject({ statusCode: 409 });
+  });
+
+  test('without a server the contract is still checked', async () => {
+    const { provider } = makeProvider({ contract: { version: 1 } });
+
+    await expectIPCError({
+      task: ForeignMount.mount({
+        remotes: makeRemotes({ providers: { shop: provider } }),
+        remote: 'shop',
+        container: document.createElement('div'),
+        basePath: '/',
+      }),
+      statusCode: 422,
+      code: 'ipc.invalid',
+    });
+  });
+
+  test('maxSize of the server caps the description', async () => {
+    const server = new IPCServer({
+      contract: ShellContract,
+      describe: { use: true, maxSize: { value: 100, unit: SizeUnits.BYTE } },
+    });
+    const { provider } = makeProvider({
+      contract: IPCContract.describe({ contract: ShopContract }),
+    });
+
+    await expectIPCError({
+      task: mountAll({ server, providers: { shop: provider }, remote: 'shop' }),
+      statusCode: 422,
+      code: 'ipc.invalid',
+    });
+  });
+
+  test('a maxSize that is not a size is refused when the server is built', () => {
+    expect(() => {
+      return new IPCServer({
+        describe: { use: true, maxSize: { value: -1, unit: SizeUnits.BYTE } },
+      });
+    }).toThrow();
   });
 });
 
@@ -329,7 +372,7 @@ describe('what the host tells a remote that asks foreign.describe', () => {
 });
 
 describe('a frame remote', () => {
-  /** A relay provider: the page's end of the wire, serving its contract the way `ForeignFrame.connect` does. */
+  /** A relay provider: the page's end of the wire; it states `contract` in its handshake, which the host hands to `onContract`. */
   const frameOf = (opts: { contract: IIPCContract }) => {
     const seen: { channel?: IPCChannel } = {};
     const provider: IForeignProvider = {
@@ -340,7 +383,7 @@ describe('a frame remote', () => {
         }
 
         seen.channel = new IPCChannel({ remote: 'host', transport: render.transport });
-        ForeignWire.serveContract({ channel: seen.channel, contract: opts.contract });
+        render.onContract?.({ contract: IPCContract.describe({ contract: opts.contract }) });
       },
       destroy: () => {},
     };
@@ -348,16 +391,37 @@ describe('a frame remote', () => {
     return { provider, seen };
   };
 
-  test('is described to the host like a direct one', async () => {
+  test('is held by the host like a direct one, from its handshake', async () => {
     const server = new IPCServer({ contract: ShellContract });
     const shop = frameOf({ contract: ShopContract });
 
     await mountAll({ server, providers: { shop: shop.provider }, remote: 'shop' });
-    await flush();
 
     expect(server.describe().remotes).toEqual({
       shop: IPCContract.describe({ contract: ShopContract }),
     });
+  });
+
+  test('a handshake with a wrong shape is refused by onContract with 422', async () => {
+    const server = new IPCServer({ contract: ShellContract });
+    const refused: unknown[] = [];
+    const provider: IForeignProvider = {
+      isRelay: true,
+      render: (render: IForeignRenderOptions) => {
+        try {
+          render.onContract?.({ contract: { version: 1 } });
+        } catch (error) {
+          refused.push(error);
+        }
+      },
+      destroy: () => {},
+    };
+
+    await mountAll({ server, providers: { shop: provider }, remote: 'shop' });
+
+    expect(refused).toHaveLength(1);
+    expect(refused[0]).toMatchObject({ statusCode: 422, normalized: { code: 'ipc.invalid' } });
+    expect(server.describe().remotes).toEqual({});
   });
 
   test('reads only the shell by default', async () => {

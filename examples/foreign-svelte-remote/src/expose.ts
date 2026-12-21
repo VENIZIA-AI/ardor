@@ -5,7 +5,7 @@ import { InventoryContract } from 'foreign-host/contract';
 export default ForeignApplication.from({
   name: 'tally',
   expose: './application',
-  contractVersion: InventoryContract.version,
+  contract: InventoryContract,
   create: (opts) => {
     return new TallyApplication(opts);
   },

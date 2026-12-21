@@ -11,6 +11,7 @@ import type {
   TIPCRateLimit,
 } from '../../ipc/common/types.ts';
 import type { IIPCContract } from '../../ipc/contracts/contract.ts';
+import { IPCDescription } from '../../ipc/contracts/description.ts';
 import type { IIPCServer } from '../../ipc/server/server.ts';
 import { DirectIPCTransport } from '../../ipc/transports/direct.transport.ts';
 import type { IIPCTransport } from '../../ipc/transports/transport.ts';
@@ -68,8 +69,9 @@ export interface IForeignMounted<T extends IIPCContract = ILooseIPCContract> {
 /** Mounts a remote into an element, with its channel to the host. */
 export class ForeignMount {
   /**
-   * Loads the remote, checks its contract version, opens the channel and renders. A version that differs
-   * from the list entry's rejects with CONTRACT_MISMATCH (409) before anything renders; a failing
+   * Loads the remote, opens the channel, reads the contract the remote states and renders. A contract of the wrong shape
+   * or too large rejects with `422 ipc.invalid`, a version that differs from the list entry's with CONTRACT_MISMATCH (409),
+   * both before anything renders; a relay provider's page states its contract in its handshake and is refused the same way. A failing
    * `render` closes the channel, destroys what the remote may have drawn, and rejects.
    */
   static async mount<T extends IIPCContract = ILooseIPCContract>(
@@ -83,15 +85,29 @@ export class ForeignMount {
     ]);
     const provider = make();
 
-    ForeignMount.checkContract({ provider, remote, expected: entry.contractVersion });
-
+    const isRelay = provider.isRelay === true;
     const ends = ForeignMount.open({
       remote,
       server: ipc,
       timeout: entry.timeout,
       rateLimit: entry.rateLimit,
-      isRelay: provider.isRelay === true,
+      isRelay,
     });
+
+    try {
+      if (!isRelay) {
+        ForeignMount.checkContract({
+          provider,
+          remote,
+          expected: entry.contractVersion,
+          keep: ends && ipc ? { server: ipc, channel: ends.parent } : undefined,
+        });
+      }
+    } catch (error) {
+      ForeignMount.close({ remote, ends, server: ipc });
+
+      throw error;
+    }
 
     try {
       await provider.render({
@@ -100,9 +116,14 @@ export class ForeignMount {
         basename: basePath,
         ipc: ends?.child,
         signal,
-        ...(provider.isRelay === true && ends
+        ...(isRelay && ends
           ? {
               transport: ends.transport,
+              onContract: ({ contract }: { contract: unknown }) => {
+                return contract === undefined || !ipc
+                  ? undefined
+                  : ipc.register({ channel: ends.parent, description: contract });
+              },
               rateLimit: entry.rateLimit ?? ipc?.rateLimit,
               heartbeat: opts.heartbeat,
               onDisconnect: ({ reason, error }) => {
@@ -120,16 +141,6 @@ export class ForeignMount {
       throw error;
     }
 
-    if (ends && ipc) {
-      ipc.discover({ channel: ends.parent }).catch((error: unknown) => {
-        LoggerFactory.getLogger([ForeignScopes.MOUNT]).debug(
-          'The remote gave no description | Remote: %s | Error: %o',
-          remote,
-          error,
-        );
-      });
-    }
-
     let task: Promise<void> | undefined;
 
     return {
@@ -144,21 +155,33 @@ export class ForeignMount {
     };
   }
 
+  /**
+   * Reads what a federated remote states: the shape and size (`IPCDescription.parse`), the version against the list
+   * entry's, then keeps it in the host's server when there is one. A list entry that expects a version refuses a remote that states none.
+   */
   private static checkContract(opts: {
     provider: IForeignProvider;
     remote: string;
     expected: string | undefined;
+    keep: { server: IIPCServer; channel: IIPCChannel } | undefined;
   }): void {
-    const { provider, remote, expected } = opts;
+    const { provider, remote, expected, keep } = opts;
 
-    if (expected === undefined || provider.contractVersion === expected) {
+    const description =
+      provider.contract === undefined
+        ? undefined
+        : keep
+          ? keep.server.register({ channel: keep.channel, description: provider.contract })
+          : IPCDescription.parse({ value: provider.contract });
+
+    if (expected === undefined || description?.version === expected) {
       return;
     }
 
     throw getError({
       statusCode: HTTP.ResultCodes.RS_4.Conflict,
       messageCode: ForeignErrorCodes.CONTRACT_MISMATCH,
-      message: `[ForeignMount] "${remote}" was built for contract "${provider.contractVersion ?? 'none'}" but the remote list states "${expected}" | redeploy the remote or fix the list`,
+      message: `[ForeignMount] "${remote}" was built for contract "${description?.version ?? 'none'}" but the remote list states "${expected}" | redeploy the remote or fix the list`,
     });
   }
 

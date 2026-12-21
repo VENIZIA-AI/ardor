@@ -2,6 +2,7 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 import { IPCServerKeys } from '../../ipc/common/keys.ts';
 import type { IIPCChannel } from '../../ipc/common/types.ts';
+import { IPCContract } from '../../ipc/contracts/contract.ts';
 import { ForeignCommands, ForeignErrorCodes } from '../../wire/common/constants/index.ts';
 import type {
   IForeignMountOptions,
@@ -168,7 +169,7 @@ export class ForeignApplication {
   /** A provider that keeps one application for each container the host renders into. */
   static from(opts: IForeignApplicationFromOptions): TForeignProvider {
     const { name, expose, contract, canLeave, create } = opts;
-    const contractVersion = contract ? contract.version : opts.contractVersion;
+    const described = contract ? IPCContract.describe({ contract }) : undefined;
 
     return (): IForeignProvider => {
       const applications = new WeakMap<
@@ -177,13 +178,9 @@ export class ForeignApplication {
       >();
 
       return {
-        contractVersion,
+        contract: described,
         render: async (renderOptions) => {
           const mount = ForeignWire.toMount(renderOptions);
-
-          if (contract && mount.ipc) {
-            ForeignWire.serveContract({ channel: mount.ipc, contract });
-          }
 
           if (canLeave) {
             mount.ipc?.handle({
@@ -248,12 +245,11 @@ export class ForeignApplication {
   static fromArdor<A extends IForeignArdorApplication>(
     opts: IForeignApplicationFromArdorOptions<A>,
   ): TForeignProvider {
-    const { name, expose, contractVersion, contract, canLeave } = opts;
+    const { name, expose, contract, canLeave } = opts;
 
     return ForeignApplication.from({
       name,
       expose,
-      contractVersion,
       contract,
       canLeave,
       create: (created) => {

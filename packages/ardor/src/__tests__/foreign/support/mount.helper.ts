@@ -8,9 +8,15 @@ import type {
   IForeignRenderOptions,
 } from '../../../foreign/wire/index.ts';
 
+/** The plain contract a remote states, with only its version of interest. */
+export const described = (version: string) => {
+  return { version, description: 'what the remote serves', commands: [], events: [] };
+};
+
 /** A provider that records its calls; `onRender` runs inside `render`. */
 export const makeProvider = (opts: {
-  contractVersion?: string;
+  /** What the provider states as its contract: plain JSON, or anything a test wants the host to refuse. */
+  contract?: unknown;
   onRender?: (render: IForeignRenderOptions) => TValueOrPromise<void>;
   renderError?: Error;
 }) => {
@@ -25,7 +31,7 @@ export const makeProvider = (opts: {
   const destroy = mock((destroyOptions: IForeignDestroyOptions): void => {
     destroyOptions.dom.replaceChildren();
   });
-  const provider: IForeignProvider = { contractVersion: opts.contractVersion, render, destroy };
+  const provider: IForeignProvider = { contract: opts.contract, render, destroy };
 
   return { provider, render, destroy };
 };

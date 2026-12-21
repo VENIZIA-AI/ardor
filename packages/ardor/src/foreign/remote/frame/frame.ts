@@ -4,7 +4,7 @@ import { IPCChannel } from '../../ipc/channel/channel.ts';
 import { IPCRateCounter } from '../../ipc/channel/rate-limit.ts';
 import { ForeignEvents } from '../../ipc/common/constants/index.ts';
 import type { IIPCChannel, TIPCErrorHandler, TIPCRateLimit } from '../../ipc/common/types.ts';
-import type { IIPCContract } from '../../ipc/contracts/contract.ts';
+import { type IIPCContract, IPCContract } from '../../ipc/contracts/contract.ts';
 import { ForeignContract } from '../../ipc/contracts/foreign.contract.ts';
 import { ForeignEventData } from '../../ipc/contracts/foreign.event.ts';
 import { PortIPCTransport } from '../../ipc/transports/port.transport.ts';
@@ -15,13 +15,10 @@ import {
   ForeignScopes,
 } from '../../wire/common/constants/index.ts';
 import { ForeignDurations } from '../../wire/durations.ts';
-import { ForeignWire } from '../../wire/wire.ts';
 
 /** What `ForeignFrame.connect` takes. */
 export interface IForeignFrameConnectOptions {
-  /** The version of the contract this page was built against; the host compares it with its list entry. Used only when `contract` is absent. */
-  contractVersion?: string;
-  /** The contract this page exposes: its `version` is the contract version, and the host reads its description. */
+  /** The contract this page exposes: it goes to the host in the handshake, which compares its `version` with its list entry and keeps its description. */
   contract?: IIPCContract;
   /** Answers the host's leave check (`ForeignCommands.CHECK_LEAVE`); without it the host is told the page may be left. */
   canLeave?: () => TValueOrPromise<boolean>;
@@ -195,11 +192,7 @@ export class ForeignFrame {
             rateLimit: opts?.rateLimit,
             onError: opts?.onError,
           });
-          const { canLeave, contract } = opts ?? {};
-
-          if (contract) {
-            ForeignWire.serveContract({ channel, contract });
-          }
+          const { canLeave } = opts ?? {};
 
           if (canLeave) {
             channel.handle({
@@ -223,7 +216,7 @@ export class ForeignFrame {
       host.postMessage(
         {
           type: ForeignFrameMessageTypes.CONNECT,
-          contractVersion: opts?.contract ? opts.contract.version : opts?.contractVersion,
+          contract: opts?.contract ? IPCContract.describe({ contract: opts.contract }) : undefined,
         },
         '*',
       );

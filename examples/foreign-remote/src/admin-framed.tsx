@@ -34,7 +34,7 @@ const application = new FramedAdminApplication();
 
 await application.start();
 
-const channel = await ForeignFrame.connect({ contractVersion: InventoryContract.version });
+const channel = await ForeignFrame.connect({ contract: InventoryContract });
 
 // A router of its own, above the shell: react-admin does not make one when it finds one, and it is a memory router
 // because the host owns the address bar.

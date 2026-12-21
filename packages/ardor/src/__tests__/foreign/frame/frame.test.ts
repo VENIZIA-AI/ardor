@@ -1,4 +1,5 @@
 import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-inversion';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import {
   ForeignFrame,
@@ -6,6 +7,7 @@ import {
   type IForeignFrameIframeOptions,
   type TForeignFrameHistory,
 } from '../../../foreign/frame/index.ts';
+import { IPCDescription } from '../../../foreign/ipc/contracts/description.ts';
 import {
   DirectIPCTransport,
   ForeignEvents,
@@ -25,6 +27,7 @@ import {
 } from '../../../foreign/wire/index.ts';
 import { flush, rejectionOf } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
+import { described } from '../support/mount.helper.ts';
 
 beforeAll(() => {
   registerDom({ stylesheetsLoad: true });
@@ -91,6 +94,7 @@ const startRender = (opts: {
   heartbeat?: TForeignHeartbeat;
   appHeartbeat?: TForeignHeartbeat;
   onDisconnect?: IForeignRenderOptions['onDisconnect'];
+  onContract?: IForeignRenderOptions['onContract'];
   url?: string;
   contractVersion?: string;
   connectTimeout?: number;
@@ -132,6 +136,11 @@ const startRender = (opts: {
       rateLimit: opts.rateLimit,
       heartbeat: opts.appHeartbeat,
       onDisconnect: opts.onDisconnect,
+      onContract:
+        opts.onContract ??
+        (({ contract }) => {
+          return contract === undefined ? undefined : IPCDescription.parse({ value: contract });
+        }),
       signal: opts.signal,
     }),
   );
@@ -160,7 +169,7 @@ const sendFromFrame = (opts: {
   globalThis.dispatchEvent(event);
 };
 
-const CONNECT = { type: ForeignFrameMessageTypes.CONNECT, contractVersion: '1' };
+const CONNECT = { type: ForeignFrameMessageTypes.CONNECT, contract: described('1') };
 
 describe('ForeignFrame.remote', () => {
   test('puts a sandboxed iframe in the container and the frame origin on the port message', async () => {
@@ -343,6 +352,60 @@ describe('ForeignFrame.remote', () => {
     expect(received).toEqual([]);
   });
 
+  test('hands the contract of the handshake to onContract and attaches when it accepts', async () => {
+    const stated: unknown[] = [];
+    const { frame, rendered } = startRender({
+      contractVersion: '1',
+      onContract: ({ contract }) => {
+        stated.push(contract);
+
+        return IPCDescription.parse({ value: contract });
+      },
+    });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    expect(stated).toEqual([described('1')]);
+    expect(frame.posted[0]?.data).toMatchObject({ type: ForeignFrameMessageTypes.CONNECTED });
+  });
+
+  test('refuses a contract that onContract throws on, and tells the frame', async () => {
+    const { frame, rendered } = startRender({
+      onContract: () => {
+        throw getError({
+          statusCode: 422,
+          messageCode: 'ipc.invalid',
+          message: '[test] wrong shape',
+        });
+      },
+    });
+    const failure = rejectionOf({ task: rendered });
+
+    sendFromFrame({ frame, data: CONNECT });
+
+    const result5 = await failure;
+    expect(result5).toMatchObject({ statusCode: 422 });
+    expect(frame.posted[0]?.data).toMatchObject({
+      type: ForeignFrameMessageTypes.CONNECT_ERROR,
+      message: '[test] wrong shape',
+    });
+    expect(frame.posted[0]?.ports).toHaveLength(0);
+  });
+
+  test('refuses a handshake with no contract when the entry expects a version', async () => {
+    const { frame, rendered } = startRender({ contractVersion: '1' });
+    const failure = rejectionOf({ task: rendered });
+
+    sendFromFrame({ frame, data: { type: ForeignFrameMessageTypes.CONNECT } });
+
+    const result6 = await failure;
+    expect(result6).toMatchObject({
+      statusCode: 409,
+      normalized: { code: 'foreign.contract_mismatch' },
+    });
+  });
+
   test('refuses a different contract version with 409 and tells the frame', async () => {
     const { frame, rendered } = startRender({ contractVersion: '2' });
     const failure = rejectionOf({ task: rendered });
@@ -407,7 +470,7 @@ describe('ForeignFrame.remote', () => {
     });
     sendFromFrame({
       frame,
-      data: { type: ForeignFrameMessageTypes.CONNECT, contractVersion: '2' },
+      data: { type: ForeignFrameMessageTypes.CONNECT, contract: described('2') },
     });
     host.parent.send({ message: { type: IPCMessageTypes.EMIT, event: 'tick' } });
     await Bun.sleep(20);
@@ -478,7 +541,7 @@ describe('ForeignFrame.remote', () => {
     await Bun.sleep(10);
     sendFromFrame({
       frame,
-      data: { type: ForeignFrameMessageTypes.CONNECT, contractVersion: '2' },
+      data: { type: ForeignFrameMessageTypes.CONNECT, contract: described('2') },
     });
     await Bun.sleep(10);
 
@@ -680,7 +743,7 @@ describe('ForeignFrame.remote', () => {
       sendFromFrame({
         frame,
         origin: 'null',
-        data: { type: ForeignFrameMessageTypes.CONNECT, contractVersion: '2' },
+        data: { type: ForeignFrameMessageTypes.CONNECT, contract: described('2') },
       });
       await failure;
 
@@ -1183,7 +1246,7 @@ describe('the heartbeat of a frame', () => {
 
     sendFromFrame({
       frame: started.frame,
-      data: { type: ForeignFrameMessageTypes.CONNECT, contractVersion: '2' },
+      data: { type: ForeignFrameMessageTypes.CONNECT, contract: described('2') },
     });
 
     expect(lost).toHaveLength(1);
