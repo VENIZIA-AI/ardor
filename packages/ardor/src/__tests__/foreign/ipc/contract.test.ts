@@ -173,6 +173,14 @@ describe('IPCContract.describe', () => {
     expect(ping).not.toHaveProperty('callers');
   });
 
+  test('throws on a blank description of a contract not made by define', () => {
+    const contract = { ...TestContract, description: ' ' };
+
+    expect(() => {
+      return IPCContract.describe({ contract });
+    }).toThrow('the contract');
+  });
+
   test('answers plain JSON: nothing is lost by a round trip', () => {
     const description = IPCContract.describe({ contract: TestContract });
 

@@ -108,43 +108,49 @@ const toJsonSchema = (opts: { schema: IIPCSchema; side: 'input' | 'output' }): T
   }
 };
 
+const assertDescribed = (opts: { contract: IIPCContract }): void => {
+  const { contract } = opts;
+  const blank = [
+    { subject: 'the contract', text: contract.description },
+    ...Object.values(contract.commands).map((entry) => {
+      return { subject: `command ${entry.command}`, text: entry.description };
+    }),
+    ...Object.values(contract.events).map((entry) => {
+      return { subject: `event ${entry.event}`, text: entry.description };
+    }),
+  ].filter((entry) => {
+    return entry.text.trim() === '';
+  });
+
+  if (blank.length > 0) {
+    throw IPCErrorFactory.create({
+      code: IPCErrorCodes.INVALID,
+      message: `[IPC] description is blank on ${blank
+        .map((entry) => {
+          return entry.subject;
+        })
+        .join(', ')} | write what each is for`,
+    });
+  }
+};
+
 /** Builds and reads a contract. */
 export class IPCContract {
   /**
    * Answers the same value, typed with its literal names and its schemas, so `TIPCContract` can infer from it.
-   * Rejects with `422 ipc.invalid` when a description of the contract, a command or an event is blank.
+   * Throws `422 ipc.invalid` when a description of the contract, a command or an event is blank.
    */
   static define<const C extends IIPCContract>(opts: { contract: C }): C {
-    const { contract } = opts;
-    const blank = [
-      { subject: 'the contract', text: contract.description },
-      ...Object.values(contract.commands).map((entry) => {
-        return { subject: `command ${entry.command}`, text: entry.description };
-      }),
-      ...Object.values(contract.events).map((entry) => {
-        return { subject: `event ${entry.event}`, text: entry.description };
-      }),
-    ].filter((entry) => {
-      return entry.text.trim() === '';
-    });
+    assertDescribed({ contract: opts.contract });
 
-    if (blank.length > 0) {
-      throw IPCErrorFactory.create({
-        code: IPCErrorCodes.INVALID,
-        message: `[IPC] description is blank on ${blank
-          .map((entry) => {
-            return entry.subject;
-          })
-          .join(', ')} | write what each is for`,
-      });
-    }
-
-    return contract;
+    return opts.contract;
   }
 
-  /** Answers the contract as plain JSON: names, descriptions and the JSON Schema of every schema, no function inside. */
+  /** Answers the contract as plain JSON (throws like \`define\` on a blank description): names, descriptions and the JSON Schema of every schema, no function inside. */
   static describe(opts: { contract: IIPCContract }): IIPCContractDescription {
     const { contract } = opts;
+
+    assertDescribed({ contract });
 
     return {
       version: contract.version,

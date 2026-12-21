@@ -14,10 +14,14 @@ export { ForeignEvents } from '../ipc/common/constants/index.ts';
 export { ForeignCommands } from '../wire/common/constants/index.ts';
 export {
   ForeignContract,
+  type IIPCCommandDescription,
   type IIPCContract,
+  type IIPCContractDescription,
+  type IIPCEventDescription,
   type IIPCSchema,
   IPCContract,
   type TIPCContract,
+  type TIPCJSONSchema,
 } from '../ipc/index.ts';
 export { IPCChannelHandle, type IIPCChannelHandle } from '../ipc/handle/index.ts';
 export type { TForeignProvider } from '../wire/index.ts';
