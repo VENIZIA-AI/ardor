@@ -3,14 +3,18 @@
  * react-admin builds) shows two ARDOR modules that are part of the shell's own bundle (`load: () => import(...)`). Each
  * module has a hash router of its own on the same hash, with the `basePath` of its outlet as the basename.
  *
- * Every case is a test of its own, so one run says which of them hold.
+ * Every case is a test of its own, so one run says which of them hold. Each test asserts what a user expects, so a
+ * broken behaviour is a red test and never a test written to pass on it. After every navigation the screen is checked in
+ * full: the address bar, the shell's own text, the module's text, and how many times the module has been mounted
+ * (a hidden remount shows as a higher number). All facets of a screen are waited for together and reported together.
+ * Every test also ends with no page error and no unhandled rejection. Waits are on a visible condition, never a pause.
  *
  * Needs `make build-all` first. The shell is served by `vite dev` on :5179.
  *
  * Usage: E2E_ENGINE=chrome|chromium|msedge|firefox|webkit make e2e-same-build   (default: the installed Google Chrome)
  */
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,11 +24,12 @@ import { E2EServers } from './servers.ts';
 
 const { SAME_BUILD_DIR, SAME_BUILD_URL, SERVER_TIMEOUT } = E2EServers;
 const TEST_TIMEOUT = 60_000;
-const STEP_TIMEOUT = 10_000;
+const STEP_TIMEOUT = 5000;
 const ENGINE = E2EEngine.NAME;
 
-const pageErrors: string[] = [];
+let pageErrors: string[] = [];
 const notices: string[] = [];
+const warnings: string[] = [];
 let browser: Browser | undefined;
 let profileDir: string | undefined;
 let page: Page;
@@ -38,8 +43,14 @@ beforeAll(async () => {
   const opened = await launched.newPage();
   page = opened;
   page.setDefaultTimeout(STEP_TIMEOUT);
+  // An unhandled rejection is not always a `pageerror`: report it as a console error too.
+  await page.addInitScript(() => {
+    window.addEventListener('unhandledrejection', (event) => {
+      console.error(`unhandledrejection: ${String(event.reason)}`);
+    });
+  });
   page.on('pageerror', (error) => {
-    pageErrors.push(error.message);
+    pageErrors.push(`pageerror: ${error.message}`);
   });
   page.on('console', (message) => {
     const text = message.text();
@@ -51,7 +62,11 @@ beforeAll(async () => {
     }
 
     if (message.type() === 'error') {
-      pageErrors.push(text);
+      pageErrors.push(`console.error: ${text}`);
+    }
+
+    if (message.type() === 'warning') {
+      warnings.push(text);
     }
   });
   const started = await E2EServers.start({ cwd: SAME_BUILD_DIR, args: [], url: SAME_BUILD_URL });
@@ -69,6 +84,15 @@ afterAll(async () => {
   await E2EServers.stopAll();
 }, SERVER_TIMEOUT);
 
+beforeEach(() => {
+  pageErrors = [];
+});
+
+// Every test: nothing uncaught, no console error, no unhandled rejection.
+afterEach(() => {
+  expect(pageErrors).toEqual([]);
+});
+
 /** The hash of the address bar, without the `#`. */
 const hash = (): string => {
   return new URL(page.url()).hash.slice(1);
@@ -80,18 +104,86 @@ const open = async (route: string): Promise<void> => {
   await page.goto(`${SAME_BUILD_URL}#${route}`);
 };
 
-const heading = (name: string) => {
-  return page.getByRole('heading', { name, exact: true });
-};
+interface IScreen {
+  /** The route: the address bar's hash and the shell's own view of its route. */
+  route: string;
+  /** The module that must be shown, its heading and how many times it has been mounted; none for a screen of the shell. */
+  module?: { name: 'inventory' | 'billing'; heading: string; mounts: number };
+  /** The heading of a screen of the shell (when no module is shown). */
+  shellHeading?: string;
+}
 
-const shellRoute = (route: string) => {
-  return page.getByText(`Shell route: ${route}`, { exact: true });
-};
+/**
+ * Checks a whole screen: the address bar, the shell's text, the module's text and its mount count. Every facet is waited
+ * for on a visible condition and all the problems are reported together, so a stale shell is not hidden by a
+ * module that is right.
+ */
+const expectScreen = async (opts: { label: string; screen: IScreen }): Promise<void> => {
+  const { screen } = opts;
+  const merchant = /^\/merchant\/([^/]+)/.exec(screen.route)?.[1] ?? '';
+  const facets: Array<{ name: string; wait: Promise<unknown> }> = [
+    {
+      name: `the address bar shows #${screen.route}`,
+      wait: page.waitForURL((url) => url.hash === `#${screen.route}`, { timeout: STEP_TIMEOUT }),
+    },
+    {
+      name: `the shell shows "Shell route: ${screen.route}"`,
+      wait: page.getByText(`Shell route: ${screen.route}`, { exact: true }).waitFor(),
+    },
+    {
+      name: `the shell shows "Merchant: ${merchant}"`,
+      wait: page.getByText(`Merchant: ${merchant}`, { exact: true }).waitFor(),
+    },
+  ];
 
-const mountOf = async (module: string): Promise<number> => {
-  const text = await page.getByText(new RegExp(`^Mount \\d+ of ${module}$`)).textContent();
+  if (screen.module) {
+    const { name, heading, mounts } = screen.module;
 
-  return Number(/\d+/.exec(text ?? '')?.[0]);
+    facets.push(
+      {
+        name: `the ${name} module shows the heading "${heading}"`,
+        wait: page.getByRole('heading', { name: heading, exact: true }).waitFor(),
+      },
+      {
+        name: `the ${name} module has been mounted ${mounts} time(s)`,
+        wait: page.getByText(`Mount ${mounts} of ${name}`, { exact: true }).waitFor(),
+      },
+      {
+        name: 'only that module is shown',
+        wait: page
+          .locator(`[data-module]:not([data-module="${name}"])`)
+          .waitFor({ state: 'detached' }),
+      },
+    );
+  } else {
+    facets.push(
+      {
+        name: `the shell shows the heading "${screen.shellHeading ?? ''}"`,
+        wait: page.getByRole('heading', { name: screen.shellHeading ?? '', exact: true }).waitFor(),
+      },
+      {
+        name: 'no module is shown',
+        wait: page.locator('[data-module]').waitFor({ state: 'detached' }),
+      },
+    );
+  }
+
+  const settled = await Promise.allSettled(
+    facets.map((facet) => {
+      return facet.wait;
+    }),
+  );
+  const problems = facets
+    .filter((_, index) => {
+      return settled[index]?.status === 'rejected';
+    })
+    .map((facet) => {
+      return facet.name.startsWith('the address bar')
+        ? `${facet.name} (it shows #${hash()})`
+        : facet.name;
+    });
+
+  expect(problems, `${opts.label}: what the user does not see`).toEqual([]);
 };
 
 describe(`same-build modules under a hash shell in ${ENGINE}`, () => {
@@ -99,9 +191,14 @@ describe(`same-build modules under a hash shell in ${ENGINE}`, () => {
     'a deep link opens a route inside a module',
     async () => {
       await open('/merchant/m-1/inventory/items/3');
-      await heading('Inventory item 3').waitFor();
 
-      expect(hash()).toBe('/merchant/m-1/inventory/items/3');
+      await expectScreen({
+        label: 'deep link',
+        screen: {
+          route: '/merchant/m-1/inventory/items/3',
+          module: { name: 'inventory', heading: 'Inventory item 3', mounts: 1 },
+        },
+      });
     },
     TEST_TIMEOUT,
   );
@@ -109,87 +206,99 @@ describe(`same-build modules under a hash shell in ${ENGINE}`, () => {
   test(
     'a reload on a module route opens the same route',
     async () => {
-      await open('/merchant/m-1/billing/invoices/7');
-      await heading('Billing invoice 7').waitFor();
+      const route = '/merchant/m-1/billing/invoices/7';
+      const screen: IScreen = {
+        route,
+        module: { name: 'billing', heading: 'Billing invoice 7', mounts: 1 },
+      };
+
+      await open(route);
+      await expectScreen({ label: 'before the reload', screen });
       await page.reload();
-      await heading('Billing invoice 7').waitFor();
-
-      expect(hash()).toBe('/merchant/m-1/billing/invoices/7');
+      await expectScreen({ label: 'after the reload', screen });
     },
     TEST_TIMEOUT,
   );
 
   test(
-    'a link inside a module moves the module and the address bar, and does not mount the module again',
+    'a link inside a module moves the module, the address bar and the shell, and does not mount the module again',
     async () => {
       await open('/merchant/m-1/inventory');
-      await heading('Inventory list').waitFor();
-      const before = await mountOf('inventory');
+      await expectScreen({
+        label: 'start',
+        screen: {
+          route: '/merchant/m-1/inventory',
+          module: { name: 'inventory', heading: 'Inventory list', mounts: 1 },
+        },
+      });
 
       await page.getByRole('link', { name: 'Open item 3' }).click();
-      await heading('Inventory item 3').waitFor();
 
-      expect(hash()).toBe('/merchant/m-1/inventory/items/3');
-      const mounted = await mountOf('inventory');
-
-      expect(mounted).toBe(before);
+      await expectScreen({
+        label: 'after the link',
+        screen: {
+          route: '/merchant/m-1/inventory/items/3',
+          module: { name: 'inventory', heading: 'Inventory item 3', mounts: 1 },
+        },
+      });
     },
     TEST_TIMEOUT,
   );
 
   test(
-    "the shell's own route follows a link inside a module",
+    'Back and Forward move through the routes of a module, step by step',
     async () => {
-      await open('/merchant/m-1/inventory');
-      await heading('Inventory list').waitFor();
-      await page.getByRole('link', { name: 'Open item 3' }).click();
-      await heading('Inventory item 3').waitFor();
+      const list: IScreen = {
+        route: '/merchant/m-1/inventory',
+        module: { name: 'inventory', heading: 'Inventory list', mounts: 1 },
+      };
+      const item: IScreen = {
+        route: '/merchant/m-1/inventory/items/3',
+        module: { name: 'inventory', heading: 'Inventory item 3', mounts: 1 },
+      };
 
-      await shellRoute('/merchant/m-1/inventory/items/3').waitFor();
-    },
-    TEST_TIMEOUT,
-  );
-
-  test(
-    'Back and Forward move through the routes of a module',
-    async () => {
-      await open('/merchant/m-1/inventory');
-      await heading('Inventory list').waitFor();
+      await open(list.route);
+      await expectScreen({ label: 'list', screen: list });
       await page.getByRole('link', { name: 'Open item 3' }).click();
-      await heading('Inventory item 3').waitFor();
+      await expectScreen({ label: 'item', screen: item });
       await page.getByRole('link', { name: 'Back to the inventory list' }).click();
-      await heading('Inventory list').waitFor();
+      await expectScreen({ label: 'list again', screen: list });
 
       await page.goBack();
-      await heading('Inventory item 3').waitFor();
-      expect(hash()).toBe('/merchant/m-1/inventory/items/3');
-
+      await expectScreen({ label: 'Back to the item', screen: item });
       await page.goBack();
-      await heading('Inventory list').waitFor();
-      expect(hash()).toBe('/merchant/m-1/inventory');
-
+      await expectScreen({ label: 'Back to the list', screen: list });
       await page.goForward();
-      await heading('Inventory item 3').waitFor();
-      expect(hash()).toBe('/merchant/m-1/inventory/items/3');
+      await expectScreen({ label: 'Forward to the item', screen: item });
+      await page.goForward();
+      await expectScreen({ label: 'Forward to the list', screen: list });
     },
     TEST_TIMEOUT,
   );
 
   test(
-    'Back and Forward cross a shell route and a module route',
+    'Back and Forward cross a shell route and a module route, step by step',
     async () => {
-      await open('/merchant/m-1/inventory');
-      await heading('Inventory list').waitFor();
+      const list: IScreen = {
+        route: '/merchant/m-1/inventory',
+        module: { name: 'inventory', heading: 'Inventory list', mounts: 1 },
+      };
+      const listAgain: IScreen = {
+        route: list.route,
+        module: { name: 'inventory', heading: 'Inventory list', mounts: 2 },
+      };
+      const settings: IScreen = { route: '/merchant/m-1/settings', shellHeading: 'Shell settings' };
+
+      await open(list.route);
+      await expectScreen({ label: 'list', screen: list });
       await page.getByRole('link', { name: 'Settings', exact: true }).click();
-      await heading('Shell settings').waitFor();
+      await expectScreen({ label: 'settings', screen: settings });
 
+      // The module left the page with the shell route, so Back mounts it again: the count says so.
       await page.goBack();
-      await heading('Inventory list').waitFor();
-      expect(hash()).toBe('/merchant/m-1/inventory');
-
+      await expectScreen({ label: 'Back to the list', screen: listAgain });
       await page.goForward();
-      await heading('Shell settings').waitFor();
-      expect(hash()).toBe('/merchant/m-1/settings');
+      await expectScreen({ label: 'Forward to the settings', screen: settings });
     },
     TEST_TIMEOUT,
   );
@@ -198,71 +307,111 @@ describe(`same-build modules under a hash shell in ${ENGINE}`, () => {
     'a module opens a route of the shell with shell.navigate',
     async () => {
       await open('/merchant/m-1/inventory');
-      await heading('Inventory list').waitFor();
-      await page.getByRole('button', { name: 'Open the shell settings' }).click();
-      await heading('Shell settings').waitFor();
+      await expectScreen({
+        label: 'start',
+        screen: {
+          route: '/merchant/m-1/inventory',
+          module: { name: 'inventory', heading: 'Inventory list', mounts: 1 },
+        },
+      });
 
-      expect(hash()).toBe('/merchant/m-1/settings');
+      await page.getByRole('button', { name: 'Open the shell settings' }).click();
+
+      await expectScreen({
+        label: 'after shell.navigate',
+        screen: { route: '/merchant/m-1/settings', shellHeading: 'Shell settings' },
+      });
     },
     TEST_TIMEOUT,
   );
 
   test(
-    'a module opens a route of another module with shell.navigate',
+    'a module opens a route of another module with shell.navigate, and Back returns',
     async () => {
-      await open('/merchant/m-1/inventory');
-      await heading('Inventory list').waitFor();
-      await page.getByRole('button', { name: 'Open billing invoice 7 through the shell' }).click();
-      await heading('Billing invoice 7').waitFor();
+      const list: IScreen = {
+        route: '/merchant/m-1/inventory',
+        module: { name: 'inventory', heading: 'Inventory list', mounts: 1 },
+      };
 
-      expect(hash()).toBe('/merchant/m-1/billing/invoices/7');
+      await open(list.route);
+      await expectScreen({ label: 'start', screen: list });
+      await page.getByRole('button', { name: 'Open billing invoice 7 through the shell' }).click();
+
+      await expectScreen({
+        label: 'after shell.navigate',
+        screen: {
+          route: '/merchant/m-1/billing/invoices/7',
+          module: { name: 'billing', heading: 'Billing invoice 7', mounts: 1 },
+        },
+      });
 
       await page.goBack();
-      await heading('Inventory list').waitFor();
-      expect(hash()).toBe('/merchant/m-1/inventory');
+      await expectScreen({
+        label: 'Back to the inventory',
+        screen: {
+          route: list.route,
+          module: { name: 'inventory', heading: 'Inventory list', mounts: 2 },
+        },
+      });
     },
     TEST_TIMEOUT,
   );
 
   test(
-    'a link of the shell into the module that is already shown opens that route in the module',
+    'a link of the shell into the module that is already shown opens that route in the module, without a remount',
     async () => {
       await open('/merchant/m-1/inventory');
-      await heading('Inventory list').waitFor();
-      const before = await mountOf('inventory');
+      await expectScreen({
+        label: 'start',
+        screen: {
+          route: '/merchant/m-1/inventory',
+          module: { name: 'inventory', heading: 'Inventory list', mounts: 1 },
+        },
+      });
 
       await page.getByRole('link', { name: 'Shell link to inventory item 9' }).click();
-      await heading('Inventory item 9').waitFor();
 
-      expect(hash()).toBe('/merchant/m-1/inventory/items/9');
-      const mounted = await mountOf('inventory');
-
-      expect(mounted).toBe(before);
+      await expectScreen({
+        label: 'after the shell link',
+        screen: {
+          route: '/merchant/m-1/inventory/items/9',
+          module: { name: 'inventory', heading: 'Inventory item 9', mounts: 1 },
+        },
+      });
     },
     TEST_TIMEOUT,
   );
 
   test(
-    'switching the merchant mounts the module again under the new basePath',
+    'switching the merchant mounts the module again under the new basePath, and the module keeps working there',
     async () => {
       await open('/merchant/m-1/inventory/items/3');
-      await heading('Inventory item 3').waitFor();
-      const mounted = await mountOf('inventory');
-
-      expect(mounted).toBe(1);
+      await expectScreen({
+        label: 'merchant m-1',
+        screen: {
+          route: '/merchant/m-1/inventory/items/3',
+          module: { name: 'inventory', heading: 'Inventory item 3', mounts: 1 },
+        },
+      });
 
       await page.getByRole('link', { name: 'Switch to merchant m-2' }).click();
-      await page.getByText('Merchant: m-2', { exact: true }).waitFor();
-      await heading('Inventory item 3').waitFor();
+      await expectScreen({
+        label: 'merchant m-2',
+        screen: {
+          route: '/merchant/m-2/inventory/items/3',
+          module: { name: 'inventory', heading: 'Inventory item 3', mounts: 2 },
+        },
+      });
 
-      expect(hash()).toBe('/merchant/m-2/inventory/items/3');
-      const remounted = await mountOf('inventory');
-
-      expect(remounted).toBe(2);
-
+      // The new router has the new basename: its own link stays under merchant m-2.
       await page.getByRole('link', { name: 'Back to the inventory list' }).click();
-      await heading('Inventory list').waitFor();
-      expect(hash()).toBe('/merchant/m-2/inventory');
+      await expectScreen({
+        label: 'a link of the new mount',
+        screen: {
+          route: '/merchant/m-2/inventory',
+          module: { name: 'inventory', heading: 'Inventory list', mounts: 2 },
+        },
+      });
     },
     TEST_TIMEOUT,
   );
@@ -271,7 +420,13 @@ describe(`same-build modules under a hash shell in ${ENGINE}`, () => {
     'the shell asks a module over its channel, and a module answers only its own commands',
     async () => {
       await open('/merchant/m-1/inventory');
-      await heading('Inventory list').waitFor();
+      await expectScreen({
+        label: 'start',
+        screen: {
+          route: '/merchant/m-1/inventory',
+          module: { name: 'inventory', heading: 'Inventory list', mounts: 1 },
+        },
+      });
 
       await page.getByRole('button', { name: 'Ask the inventory module to count' }).click();
       await page.getByText('Answer: count 3', { exact: true }).waitFor();
@@ -288,7 +443,7 @@ describe(`same-build modules under a hash shell in ${ENGINE}`, () => {
     'the notice about decorated classes of other applications breaks nothing',
     () => {
       console.info(
-        `[same-build e2e] ${notices.length} "did not register" notice(s)${notices.length > 0 ? `: ${notices[0]}` : ''}`,
+        `[same-build e2e] ${notices.length} "did not register" notice(s)${notices.length > 0 ? `: ${notices[0]}` : ''}; ${warnings.length} other console warning(s)${warnings.length > 0 ? `: ${warnings.slice(0, 3).join(' | ')}` : ''}`,
       );
 
       expect(pageErrors).toEqual([]);
