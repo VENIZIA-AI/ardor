@@ -21,7 +21,9 @@ import {
   type IIPCServer,
   IPCChannel,
   IPCCloseReasons,
+  IPCContract,
 } from '../../../foreign/ipc/index.ts';
+import { ForeignCommands } from '../../../foreign/wire/index.ts';
 import {
   GuardedContract,
   LooseThemeChanged,
@@ -212,6 +214,32 @@ describe('IPCComponent options and invalid controllers', () => {
     expect(onError.mock.calls[0]).toMatchObject([
       { remote: 'billing', event: LooseThemeChanged.event },
     ]);
+  });
+
+  test('the component hands its contract to the server, which describes it and serves it to a remote', async () => {
+    const server = await boot({
+      controllers: [TokenController],
+      options: { contract: TestContract },
+    });
+    const remote = connect({ server, remote: 'billing' });
+    const answer = await remote.invoke({ command: ForeignCommands.DESCRIBE });
+
+    expect(server.describe().host).toEqual(IPCContract.describe({ contract: TestContract }));
+    expect(Reflect.get(Object(answer), 'host')).toMatchObject({ version: '1' });
+  });
+
+  test('describe: { use: false } turns foreign.describe off', async () => {
+    const server = await boot({
+      controllers: [TokenController],
+      options: { contract: TestContract, describe: { use: false } },
+    });
+    const remote = connect({ server, remote: 'billing' });
+
+    await expectIPCError({
+      task: Promise.resolve(remote.invoke({ command: ForeignCommands.DESCRIBE })),
+      statusCode: 501,
+      code: 'ipc.command_unknown',
+    });
   });
 
   test('a controller that names the IPC transport but does not extend BaseIPCController throws 500', async () => {
