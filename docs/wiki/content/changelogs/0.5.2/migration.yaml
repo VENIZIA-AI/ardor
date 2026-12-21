@@ -21,6 +21,28 @@ foreign-remote-contract-version:
       - 'Replace `contract: InventoryContract` with `contractVersion: InventoryContract.version` when you pin the four ARDOR packages back to 0.5.1; there `contract` is an unknown option.'
   data: Nothing stored changes.
 
+foreign-scope:
+  symbols: [IIPCCommand, IPCChannel.handle, IPCServer, IPCGrantRules, BaseIPCGrantProvider]
+  upgrade:
+    steps:
+      - 'Replace `authorize: { remotes: [...] }` on each command with `scope: { values: ["a.scope"] }` (`mode` is `any` unless you set `IPCScopeModes.ALL`).'
+      - 'Give the shell `grants`: `new IPCGrantRules({ rules: [{ from: "shop", to: "host", scope: ["a.scope"] }] })`, or a `BaseIPCGrantProvider` subclass, on `IPCComponent` or `IPCServer`. Without it every scoped command answers 403.'
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages back to 0.5.1 and restore `authorize: { remotes }` on the commands.'
+  data: Nothing stored changes.
+
+foreign-handler-context:
+  symbols: [BaseIPCController.bindRoute, BaseIPCController.bindEvent, IPCChannel.handle, IPCChannel.listen, IPCChannelHandle.listen]
+  upgrade:
+    steps:
+      - 'Change each handler from `({ args, remote, signal }) =>` to `({ req }) =>`; read `req.valid("args")`, `req.from` and `req.signal`.'
+      - 'Change each event handler from `({ data, remote }) =>` to `({ req }) =>`; read `req.valid("data")` and `req.from`.'
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages back to 0.5.1 and restore the old handler parameters.'
+  data: Nothing stored changes.
+
 typescript-7:
   symbols: ['typescript']
   upgrade:

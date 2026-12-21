@@ -29,7 +29,9 @@ const makeServer = (): IIPCServer => {
         'ping',
         {
           command: 'ping',
-          handler: ({ remote }) => {
+          handler: ({ req }) => {
+            const remote = req.from;
+
             return { pong: remote };
           },
         },
@@ -86,6 +88,36 @@ describe('ForeignMount', () => {
 
     expect(answer).toEqual({ pong: 'shop' });
     expect(child?.remote).toBe('host');
+  });
+
+  test('the remote end names itself by its list name: the host calls it and the handler sees `to`', async () => {
+    const seen: string[] = [];
+    let child: IIPCChannel | undefined;
+    const { provider } = makeProvider({
+      onRender: (options) => {
+        child = options.ipc;
+        child?.handle({
+          command: 'whoami',
+          handler: ({ req }) => {
+            seen.push(req.to, req.from);
+
+            return true;
+          },
+        });
+      },
+    });
+    const server = makeServer();
+
+    await ForeignMount.mount({
+      remotes: makeRemotes({ providers: { shop: provider } }),
+      remote: 'shop',
+      container: document.createElement('div'),
+      basePath: '/',
+      ipc: server,
+    });
+    await server.channels[0]?.invoke({ command: 'whoami' });
+
+    expect(seen).toEqual(['shop', 'host']);
   });
 
   test('a different contract version rejects with 409 and never renders', async () => {

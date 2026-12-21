@@ -21,7 +21,8 @@ export const Counter = (props: { ipc?: IForeignDoMountOptions['ipc'] }) => {
   useEffect(() => {
     return channel.listen({
       event: ShellEvents.THEME_CHANGED,
-      handler: ({ data }) => {
+      handler: ({ req }) => {
+        const data = req.valid('data');
         setTheme(data.mode);
       },
     });

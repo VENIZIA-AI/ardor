@@ -185,7 +185,10 @@ describe('ForeignFrame.remote', () => {
 
     expect(frame.posted).toHaveLength(1);
     expect(frame.posted[0]?.origin).toBe(ORIGIN);
-    expect(frame.posted[0]?.data).toEqual({ type: ForeignFrameMessageTypes.CONNECTED });
+    expect(frame.posted[0]?.data).toEqual({
+      type: ForeignFrameMessageTypes.CONNECTED,
+      name: 'widgets',
+    });
     expect(frame.posted[0]?.ports).toHaveLength(1);
   });
 

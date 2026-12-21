@@ -6,6 +6,7 @@ import {
   ForeignComponent,
   type IApplicationInfo,
   IPCComponent,
+  IPCGrantRules,
   type TArtifactIndexInput,
 } from '@venizia/ardor';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
@@ -20,7 +21,18 @@ export class Application extends AbstractArdorApplication {
   }
 
   bindContext(): void {
-    this.component(IPCComponent);
+    this.component(IPCComponent, {
+      options: {
+        grants: new IPCGrantRules({
+          rules: ['inventory', 'notes', 'stock', 'tally', 'counter', 'ledger', 'console'].map(
+            (from) => {
+              return { from, to: 'host', scope: ['shell.token'] };
+            },
+          ),
+        }),
+      },
+    });
+
     this.component(ForeignComponent, {
       options: { remotes, fallback: { loading: 'Loading the inventory remote' } },
     });

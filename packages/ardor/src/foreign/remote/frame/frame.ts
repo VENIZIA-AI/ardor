@@ -86,8 +86,8 @@ export class ForeignFrame {
     });
     const stopHost = channel.listen({
       event: ForeignEvents.NAVIGATE,
-      handler: ({ data }) => {
-        const path = ForeignEventData.path({ data });
+      handler: ({ req }) => {
+        const path = ForeignEventData.path({ data: req.valid('data') });
 
         if (path !== undefined && path !== last) {
           last = path;
@@ -201,8 +201,10 @@ export class ForeignFrame {
         controller.abort();
 
         try {
+          const name: unknown = Reflect.get(data, 'name');
           const channel = new IPCChannel({
             remote: ForeignScopes.HOST,
+            name: typeof name === 'string' ? name : undefined,
             transport: new PortIPCTransport({ port, isAnsweringPing: true }),
             timeout: opts?.timeout,
             rateLimit: opts?.rateLimit,

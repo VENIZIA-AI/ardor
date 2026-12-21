@@ -16,6 +16,7 @@ import {
   IPCControllerErrorCodes,
 } from '../../../foreign/controller/index.ts';
 import {
+  BaseIPCGrantProvider,
   DirectIPCTransport,
   type IIPCChannel,
   type IIPCServer,
@@ -26,6 +27,7 @@ import {
 import { ForeignCommands } from '../../../foreign/wire/index.ts';
 import {
   GuardedContract,
+  GuardedGrants,
   LooseThemeChanged,
   TestCommands,
   TestContract,
@@ -167,12 +169,43 @@ describe('IPCComponent', () => {
     });
   });
 
-  test('the authorize of a command forbids another remote with 403', async () => {
-    const server = await boot({ controllers: [GuardedController] });
+  test('the scope of a command serves a granted remote and forbids another with 403', async () => {
+    const server = await boot({
+      controllers: [GuardedController],
+      options: { grants: GuardedGrants },
+    });
+    const allowed = connect({ server, remote: 'billing' });
     const refused = connect({ server, remote: 'reports' });
+
+    const result2 = await allowed.invoke({ command: GuardedContract.commands.SECRET.command });
+    expect(result2).toBe(true);
 
     await expectIPCError({
       task: refused.invoke({ command: GuardedContract.commands.SECRET.command }),
+      statusCode: 403,
+      code: 'ipc.command_forbidden',
+    });
+  });
+
+  test('a BaseIPCGrantProvider class is built by the container and decides the grants', async () => {
+    class BillingGrants extends BaseIPCGrantProvider {
+      resolve(opts: { from: string }): readonly string[] {
+        return opts.from === 'billing' ? ['secret.read'] : [];
+      }
+    }
+
+    const server = await boot({
+      controllers: [GuardedController],
+      options: { grants: BillingGrants },
+    });
+    const allowed = connect({ server, remote: 'billing' });
+    const refused = connect({ server, remote: 'reports' });
+    const command = GuardedContract.commands.SECRET.command;
+
+    const result3 = await allowed.invoke({ command });
+    expect(result3).toBe(true);
+    await expectIPCError({
+      task: refused.invoke({ command }),
       statusCode: 403,
       code: 'ipc.command_forbidden',
     });

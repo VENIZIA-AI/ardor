@@ -1,7 +1,7 @@
 import { CoreBindings } from '@venizia/ardor-kernel';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { IDuration } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-inversion';
+import { BindingScopes, getError } from '@venizia/ignis-inversion';
 import type { Binding } from '@venizia/ignis-inversion';
 import type { ArtifactApplication } from '@venizia/ignis-kernel/application';
 import { BaseComponent } from '@venizia/ignis-kernel/component';
@@ -13,6 +13,7 @@ import {
 } from '@venizia/ignis-kernel/metadata';
 import type { TIPCErrorHandler, TIPCRateLimit } from '../../ipc/common/types.ts';
 import type { IIPCContract } from '../../ipc/contracts/contract.ts';
+import type { BaseIPCGrantProvider, IIPCGrantProvider } from '../../ipc/grants/grants.ts';
 import { IPCServer } from '../../ipc/server/server.ts';
 import type { IIPCServer, IIPCServerOptions } from '../../ipc/server/server.ts';
 import { IPCBindingKeys, IPCControllerErrorCodes } from '../common/keys.ts';
@@ -28,6 +29,11 @@ export interface IIPCComponentOptions {
   onError?: TIPCErrorHandler;
   /** The shell's contract: `IPCServer.describe()` answers it and `foreign.describe` serves it to a remote. */
   contract?: IIPCContract;
+  /**
+   * Decides what a remote holds at the shell: an `IPCGrantRules`, any provider instance, or a `BaseIPCGrantProvider`
+   * class the container builds (once) so it can `@inject`. Without it no command with a `scope` is served.
+   */
+  grants?: IIPCGrantProvider | (new (...args: never[]) => BaseIPCGrantProvider);
   /** Whether the server serves `foreign.describe`, see `IIPCServerOptions.describe`. @default { use: true } */
   describe?: IIPCServerOptions['describe'];
 }
@@ -73,12 +79,28 @@ export class IPCComponent extends BaseComponent<IIPCComponentOptions> {
       rateLimit: this.options?.rateLimit,
       onError: this.options?.onError,
       contract: this.options?.contract,
+      grants: this.resolveGrants(),
       describe: this.options?.describe,
     });
 
     this.application.bind({ key: IPCBindingKeys.SERVER }).toValue(server);
 
     return server;
+  }
+
+  private resolveGrants(): IIPCGrantProvider | undefined {
+    const grants = this.options?.grants;
+
+    if (typeof grants !== 'function') {
+      return grants;
+    }
+
+    this.application
+      .bind({ key: IPCBindingKeys.GRANTS })
+      .toClass(grants)
+      .setScope(BindingScopes.SINGLETON);
+
+    return this.application.get({ key: IPCBindingKeys.GRANTS, isOptional: false });
   }
 
   private attach(opts: { binding: Binding<unknown>; server: IIPCServer }): void {

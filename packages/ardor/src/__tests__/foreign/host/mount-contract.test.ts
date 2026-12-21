@@ -42,7 +42,7 @@ const ShellContract = IPCContract.define({
         command: 'shell.token',
         description: 'gives a token',
         response: { schema: text },
-        authorize: { remotes: ['shop'] },
+        scope: { values: ['shell.token'] },
       },
       LOCALE: {
         command: 'shell.locale',
@@ -63,7 +63,7 @@ const ShopContract = IPCContract.define({
         command: 'shop.count',
         description: 'counts items',
         response: { schema: text },
-        authorize: { remotes: ['host'] },
+        scope: { values: ['shop.count'] },
       },
     },
     events: {},
@@ -144,14 +144,14 @@ describe('a federated remote that states its contract', () => {
     });
   });
 
-  test('keeps callers on the host and drops it when the last mount of that remote is destroyed', async () => {
+  test('keeps the scope on the host and drops it when the last mount of that remote is destroyed', async () => {
     const server = new IPCServer({ contract: ShellContract });
     const { provider } = fromContract({ contract: ShopContract });
     const second = fromContract({ contract: ShopContract });
     const first = await mountAll({ server, providers: { shop: provider }, remote: 'shop' });
     const other = await mountAll({ server, providers: { shop: second.provider }, remote: 'shop' });
 
-    expect(JSON.stringify(server.describe().remotes.shop)).toContain('callers');
+    expect(JSON.stringify(server.describe().remotes.shop)).toContain('"scope"');
     await first.destroy();
     expect(Object.keys(server.describe().remotes)).toEqual(['shop']);
     await other.destroy();
@@ -184,7 +184,7 @@ describe('a federated remote that states its contract', () => {
     expect(kept).toEqual({
       version: '7',
       description: 'what the shop serves',
-      commands: [{ name: 'shop.count', description: 'counts', output: true, callers: ['host'] }],
+      commands: [{ name: 'shop.count', description: 'counts', output: true }],
       events: [],
     });
     expect(kept).not.toBe(answer);
@@ -201,9 +201,11 @@ describe('a federated remote that states its contract', () => {
       bigint: { ...valid, version: 1n },
       map: new Map([['version', '1']]),
       blank: { ...valid, commands: [{ name: ' ', description: 'x', output: true }] },
-      callers: {
+      scope: {
         ...valid,
-        commands: [{ name: 'a', description: 'x', output: true, callers: [1] }],
+        commands: [
+          { name: 'a', description: 'x', output: true, scope: { mode: 'any', values: [] } },
+        ],
       },
       schema: { ...valid, events: [{ name: 'a', description: 'x', data: 'text' }] },
       huge: { ...valid, description: 'x'.repeat(1_100_000) },
@@ -310,7 +312,7 @@ describe('what the host tells a remote that asks foreign.describe', () => {
     return opts.ipc?.invoke({ command: ForeignCommands.DESCRIBE });
   };
 
-  test('the shell commands this remote may call, the shell events, the other remotes, no callers', async () => {
+  test('every shell command with its scope, the shell events and the other remotes', async () => {
     const server = new IPCServer({ contract: ShellContract });
     const shop = fromContract({ contract: ShopContract });
     const cart = fromContract({ contract: CartContract });
@@ -323,12 +325,7 @@ describe('what the host tells a remote that asks foreign.describe', () => {
     const shell = IPCContract.describe({ contract: ShellContract });
 
     expect(answer).toEqual({
-      host: {
-        ...shell,
-        commands: shell.commands.map(({ callers: _callers, ...entry }) => {
-          return entry;
-        }),
-      },
+      host: shell,
       remotes: {
         cart: IPCContract.describe({ contract: CartContract }),
       },
@@ -336,13 +333,13 @@ describe('what the host tells a remote that asks foreign.describe', () => {
 
     const cartAnswer = await ask({ ipc: cart.seen.ipc });
 
-    expect(JSON.stringify(cartAnswer)).not.toContain('callers');
-    expect(JSON.stringify(cartAnswer)).not.toContain('shell.token');
+    expect(JSON.stringify(cartAnswer)).toContain('shell.token');
     expect(JSON.stringify(cartAnswer)).toContain('shell.locale');
+    expect(JSON.stringify(cartAnswer)).toContain('"scope"');
     expect(Object.keys(Reflect.get(Object(cartAnswer), 'remotes'))).toEqual(['shop']);
   });
 
-  test('shows another remote only the commands it may call, and never who may', async () => {
+  test('shows another remote its commands with their scope', async () => {
     const server = new IPCServer({ contract: ShellContract });
     const shop = fromContract({ contract: ShopContract });
     const cart = fromContract({ contract: CartContract });
@@ -354,8 +351,8 @@ describe('what the host tells a remote that asks foreign.describe', () => {
     const result = await ask({ ipc: cart.seen.ipc });
     const seenByCart = JSON.stringify(result);
 
-    expect(seenByCart).not.toContain('shop.count');
-    expect(seenByCart).not.toContain('callers');
+    expect(seenByCart).toContain('shop.count');
+    expect(seenByCart).toContain('"scope":{"mode":"any","values":["shop.count"]}');
   });
 
   test('is refused when the server is told not to describe', async () => {

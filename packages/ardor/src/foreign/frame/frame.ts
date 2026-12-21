@@ -367,9 +367,11 @@ class FrameConnection {
         throw getError({ message: 'the frame has no window' });
       }
 
-      frame.contentWindow.postMessage({ type: ForeignFrameMessageTypes.CONNECTED }, target, [
-        channel.port2,
-      ]);
+      frame.contentWindow.postMessage(
+        { type: ForeignFrameMessageTypes.CONNECTED, name: this.opts.name },
+        target,
+        [channel.port2],
+      );
     } catch (error) {
       port.close();
       this.port = undefined;

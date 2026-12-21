@@ -13,6 +13,7 @@ import { ForeignMount, type IForeignMounted } from '../../../foreign/host/mount/
 import {
   DirectIPCTransport,
   type IIPCChannel,
+  type IIPCCommandContext,
   IPCChannel,
   IPCCloseReasons,
   IPCContract,
@@ -38,7 +39,7 @@ const OtherOnlyContract = IPCContract.define({
         command: 'test.other_only',
         description: 'Only the remote named other may call it.',
         response: { schema: schemaOf({ check: isBoolean }) },
-        authorize: { remotes: ['other'] },
+        scope: { values: ['other.only'] },
       },
     },
     events: {},
@@ -170,7 +171,7 @@ describe('the IPC controllers of an ARDOR remote', () => {
     expect(received).toEqual(['host', 'dark']);
   });
 
-  test('a command limited to another remote answers 403 to the host', async () => {
+  test('a scoped command answers 403 to the host: a remote end grants nothing', async () => {
     const parent = await mountRemote({ controllers: [OtherOnlyController] });
 
     await expectIPCError({
@@ -199,7 +200,9 @@ describe('a remote that serves with ipc.handle', () => {
     const options = {
       command: TestCommands.GET_TOKEN,
       schema: TestContract.commands.GET_TOKEN,
-      handler: ({ args }: { args: unknown }) => {
+      handler: ({ req }: IIPCCommandContext) => {
+        const args = req.valid('args');
+
         return args;
       },
     };
@@ -220,7 +223,9 @@ describe('a remote that serves with ipc.handle', () => {
 
     remoteEnd.handle({
       command: TestCommands.GET_TOKEN,
-      handler: ({ args }) => {
+      handler: ({ req }) => {
+        const args = req.valid('args');
+
         return args;
       },
     });

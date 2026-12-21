@@ -11,32 +11,50 @@ import type {
 import type {
   IIPCCommandBinding,
   IIPCEventBinding,
+  IIPCEventRequest,
   IIPCHandlerSource,
+  IIPCRequest,
   TIPCCommandHandler,
   TIPCEventHandler,
 } from '../../ipc/server/server.ts';
 
-/** What the handler of a command receives: the caller, the args as the schema parsed them, and the abort signal of the channel. */
-export interface IIPCRouteContext<C extends IIPCCommand> {
-  remote: string;
-  args: TIPCCommandArgs<C>;
-  signal: AbortSignal;
+/** The call a route handler serves: `IIPCRequest` with `valid` typed by the command's schema. */
+export interface IIPCRouteRequest<C extends IIPCCommand> extends Omit<IIPCRequest, 'valid'> {
+  /** The args as the schema parsed them; `undefined` for a command that takes none. */
+  valid(target: 'args'): TIPCCommandArgs<C>;
 }
+
+/** What the handler of a command receives, shaped like an IGNIS HTTP handler's context. */
+export interface IIPCRouteContext<C extends IIPCCommand> {
+  req: IIPCRouteRequest<C>;
+  /** Answers `result` as the call's result; a command whose result is `void` takes no argument. */
+  json(...result: TIPCJSONArgs<TIPCCommandResult<C>>): TIPCCommandResult<C>;
+}
+
+/** The arguments of `json`: none when the result is `void` or `undefined`. */
+export type TIPCJSONArgs<R> = [R] extends [undefined | void] ? [] : [result: R];
 
 /** Serves one command; what it answers is the call's result. */
 export type TIPCRouteHandler<C extends IIPCCommand> = (
-  opts: IIPCRouteContext<C>,
+  context: IIPCRouteContext<C>,
 ) => TValueOrPromise<TIPCCommandResult<C>>;
 
-/** What the handler of an event receives: the sender and the data as the schema parsed it. */
+/** The event a route handler serves: `IIPCEventRequest` with `valid` typed by the event's schema. */
+export interface IIPCEventRouteRequest<E extends IIPCEvent> extends Omit<
+  IIPCEventRequest,
+  'valid'
+> {
+  valid(target: 'data'): TIPCEventData<E>;
+}
+
+/** What the handler of an event receives. */
 export interface IIPCEventHandlerContext<E extends IIPCEvent> {
-  remote: string;
-  data: TIPCEventData<E>;
+  req: IIPCEventRouteRequest<E>;
 }
 
 /** Handles one event. */
 export type TIPCEventRouteHandler<E extends IIPCEvent> = (
-  opts: IIPCEventHandlerContext<E>,
+  context: IIPCEventHandlerContext<E>,
 ) => TValueOrPromise<void>;
 
 /** The second half of `bindRoute`: names the handler of a command. */
@@ -74,7 +92,7 @@ export class IPCRouteBinder<C extends IIPCCommand> implements IIPCRouteBinder<C>
       binding: {
         command: configs.command,
         handler: opts.handler,
-        authorize: configs.authorize,
+        scope: configs.scope,
         schema: configs,
       },
     });

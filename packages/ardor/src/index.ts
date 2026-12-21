@@ -38,13 +38,18 @@ export {
   type IForeignComponentOptions,
   type IForeignHostProviderProps,
 } from './foreign/component/index.ts';
-export type {
-  IIPCCommandDescription,
-  IIPCContractDescription,
-  IIPCEventDescription,
-  IIPCServer,
-  IIPCServerDescription,
-  TIPCJSONSchema,
+export {
+  BaseIPCGrantProvider,
+  type IIPCCommandDescription,
+  type IIPCContractDescription,
+  type IIPCEventDescription,
+  type IIPCGrantProvider,
+  type IIPCGrantQuery,
+  type IIPCGrantRule,
+  type IIPCServer,
+  type IIPCServerDescription,
+  IPCGrantRules,
+  type TIPCJSONSchema,
 } from './foreign/ipc/index.ts';
 export {
   BaseIPCController,

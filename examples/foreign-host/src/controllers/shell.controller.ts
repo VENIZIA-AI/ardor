@@ -5,7 +5,9 @@ import { BaseIPCController, controller, ControllerTransports } from '@venizia/ar
 export class ShellController extends BaseIPCController {
   override bindRoutes(): void {
     this.bindRoute({ configs: ShellContract.commands.GET_AUTH_TOKEN }).to({
-      handler: ({ remote }) => {
+      handler: ({ req }) => {
+        const remote = req.from;
+
         return { token: `demo-token-for-${remote}` };
       },
     });

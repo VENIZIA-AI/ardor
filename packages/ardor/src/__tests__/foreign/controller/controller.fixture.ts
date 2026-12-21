@@ -9,7 +9,10 @@ export const received: unknown[] = [];
 export class TokenController extends BaseIPCController {
   override bindRoutes(): void {
     this.bindRoute({ configs: TestContract.commands.GET_TOKEN }).to({
-      handler: ({ remote, args }) => {
+      handler: ({ req }) => {
+        const remote = req.from;
+        const args = req.valid('args');
+
         return { token: `${remote}:${args.scope}` };
       },
     });
@@ -17,7 +20,9 @@ export class TokenController extends BaseIPCController {
 
   override bindEvents(): void {
     this.bindEvent({ configs: TestContract.events.THEME_CHANGED }).to({
-      handler: ({ remote, data }) => {
+      handler: ({ req }) => {
+        const remote = req.from;
+        const data = req.valid('data');
         received.push(remote, data.mode);
       },
     });

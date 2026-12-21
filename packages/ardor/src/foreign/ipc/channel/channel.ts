@@ -1,5 +1,6 @@
 import type { IDuration } from '@venizia/ignis-helpers/common';
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
+import { ForeignScopes } from '../../wire/common/constants/index.ts';
 import { ForeignDurations } from '../../wire/durations.ts';
 import {
   IPCChannelStatuses,
@@ -8,7 +9,9 @@ import {
   IPCLogScopes,
   IPCMessageTypes,
   IPCRateLimits,
+  IPCScopeModes,
   IPCTimeouts,
+  IPCVias,
 } from '../common/constants/index.ts';
 import { IPCErrorFactory } from '../common/errors.ts';
 import type {
@@ -25,11 +28,17 @@ import type {
   TIPCChannelStatus,
   TIPCCloseReason,
   TIPCErrorHandler,
+  TIPCGrants,
   TIPCMessage,
 } from '../common/types.ts';
-import type { IIPCCommand, IIPCEvent } from '../contracts/contract.ts';
+import type { IIPCCommand, IIPCEvent, IIPCScope } from '../contracts/contract.ts';
 import { IPCSchema } from '../contracts/schema.ts';
-import type { IIPCCommandBinding, TIPCEventHandler } from '../server/server.ts';
+import type {
+  IIPCCommandBinding,
+  IIPCCommandContext,
+  IIPCEventContext,
+  TIPCEventHandler,
+} from '../server/server.ts';
 import type { IIPCTransport } from '../transports/transport.ts';
 import { IPCRateCounter } from './rate-limit.ts';
 
@@ -45,6 +54,8 @@ export class IPCChannel implements IIPCChannel {
   /** The name of the other side. */
   readonly remote: string;
 
+  private readonly name: string;
+  private readonly grants: TIPCGrants | undefined;
   private readonly transport: IIPCTransport;
   private readonly timeoutMs: number;
   private readonly isValidating: boolean;
@@ -68,6 +79,8 @@ export class IPCChannel implements IIPCChannel {
 
   constructor(opts: IIPCChannelOptions) {
     this.remote = opts.remote;
+    this.name = opts.name ?? ForeignScopes.HOST;
+    this.grants = opts.grants;
     this.transport = opts.transport;
     this.timeoutMs = IPCChannel.toMilliseconds({
       name: opts.remote,
@@ -195,7 +208,7 @@ export class IPCChannel implements IIPCChannel {
     this.commands.set(opts.command, {
       command: opts.command,
       handler: opts.handler,
-      authorize: opts.authorize,
+      scope: opts.scope,
     });
   }
 
@@ -341,7 +354,13 @@ export class IPCChannel implements IIPCChannel {
     this.serving.add(controller);
 
     try {
-      const result = await this.run({ command, args, signal: controller.signal });
+      const result = await this.run({
+        id,
+        command,
+        args,
+        requestedAt: Date.now(),
+        signal: controller.signal,
+      });
       const reply: IIPCResultMessage = { type: IPCMessageTypes.RESULT, id, result };
 
       this.transport.send({ message: reply });
@@ -363,14 +382,16 @@ export class IPCChannel implements IIPCChannel {
   }
 
   private async run(opts: {
+    id: string;
     command: string;
     args: unknown;
+    requestedAt: number;
     signal: AbortSignal;
   }): Promise<unknown> {
-    const { command, args, signal } = opts;
+    const { id, command, args, requestedAt, signal } = opts;
     const binding = this.commands.get(command);
     const entry = binding?.schema ?? this.commandEntries.get(command);
-    const authorize = binding?.authorize ?? entry?.authorize;
+    const scope = binding?.scope ?? entry?.scope;
 
     this.checkRate({ command, entry });
 
@@ -381,21 +402,72 @@ export class IPCChannel implements IIPCChannel {
       });
     }
 
-    if (authorize && !authorize.remotes.includes(this.remote)) {
-      throw IPCErrorFactory.create({
-        code: IPCErrorCodes.COMMAND_FORBIDDEN,
-        message: `[IPCChannel] remote '${this.remote}' may not call '${command}' | add it to authorize.remotes`,
-      });
-    }
+    const granted = await this.grantsOf({ scope });
+
+    this.checkScope({ command, scope, granted });
 
     const value = await this.checkArgs({
       command,
       entry: this.isValidating ? entry : binding.schema,
       args,
     });
-    const result = await binding.handler({ args: value, remote: this.remote, signal });
+    const context: IIPCCommandContext = {
+      req: {
+        command,
+        from: this.remote,
+        to: this.name,
+        via: IPCVias.HOST,
+        scope: granted,
+        id,
+        requestedAt,
+        signal,
+        valid: () => {
+          return value;
+        },
+      },
+      json: (result) => {
+        return result;
+      },
+    };
 
-    return result;
+    return binding.handler(context);
+  }
+
+  /** What the caller holds here; asked only for a command with a scope. */
+  private async grantsOf(opts: { scope: IIPCScope | undefined }): Promise<readonly string[]> {
+    if (!opts.scope) {
+      return [];
+    }
+
+    const held = await this.grants?.({ from: this.remote });
+
+    return held ?? [];
+  }
+
+  /** Throws `403 ipc.command_forbidden` unless `granted` meets the scope of the command: some value (ANY, the default) or every value (ALL). */
+  private checkScope(opts: {
+    command: string;
+    scope: IIPCScope | undefined;
+    granted: readonly string[];
+  }): void {
+    const { command, scope, granted } = opts;
+
+    if (!scope) {
+      return;
+    }
+
+    const has = (value: string): boolean => {
+      return granted.includes(value);
+    };
+
+    if (scope.mode === IPCScopeModes.ALL ? scope.values.every(has) : scope.values.some(has)) {
+      return;
+    }
+
+    throw IPCErrorFactory.create({
+      code: IPCErrorCodes.COMMAND_FORBIDDEN,
+      message: `[IPCChannel] remote '${this.remote}' is not granted the scope of '${command}' | grant it at '${this.name}'`,
+    });
   }
 
   private checkRate(opts: { command: string; entry: IIPCCommand | undefined }): void {
@@ -495,6 +567,20 @@ export class IPCChannel implements IIPCChannel {
     );
   }
 
+  private eventContext(opts: { event: string; value: unknown }): IIPCEventContext {
+    return {
+      req: {
+        event: opts.event,
+        from: this.remote,
+        to: this.name,
+        via: IPCVias.HOST,
+        valid: () => {
+          return opts.value;
+        },
+      },
+    };
+  }
+
   private async dispatch(opts: { message: IIPCEmitMessage }): Promise<void> {
     const { event, data } = opts.message;
     const handlers = this.listeners.get(event);
@@ -514,7 +600,7 @@ export class IPCChannel implements IIPCChannel {
     for (const handler of targets) {
       Promise.resolve()
         .then(() => {
-          return handler({ remote: this.remote, data: checked.value });
+          return handler(this.eventContext({ event, value: checked.value }));
         })
         .catch((error: unknown) => {
           this.report({ error, event });

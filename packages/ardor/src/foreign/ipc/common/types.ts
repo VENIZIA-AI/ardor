@@ -1,13 +1,18 @@
-import type { IDuration, TConstValue, TToggle } from '@venizia/ignis-helpers/common';
+import type {
+  IDuration,
+  TConstValue,
+  TToggle,
+  TValueOrPromise,
+} from '@venizia/ignis-helpers/common';
 import type {
   IIPCContract,
   IIPCEvent,
+  IIPCScope,
   TIPCContract,
   TIPCEventData,
 } from '../contracts/contract.ts';
 import type { IIPCSchema } from '../contracts/schema.ts';
 import type {
-  IIPCAuthorize,
   IIPCCommandBinding,
   IIPCHandlerSource,
   TIPCCommandHandler,
@@ -19,11 +24,19 @@ import type {
   IPCCloseReasons,
   IPCErrorCodes,
   IPCMessageTypes,
+  IPCScopeModes,
+  IPCVias,
 } from './constants/index.ts';
 import type { IIPCWireError } from './errors.ts';
 
 /** One of the channel statuses. */
 export type TIPCChannelStatus = TConstValue<typeof IPCChannelStatuses>;
+
+/** One of the scope modes. */
+export type TIPCScopeMode = TConstValue<typeof IPCScopeModes>;
+
+/** One of the vias. */
+export type TIPCVia = TConstValue<typeof IPCVias>;
 
 /** One of the close reasons. */
 export type TIPCCloseReason = TConstValue<typeof IPCCloseReasons>;
@@ -44,10 +57,17 @@ export interface IIPCErrorContext {
  */
 export type TIPCErrorHandler = (opts: IIPCErrorContext) => void;
 
+/** Answers the scopes `from` holds on the side that serves the call; it is asked on every call of a command with a `scope`. */
+export type TIPCGrants = (opts: { from: string }) => TValueOrPromise<readonly string[]>;
+
 /** Options of `IPCChannel`. */
 export interface IIPCChannelOptions {
   /** The name of the other side. */
   remote: string;
+  /** The name of this side, `context.req.to` of the calls it serves: `host` when absent. */
+  name?: string;
+  /** Answers what `from` holds on this side; without it a command with a `scope` answers `403`. */
+  grants?: TIPCGrants;
   transport: IIPCTransport;
   /** Where the channel finds the schemas, by command and event name. */
   contract?: IIPCContract;
@@ -89,7 +109,7 @@ export interface IIPCInvokeOptions {
 export interface IIPCHandleOptions {
   command: string;
   handler: TIPCCommandHandler;
-  authorize?: IIPCAuthorize;
+  scope?: IIPCScope;
 }
 
 /** Options of `IPCChannel.emit` and `IPCServer.broadcast`: an event entry of a contract and its data. */

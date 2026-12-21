@@ -19,7 +19,9 @@ export {
   type IIPCContractDescription,
   type IIPCEventDescription,
   type IIPCSchema,
+  type IIPCScope,
   IPCContract,
+  IPCScopeModes,
   type TIPCContract,
   type TIPCJSONSchema,
 } from '../ipc/index.ts';

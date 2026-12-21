@@ -5,7 +5,7 @@ import {
   type TToggle,
   type TValueOrPromise,
 } from '@venizia/ignis-helpers/common';
-import { ForeignCommands } from '../../wire/common/constants/index.ts';
+import { ForeignCommands, ForeignScopes } from '../../wire/common/constants/index.ts';
 import { ForeignDurations } from '../../wire/durations.ts';
 import { IPCChannel } from '../channel/channel.ts';
 import { IPCChannelStatuses, IPCCloseReasons, IPCErrorCodes } from '../common/constants/index.ts';
@@ -15,49 +15,75 @@ import type {
   IIPCEmitOptions,
   TIPCCloseReason,
   TIPCErrorHandler,
+  TIPCGrants,
   TIPCRateLimit,
+  TIPCVia,
 } from '../common/types.ts';
 import {
   type IIPCCommand,
   type IIPCContract,
   type IIPCContractDescription,
   type IIPCEvent,
+  type IIPCScope,
   IPCContract,
 } from '../contracts/contract.ts';
 import { IPCDescription } from '../contracts/description.ts';
+import type { IIPCGrantProvider } from '../grants/grants.ts';
 import type { IIPCTransport } from '../transports/transport.ts';
 
-/** What a command handler receives. On the validating side `args` has passed the contract's schema. */
-export interface IIPCCommandContext {
+/** The call a command handler serves. */
+export interface IIPCRequest {
+  command: string;
   /** The name of the side that called. */
-  remote: string;
-  args: unknown;
+  from: string;
+  /** The name of this side: `host` on the shell, the list name on a remote. */
+  to: string;
+  via: TIPCVia;
+  /** The scopes granted to `from` at `to`, kept to those some command of this side uses; none for a command without `scope`. */
+  scope: readonly string[];
+  id: string;
+  /** When the call arrived, in milliseconds since the epoch. */
+  requestedAt: number;
   /** Aborts when the channel closes. */
   signal: AbortSignal;
+  /** The args; on the validating side they have passed the contract's schema. */
+  valid(target: 'args'): unknown;
+}
+
+/** What a command handler receives, shaped like an IGNIS HTTP handler's context. */
+export interface IIPCCommandContext {
+  req: IIPCRequest;
+  /** Answers `result`; the handler returns it. */
+  json(result?: unknown): unknown;
 }
 
 /** Serves one command; what it answers is the call's result. */
-export type TIPCCommandHandler = (opts: IIPCCommandContext) => TValueOrPromise<unknown>;
+export type TIPCCommandHandler = (context: IIPCCommandContext) => TValueOrPromise<unknown>;
 
-/** What an event handler receives. On the validating side `data` has passed the contract's schema. */
+/** The event an event handler serves. */
+export interface IIPCEventRequest {
+  event: string;
+  from: string;
+  to: string;
+  via: TIPCVia;
+  /** The data; on the validating side it has passed the contract's schema. */
+  valid(target: 'data'): unknown;
+}
+
+/** What an event handler receives. */
 export interface IIPCEventContext {
-  remote: string;
-  data: unknown;
+  req: IIPCEventRequest;
 }
 
 /** Handles one event. */
-export type TIPCEventHandler = (opts: IIPCEventContext) => TValueOrPromise<void>;
-
-/** Which remotes may call a command; any other remote gets `403 ipc.command_forbidden`. */
-export interface IIPCAuthorize {
-  remotes: readonly string[];
-}
+export type TIPCEventHandler = (context: IIPCEventContext) => TValueOrPromise<void>;
 
 /** One command handler as a source feeds it to a channel. */
 export interface IIPCCommandBinding {
   command: string;
   handler: TIPCCommandHandler;
-  authorize?: IIPCAuthorize;
+  /** What a caller must be granted; without it the entry's `scope` applies. */
+  scope?: IIPCScope;
   /** The contract entry of the command; without it the channel looks the command up in its contract. */
   schema?: IIPCCommand;
 }
@@ -76,34 +102,13 @@ export interface IIPCHandlerSource {
   events: ReadonlyMap<string, readonly IIPCEventBinding[]>;
 }
 
-/** What `IPCServer.describe` answers, and what a remote that asks `foreign.describe` gets (without `callers`). */
+/** What `IPCServer.describe` answers, and what a remote that asks `foreign.describe` gets. */
 export interface IIPCServerDescription {
   /** The shell's own contract; absent when the server has none. */
   host?: IIPCContractDescription;
   /** The remotes that state a contract and are mounted, by their list name. */
   remotes: Record<string, IIPCContractDescription>;
 }
-
-/** What `remote` may read of a description: only the commands it may call, and never who may call them. */
-const redact = (opts: {
-  description: IIPCContractDescription;
-  remote?: string;
-}): IIPCContractDescription => {
-  const { description, remote } = opts;
-
-  return {
-    ...description,
-    commands: description.commands
-      .filter((entry) => {
-        return (
-          remote === undefined || entry.callers === undefined || entry.callers.includes(remote)
-        );
-      })
-      .map(({ callers: _callers, ...entry }) => {
-        return entry;
-      }),
-  };
-};
 
 /** Options of `IPCServer`. */
 export interface IIPCServerOptions {
@@ -115,6 +120,11 @@ export interface IIPCServerOptions {
   rateLimit?: TIPCRateLimit;
   /** Handed to every channel: hears the errors no caller sees (see `TIPCErrorHandler`). */
   onError?: TIPCErrorHandler;
+  /**
+   * Decides what a remote holds at the shell, asked on every call of a command that has a `scope`. Without it
+   * nothing is granted and those commands answer `403 ipc.command_forbidden`.
+   */
+  grants?: IIPCGrantProvider;
   /**
    * Serves `ForeignCommands.DESCRIBE` on every channel. `{ use: false }` turns it off; `canFrameSeeRemotes`
    * lets a framed page read the other remotes too, where by default it reads only the shell. `maxSize` caps the
@@ -176,7 +186,7 @@ export interface IIPCServer {
   /** Emits an event of the contract, its data typed by the entry, on every open channel. */
   broadcast<E extends IIPCEvent>(opts: IIPCEmitOptions<E>): void;
   /**
-   * The shell's contract and the description of every mounted remote that stated one, `callers` included. A remote's
+   * The shell's contract and the description of every mounted remote that stated one, with each command's `scope`. A remote's
    * description is there from the moment its mount registered it, before the remote renders.
    */
   describe(): IIPCServerDescription;
@@ -199,6 +209,7 @@ export class IPCServer implements IIPCServer {
   readonly timeout?: IDuration;
   readonly rateLimit?: TIPCRateLimit;
   private readonly onError: TIPCErrorHandler | undefined;
+  private readonly grants: IIPCGrantProvider | undefined;
   private readonly isDescribing: boolean;
   private readonly canFrameSeeRemotes: boolean;
   private readonly maxSize: ISize | undefined;
@@ -214,6 +225,7 @@ export class IPCServer implements IIPCServer {
     this.timeout = opts.timeout;
     this.rateLimit = opts.rateLimit;
     this.onError = opts.onError;
+    this.grants = opts.grants;
     this.isDescribing = opts.describe?.use !== false;
     this.canFrameSeeRemotes =
       opts.describe?.use === true && opts.describe.canFrameSeeRemotes === true;
@@ -267,7 +279,7 @@ export class IPCServer implements IIPCServer {
               {
                 command: ForeignCommands.DESCRIBE,
                 handler: (context: IIPCCommandContext) => {
-                  return this.answer({ remote: context.remote, isFrame: opts.isFrame === true });
+                  return this.answer({ remote: context.req.from, isFrame: opts.isFrame === true });
                 },
               },
             ],
@@ -282,6 +294,7 @@ export class IPCServer implements IIPCServer {
       timeout: opts.timeout ?? this.timeout,
       rateLimit: opts.rateLimit ?? this.rateLimit,
       isValidating: true,
+      grants: this.grants && this.grantsOf({ commands: merged.commands, grants: this.grants }),
       commands,
       onError: this.onError,
     });
@@ -346,7 +359,7 @@ export class IPCServer implements IIPCServer {
   }
 
   /**
-   * The shell's contract and the description of every mounted remote that stated one, `callers` included. A remote's
+   * The shell's contract and the description of every mounted remote that stated one, with each command's `scope`. A remote's
    * description is there from the moment its mount registered it, before the remote renders.
    */
   describe(): IIPCServerDescription {
@@ -424,6 +437,35 @@ export class IPCServer implements IIPCServer {
     return { commands, events };
   }
 
+  /** The scopes the provider grants a remote at the shell, kept to those some command of the shell asks for. */
+  private grantsOf(opts: {
+    commands: ReadonlyMap<string, IIPCCommandBinding>;
+    grants: IIPCGrantProvider;
+  }): TIPCGrants {
+    const { commands, grants } = opts;
+    const scopes = [
+      ...[...commands.values()].map((one) => {
+        return one.scope ?? one.schema?.scope;
+      }),
+      ...Object.values(this.contract?.commands ?? {}).map((one) => {
+        return one.scope;
+      }),
+    ];
+    const used = new Set(
+      scopes.flatMap((one) => {
+        return one?.values ?? [];
+      }),
+    );
+
+    return async ({ from }) => {
+      const held = await grants.resolve({ from, to: ForeignScopes.HOST });
+
+      return held.filter((value) => {
+        return used.has(value);
+      });
+    };
+  }
+
   private answer(opts: { remote: string; isFrame: boolean }): IIPCServerDescription {
     const { remote, isFrame } = opts;
     const { host, remotes } = this.describe();
@@ -431,14 +473,7 @@ export class IPCServer implements IIPCServer {
       return name !== remote && (!isFrame || this.canFrameSeeRemotes);
     });
 
-    return {
-      ...(host && { host: redact({ description: host, remote }) }),
-      remotes: Object.fromEntries(
-        others.map(([name, description]) => {
-          return [name, redact({ description, remote })];
-        }),
-      ),
-    };
+    return { ...(host && { host }), remotes: Object.fromEntries(others) };
   }
 
   private openOf(opts: { remote: string }): IIPCChannel[] {

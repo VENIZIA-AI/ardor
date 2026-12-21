@@ -1,7 +1,12 @@
 import { SizeUnits } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 import { z } from 'zod';
-import { type IIPCSchema, IPCContract, IPCDescription } from '../../../foreign/ipc/index.ts';
+import {
+  type IIPCSchema,
+  IPCContract,
+  IPCDescription,
+  IPCScopeModes,
+} from '../../../foreign/ipc/index.ts';
 import { TestContract } from './ipc.fixture.ts';
 import { schemaOf } from './ipc.helper.ts';
 
@@ -110,7 +115,7 @@ describe('IPCContract.describe', () => {
             description: 'gets a value',
             request: { args: described },
             response: { schema: described },
-            authorize: { remotes: ['inventory'] },
+            scope: { mode: IPCScopeModes.ALL, values: ['inventory.read', 'inventory.write'] },
           },
         },
         events: {
@@ -128,7 +133,7 @@ describe('IPCContract.describe', () => {
           description: 'gets a value',
           input: argsJsonSchema,
           output: argsJsonSchema,
-          callers: ['inventory'],
+          scope: { mode: 'all', values: ['inventory.read', 'inventory.write'] },
         },
       ],
       events: [{ name: 'shell.changed', description: 'a value changed', data: argsJsonSchema }],

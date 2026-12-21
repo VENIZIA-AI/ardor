@@ -56,7 +56,8 @@ const open = (opts: { rateLimit?: TIPCRateLimit; commandLimit?: TIPCRateLimit })
   });
   serving.listen({
     event: 'tick',
-    handler: ({ data }) => {
+    handler: ({ req }) => {
+      const data = req.valid('data');
       received.push(data);
     },
   });

@@ -13,7 +13,8 @@ export const Inventory = (props: { portalContainer: HTMLElement }) => {
   useEffect(() => {
     return channel.listen({
       event: ShellEvents.THEME_CHANGED,
-      handler: ({ data }) => {
+      handler: ({ req }) => {
+        const data = req.valid('data');
         setTheme(data.mode);
       },
     });
