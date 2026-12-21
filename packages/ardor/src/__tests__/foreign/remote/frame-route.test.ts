@@ -167,10 +167,12 @@ describe('an event of the app own contract', () => {
   const AppContract = IPCContract.define({
     contract: {
       version: '1',
+      description: 'The framed app own contract.',
       commands: {},
       events: {
         THEME_CHANGED: {
           event: 'app.theme_changed',
+          description: 'The theme changed.',
           schema: {
             '~standard': {
               version: 1,

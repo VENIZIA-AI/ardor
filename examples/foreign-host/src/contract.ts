@@ -64,9 +64,11 @@ const isTheme = (value: unknown): value is { mode: TShellTheme } => {
 export const ShellContract = IPCContract.define({
   contract: {
     version: '1',
+    description: 'What the shell serves and sends.',
     commands: {
       GET_AUTH_TOKEN: {
         command: ShellCommands.GET_AUTH_TOKEN,
+        description: 'Gives a remote an auth token.',
         response: { schema: schema({ check: isToken }) },
         authorize: {
           remotes: ['inventory', 'notes', 'stock', 'tally', 'counter', 'ledger', 'console'],
@@ -74,7 +76,11 @@ export const ShellContract = IPCContract.define({
       },
     },
     events: {
-      THEME_CHANGED: { event: ShellEvents.THEME_CHANGED, schema: schema({ check: isTheme }) },
+      THEME_CHANGED: {
+        event: ShellEvents.THEME_CHANGED,
+        description: 'The shell changed its theme.',
+        schema: schema({ check: isTheme }),
+      },
     },
   },
 });
@@ -83,9 +89,11 @@ export const ShellContract = IPCContract.define({
 export const InventoryContract = IPCContract.define({
   contract: {
     version: '1',
+    description: 'What the inventory remote serves.',
     commands: {
       COUNT_ITEMS: {
         command: InventoryCommands.COUNT_ITEMS,
+        description: 'Counts the items of a sku.',
         request: { args: schema({ check: isCountArgs }) },
         response: { schema: schema({ check: isCount }) },
       },

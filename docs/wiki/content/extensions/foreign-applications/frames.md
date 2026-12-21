@@ -65,7 +65,7 @@ import { ForeignFrame, IPCContract } from '@venizia/ardor/remote';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 const InventoryContract = IPCContract.define({
-  contract: { version: '1', commands: {}, events: {} },
+  contract: { version: '1', description: 'The inventory app.', commands: {}, events: {} },
 });
 
 declare const form: { isDirty: boolean };

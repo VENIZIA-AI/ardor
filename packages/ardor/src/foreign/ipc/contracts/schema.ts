@@ -23,6 +23,13 @@ export interface IIPCSchema<Input = unknown, Output = Input> {
     readonly vendor: string;
     readonly validate: (value: unknown) => TValueOrPromise<TIPCSchemaResult<Output>>;
     readonly types?: { readonly input: Input; readonly output: Output } | undefined;
+    /** The Standard JSON Schema member (zod 4 has it); `IPCContract.describe` reads it. */
+    readonly jsonSchema?:
+      | {
+          readonly input: (opts: { readonly target: string }) => Record<string, unknown>;
+          readonly output: (opts: { readonly target: string }) => Record<string, unknown>;
+        }
+      | undefined;
   };
 }
 

@@ -489,7 +489,7 @@ generated:
 - `ValueOptionalExcept` type
 - `vietnameseMessages` const
 
-### `@venizia/ardor/host` (14)
+### `@venizia/ardor/host` (18)
 
 - `ForeignChannelHook` class
 - `ForeignContract` const
@@ -500,11 +500,15 @@ generated:
 - `IForeignLoadContext` interface
 - `IForeignOutletProps` interface
 - `IForeignRemote` interface
+- `IIPCCommandDescription` interface
+- `IIPCContractDescription` interface
+- `IIPCEventDescription` interface
 - `IIPCSchema` interface
 - `IIPCTypedChannel` interface
 - `ILooseIPCContract` interface
 - `IPCContract` class
 - `TIPCContract` type
+- `TIPCJSONSchema` type
 
 ### `@venizia/ardor/federation` (2)
 
@@ -520,7 +524,7 @@ generated:
 - `TForeignFrameHistory` type
 - `TForeignFrameSandbox` type
 
-### `@venizia/ardor/remote` (19)
+### `@venizia/ardor/remote` (23)
 
 - `AbstractForeignApplication` class
 - `ForeignApplication` class
@@ -535,12 +539,16 @@ generated:
 - `IForeignFrameRouter` interface
 - `IForeignFrameSyncRouteOptions` interface
 - `IIPCChannelHandle` interface
+- `IIPCCommandDescription` interface
 - `IIPCContract` interface
+- `IIPCContractDescription` interface
+- `IIPCEventDescription` interface
 - `IIPCSchema` interface
 - `IPCChannelHandle` class
 - `IPCContract` class
 - `TForeignProvider` type
 - `TIPCContract` type
+- `TIPCJSONSchema` type
 
 ### `@venizia/ardor/remote/react` (4)
 

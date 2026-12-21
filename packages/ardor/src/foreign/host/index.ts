@@ -9,9 +9,13 @@ export type { IForeignLoadContext, IForeignRemote } from '../wire/index.ts';
 export {
   ForeignContract,
   ForeignEvents,
+  type IIPCCommandDescription,
+  type IIPCContractDescription,
+  type IIPCEventDescription,
   type IIPCSchema,
   type ILooseIPCContract,
   type IIPCTypedChannel,
   IPCContract,
   type TIPCContract,
+  type TIPCJSONSchema,
 } from '../ipc/index.ts';

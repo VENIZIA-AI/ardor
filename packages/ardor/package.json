@@ -130,7 +130,8 @@
     "react-dom": "catalog:",
     "size-limit": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
     "@module-federation/runtime": ">=2.9.7",
@@ -226,7 +227,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "7050 B"
+      "limit": "7500 B"
     },
     {
       "path": "dist/foreign/federation/index.js",
@@ -313,7 +314,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "7450 B"
+      "limit": "7850 B"
     },
     {
       "path": "dist/foreign/remote/react/index.js",

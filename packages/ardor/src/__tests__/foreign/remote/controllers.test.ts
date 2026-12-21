@@ -32,9 +32,11 @@ const isBoolean = (value: unknown): value is boolean => {
 const OtherOnlyContract = IPCContract.define({
   contract: {
     version: '1',
+    description: 'A contract whose command only another remote may call.',
     commands: {
       OTHER_ONLY: {
         command: 'test.other_only',
+        description: 'Only the remote named other may call it.',
         response: { schema: schemaOf({ check: isBoolean }) },
         authorize: { remotes: ['other'] },
       },

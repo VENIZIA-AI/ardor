@@ -215,6 +215,7 @@ export interface ILooseIPCContract extends IIPCContract {
       string,
       {
         readonly command: string;
+        readonly description: string;
         readonly request: { readonly args: IIPCSchema<unknown> };
         readonly response: { readonly schema: IIPCSchema<unknown> };
       }
