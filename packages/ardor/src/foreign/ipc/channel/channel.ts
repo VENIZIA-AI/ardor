@@ -32,6 +32,7 @@ import type {
   TIPCMessage,
 } from '../common/types.ts';
 import type { IIPCCommand, IIPCEvent, IIPCScope } from '../contracts/contract.ts';
+import { IPCContract } from '../contracts/contract.ts';
 import { IPCSchema } from '../contracts/schema.ts';
 import type {
   IIPCCommandBinding,
@@ -203,8 +204,9 @@ export class IPCChannel implements IIPCChannel {
     });
   }
 
-  /** Serves a command; a second handler of the same command replaces the first. */
+  /** Serves a command; a second handler of the same command replaces the first. Throws `422 ipc.invalid` for an invalid `scope`. */
   handle(opts: IIPCHandleOptions): void {
+    this.assertScope({ command: opts.command, scope: opts.scope });
     this.commands.set(opts.command, {
       command: opts.command,
       handler: opts.handler,
@@ -214,6 +216,7 @@ export class IPCChannel implements IIPCChannel {
 
   /** Serves a command the way a source feeds it: with its contract entry, whose args this side validates. */
   bind(opts: IIPCCommandBinding): void {
+    this.assertScope({ command: opts.command, scope: opts.scope ?? opts.schema?.scope });
     this.commands.set(opts.command, opts);
   }
 
@@ -430,12 +433,23 @@ export class IPCChannel implements IIPCChannel {
       },
     };
 
+    signal.throwIfAborted();
+
     return binding.handler(context);
   }
 
-  /** What the caller holds here; asked only for a command with a scope. */
+  private assertScope(opts: { command: string; scope: IIPCScope | undefined }): void {
+    if (!IPCContract.isScopeValid({ scope: opts.scope })) {
+      throw IPCErrorFactory.create({
+        code: IPCErrorCodes.INVALID,
+        message: `[IPCChannel] the scope of '${opts.command}' is invalid | see IIPCScope`,
+      });
+    }
+  }
+
+  /** What the caller holds here; asked only for a command with a scope, and never of the host, which is the authority. */
   private async grantsOf(opts: { scope: IIPCScope | undefined }): Promise<readonly string[]> {
-    if (!opts.scope) {
+    if (!opts.scope || this.remote === ForeignScopes.HOST) {
       return [];
     }
 
@@ -452,7 +466,7 @@ export class IPCChannel implements IIPCChannel {
   }): void {
     const { command, scope, granted } = opts;
 
-    if (!scope) {
+    if (!scope || this.remote === ForeignScopes.HOST) {
       return;
     }
 
@@ -460,7 +474,10 @@ export class IPCChannel implements IIPCChannel {
       return granted.includes(value);
     };
 
-    if (scope.mode === IPCScopeModes.ALL ? scope.values.every(has) : scope.values.some(has)) {
+    if (
+      scope.values.length > 0 &&
+      (scope.mode === IPCScopeModes.ALL ? scope.values.every(has) : scope.values.some(has))
+    ) {
       return;
     }
 

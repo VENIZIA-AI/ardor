@@ -33,7 +33,14 @@ foreign-scope:
   data: Nothing stored changes.
 
 foreign-handler-context:
-  symbols: [BaseIPCController.bindRoute, BaseIPCController.bindEvent, IPCChannel.handle, IPCChannel.listen, IPCChannelHandle.listen]
+  symbols:
+    [
+      BaseIPCController.bindRoute,
+      BaseIPCController.bindEvent,
+      IPCChannel.handle,
+      IPCChannel.listen,
+      IPCChannelHandle.listen,
+    ]
   upgrade:
     steps:
       - 'Change each handler from `({ args, remote, signal }) =>` to `({ req }) =>`; read `req.valid("args")`, `req.from` and `req.signal`.'

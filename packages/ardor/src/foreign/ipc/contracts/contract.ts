@@ -109,6 +109,19 @@ const toJsonSchema = (opts: { schema: IIPCSchema; side: 'input' | 'output' }): T
   }
 };
 
+const isScopeValid = (opts: { scope: IIPCScope | undefined }): boolean => {
+  const { scope } = opts;
+
+  return (
+    scope === undefined ||
+    ((scope.mode === undefined || IPCScopeModes.isValid(scope.mode)) &&
+      scope.values.length > 0 &&
+      scope.values.every((value) => {
+        return value.trim() !== '';
+      }))
+  );
+};
+
 const assertDescribed = (opts: { contract: IIPCContract }): void => {
   const { contract } = opts;
   const blank = [
@@ -123,23 +136,17 @@ const assertDescribed = (opts: { contract: IIPCContract }): void => {
     return entry.text.trim() === '';
   });
   const bad = Object.values(contract.commands).filter(({ scope }) => {
-    return (
-      scope &&
-      (scope.values.length === 0 ||
-        scope.values.some((value) => {
-          return value.trim() === '';
-        }))
-    );
+    return !isScopeValid({ scope });
   });
 
   if (bad.length > 0) {
     throw IPCErrorFactory.create({
       code: IPCErrorCodes.INVALID,
-      message: `[IPC] scope.values is empty or has a blank value on ${bad
+      message: `[IPC] scope is invalid on ${bad
         .map((entry) => {
           return entry.command;
         })
-        .join(', ')} | name at least one scope, each with text`,
+        .join(', ')} | see IIPCScope`,
     });
   }
 
@@ -157,6 +164,11 @@ const assertDescribed = (opts: { contract: IIPCContract }): void => {
 
 /** Builds and reads a contract. */
 export class IPCContract {
+  /** True for no scope, or a scope whose `values` are not empty and have no blank text and whose `mode` is absent or a scope mode. */
+  static isScopeValid(opts: { scope: IIPCScope | undefined }): boolean {
+    return isScopeValid(opts);
+  }
+
   /**
    * Answers the same value, typed with its literal names and its schemas, so `TIPCContract` can infer from it.
    * Throws `422 ipc.invalid` when a description of the contract, a command or an event is blank.

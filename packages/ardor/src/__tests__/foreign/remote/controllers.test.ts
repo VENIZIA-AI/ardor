@@ -171,14 +171,14 @@ describe('the IPC controllers of an ARDOR remote', () => {
     expect(received).toEqual(['host', 'dark']);
   });
 
-  test('a scoped command answers 403 to the host: a remote end grants nothing', async () => {
+  test('the host reaches a scoped command of a remote controller: the host is the authority', async () => {
     const parent = await mountRemote({ controllers: [OtherOnlyController] });
 
-    await expectIPCError({
-      task: parent.invoke({ command: OtherOnlyContract.commands.OTHER_ONLY.command }),
-      statusCode: 403,
-      code: 'ipc.command_forbidden',
+    const result = await parent.invoke({
+      command: OtherOnlyContract.commands.OTHER_ONLY.command,
     });
+
+    expect(result).toBe(true);
   });
 
   test('a command no remote controller binds answers 501', async () => {

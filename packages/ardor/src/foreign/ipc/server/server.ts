@@ -268,6 +268,14 @@ export class IPCServer implements IIPCServer {
    */
   connect(opts: IIPCServerConnectOptions): IIPCChannel {
     const { remote, transport } = opts;
+
+    if (remote === ForeignScopes.HOST) {
+      throw IPCErrorFactory.create({
+        code: IPCErrorCodes.INVALID,
+        message: `[IPCServer] '${remote}' is the shell's name | name the remote otherwise`,
+      });
+    }
+
     const merged = IPCServer.merge({ sources: this.sources });
     const commands: IIPCHandlerSource = this.isDescribing
       ? {
@@ -460,7 +468,7 @@ export class IPCServer implements IIPCServer {
     return async ({ from }) => {
       const held = await grants.resolve({ from, to: ForeignScopes.HOST });
 
-      return held.filter((value) => {
+      return [...new Set(held)].filter((value) => {
         return used.has(value);
       });
     };

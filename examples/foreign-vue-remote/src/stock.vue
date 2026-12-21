@@ -19,8 +19,8 @@ const token = ref('');
 
 const stop = channel.listen({
   event: ShellEvents.THEME_CHANGED,
-  handler: ({ data }) => {
-    theme.value = data.mode;
+  handler: ({ req }) => {
+    theme.value = req.valid('data').mode;
   },
 });
 
