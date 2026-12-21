@@ -141,7 +141,7 @@ export class IPCContract {
     return opts.contract;
   }
 
-  /** Answers the contract as plain JSON (throws like \`define\` on a blank description): names, descriptions and the JSON Schema of every schema, no function inside. */
+  /** Answers the contract as plain JSON (throws like `define` on a blank description): names, descriptions and the JSON Schema of every schema, no function inside. */
   static describe(opts: { contract: IIPCContract }): IIPCContractDescription {
     const { contract } = opts;
 

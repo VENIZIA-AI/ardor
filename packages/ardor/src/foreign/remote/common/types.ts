@@ -1,6 +1,7 @@
 import type { TConstValue, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IPCServerKeys } from '../../ipc/common/keys.ts';
 import type { IIPCChannel } from '../../ipc/common/types.ts';
+import type { IIPCContract } from '../../ipc/contracts/contract.ts';
 import type { IIPCServer } from '../../ipc/server/server.ts';
 import type { IForeignMountOptions } from '../../wire/common/types.ts';
 import type { ForeignStatuses } from './constants/index.ts';
@@ -34,8 +35,10 @@ export interface IForeignDoMountOptions extends IForeignMountOptions {
 export interface IForeignApplicationFromOptions {
   name: string;
   expose: string;
-  /** The version of the contract the remote was built against. */
+  /** The version of the contract the remote was built against; used only when `contract` is absent. */
   contractVersion?: string;
+  /** The contract the remote exposes: its `version` is the contract version, and the host reads its description. */
+  contract?: IIPCContract;
   /** Answers whether the user may leave the remote; the host asks before it navigates away. Without it the user may always leave. */
   canLeave?: () => TValueOrPromise<boolean>;
   /** Makes one application; called once for each container the host renders into. */
@@ -67,8 +70,10 @@ export interface IForeignArdorRenderOptions<A extends IForeignArdorApplication> 
 export interface IForeignApplicationFromArdorOptions<A extends IForeignArdorApplication> {
   name: string;
   expose: string;
-  /** The version of the contract the remote was built against. */
+  /** The version of the contract the remote was built against; used only when `contract` is absent. */
   contractVersion?: string;
+  /** The contract the remote exposes: its `version` is the contract version, and the host reads its description. */
+  contract?: IIPCContract;
   /** Answers whether the user may leave the remote; the host asks before it navigates away. Without it the user may always leave. */
   canLeave?: () => TValueOrPromise<boolean>;
   createApplication: () => A;

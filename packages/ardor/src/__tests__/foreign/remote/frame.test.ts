@@ -1,7 +1,11 @@
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { afterAll, afterEach, beforeAll, describe, expect, mock, test } from 'bun:test';
 import { IPCChannel } from '../../../foreign/ipc/channel/channel.ts';
-import { IPCChannelStatuses, IPCPortMessageTypes } from '../../../foreign/ipc/index.ts';
+import {
+  IPCChannelStatuses,
+  IPCContract,
+  IPCPortMessageTypes,
+} from '../../../foreign/ipc/index.ts';
 import { PortIPCTransport } from '../../../foreign/ipc/transports/port.transport.ts';
 import { ForeignCommands, ForeignFrame } from '../../../foreign/remote/index.ts';
 import { ForeignFrameMessageTypes } from '../../../foreign/wire/index.ts';
@@ -73,6 +77,35 @@ describe('ForeignFrame.connect', () => {
 
     expect(channel.status).toBe(IPCChannelStatuses.CONNECTED);
     expect(channel.remote).toBe('host');
+    channel.close({ reason: 'HOST_CLOSED' });
+  });
+
+  test('takes the contract version from a contract and serves its description', async () => {
+    framed();
+
+    const contract = IPCContract.define({
+      contract: { version: '5', description: 'the page contract', commands: {}, events: {} },
+    });
+    const connecting = ForeignFrame.connect({ contract, contractVersion: '3' });
+    const pair = new MessageChannel();
+
+    expect(posted).toEqual([{ type: ForeignFrameMessageTypes.CONNECT, contractVersion: '5' }]);
+
+    deliver({
+      data: { type: ForeignFrameMessageTypes.CONNECTED },
+      source: fakeParent,
+      ports: [pair.port2],
+    });
+
+    const channel = await connecting;
+    const host = new IPCChannel({
+      remote: 'frame',
+      transport: new PortIPCTransport({ port: pair.port1 }),
+    });
+
+    const result6 = await host.invoke({ command: ForeignCommands.DESCRIBE });
+    expect(result6).toEqual(IPCContract.describe({ contract }));
+    host.close({ reason: 'HOST_CLOSED' });
     channel.close({ reason: 'HOST_CLOSED' });
   });
 
