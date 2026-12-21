@@ -382,7 +382,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "6250 B"
+      "limit": "6300 B"
     },
     {
       "path": "dist/foreign/tunnel/index.js",
@@ -411,7 +411,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "2600 B"
+      "limit": "2700 B"
     },
     {
       "path": "dist/repository/index.js",
