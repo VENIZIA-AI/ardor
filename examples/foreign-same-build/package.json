@@ -1,0 +1,43 @@
+{
+  "name": "foreign-same-build",
+  "version": "0.0.0",
+  "private": true,
+  "description": "An ARDOR shell with a hash router that loads two ARDOR modules built in the same bundle, by local import, each with a router of its own",
+  "type": "module",
+  "imports": {
+    "#src/*.json": "./src/*.json",
+    "#src/*": "./src/*.js"
+  },
+  "scripts": {
+    "server:dev": "vite --config .configs/builders/vite.config.ts",
+    "compile": "sh scripts/compile.sh",
+    "typecheck": "bun check --no-pretty -p tsconfig.json",
+    "lint": "bun --config=.configs/linters/lint.toml lint --no-script --max-warnings=0",
+    "lint:fix": "bun --config=.configs/linters/lint.toml lint --no-script --fix",
+    "fmt": "bun --config=../../.configs/formatters/fmt.toml fmt --no-script",
+    "test": "NODE_ENV=test bun test --max-concurrency=10 --preload ./src/__tests__/setup.ts",
+    "clean": "sh scripts/clean.sh"
+  },
+  "dependencies": {
+    "@venizia/ardor": "workspace:*",
+    "@venizia/ignis-helpers": "catalog:",
+    "@venizia/ignis-inversion": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router-dom": "catalog:",
+    "reflect-metadata": "catalog:"
+  },
+  "devDependencies": {
+    "@happy-dom/global-registrator": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@venizia/dev-configs": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  },
+  "engines": {
+    "bun": ">=1.5"
+  }
+}

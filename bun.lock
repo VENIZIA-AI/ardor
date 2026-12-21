@@ -141,6 +141,29 @@
         "vite": "catalog:",
       },
     },
+    "examples/foreign-same-build": {
+      "name": "foreign-same-build",
+      "version": "0.0.0",
+      "dependencies": {
+        "@venizia/ardor": "workspace:*",
+        "@venizia/ignis-helpers": "catalog:",
+        "@venizia/ignis-inversion": "catalog:",
+        "react": "catalog:",
+        "react-dom": "catalog:",
+        "react-router-dom": "catalog:",
+        "reflect-metadata": "catalog:",
+      },
+      "devDependencies": {
+        "@happy-dom/global-registrator": "catalog:",
+        "@types/bun": "catalog:",
+        "@types/react": "catalog:",
+        "@types/react-dom": "catalog:",
+        "@venizia/dev-configs": "catalog:",
+        "@vitejs/plugin-react": "catalog:",
+        "typescript": "catalog:",
+        "vite": "catalog:",
+      },
+    },
     "examples/foreign-svelte-remote": {
       "name": "foreign-svelte-remote",
       "version": "0.0.0",
@@ -1280,6 +1303,8 @@
     "foreign-preact-remote": ["foreign-preact-remote@workspace:examples/foreign-preact-remote"],
 
     "foreign-remote": ["foreign-remote@workspace:examples/foreign-remote"],
+
+    "foreign-same-build": ["foreign-same-build@workspace:examples/foreign-same-build"],
 
     "foreign-svelte-remote": ["foreign-svelte-remote@workspace:examples/foreign-svelte-remote"],
 
