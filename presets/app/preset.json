@@ -38,7 +38,7 @@
     "vite": "catalog:"
   },
   "peers": {
-    "@venizia/dev-configs": "^0.5.2-0",
+    "@venizia/dev-configs": "^0.5.2-1",
     "@venizia/ignis-boot": "peer:",
     "@venizia/ignis-connectors": "peer:",
     "@venizia/ignis-filter": "peer:",
