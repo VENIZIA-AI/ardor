@@ -70,6 +70,7 @@ A login or payment page that the frame opens in a new tab inherits the sandbox, 
 | `timeout` | 10 seconds | The wait for the page's own calls. |
 | `rateLimit` | 100 a second | The most calls and events the host may send. |
 | `onError` | logged | Gets errors that have no caller to reply to. |
+| `tunnel` | none | `ForeignTunnel.serve({ accept, onOpen })` from `@venizia/ardor/remote/tunnel`; needs `contract` and `canFrameTunnel: true` on the shell. |
 
 ## Heartbeat
 
@@ -123,7 +124,7 @@ Set `isFullyIsolated: true` for content you do not trust at all. The sandbox is 
 - A login inside the page does not work. It has no cookies and no storage.
 - Its module scripts, fonts and other fetches need CORS (`Access-Control-Allow-Origin`), because the origin is `null`. Answer with `*` rather than echoing `null`.
 - Do not give such a page a privileged command. The host knows only that the message came from the frame's window. The shell grants a frame the scopes its provider answers for the frame's list name: grant a frame only scopes of commands that are safe for an untrusted page. A frame's handshake contract is parsed with `IPCDescription.parse` and capped at 1 MiB by default (`describe.maxSize`), and the frame reads only the shell via `foreign.describe` unless the host sets `describe: { use: true, canFrameSeeRemotes: true }`.
-- A framed page can neither open nor take a tunnel yet (`403 ipc.command_forbidden`).
+- Tunnels are off by default for frames (`403 ipc.command_forbidden` before any target lookup); enable `canFrameTunnel: true` only for frames you trust to talk to other remotes.
 - The host's `frame-src` must still list the frame's URL. A `url` on the host's own origin is still refused, because with `POPUPS_TO_ESCAPE_SANDBOX` a popup would get the host's whole origin.
 
 Tested in Chrome and Firefox, not in WebKit.

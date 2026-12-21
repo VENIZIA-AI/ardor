@@ -33,6 +33,7 @@ Use this page to look up defaults, fixed limits, error codes and what is not bui
 | Scopes granted to a remote | none (scoped commands answer `403`) | `grants` | `IPCComponent`, `IPCServer` |
 | Remote-to-remote tunnels | off | `tunnel` (`IPCTunnels.with()`) | `IPCComponent`, `IPCServer`; `ForeignApplication.from` / `fromArdor` |
 | Wait for caller's `HELLO` on a tunnel | 10 seconds | `ticketTimeout` | `IPCTunnels.with({ ticketTimeout })` |
+| Let framed pages open or take tunnels | `false` (off; `403` before lookup) | `canFrameTunnel` | `IPCTunnels.with({ canFrameTunnel })` |
 
 ## Fixed values
 
@@ -47,7 +48,7 @@ Use this page to look up defaults, fixed limits, error codes and what is not bui
 | Text of a frame's error in the host's log | 1000 characters, no control characters | A frame cannot forge a log line or fill the log. |
 | The origin of a frame's `url` | Never the host's | A page on the host's origin escapes the sandbox. |
 | Built-in discovery command | `foreign.describe` (`ForeignCommands.DESCRIBE`) | Fixed wire name served by the host to remotes, beside `foreign.check_leave`. |
-| Built-in tunnel commands | `foreign.tunnel`, `foreign.tunnel_offer`, `foreign.tunnel_close` (`IPCTunnelNames`) | Fixed wire names used by the shell and remotes to open and close tunnels. |
+| Built-in tunnel commands | `foreign.tunnel`, `foreign.tunnel_offer`, `foreign.tunnel_close` (`IPCTunnelNames`) | Fixed wire names used by the shell and remotes to open and close tunnels. Over a frame's wire the tunnel's port crosses in an explicit transfer list set by these two built-ins only; nothing scans args or results. |
 
 ## Error codes
 
@@ -72,7 +73,7 @@ Errors carry a `normalized.code`. They cross the [channel](./ipc) with their cod
 | `foreign.application_not_mounted` | 409 | An unmount while the application is not mounted |
 | `ipc.channel_closed` | 503 | The channel is closed, or closes while a call waits |
 | `ipc.command_unknown` | 501 | No handler serves the command |
-| `ipc.command_forbidden` | 403 | The remote is not granted the `scope` of the command, or a tunnel is denied (no matching grant, unscoped command on a tunnel, frame, or callee without `tunnel`) |
+| `ipc.command_forbidden` | 403 | The remote is not granted the `scope` of the command, or a tunnel is denied (no matching grant, unscoped command on a tunnel, frame with `canFrameTunnel` off, or callee without `tunnel`) |
 | `ipc.handler_failed` | 500 | The handler threw. The caller gets a fixed text, never the handler's |
 | `ipc.timeout` | 504 | No answer in time |
 | `ipc.cancelled` | 499 | The `signal` of the call aborted |
@@ -93,11 +94,10 @@ Errors carry a `normalized.code`. They cross the [channel](./ipc) with their cod
 | `@venizia/ardor/host`, `@venizia/ardor/remote` | `IPCScopeModes`, `IIPCScope` |
 | `@venizia/ardor/remote` | `TForeignTunnelServe` |
 | `@venizia/ardor/tunnel` | `IPCTunnels`, `IPCTunnelNames`, `IIPCTunnels`, `IIPCTunnelsContext`, `IIPCTunnelAnswer`, `TIPCTunnelsFactory` |
-| `@venizia/ardor/remote/tunnel` | `ForeignTunnel`, `IPCTunnelNames`, `IForeignTunnelOpened`, `IForeignTunnelOpenOptions`, `IForeignTunnelServeOptions` |
+| `@venizia/ardor/remote/tunnel` | `ForeignTunnel`, `IPCTunnelNames`, `IForeignTunnelHandle`, `IForeignTunnelOpened`, `IForeignTunnelOpenOptions`, `IForeignTunnelServeOptions` |
 
 ## Not built
 
 - `ForeignApplication.fromBridge`, a helper for the Module Federation bridge.
 - A fallback stylesheet for browsers without `@scope`.
 - Persistence of remote contract descriptions (kept in memory only while a channel is open).
-- Tunnels to or from framed pages (refused with `403`).
