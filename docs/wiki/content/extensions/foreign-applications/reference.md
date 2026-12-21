@@ -27,6 +27,8 @@ Use this page to look up defaults, fixed limits, error codes and what is not bui
 | Heartbeat of a frame | off | `heartbeat` | `ForeignComponent`, `ForeignFrame.remote` (the entry wins) |
 | Heartbeat interval | 30 seconds | `heartbeat.interval` | as `heartbeat` |
 | Heartbeat timeout | 90 seconds (three intervals) | `heartbeat.timeout` | as `heartbeat` |
+| Serve `foreign.describe` on host channels | `{ use: true }` (on) | `describe` | `IPCComponent`, `IPCServer` |
+| Let frames read other remotes in `foreign.describe` | `false` (off) | `describe.canFrameSeeRemotes` | `IPCComponent`, `IPCServer` |
 
 ## Fixed values
 
@@ -40,6 +42,9 @@ Use this page to look up defaults, fixed limits, error codes and what is not bui
 | Top navigation by a frame | Never allowed | A frame that moves the host's window undoes the sandbox. |
 | Text of a frame's error in the host's log | 1000 characters, no control characters | A frame cannot forge a log line or fill the log. |
 | The origin of a frame's `url` | Never the host's | A page on the host's origin escapes the sandbox. |
+| Built-in discovery command | `foreign.describe` (`ForeignCommands.DESCRIBE`) | Fixed wire name served beside `foreign.check_leave`. |
+| Max length of a remote's `foreign.describe` answer | 65 536 characters (as JSON text) | A frame is untrusted and its answer can be shown to other remotes. |
+| Output file of `foreignContract` | `foreign-contract.json` | Fixed name in the build output, without `callers`. |
 
 ## Error codes
 
@@ -51,7 +56,7 @@ Errors carry a `normalized.code`. They cross the [channel](./ipc) with their cod
 | `foreign.list_unreadable` | 502 | The list function throws or returns a bad entry; `cause` holds the first error |
 | `foreign.load_failed` | 502 | Every try to load the remote failed; `cause` holds the last error |
 | `foreign.provider_invalid` | 502 | The module exports no function, or the function returns no `{ render, destroy }` |
-| `foreign.contract_mismatch` | 409 | The remote states another `contractVersion` than its list entry |
+| `foreign.contract_mismatch` | 409 | The remote states another `contractVersion` (or `contract.version`) than its list entry |
 | `foreign.stylesheet_unreadable` | 502 | A stylesheet of the remote cannot load; no `<link>` is left |
 | `foreign.container_taken` | 409 | The host rendered the remote into a container that already holds it |
 | `foreign.frame_unreachable` | 504 | A frame did not connect in time or stopped answering |
@@ -68,7 +73,7 @@ Errors carry a `normalized.code`. They cross the [channel](./ipc) with their cod
 | `ipc.handler_failed` | 500 | The handler threw. The caller gets a fixed text, never the handler's |
 | `ipc.timeout` | 504 | No answer in time |
 | `ipc.cancelled` | 499 | The `signal` of the call aborted |
-| `ipc.invalid` | 422 | Args or event data do not match their schema. A remote checks args only. |
+| `ipc.invalid` | 422 | Args or event data do not match their schema (a remote checks args only), a contract/command/event `description` is blank, or a remote's `foreign.describe` answer has the wrong shape or is too large |
 | `ipc.rate_limited` | 429 | A call went over the channel limit. An event over it is dropped. |
 | `ipc.command_duplicate` | 500 | A command is bound twice |
 | `ipc.controller_invalid` | 500 | A controller is not a `BaseIPCController` |
@@ -78,3 +83,5 @@ Errors carry a `normalized.code`. They cross the [channel](./ipc) with their cod
 
 - `ForeignApplication.fromBridge`, a helper for the Module Federation bridge.
 - A fallback stylesheet for browsers without `@scope`.
+- A dev-server route or custom `fileName` option for `foreignContract`.
+- Persistence of discovered remote descriptions (kept in memory only while a channel is open).
