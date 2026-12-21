@@ -388,6 +388,7 @@ describe('ForeignFrame.remote', () => {
     expect(result5).toMatchObject({ statusCode: 422 });
     expect(frame.posted[0]?.data).toMatchObject({
       type: ForeignFrameMessageTypes.CONNECT_ERROR,
+      code: 'ipc.invalid',
       message: '[test] wrong shape',
     });
     expect(frame.posted[0]?.ports).toHaveLength(0);
@@ -417,7 +418,10 @@ describe('ForeignFrame.remote', () => {
       statusCode: 409,
       normalized: { code: 'foreign.contract_mismatch' },
     });
-    expect(frame.posted[0]?.data).toMatchObject({ type: ForeignFrameMessageTypes.CONNECT_ERROR });
+    expect(frame.posted[0]?.data).toMatchObject({
+      type: ForeignFrameMessageTypes.CONNECT_ERROR,
+      code: 'foreign.contract_mismatch',
+    });
     expect(frame.posted[0]?.ports).toHaveLength(0);
   });
 

@@ -120,9 +120,7 @@ export class ForeignMount {
           ? {
               transport: ends.transport,
               onContract: ({ contract }: { contract: unknown }) => {
-                return contract === undefined || !ipc
-                  ? undefined
-                  : ipc.register({ channel: ends.parent, description: contract });
+                return ipc?.register({ channel: ends.parent, description: contract });
               },
               rateLimit: entry.rateLimit ?? ipc?.rateLimit,
               heartbeat: opts.heartbeat,

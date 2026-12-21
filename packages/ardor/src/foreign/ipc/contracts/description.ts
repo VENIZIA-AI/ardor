@@ -104,7 +104,7 @@ export class IPCDescription {
   static parse(opts: { value: unknown; maxSize?: ISize }): IIPCContractDescription {
     const maxBytes = SizeMultipliers.requireBytes({
       size: opts.maxSize ?? DEFAULT_MAX_SIZE,
-      name: 'IPCContract.parse maxSize',
+      name: 'IPCDescription.parse maxSize',
     });
     const description = IPCDescription.read({ value: opts.value, maxBytes });
 
@@ -132,7 +132,11 @@ export class IPCDescription {
       return undefined;
     }
 
-    if (text === undefined || new TextEncoder().encode(text).byteLength > opts.maxBytes) {
+    if (
+      text === undefined ||
+      text.length > opts.maxBytes ||
+      new TextEncoder().encode(text).byteLength > opts.maxBytes
+    ) {
       return undefined;
     }
 

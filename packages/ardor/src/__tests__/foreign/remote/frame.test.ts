@@ -99,6 +99,39 @@ describe('ForeignFrame.connect', () => {
     await rejectionOf({ task: connecting });
   });
 
+  test('rejects with 422 when the host refuses the contract as invalid', async () => {
+    framed();
+
+    const connecting = ForeignFrame.connect();
+
+    deliver({
+      data: {
+        type: ForeignFrameMessageTypes.CONNECT_ERROR,
+        code: 'ipc.invalid',
+        message: 'wrong shape',
+      },
+      source: fakeParent,
+    });
+
+    const result6 = await rejectionOf({ task: connecting });
+    expect(result6).toMatchObject({
+      statusCode: 422,
+      normalized: { code: 'ipc.invalid' },
+    });
+  });
+
+  test('a contract that cannot be described rejects before it says CONNECT or starts a timer', async () => {
+    framed();
+
+    const blank = { version: '1', description: ' ', commands: {}, events: {} };
+
+    const result7 = await rejectionOf({ task: ForeignFrame.connect({ contract: blank }) });
+    expect(result7).toMatchObject({
+      statusCode: 422,
+    });
+    expect(posted).toEqual([]);
+  });
+
   test('ignores a message that does not come from the parent', async () => {
     framed();
 

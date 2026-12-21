@@ -277,6 +277,14 @@ describe('IPCDescription.parse', () => {
     }).toThrow(expect.objectContaining({ statusCode: 422 }));
   });
 
+  test('refuses a text longer than maxSize without needing its bytes', () => {
+    const long = { ...valid, description: 'x'.repeat(5_000) };
+
+    expect(() => {
+      return IPCDescription.parse({ value: long, maxSize: { value: 1, unit: SizeUnits.KILOBYTE } });
+    }).toThrow(expect.objectContaining({ statusCode: 422 }));
+  });
+
   test('refuses a value that is not JSON', () => {
     const cycle: Record<string, unknown> = { ...valid };
 

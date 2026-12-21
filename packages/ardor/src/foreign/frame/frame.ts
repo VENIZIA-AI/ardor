@@ -260,7 +260,10 @@ class FrameConnection {
     if (error !== undefined) {
       const refusal: IForeignFrameConnectErrorMessage = {
         type: ForeignFrameMessageTypes.CONNECT_ERROR,
-        code: ForeignErrorCodes.CONTRACT_MISMATCH,
+        code: String(
+          Reflect.get(Object(Reflect.get(Object(error), 'normalized')), 'code') ??
+            ForeignErrorCodes.CONTRACT_MISMATCH,
+        ),
         message: String(Reflect.get(Object(error), 'message')),
       };
 

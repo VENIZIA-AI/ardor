@@ -55,7 +55,7 @@ export interface IForeignDestroyOptions {
 export interface IForeignProvider {
   /**
    * The contract the remote states, as `IPCContract.describe` writes it (callers included). Before it renders, the host
-   * reads it (`IPCContract.parse`), compares its version with the list entry's and keeps it in its server. A relay provider
+   * reads it (`IPCDescription.parse`), compares its version with the list entry's and keeps it in its server. A relay provider
    * leaves it out: its page states the contract in its handshake.
    */
   contract?: unknown;

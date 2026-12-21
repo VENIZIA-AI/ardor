@@ -182,9 +182,12 @@ export interface IIPCServer {
   describe(): IIPCServerDescription;
   /**
    * Reads the contract a remote stated (`IPCDescription.parse`, capped by `describe.maxSize`) and keeps it under the
-   * remote's name until `channel` closes; answers what it kept. Throws `422 ipc.invalid` for a wrong shape or a text too large.
+   * remote's name until `channel` closes; answers what it kept. An `undefined` description (a page that reloaded without a contract) drops the one kept before. Throws `422 ipc.invalid` for a wrong shape or a text too large.
    */
-  register(opts: { channel: IIPCChannel; description: unknown }): IIPCContractDescription;
+  register(opts: {
+    channel: IIPCChannel;
+    description: unknown;
+  }): IIPCContractDescription | undefined;
   /** Closes every channel with `HOST_CLOSED`. */
   close(): void;
 }
@@ -368,8 +371,18 @@ export class IPCServer implements IIPCServer {
    * Reads the contract a remote stated (`IPCDescription.parse`, capped by `describe.maxSize`) and keeps it under the
    * remote's name until `channel` closes; answers what it kept. Throws `422 ipc.invalid` for a wrong shape or a text too large.
    */
-  register(opts: { channel: IIPCChannel; description: unknown }): IIPCContractDescription {
+  register(opts: {
+    channel: IIPCChannel;
+    description: unknown;
+  }): IIPCContractDescription | undefined {
     const { channel } = opts;
+
+    if (opts.description === undefined) {
+      this.descriptions.delete(channel);
+
+      return undefined;
+    }
+
     const description = IPCDescription.parse({ value: opts.description, maxSize: this.maxSize });
 
     if (channel.status !== IPCChannelStatuses.CLOSED) {

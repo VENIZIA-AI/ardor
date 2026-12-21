@@ -402,6 +402,26 @@ describe('a frame remote', () => {
     });
   });
 
+  test('a handshake without a contract drops the one the frame stated before it reloaded', async () => {
+    const server = new IPCServer({ contract: ShellContract });
+    const state: { render?: IForeignRenderOptions } = {};
+    const provider: IForeignProvider = {
+      isRelay: true,
+      render: (render: IForeignRenderOptions) => {
+        state.render = render;
+        render.onContract?.({ contract: IPCContract.describe({ contract: ShopContract }) });
+      },
+      destroy: () => {},
+    };
+
+    await mountAll({ server, providers: { shop: provider }, remote: 'shop' });
+    expect(Object.keys(server.describe().remotes)).toEqual(['shop']);
+
+    state.render?.onContract?.({ contract: undefined });
+
+    expect(server.describe().remotes).toEqual({});
+  });
+
   test('a handshake with a wrong shape is refused by onContract with 422', async () => {
     const server = new IPCServer({ contract: ShellContract });
     const refused: unknown[] = [];
