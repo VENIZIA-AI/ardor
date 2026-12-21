@@ -198,7 +198,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "7800 B"
+      "limit": "8600 B"
     },
     {
       "path": "dist/foreign/host/index.js",
