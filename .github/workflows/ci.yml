@@ -248,6 +248,10 @@ jobs:
       - name: Browser test of the same-build modules
         run: make e2e-same-build
 
+      - name: Spike, the location bridge shapes
+        if: always()
+        run: make e2e-bridge-spike
+
       - name: Browser test of the Quickstart app
         run: make e2e-quickstart
 

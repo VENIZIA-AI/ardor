@@ -5,7 +5,7 @@ TEST_TARGETS := $(addprefix test-,$(PACKAGES))
 PURITY_TARGETS := $(addprefix purity-,$(PACKAGES))
 CLEAN_INSTALL_TARGETS := $(addprefix clean-install-,$(PACKAGES))
 
-.PHONY: test test-examples e2e-foreign e2e-frame e2e-same-build e2e-quickstart e2e-vue e2e-svelte e2e-preact test-scripts gates gates-refreshed links-check copies-check purity purity-test clean-install layer-check cycles-check \
+.PHONY: test test-examples e2e-foreign e2e-frame e2e-same-build e2e-bridge-spike e2e-quickstart e2e-vue e2e-svelte e2e-preact test-scripts gates gates-refreshed links-check copies-check purity purity-test clean-install layer-check cycles-check \
         size-check $(TEST_TARGETS) $(PURITY_TARGETS) $(CLEAN_INSTALL_TARGETS)
 
 # ----------------------------------------------------------------------------
@@ -44,6 +44,15 @@ e2e-frame:
 e2e-same-build:
 	@echo "🌐 Testing the same-build modules in $${E2E_ENGINE:-chrome}..."
 	@bun test ./scripts/e2e/same-build.e2e.ts
+
+# SPIKE (not merged): the same-build suite and a react-admin module under each bridge shape. Runs every file and shape; fails if any did.
+e2e-bridge-spike:
+	@rc=0; for shape in A B; do \
+	  echo "🌐 Bridge spike, shape $$shape: the same-build suite"; \
+	  SAME_BUILD_SHAPE=$$shape bun test ./scripts/e2e/same-build.e2e.ts || rc=1; \
+	  echo "🌐 Bridge spike, shape $$shape: react-admin"; \
+	  SAME_BUILD_SHAPE=$$shape bun test ./scripts/e2e/same-build-bridge.e2e.ts || rc=1; \
+	done; exit $$rc
 
 # The Quickstart example (scripts/e2e/quickstart.e2e.ts): the stub API on :3100, the app from vite dev (:5173) and from
 # vite build + preview (:4173); E2E_ENGINE as for e2e-frame. Needs a build.

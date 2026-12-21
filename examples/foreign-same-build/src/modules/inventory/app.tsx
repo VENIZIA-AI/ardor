@@ -1,5 +1,7 @@
 import { type ReactElement, useEffect, useState } from 'react';
 
+import { type INavigation, readBridge, syncRoute } from '#src/bridge/navigation';
+import { BridgeRouter } from '#src/bridge/router';
 import {
   type InventoryContract,
   ShellCommands,
@@ -7,7 +9,15 @@ import {
   ShellModules,
 } from '#src/contract';
 import { IPCChannelHook } from '@venizia/ardor/remote/react';
-import { createHashRouter, Link, RouterProvider, useParams } from 'react-router-dom';
+import {
+  createHashRouter,
+  createMemoryRouter,
+  Link,
+  Route,
+  RouterProvider,
+  Routes,
+  useParams,
+} from 'react-router-dom';
 
 const useShell = IPCChannelHook.create<{
   source: typeof InventoryContract;
@@ -60,24 +70,14 @@ const Item = (): ReactElement => {
   );
 };
 
-/**
- * The module's own routes: a hash router on the same hash as the shell's, with `basePath` as its basename. This is what
- * react-admin does when it is not inside a router, and a module is a separate React root, so it never is.
- */
-export const InventoryApp = (props: { basePath: string }): ReactElement => {
-  const [mount] = useState(() => {
-    mounts += 1;
+const routes = [
+  { path: '/', element: <List /> },
+  { path: '/items/:id', element: <Item /> },
+];
 
-    return mounts;
-  });
+const OwnRouter = (props: { basePath: string }): ReactElement => {
   const [router] = useState(() => {
-    return createHashRouter(
-      [
-        { path: '/', element: <List /> },
-        { path: '/items/:id', element: <Item /> },
-      ],
-      { basename: props.basePath },
-    );
+    return createHashRouter(routes, { basename: props.basePath });
   });
 
   useEffect(() => {
@@ -86,10 +86,57 @@ export const InventoryApp = (props: { basePath: string }): ReactElement => {
     };
   }, [router]);
 
+  return <RouterProvider router={router} />;
+};
+
+/** Shape B: a memory data router, kept in step with the host by `syncRoute`. */
+const SyncedRouter = (props: { basePath: string; navigation: INavigation }): ReactElement => {
+  const { basePath, navigation } = props;
+  const [router] = useState(() => {
+    return createMemoryRouter(routes, {
+      basename: basePath,
+      initialEntries: [`${basePath}${navigation.path}`],
+    });
+  });
+
+  useEffect(() => {
+    const stop = syncRoute({ navigation, router });
+
+    return () => {
+      stop();
+      router.dispose();
+    };
+  }, [router, navigation]);
+
+  return <RouterProvider router={router} />;
+};
+
+export const InventoryApp = (props: {
+  basePath: string;
+  props?: Record<string, unknown>;
+}): ReactElement => {
+  const [mount] = useState(() => {
+    mounts += 1;
+
+    return mounts;
+  });
+  const { navigation, shape } = readBridge(props.props);
+
   return (
     <section data-module="inventory">
       <p>Mount {mount} of inventory</p>
-      <RouterProvider router={router} />
+      {navigation && shape === 'A' ? (
+        <BridgeRouter navigation={navigation} basePath={props.basePath}>
+          <Routes>
+            <Route path="/" element={<List />} />
+            <Route path="/items/:id" element={<Item />} />
+          </Routes>
+        </BridgeRouter>
+      ) : navigation && shape === 'B' ? (
+        <SyncedRouter basePath={props.basePath} navigation={navigation} />
+      ) : (
+        <OwnRouter basePath={props.basePath} />
+      )}
     </section>
   );
 };

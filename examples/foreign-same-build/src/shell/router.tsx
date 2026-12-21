@@ -10,6 +10,7 @@ export const router = createHashRouter([
     children: [
       { path: 'inventory/*', element: <ModulePage remote="inventory" /> },
       { path: 'billing/*', element: <ModulePage remote="billing" /> },
+      { path: 'admin/*', element: <ModulePage remote="admin" /> },
       { path: 'settings', element: <SettingsPage /> },
     ],
   },

@@ -26,6 +26,8 @@ const { SAME_BUILD_DIR, SAME_BUILD_URL, SERVER_TIMEOUT } = E2EServers;
 const TEST_TIMEOUT = 60_000;
 const STEP_TIMEOUT = 5000;
 const ENGINE = E2EEngine.NAME;
+// SPIKE: the bridge shape the shell passes to the modules: 'A' (declarative router), 'B' (memory data router); empty is the module's own router.
+const SHAPE = process.env.SAME_BUILD_SHAPE ?? '';
 
 let pageErrors: string[] = [];
 const notices: string[] = [];
@@ -101,7 +103,7 @@ const hash = (): string => {
 /** Opens the shell on a hash route in a fresh document, so the state of an earlier test is gone. */
 const open = async (route: string): Promise<void> => {
   await page.goto('about:blank');
-  await page.goto(`${SAME_BUILD_URL}#${route}`);
+  await page.goto(`${SAME_BUILD_URL}${SHAPE ? `?shape=${SHAPE}` : ''}#${route}`);
 };
 
 interface IScreen {
@@ -186,7 +188,7 @@ const expectScreen = async (opts: { label: string; screen: IScreen }): Promise<v
   expect(problems, `${opts.label}: what the user does not see`).toEqual([]);
 };
 
-describe(`same-build modules under a hash shell in ${ENGINE}`, () => {
+describe(`same-build modules under a hash shell in ${ENGINE}, shape ${SHAPE || 'own'}`, () => {
   test(
     'a deep link opens a route inside a module',
     async () => {

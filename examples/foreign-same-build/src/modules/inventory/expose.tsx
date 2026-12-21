@@ -12,8 +12,8 @@ export default ForeignApplication.fromArdor({
     return new InventoryApplication();
   },
   render: ForeignReact.render({
-    component: ({ basePath }) => {
-      return <InventoryApp basePath={basePath} />;
+    component: ({ basePath, props }) => {
+      return <InventoryApp basePath={basePath} props={props} />;
     },
   }),
 });

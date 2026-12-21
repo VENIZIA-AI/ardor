@@ -1,5 +1,6 @@
-import { type ReactElement, useState } from 'react';
+import { type ReactElement, useMemo, useState } from 'react';
 
+import { useShellNavigation } from '#src/bridge/host';
 import { ForeignHostProvider } from '@venizia/ardor';
 import { ForeignChannelHook, ForeignOutlet } from '@venizia/ardor/host';
 import { Link, Outlet, useLocation, useParams } from 'react-router-dom';
@@ -40,6 +41,7 @@ export const ShellLayout = (): ReactElement => {
         <nav>
           <Link to={`/merchant/${merchantId}/inventory`}>Inventory</Link>{' '}
           <Link to={`/merchant/${merchantId}/billing`}>Billing</Link>{' '}
+          <Link to={`/merchant/${merchantId}/admin`}>Admin</Link>{' '}
           <Link to={`/merchant/${merchantId}/settings`}>Settings</Link>{' '}
           <Link to={`/merchant/${merchantId}/inventory/items/9`}>
             Shell link to inventory item 9
@@ -60,6 +62,12 @@ export const ModulePage = (props: { remote: string }): ReactElement => {
   const channel = useModuleChannel();
   const [answer, setAnswer] = useState('');
   const other = props.remote === 'inventory' ? 'billing' : 'inventory';
+  const basePath = `/merchant/${merchantId}/${props.remote}`;
+  const navigation = useShellNavigation({ basePath });
+  const shape = new URLSearchParams(globalThis.location.search).get('shape') ?? undefined;
+  const remoteProps = useMemo(() => {
+    return { navigation, shape };
+  }, [navigation, shape]);
 
   const ask = async (command: string): Promise<void> => {
     try {
@@ -92,7 +100,8 @@ export const ModulePage = (props: { remote: string }): ReactElement => {
       <p>Answer: {answer}</p>
       <ForeignOutlet
         remote={props.remote}
-        basePath={`/merchant/${merchantId}/${props.remote}`}
+        basePath={basePath}
+        props={remoteProps}
         channel={channel}
       />
     </section>

@@ -145,9 +145,11 @@
       "name": "foreign-same-build",
       "version": "0.0.0",
       "dependencies": {
+        "@tanstack/react-query": "catalog:",
         "@venizia/ardor": "workspace:*",
         "@venizia/ignis-helpers": "catalog:",
         "@venizia/ignis-inversion": "catalog:",
+        "ra-core": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
         "react-router-dom": "catalog:",
