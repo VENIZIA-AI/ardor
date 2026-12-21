@@ -63,9 +63,11 @@ export const expectIPCError = async (opts: {
 /** A transport a test drives by hand: `push` delivers at once, `send` only records. */
 export class TestIPCTransport extends AbstractIPCTransport {
   readonly sent: TIPCMessage[] = [];
+  readonly transfers: Array<Transferable[] | undefined> = [];
 
-  send(opts: { message: TIPCMessage }): void {
+  send(opts: { message: TIPCMessage; transfer?: Transferable[] }): void {
     this.sent.push(opts.message);
+    this.transfers.push(opts.transfer);
   }
 
   push(opts: { message: TIPCMessage }): void {

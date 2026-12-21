@@ -43,6 +43,7 @@ import type {
 } from '../server/server.ts';
 import type { IIPCTransport } from '../transports/transport.ts';
 import { IPCRateCounter } from './rate-limit.ts';
+import { IPCTransfer } from './transfer.ts';
 
 interface IPendingCall {
   command: string;
@@ -203,7 +204,7 @@ export class IPCChannel implements IIPCChannel {
 
       const message: IIPCInvokeMessage = { type: IPCMessageTypes.INVOKE, id, command, args };
 
-      this.transport.send({ message });
+      this.transport.send({ message, transfer: opts.transfer });
     });
   }
 
@@ -367,9 +368,14 @@ export class IPCChannel implements IIPCChannel {
         requestedAt: Date.now(),
         signal: controller.signal,
       });
-      const reply: IIPCResultMessage = { type: IPCMessageTypes.RESULT, id, result };
+      const isMoved = result instanceof IPCTransfer;
+      const reply: IIPCResultMessage = {
+        type: IPCMessageTypes.RESULT,
+        id,
+        result: isMoved ? result.result : result,
+      };
 
-      this.transport.send({ message: reply });
+      this.transport.send({ message: reply, transfer: isMoved ? result.transfer : undefined });
     } catch (error) {
       const reply: IIPCErrorMessage = {
         type: IPCMessageTypes.ERROR,

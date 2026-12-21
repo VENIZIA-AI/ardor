@@ -52,13 +52,13 @@ export class PortIPCTransport extends AbstractIPCTransport {
   }
 
   /** Dropped without a sound when this end is closed. */
-  send(opts: { message: TIPCMessage }): void {
+  send(opts: { message: TIPCMessage; transfer?: Transferable[] }): void {
     if (this.isClosed) {
       return;
     }
 
     try {
-      this.port.postMessage(opts.message);
+      this.port.postMessage(opts.message, opts.transfer ?? []);
     } catch (error) {
       LoggerFactory.getLogger([IPCLogScopes.CHANNEL]).warn(
         'A message could not be cloned and was dropped | Error: %o',

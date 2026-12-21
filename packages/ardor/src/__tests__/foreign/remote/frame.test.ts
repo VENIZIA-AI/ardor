@@ -8,6 +8,8 @@ import {
 } from '../../../foreign/ipc/index.ts';
 import { PortIPCTransport } from '../../../foreign/ipc/transports/port.transport.ts';
 import { ForeignCommands, ForeignFrame } from '../../../foreign/remote/index.ts';
+import { ForeignTunnel } from '../../../foreign/remote/tunnel/index.ts';
+import { IPCTunnelNames } from '../../../foreign/tunnel/index.ts';
 import { ForeignFrameMessageTypes } from '../../../foreign/wire/index.ts';
 import { rejectionOf } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
@@ -83,6 +85,63 @@ describe('ForeignFrame.connect', () => {
     expect(channel.status).toBe(IPCChannelStatuses.CONNECTED);
     expect(channel.remote).toBe('host');
     channel.close({ reason: 'HOST_CLOSED' });
+  });
+
+  test('a page given tunnel answers a tunnel offer on its channel; without it the offer is unknown', async () => {
+    const offerOn = async (opts: { isServing: boolean }) => {
+      framed();
+
+      const contract = IPCContract.define({
+        contract: { version: '3', description: 'the page contract', commands: {}, events: {} },
+      });
+      const connecting = ForeignFrame.connect({
+        contract,
+        tunnel: opts.isServing ? ForeignTunnel.serve() : undefined,
+      });
+      const wire = new MessageChannel();
+
+      deliver({
+        data: { type: ForeignFrameMessageTypes.CONNECTED, name: 'inventory' },
+        source: fakeParent,
+        ports: [wire.port2],
+      });
+
+      const channel = await connecting;
+      const shell = new IPCChannel({
+        remote: 'inventory',
+        transport: new PortIPCTransport({ port: wire.port1 }),
+      });
+      const carried = new MessageChannel();
+      const offer = rejectionOf({
+        task: shell.invoke({
+          command: IPCTunnelNames.OFFER,
+          args: {
+            from: 'shop',
+            to: 'inventory',
+            scope: ['inventory.read'],
+            ticket: 't',
+            port: carried.port2,
+            timeout: { value: 1, unit: DurationUnits.SECOND },
+          },
+          transfer: [carried.port2],
+        }),
+      });
+      const outcome = await offer;
+
+      shell.close({ reason: 'HOST_CLOSED' });
+      channel.close({ reason: 'HOST_CLOSED' });
+      carried.port1.close();
+
+      return outcome;
+    };
+
+    const result8 = await offerOn({ isServing: true });
+    expect(result8).toBeUndefined();
+    const result9 = await offerOn({ isServing: false });
+    expect(result9).toMatchObject({
+      statusCode: 501,
+      normalized: { code: 'ipc.command_unknown' },
+    });
   });
 
   test('a page without a contract says CONNECT with none', async () => {
