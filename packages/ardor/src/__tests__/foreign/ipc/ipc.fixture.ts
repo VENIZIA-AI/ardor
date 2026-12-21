@@ -47,24 +47,29 @@ const isBoolean = (value: unknown): value is boolean => {
 export const TestContract = IPCContract.define({
   contract: {
     version: '1',
+    description: 'The contract the foreign tests share.',
     commands: {
       GET_TOKEN: {
         command: TestCommands.GET_TOKEN,
+        description: 'Gets a token for a scope.',
         request: { args: schemaOf({ check: isTokenArgs, path: ['scope'] }) },
         response: { schema: schemaOf({ check: isToken, path: ['token'] }) },
       },
       PING: {
         command: TestCommands.PING,
+        description: 'Answers a boolean.',
         response: { schema: schemaOf({ check: isBoolean }) },
       },
       NEVER: {
         command: TestCommands.NEVER,
+        description: 'Is never called.',
         response: { schema: schemaOf({ check: isBoolean }) },
       },
     },
     events: {
       THEME_CHANGED: {
         event: TestEvents.THEME_CHANGED,
+        description: 'The theme changed.',
         schema: schemaOf({ check: isTheme, path: ['mode'] }),
       },
     },
@@ -78,9 +83,11 @@ export const LooseThemeChanged: IIPCEvent = TestContract.events.THEME_CHANGED;
 export const GuardedContract = IPCContract.define({
   contract: {
     version: '1',
+    description: 'A contract with one guarded command.',
     commands: {
       SECRET: {
         command: 'guarded.secret',
+        description: 'Only billing may call it.',
         authorize: { remotes: ['billing'] },
         response: { schema: schemaOf({ check: isBoolean }) },
       },

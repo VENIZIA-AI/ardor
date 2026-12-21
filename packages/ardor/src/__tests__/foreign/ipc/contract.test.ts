@@ -1,0 +1,180 @@
+import { describe, expect, test } from 'bun:test';
+import { type IIPCSchema, IPCContract } from '../../../foreign/ipc/index.ts';
+import { TestContract } from './ipc.fixture.ts';
+import { schemaOf } from './ipc.helper.ts';
+
+const isString = (value: unknown): value is string => {
+  return typeof value === 'string';
+};
+
+const argsJsonSchema = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  type: 'object',
+  properties: { scope: { type: 'string' } },
+  required: ['scope'],
+};
+
+/** A schema that carries its own JSON Schema, the way zod 4 does through Standard JSON Schema. */
+const withJsonSchema = (opts: {
+  schema: IIPCSchema<string>;
+  json: Record<string, unknown>;
+}): IIPCSchema<string> => {
+  const { schema, json } = opts;
+
+  return {
+    '~standard': {
+      ...schema['~standard'],
+      jsonSchema: {
+        input: () => {
+          return json;
+        },
+        output: () => {
+          return json;
+        },
+      },
+    },
+  };
+};
+
+const plain = schemaOf({ check: isString });
+
+const described = withJsonSchema({ schema: plain, json: argsJsonSchema });
+
+const throwing: IIPCSchema<string> = {
+  '~standard': {
+    ...plain['~standard'],
+    jsonSchema: {
+      input: () => {
+        throw new Error('not supported');
+      },
+      output: () => {
+        throw new Error('not supported');
+      },
+    },
+  },
+};
+
+const contractOf = (opts: { description?: string; command?: string; event?: string }) => {
+  return () => {
+    return IPCContract.define({
+      contract: {
+        version: '1',
+        description: opts.description ?? 'a contract',
+        commands: {
+          GET: {
+            command: 'test.get',
+            description: opts.command ?? 'gets a value',
+            response: { schema: plain },
+          },
+        },
+        events: {
+          CHANGED: {
+            event: 'test.changed',
+            description: opts.event ?? 'a value changed',
+            schema: plain,
+          },
+        },
+      },
+    });
+  };
+};
+
+describe('IPCContract.define', () => {
+  test('refuses a blank description of the contract, a command or an event', () => {
+    for (const blank of [{ description: '' }, { command: '  ' }, { event: '\n' }]) {
+      expect(contractOf(blank)).toThrow('description');
+    }
+  });
+
+  test('names what is blank', () => {
+    expect(contractOf({ command: ' ' })).toThrow('command test.get');
+    expect(contractOf({ event: ' ' })).toThrow('event test.changed');
+  });
+
+  test('answers the contract when every description is written', () => {
+    expect(contractOf({})().version).toBe('1');
+  });
+});
+
+describe('IPCContract.describe', () => {
+  test('reads the JSON Schema of args, result and event data from the schemas', () => {
+    const contract = IPCContract.define({
+      contract: {
+        version: '2',
+        description: 'what the shell offers',
+        commands: {
+          GET: {
+            command: 'shell.get',
+            description: 'gets a value',
+            request: { args: described },
+            response: { schema: described },
+            authorize: { remotes: ['inventory'] },
+          },
+        },
+        events: {
+          CHANGED: { event: 'shell.changed', description: 'a value changed', schema: described },
+        },
+      },
+    });
+
+    expect(IPCContract.describe({ contract })).toEqual({
+      version: '2',
+      description: 'what the shell offers',
+      commands: [
+        {
+          name: 'shell.get',
+          description: 'gets a value',
+          input: argsJsonSchema,
+          output: argsJsonSchema,
+          callers: ['inventory'],
+        },
+      ],
+      events: [{ name: 'shell.changed', description: 'a value changed', data: argsJsonSchema }],
+    });
+  });
+
+  test('describes a schema without JSON Schema, or whose conversion throws, as true', () => {
+    const contract = IPCContract.define({
+      contract: {
+        version: '1',
+        description: 'a contract',
+        commands: {
+          GET: {
+            command: 'test.get',
+            description: 'gets a value',
+            request: { args: plain },
+            response: { schema: throwing },
+          },
+        },
+        events: { CHANGED: { event: 'test.changed', description: 'changed', schema: plain } },
+      },
+    });
+
+    const { commands, events } = IPCContract.describe({ contract });
+
+    expect(commands[0]).toEqual({
+      name: 'test.get',
+      description: 'gets a value',
+      input: true,
+      output: true,
+    });
+    expect(events[0]?.data).toBe(true);
+  });
+
+  test('leaves out input for a command that takes no args and callers when none are set', () => {
+    const { commands } = IPCContract.describe({ contract: TestContract });
+    const ping = commands.find((entry) => {
+      return entry.name === 'test.ping';
+    });
+
+    expect(ping).toBeDefined();
+    expect(ping).not.toHaveProperty('input');
+    expect(ping).not.toHaveProperty('callers');
+  });
+
+  test('answers plain JSON: nothing is lost by a round trip', () => {
+    const description = IPCContract.describe({ contract: TestContract });
+
+    expect(JSON.parse(JSON.stringify(description))).toEqual(description);
+  });
+});

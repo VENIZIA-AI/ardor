@@ -55,39 +55,66 @@ const readySchema = schemaOf<Record<string, never>>({
  */
 export const ForeignContract: {
   readonly version: '1';
+  readonly description: string;
   readonly commands: {};
   readonly events: {
     readonly ROUTE: {
       readonly event: typeof ForeignEvents.ROUTE;
+      readonly description: string;
       readonly schema: IIPCSchema<{ path: string }, { path: string }>;
     };
     readonly NAVIGATE: {
       readonly event: typeof ForeignEvents.NAVIGATE;
+      readonly description: string;
       readonly schema: IIPCSchema<{ path: string }, { path: string }>;
     };
     readonly RESIZE: {
       readonly event: typeof ForeignEvents.RESIZE;
+      readonly description: string;
       readonly schema: IIPCSchema<{ height: number }, { height: number }>;
     };
     readonly ERROR: {
       readonly event: typeof ForeignEvents.ERROR;
+      readonly description: string;
       readonly schema: IIPCSchema<{ message: string }, { message: string }>;
     };
     readonly READY: {
       readonly event: typeof ForeignEvents.READY;
+      readonly description: string;
       readonly schema: IIPCSchema<Record<string, never>, Record<string, never>>;
     };
   };
 } = IPCContract.define({
   contract: {
     version: '1',
+    description: "ARDOR's own events between a host and a framed app.",
     commands: {},
     events: {
-      ROUTE: { event: ForeignEvents.ROUTE, schema: pathSchema },
-      NAVIGATE: { event: ForeignEvents.NAVIGATE, schema: pathSchema },
-      RESIZE: { event: ForeignEvents.RESIZE, schema: resizeSchema },
-      ERROR: { event: ForeignEvents.ERROR, schema: errorSchema },
-      READY: { event: ForeignEvents.READY, schema: readySchema },
+      ROUTE: {
+        event: ForeignEvents.ROUTE,
+        description: 'The framed app moved to another path; carries the new path.',
+        schema: pathSchema,
+      },
+      NAVIGATE: {
+        event: ForeignEvents.NAVIGATE,
+        description: 'The host asks the framed app to go to a path.',
+        schema: pathSchema,
+      },
+      RESIZE: {
+        event: ForeignEvents.RESIZE,
+        description: 'The framed app tells the host its content height.',
+        schema: resizeSchema,
+      },
+      ERROR: {
+        event: ForeignEvents.ERROR,
+        description: 'The framed app failed to start or crashed; carries a message.',
+        schema: errorSchema,
+      },
+      READY: {
+        event: ForeignEvents.READY,
+        description: 'The framed app finished starting and can be shown.',
+        schema: readySchema,
+      },
     },
   },
 });

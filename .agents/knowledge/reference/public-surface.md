@@ -265,7 +265,7 @@ generated:
 
 ## ardor
 
-### `@venizia/ardor` (221)
+### `@venizia/ardor` (220)
 
 - `AbstractArdorApplication` class
 - `AccessDeniedPage` const
@@ -344,7 +344,6 @@ generated:
 - `II18nProviderOptions` interface
 - `IIPCComponentOptions` interface
 - `IIPCControllerMetadata` interface
-- `IIPCServer` interface
 - `IListFilter` interface
 - `ILoginParams` interface
 - `IMenuEntry` interface
@@ -489,7 +488,7 @@ generated:
 - `ValueOptionalExcept` type
 - `vietnameseMessages` const
 
-### `@venizia/ardor/host` (14)
+### `@venizia/ardor/host` (12)
 
 - `ForeignChannelHook` class
 - `ForeignContract` const
@@ -498,11 +497,9 @@ generated:
 - `IForeignChannelHandle` interface
 - `IForeignCheckLeaveOptions` interface
 - `IForeignLoadContext` interface
-- `IForeignOutletProps` interface
 - `IForeignRemote` interface
 - `IIPCSchema` interface
 - `IIPCTypedChannel` interface
-- `ILooseIPCContract` interface
 - `IPCContract` class
 - `TIPCContract` type
 
@@ -542,10 +539,9 @@ generated:
 - `TForeignProvider` type
 - `TIPCContract` type
 
-### `@venizia/ardor/remote/react` (4)
+### `@venizia/ardor/remote/react` (3)
 
 - `IIPCChannelHandle` interface
-- `IIPCChannelProviderProps` interface
 - `IPCChannelHook` class
 - `IPCChannelProvider` const
 

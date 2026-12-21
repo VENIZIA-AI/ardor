@@ -24,16 +24,22 @@ export class InventoryEvents extends ConstClass { static readonly ITEM_SELECTED 
 export const ShellContract = IPCContract.define({
   contract: {
     version: '1',
+    description: 'What the shell serves and sends.',
     commands: {
       GET_AUTH_TOKEN: {
         command: ShellCommands.GET_AUTH_TOKEN,
+        description: 'Gives a remote a token for a scope.',
         request: { args: z.object({ scope: z.string() }) },
         response: { schema: z.object({ token: z.string() }) },
         authorize: { remotes: ['inventory'] },
       },
     },
     events: {
-      THEME_CHANGED: { event: ShellEvents.THEME_CHANGED, schema: z.object({ mode: z.string() }) },
+      THEME_CHANGED: {
+        event: ShellEvents.THEME_CHANGED,
+        description: 'The shell changed its theme.',
+        schema: z.object({ mode: z.string() }),
+      },
     },
   },
 });
@@ -41,15 +47,21 @@ export const ShellContract = IPCContract.define({
 export const InventoryContract = IPCContract.define({
   contract: {
     version: '1',
+    description: 'What the inventory app serves and sends.',
     commands: {
       COUNT_ITEMS: {
         command: InventoryCommands.COUNT_ITEMS,
+        description: 'Counts the items of a sku.',
         request: { args: z.object({ sku: z.string() }) },
         response: { schema: z.object({ sku: z.string(), count: z.number() }) },
       },
     },
     events: {
-      ITEM_SELECTED: { event: InventoryEvents.ITEM_SELECTED, schema: z.object({ sku: z.string() }) },
+      ITEM_SELECTED: {
+        event: InventoryEvents.ITEM_SELECTED,
+        description: 'The user selected an item.',
+        schema: z.object({ sku: z.string() }),
+      },
     },
   },
 });

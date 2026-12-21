@@ -10,6 +10,7 @@ import { flush, rejectionOf } from './ipc.helper.ts';
 
 const PING: IIPCCommand = {
   command: 'ping',
+  description: 'Answers the same value.',
   response: {
     schema: {
       '~standard': {
@@ -40,6 +41,7 @@ const open = (opts: { rateLimit?: TIPCRateLimit; commandLimit?: TIPCRateLimit })
     rateLimit: opts.rateLimit,
     contract: {
       version: '1',
+      description: 'A contract with one rate limited command.',
       commands: { PING: { ...PING, rateLimit: opts.commandLimit } },
       events: {},
     },
@@ -143,7 +145,10 @@ describe('the rate limit of a channel', () => {
     const { calling, received } = open({ rateLimit: limit({ count: 2 }) });
 
     for (let index = 0; index < 5; index += 1) {
-      calling.emit({ configs: { event: 'tick', schema: PING.response.schema }, data: index });
+      calling.emit({
+        configs: { event: 'tick', description: 'A tick.', schema: PING.response.schema },
+        data: index,
+      });
     }
 
     await flush();

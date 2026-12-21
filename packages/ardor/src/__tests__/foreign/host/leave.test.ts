@@ -54,6 +54,7 @@ describe('checkLeave with a bad timeout', () => {
 
 const LeaveCommand = {
   command: ForeignCommands.CHECK_LEAVE,
+  description: 'Asks whether the app may be left.',
   response: {
     schema: {
       '~standard': {

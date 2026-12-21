@@ -20,3 +20,15 @@ typescript-7:
     steps:
       - 'Pin the four ARDOR packages back to 0.5.1 and restore `typescript` `^6.0.3`.'
   data: Nothing stored changes.
+
+foreign-contract-description:
+  symbols: [IPCContract.define, IIPCContract, IIPCCommand, IIPCEvent]
+  upgrade:
+    steps:
+      - 'Run `bun check`. It finds each contract, command and event that has no `description`.'
+      - 'Add `description: string` to the contract, to each command and to each event. Write what it is for.'
+      - 'A blank text (empty or only spaces) makes `IPCContract.define` reject with `422 ipc.invalid`.'
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages back to 0.5.1. A `description` you added is an unknown key there and does no harm.'
+  data: Nothing stored changes.
