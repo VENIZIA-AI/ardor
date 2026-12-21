@@ -8,8 +8,9 @@ export interface IForeignContractOptions {
 }
 
 /**
- * Writes `foreign-contract.json` into the build: `IPCContract.describe` of the contract, `callers` included, so a
- * coding agent reads what the app offers from the repository or the deployed URL without running it. Throws when a
+ * Writes `foreign-contract.json` into the build: `IPCContract.describe` of the contract without `callers`
+ * (the file is served at the deployed URL, so it does not say who may call), so a coding agent reads what the app
+ * offers from the repository or the deployed URL without running it. Throws when a
  * description of the contract is blank.
  *
  * @example
@@ -22,7 +23,14 @@ export interface IForeignContractOptions {
  * ```
  */
 export const foreignContract = (opts: IForeignContractOptions): Plugin => {
-  const source = `${JSON.stringify(IPCContract.describe({ contract: opts.contract }), null, 2)}\n`;
+  const { commands, ...rest } = IPCContract.describe({ contract: opts.contract });
+  const description = {
+    ...rest,
+    commands: commands.map(({ callers: _callers, ...entry }) => {
+      return entry;
+    }),
+  };
+  const source = `${JSON.stringify(description, null, 2)}\n`;
 
   return {
     name: 'ardor:foreign-contract',

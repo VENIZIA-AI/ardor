@@ -67,7 +67,7 @@ const assets = async (opts: { plugin: ReturnType<typeof foreignContract> }) => {
 
 describe('foreignContract in real Vite', () => {
   test(
-    'writes foreign-contract.json: IPCContract.describe of the contract, callers included',
+    'writes foreign-contract.json: IPCContract.describe of the contract, without callers',
     async () => {
       const files = await assets({ plugin: foreignContract({ contract }) });
       const file = files.find((entry) => {
@@ -75,10 +75,20 @@ describe('foreignContract in real Vite', () => {
       });
 
       expect(file).toBeDefined();
+      const { commands, ...rest } = IPCContract.describe({ contract });
+
+      expect(commands[0]?.callers).toEqual(['host']);
       expect(JSON.parse(file?.source ?? '')).toEqual(
-        JSON.parse(JSON.stringify(IPCContract.describe({ contract }))),
+        JSON.parse(
+          JSON.stringify({
+            ...rest,
+            commands: commands.map(({ callers: _callers, ...entry }) => {
+              return entry;
+            }),
+          }),
+        ),
       );
-      expect(file?.source).toContain('"callers"');
+      expect(file?.source).not.toContain('callers');
     },
     TIMEOUT,
   );

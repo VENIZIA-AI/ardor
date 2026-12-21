@@ -160,10 +160,11 @@ describe('the remote build', () => {
 });
 
 describe('the remote contract file', () => {
-  test('foreign-contract.json equals IPCContract.describe of the inventory contract', () => {
-    const written: unknown = JSON.parse(
-      readFileSync(join(first.outDir, 'foreign-contract.json'), 'utf8'),
-    );
+  test('foreign-contract.json equals IPCContract.describe of the inventory contract, and names no callers', () => {
+    const text = readFileSync(join(first.outDir, 'foreign-contract.json'), 'utf8');
+    const written: unknown = JSON.parse(text);
+
+    expect(text).not.toContain('callers');
 
     expect(written).toEqual(
       JSON.parse(JSON.stringify(IPCContract.describe({ contract: InventoryContract }))),

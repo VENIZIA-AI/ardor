@@ -595,7 +595,7 @@ generated:
 - `IAssertArdorApplicationBootsOptions` interface
 - `TBootSkip` type
 
-### `@venizia/ardor/vite` (8)
+### `@venizia/ardor/vite` (9)
 
 - `buildInfoFile` const
 - `foreignContract` const
@@ -605,4 +605,5 @@ generated:
 - `IForeignContractOptions` interface
 - `IForeignScopeCssOptions` interface
 - `IForeignScopeOptions` interface
+- `IIPCContract` interface
 
