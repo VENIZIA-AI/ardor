@@ -458,11 +458,11 @@
     "@types/react-dom": "^19.3.0",
     "@venizia/dev-configs": "^0.5.2-0",
     "@venizia/ignis-boot": "^0.5.2-0",
-    "@venizia/ignis-connectors": "^0.5.2-0",
+    "@venizia/ignis-connectors": "^0.5.2-1",
     "@venizia/ignis-filter": "^0.5.2-0",
     "@venizia/ignis-helpers": "^0.5.2-0",
     "@venizia/ignis-inversion": "^0.5.2-0",
-    "@venizia/ignis-kernel": "^0.5.2-0",
+    "@venizia/ignis-kernel": "^0.5.2-1",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitejs/plugin-vue": "^6.1.2",
     "class-variance-authority": "^0.7.1",
@@ -1093,7 +1093,7 @@
 
     "@venizia/ignis-boot": ["@venizia/ignis-boot@0.5.2-0", "", { "dependencies": { "@venizia/ignis-helpers": "0.5.2-0", "@venizia/ignis-inversion": "0.5.2-0", "oxc-parser": "^0.163.0", "oxc-resolver": "^11.25.0" } }, "sha512-tYm3obA6W+QGkyNorzegHMKXuiXTaw3bEjExv5lGSW/p9rRSkaF60i2K10N6wqoYwj0Yan1n+Z1aTQb0hwww+g=="],
 
-    "@venizia/ignis-connectors": ["@venizia/ignis-connectors@0.5.2-0", "", { "dependencies": { "@venizia/ignis-filter": "0.5.2-0", "@venizia/ignis-helpers": "0.5.2-0", "@venizia/ignis-inversion": "0.5.2-0", "@venizia/ignis-kernel": "0.5.2-0", "zod": "^4.6.7" }, "peerDependencies": { "@electric-sql/pglite": "^0.5.10 || ^0.6.1", "@hono/zod-openapi": "^1.6.3", "@libsql/client": "^0.17.4", "drizzle-orm": "^0.45.4", "drizzle-zod": "^0.8.3", "hono": "^5.0.1", "meilisearch": "^0.62.0 || ^0.63.0 || ^0.64.0", "pg": "^8.23.1", "postgres": "^4.3.0", "typesense": "^3.2.0" }, "optionalPeers": ["@electric-sql/pglite", "@hono/zod-openapi", "@libsql/client", "drizzle-orm", "drizzle-zod", "hono", "meilisearch", "pg", "postgres", "typesense"] }, "sha512-lAlISF7jXNsp7SOlk/m/unYkmcOFqNWJI3yAee9W3f0LRbvgwhlfjOeMbxZSR1MMCQ1Bi3j7iGmFo8gdCcQXXg=="],
+    "@venizia/ignis-connectors": ["@venizia/ignis-connectors@0.5.2-1", "", { "dependencies": { "@venizia/ignis-filter": "0.5.2-0", "@venizia/ignis-helpers": "0.5.2-0", "@venizia/ignis-inversion": "0.5.2-0", "@venizia/ignis-kernel": "0.5.2-1", "zod": "^4.6.7" }, "peerDependencies": { "@electric-sql/pglite": "^0.5.10 || ^0.6.1", "@hono/zod-openapi": "^1.6.3", "@libsql/client": "^0.17.4", "drizzle-orm": "^0.45.4", "drizzle-zod": "^0.8.3", "hono": "^5.0.1", "meilisearch": "^0.62.0 || ^0.63.0 || ^0.64.0", "pg": "^8.23.1", "postgres": "^4.3.0", "typesense": "^3.2.0" }, "optionalPeers": ["@electric-sql/pglite", "@hono/zod-openapi", "@libsql/client", "drizzle-orm", "drizzle-zod", "hono", "meilisearch", "pg", "postgres", "typesense"] }, "sha512-qRV2CJY9TYG5BpCF2UxVuPA6+RZYYHABIF0854NAVq+WphFWXwB1pMX81obdoJPQuYphsSXPgN5iMjbAD60qDg=="],
 
     "@venizia/ignis-filter": ["@venizia/ignis-filter@0.5.2-0", "", { "dependencies": { "@venizia/ignis-inversion": "0.5.2-0", "zod": "^4.6.7" } }, "sha512-YMjC8E2Q0kjAcwDLxL5hZkeMlGFMi8iPVJwARC/AhOIbm3J/ZE9F7AQ+UquN/uv7bntx8qLGvWHX5qMeYHwITw=="],
 
@@ -1101,7 +1101,7 @@
 
     "@venizia/ignis-inversion": ["@venizia/ignis-inversion@0.5.2-0", "", { "dependencies": { "reflect-metadata": "^0.2.2" } }, "sha512-4nsY5YHGAtz+1BotUkLl4KoiJnE/ME7ML0fzWVaPBvfaQ7MWNdZIbSyr9N+UD010JwjgwAlHH3N9gsZSIM0qNw=="],
 
-    "@venizia/ignis-kernel": ["@venizia/ignis-kernel@0.5.2-0", "", { "dependencies": { "@venizia/ignis-filter": "0.5.2-0", "@venizia/ignis-helpers": "0.5.2-0", "@venizia/ignis-inversion": "0.5.2-0", "reflect-metadata": "^0.2.2" }, "peerDependencies": { "@hono/zod-openapi": "^1.6.3", "casbin": "^5.51.1", "drizzle-orm": "^0.45.4", "hono": "^5.0.1", "jose": "^6.2.13" }, "optionalPeers": ["@hono/zod-openapi", "casbin", "drizzle-orm", "hono", "jose"] }, "sha512-DL98uHNR1bYdlZ2RWZGbUGq7PiYomB13M6T6KJgctDg44xi/toqXT1IfPGQgc3PIPatWAaqByma23lz+ayr8tA=="],
+    "@venizia/ignis-kernel": ["@venizia/ignis-kernel@0.5.2-1", "", { "dependencies": { "@venizia/ignis-filter": "0.5.2-0", "@venizia/ignis-helpers": "0.5.2-0", "@venizia/ignis-inversion": "0.5.2-0", "reflect-metadata": "^0.2.2" }, "peerDependencies": { "@hono/zod-openapi": "^1.6.3", "casbin": "^5.51.1", "drizzle-orm": "^0.45.4", "hono": "^5.0.1", "jose": "^6.2.13" }, "optionalPeers": ["@hono/zod-openapi", "casbin", "drizzle-orm", "hono", "jose"] }, "sha512-A3XuexoU7Ppzpqr3K9qJKHkKpNrrB4FfaMuUl1j3Zp7OM5O0Em9Xb7bJuB1Ph18VdKMCYC6wU0q7zaxY5tf75w=="],
 
     "@venizia/vulcan": ["@venizia/vulcan@0.5.2-0", "", { "dependencies": { "@clack/prompts": "1.9.0", "@venizia/vulcan-atlas": "0.5.2-0", "@venizia/vulcan-okf": "0.5.2-0", "typescript": "^7.1.2", "winston": "3.19.0", "zod": "^4.6.7" }, "bin": { "vulcan": "src/entry/cli.ts" } }, "sha512-kDQ0i+gYvCXw6OjKIPQUUA8GJ1o+QoItKer5ahT3dLVrGpqnJ2h3bJy4M+XN6iBmEt8iJPwP5SUaLa+z5PxgPw=="],
 
