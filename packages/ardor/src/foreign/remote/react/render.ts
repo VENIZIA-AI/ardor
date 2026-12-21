@@ -2,6 +2,7 @@ import { createElement } from 'react';
 import type { ComponentType } from 'react';
 
 import { createRoot } from 'react-dom/client';
+import type { IIPCChannel } from '../../ipc/common/types.ts';
 import type {
   IForeignApplicationFromArdorOptions,
   IForeignArdorApplication,
@@ -14,6 +15,8 @@ export interface IForeignReactProps<A extends IForeignArdorApplication> {
   /** The element portals render into. */
   portalContainer: HTMLElement;
   basePath: string;
+  /** The remote's end of the channel to the host, for `ForeignTunnel.open`; absent when the host opens none. */
+  ipc?: IIPCChannel;
   /** The extra fields the host's outlet passed to the remote. */
   props?: Record<string, unknown>;
 }
@@ -37,7 +40,7 @@ export class ForeignReact {
         createElement(
           IPCChannelProvider,
           { channel: ipc },
-          createElement(component, { application, portalContainer, basePath, props }),
+          createElement(component, { application, portalContainer, basePath, ipc, props }),
         ),
       );
 

@@ -1,10 +1,13 @@
 import { act, createElement, type ReactElement, useEffect } from 'react';
 
+import { getError } from '@venizia/ignis-inversion';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { DirectIPCTransport, IPCChannel } from '../../../foreign/ipc/index.ts';
+import { DirectIPCTransport, IPCChannel, IPCErrorCodes } from '../../../foreign/ipc/index.ts';
 import { ForeignApplication } from '../../../foreign/remote/index.ts';
 import { ForeignReact, IPCChannelHook } from '../../../foreign/remote/react/index.ts';
-import { TestCommands, type TestContract } from '../ipc/ipc.fixture.ts';
+import { ForeignTunnel } from '../../../foreign/remote/tunnel/index.ts';
+import { IPCTunnelNames } from '../../../foreign/tunnel/index.ts';
+import { TestCommands, TestContract } from '../ipc/ipc.fixture.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 
 Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
@@ -118,6 +121,57 @@ describe('ForeignReact.render', () => {
     });
     await Bun.sleep(20);
     expect(heard).toEqual(['pinged', 'answered']);
+    host.close({ reason: 'HOST_CLOSED' });
+  });
+
+  test('gives the component the raw channel, so it can ask the shell for a tunnel', async () => {
+    const transports = DirectIPCTransport.pair();
+    const host = new IPCChannel({ remote: 'shop', transport: transports.parent });
+    const remote = new IPCChannel({ remote: 'host', transport: transports.child });
+    const asked: unknown[] = [];
+    const outcome: string[] = [];
+
+    host.handle({
+      command: IPCTunnelNames.TUNNEL,
+      handler: (context) => {
+        asked.push(context.req.valid('args'));
+
+        throw getError({
+          statusCode: 403,
+          messageCode: IPCErrorCodes.COMMAND_FORBIDDEN,
+          message: 'no grant',
+        });
+      },
+    });
+
+    const render = ForeignReact.render<typeof application>({
+      component: (props): ReactElement => {
+        useEffect(() => {
+          if (!props.ipc) {
+            return;
+          }
+
+          ForeignTunnel.open({ channel: props.ipc, to: 'inventory', contract: TestContract }).then(
+            () => {
+              outcome.push('opened');
+            },
+            (error) => {
+              outcome.push(String(Object(error).statusCode));
+            },
+          );
+        }, [props.ipc]);
+
+        return createElement('span', null, 'ok');
+      },
+    });
+    const { container, portalContainer } = elements();
+
+    await act(async () => {
+      await render({ application, container, portalContainer, basePath: '/', ipc: remote });
+    });
+    await Bun.sleep(20);
+    expect(asked).toEqual([{ to: 'inventory' }]);
+    expect(outcome).toEqual(['403']);
     host.close({ reason: 'HOST_CLOSED' });
   });
 
