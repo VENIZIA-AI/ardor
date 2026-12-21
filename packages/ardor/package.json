@@ -130,7 +130,8 @@
     "react-dom": "catalog:",
     "size-limit": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "zod": "^4.6.7"
   },
   "peerDependencies": {
     "@module-federation/runtime": ">=2.9.7",

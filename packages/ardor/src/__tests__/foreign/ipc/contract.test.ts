@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { z } from 'zod';
 import { type IIPCSchema, IPCContract } from '../../../foreign/ipc/index.ts';
 import { TestContract } from './ipc.fixture.ts';
 import { schemaOf } from './ipc.helper.ts';
@@ -176,5 +177,54 @@ describe('IPCContract.describe', () => {
     const description = IPCContract.describe({ contract: TestContract });
 
     expect(JSON.parse(JSON.stringify(description))).toEqual(description);
+  });
+});
+
+describe('IPCContract.describe with zod', () => {
+  const Args = z.object({ sku: z.string() });
+  const Result = z.object({ sku: z.string(), count: z.number() });
+  const Selected = z.object({ sku: z.string() });
+  const Opaque = z.custom<() => void>();
+
+  const contract = IPCContract.define({
+    contract: {
+      version: '1',
+      description: 'what the inventory app serves',
+      commands: {
+        COUNT: {
+          command: 'inventory.count',
+          description: 'counts the items of a sku',
+          request: { args: Args },
+          response: { schema: Result },
+        },
+        OPAQUE: {
+          command: 'inventory.opaque',
+          description: 'takes and answers what JSON Schema cannot write',
+          request: { args: Opaque },
+          response: { schema: Opaque },
+        },
+      },
+      events: {
+        SELECTED: {
+          event: 'inventory.selected',
+          description: 'an item was picked',
+          schema: Selected,
+        },
+      },
+    },
+  });
+
+  const { commands, events } = IPCContract.describe({ contract });
+
+  test('writes args, result and event data as zod writes them', () => {
+    expect(commands[0]).toMatchObject({
+      input: z.toJSONSchema(Args, { io: 'input' }),
+      output: z.toJSONSchema(Result, { io: 'output' }),
+    });
+    expect(events[0]?.data).toEqual(z.toJSONSchema(Selected, { io: 'output' }));
+  });
+
+  test('writes a type zod cannot turn into JSON Schema as true', () => {
+    expect(commands[1]).toMatchObject({ input: true, output: true });
   });
 });
