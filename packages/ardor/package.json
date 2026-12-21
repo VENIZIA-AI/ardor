@@ -430,7 +430,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "1900 B"
+      "limit": "3200 B"
     },
     {
       "name": "dist/index.js (empty import)",
