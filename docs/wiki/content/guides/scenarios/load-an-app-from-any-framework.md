@@ -235,9 +235,10 @@ export const InventoryContract = IPCContract.define({
 });
 ```
 
-```ts
+```tsx
 import { type AbstractArdorApplication, IPCComponent, IPCGrantRules } from '@venizia/ardor';
 import { ForeignApplication, type IForeignDoMountOptions } from '@venizia/ardor/remote';
+import { ForeignReact } from '@venizia/ardor/remote/react';
 import { ForeignTunnel } from '@venizia/ardor/remote/tunnel';
 import { IPCTunnels } from '@venizia/ardor/tunnel';
 import { InventoryContract } from './tunnel-contract';
@@ -262,9 +263,9 @@ export const inventoryRemote = ForeignApplication.fromArdor({
   contract: InventoryContract,
   tunnel: ForeignTunnel.serve(),
   createApplication,
-  render: () => {
-    return () => {};
-  },
+  render: ForeignReact.render({
+    component: () => <span>Inventory</span>,
+  }),
 });
 
 // Caller (shop): open, invoke (result is schema-checked), and close when done.
@@ -276,6 +277,8 @@ export const countFromShop = async (ipc: NonNullable<IForeignDoMountOptions['ipc
   return result;
 };
 ```
+
+A non-React remote keeps its own `doMount`/`doUnmount`, and the host still empties its container on unmount.
 
 ## What you should see
 

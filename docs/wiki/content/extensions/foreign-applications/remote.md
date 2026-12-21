@@ -11,9 +11,10 @@ A remote exposes one module whose default export is a factory returning `{ rende
 
 Save this entry as `src/expose.ts`. `fromArdor` starts your application and calls `render`. When the host destroys the remote, it calls the application's `stop()` if it has one. `expose` must equal the key under `exposes` in the Vite config below.
 
-```ts
+```tsx
 import type { AbstractArdorApplication } from '@venizia/ardor';
 import { ForeignApplication, IPCContract } from '@venizia/ardor/remote';
+import { ForeignReact } from '@venizia/ardor/remote/react';
 
 const InventoryContract = IPCContract.define({
   contract: { version: '1', description: 'What the inventory app serves.', commands: {}, events: {} },
@@ -27,17 +28,13 @@ export default ForeignApplication.fromArdor({
   expose: './application',
   contract: InventoryContract,
   createApplication,
-  render: ({ container }) => {
-    container.textContent = 'Inventory';
-
-    return () => {
-      container.replaceChildren();
-    };
-  },
+  render: ForeignReact.render({
+    component: () => <p>Inventory</p>,
+  }),
 });
 ```
 
-`render` receives `container`, `portalContainer`, `basePath`, `props` and `ipc`, the remote's end of the [channel](./ipc) (absent when the host opens none). It returns a function that removes what it rendered. If the host destroys the remote while `render` still runs, the removal waits for `render` to finish. If `render` failed, there is nothing to remove. With `contract`, the provider carries the contract (with its version in `contract.version`) and the host reads it before render; without one, the host has no contract for the remote (and rejects the mount with `409 foreign.contract_mismatch` if the list entry sets `contractVersion`).
+For React remotes, `ForeignReact.render({ component })` (from `@venizia/ardor/remote/react`) mounts `component` with `createRoot`, wraps it in `IPCChannelProvider` with the host's [channel](./ipc), passes `{ application, portalContainer, basePath, ipc, props }` (`ipc` is the raw channel for `ForeignTunnel.open`; absent when the host opens none), and unmounts it on destroy (so you return nothing). A custom `render` receives `{ application, container, portalContainer, basePath, props, ipc }` (`ipc` is absent when the host opens none) and returns a function that removes what it rendered; if the host destroys the remote while `render` still runs, the removal waits for `render` to finish. After `destroy` or a failed `render`, the host also empties `container` with `replaceChildren()`. With `contract`, the provider carries the contract (with its version in `contract.version`) and the host reads it before render; without one, the host has no contract for the remote (and rejects the mount with `409 foreign.contract_mismatch` if the list entry sets `contractVersion`).
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -47,7 +44,7 @@ export default ForeignApplication.fromArdor({
 | `canLeave` | none | Returns whether the user may leave, see [the leave check](./leave-check). |
 | `tunnel` | none | `ForeignTunnel.serve({ accept, onOpen })` from `@venizia/ardor/remote/tunnel`; needs `contract`. `fromArdor` serves its IPC controllers; `from` serves in `onOpen` with `channel.handle`. Without it, offers answer `403`. |
 | `createApplication` | required | `fromArdor` only: makes the ARDOR application. |
-| `render` | required | `fromArdor` only: renders into `container` and returns the function that removes it. |
+| `render` | required | `fromArdor` only: `ForeignReact.render({ component })` for React remotes, or a custom function that renders into `container` and returns the cleanup. |
 | `create` | required | `from` only: makes the application object, see [A remote in another framework](#a-remote-in-another-framework). |
 
 Host and remote share one page, so each application keeps its own dependency-injection container and neither overwrites the other's bindings. An application registers only what its `artifacts()` and `features()` methods return. If it lists `AutoArtifacts` (from `@venizia/ignis-boot/auto`, which finds the decorated classes of its own `src`), add `IgnisArtifactsVitePlugin.create()` to the Vite config of both host and remote.
@@ -184,6 +181,7 @@ Import `ForeignTunnel` from `@venizia/ardor/remote/tunnel`:
 
 - **As callee:** pass `tunnel: ForeignTunnel.serve({ accept })` to `ForeignApplication.fromArdor` (its IPC controllers serve every tunnel) or `ForeignTunnel.serve({ accept, onOpen })` to `ForeignApplication.from` (`onOpen` registers handlers with `channel.handle`, each command carrying a `scope`). Both require `contract`; without `tunnel`, offers answer `403 ipc.command_forbidden`.
 - **As caller:** call `ForeignTunnel.open({ channel: ipc, to, contract })` to get a typed handle with `invoke` (validates results against `contract`, returning the validated value or rejecting with `422 ipc.invalid`) and `close()`.
+- **From a React remote:** under `ForeignReact.render` the component gets the channel as a prop: `component: ({ ipc }) => ...` then `ForeignTunnel.open({ channel: ipc, to, contract })` (check `ipc` first, it is absent when the host opens none).
 - **In a framed page:** pass `tunnel: ForeignTunnel.serve({ accept, onOpen })` alongside `contract` to `ForeignFrame.connect` (needs `canFrameTunnel: true` on the shell) to take tunnels, and call `ForeignTunnel.open({ channel, to, contract })` to open them.
 
 See [Tunnels](./ipc#tunnels) for the handshake, scope rules, and error codes.

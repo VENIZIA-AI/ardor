@@ -93,6 +93,7 @@ Errors carry a `normalized.code`. They cross the [channel](./ipc) with their cod
 | `@venizia/ardor` | `IPCGrantRules`, `BaseIPCGrantProvider`, `IIPCGrantProvider`, `IIPCGrantRule`, `IIPCGrantQuery` |
 | `@venizia/ardor/host`, `@venizia/ardor/remote` | `IPCScopeModes`, `IIPCScope` |
 | `@venizia/ardor/remote` | `TForeignTunnelServe` |
+| `@venizia/ardor/remote/react` | `ForeignReact`, `IForeignReactProps`, `IPCChannelHook`, `IPCChannelProvider`, `IIPCChannelProviderProps`, `IIPCChannelHandle` |
 | `@venizia/ardor/tunnel` | `IPCTunnels`, `IPCTunnelNames`, `IIPCTunnels`, `IIPCTunnelsContext`, `IIPCTunnelAnswer`, `TIPCTunnelsFactory` |
 | `@venizia/ardor/remote/tunnel` | `ForeignTunnel`, `IPCTunnelNames`, `IForeignTunnelHandle`, `IForeignTunnelOpened`, `IForeignTunnelOpenOptions`, `IForeignTunnelServeOptions` |
 
