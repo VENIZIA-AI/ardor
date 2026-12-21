@@ -1,10 +1,11 @@
 import { HTTP, type IDuration } from '@venizia/ignis-helpers/common';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
 import { IPCChannel } from '../../ipc/channel/channel.ts';
 import {
-  IPCChannelStatuses,
   IPCCloseReasons,
   IPCErrorCodes,
+  IPCLogScopes,
   IPCVias,
 } from '../../ipc/common/constants/index.ts';
 import { IPCTunnelNames } from '../../ipc/common/constants/ipc-tunnel-names.ts';
@@ -93,13 +94,37 @@ const toOffer = (value: unknown): IOffer => {
   return { from, to, scope: scope.filter(isText), ticket, port, timeout };
 };
 
-/** The handle of a tunnel: a result that does not match the response schema of the callee's contract rejects with `422`. */
-class TunnelHandle<T extends IIPCContract> extends IPCChannelHandle<IIPCContract, T> {
+/**
+ * The compiler cannot see that the output of a response schema is the result type its contract gives the command, so
+ * this is the one place that says so, as `IPCChannel.invoke<R>` does for a call.
+ */
+const isOutputOf = <R>(_value: unknown): _value is R => {
+  return true;
+};
+
+/** The handle of a tunnel to the callee's contract: `close` ends it. */
+export interface IForeignTunnelHandle<T extends IIPCContract> extends IIPCChannelHandle<
+  IIPCContract,
+  T
+> {
+  /** Closes the tunnel: calls on it reject with `503 ipc.channel_closed` from then on. */
+  close(): void;
+}
+
+/** The handle of a tunnel: a result is the value the response schema of the callee's contract answers, or the call rejects with `422`. */
+class TunnelHandle<T extends IIPCContract>
+  extends IPCChannelHandle<IIPCContract, T>
+  implements IForeignTunnelHandle<T>
+{
   private readonly contract: T;
 
   constructor(opts: { channel: IIPCChannel; contract: T }) {
     super({ channel: opts.channel });
     this.contract = opts.contract;
+  }
+
+  close(): void {
+    this.channel?.close({ reason: IPCCloseReasons.HOST_CLOSED });
   }
 
   override async invoke<N extends TIPCCommandNames<T>>(
@@ -114,11 +139,15 @@ class TunnelHandle<T extends IIPCContract> extends IPCChannelHandle<IIPCContract
       return result;
     }
 
-    await IPCSchema.validate({
+    const output = await IPCSchema.validate({
       schema: entry.response.schema,
       value: result,
       subject: `result of command '${opts.command}'`,
     });
+
+    if (isOutputOf<TCommandOf<T, N>['result']>(output)) {
+      return output;
+    }
 
     return result;
   }
@@ -126,8 +155,8 @@ class TunnelHandle<T extends IIPCContract> extends IPCChannelHandle<IIPCContract
 
 /** Tunnels between two federated remotes: the shell allocates, the two remotes talk straight through a `MessageChannel`. */
 export class ForeignTunnel {
-  /** The tunnels each shell channel has: the shell tells the survivor with `foreign.tunnel_close`. */
-  private static readonly tunnels = new Map<IIPCChannel, Map<string, IIPCChannel>>();
+  /** What ends each tunnel, open or still waiting for its `HELLO`, by ticket, for each shell channel: the shell's `foreign.tunnel_close` and `stop` run them. Weak, so a shell channel that is gone keeps nothing. */
+  private static readonly enders = new WeakMap<IIPCChannel, Map<string, () => void>>();
 
   /**
    * What a remote hands `ForeignApplication.from` or `fromArdor` as `tunnel` to take tunnels: it answers
@@ -151,7 +180,6 @@ export class ForeignTunnel {
     onOpen?: IForeignTunnelServeOptions['onOpen'];
   }): () => void {
     const { channel, contract, accept, onOpen } = opts;
-    const waiting = new Set<MessagePort>();
     let isOn = true;
 
     channel.handle({
@@ -165,11 +193,9 @@ export class ForeignTunnel {
           throw IPCErrorFactory.create({ code: IPCErrorCodes.COMMAND_FORBIDDEN });
         }
 
-        waiting.add(offer.port);
-
         const timer = setTimeout(
           () => {
-            waiting.delete(offer.port);
+            ForeignTunnel.ender({ shell: channel }).delete(offer.ticket);
             offer.port.close();
           },
           ForeignDurations.check({
@@ -179,6 +205,11 @@ export class ForeignTunnel {
           }),
         );
 
+        ForeignTunnel.ender({ shell: channel }).set(offer.ticket, () => {
+          clearTimeout(timer);
+          offer.port.close();
+        });
+
         offer.port.onmessage = (event: MessageEvent) => {
           const { type, ticket, from, contractVersion } = Object(event.data);
 
@@ -187,7 +218,7 @@ export class ForeignTunnel {
           }
 
           clearTimeout(timer);
-          waiting.delete(offer.port);
+          ForeignTunnel.ender({ shell: channel }).delete(offer.ticket);
 
           if (
             ticket !== offer.ticket ||
@@ -200,8 +231,7 @@ export class ForeignTunnel {
             return;
           }
 
-          offer.port.postMessage({ type: IPCTunnelNames.READY });
-
+          const transport = new PortIPCTransport({ port: offer.port });
           const tunnel = new IPCChannel({
             remote: offer.from,
             name: offer.to,
@@ -209,23 +239,33 @@ export class ForeignTunnel {
             grants: () => {
               return offer.scope;
             },
-            transport: new PortIPCTransport({ port: offer.port }),
+            transport,
           });
 
-          ForeignTunnel.track({ shell: channel, ticket: offer.ticket, tunnel });
-          onOpen?.({ from: offer.from, scope: offer.scope, channel: tunnel, shell: channel });
+          try {
+            onOpen?.({ from: offer.from, scope: offer.scope, channel: tunnel, shell: channel });
+          } catch (error) {
+            offer.port.postMessage({ type: IPCTunnelNames.DENIED });
+            tunnel.close({ reason: IPCCloseReasons.HOST_CLOSED });
+            LoggerFactory.getLogger([IPCLogScopes.CHANNEL]).warn(
+              'A tunnel from %s was not opened: onOpen failed | Error: %o',
+              offer.from,
+              error,
+            );
+
+            return;
+          }
+
+          ForeignTunnel.track({ shell: channel, ticket: offer.ticket, tunnel, transport });
+          offer.port.postMessage({ type: IPCTunnelNames.READY });
         };
       },
     });
 
+    ForeignTunnel.ender({ shell: channel });
+
     return () => {
       isOn = false;
-
-      for (const port of waiting) {
-        port.close();
-      }
-
-      waiting.clear();
       ForeignTunnel.closeAll({ shell: channel });
     };
   }
@@ -237,7 +277,7 @@ export class ForeignTunnel {
    */
   static async open<T extends IIPCContract>(
     opts: IForeignTunnelOpenOptions<T>,
-  ): Promise<IIPCChannelHandle<IIPCContract, T>> {
+  ): Promise<IForeignTunnelHandle<T>> {
     const { channel, to, contract } = opts;
     const answer: ITunnelAnswer = await channel.invoke({
       command: IPCTunnelNames.TUNNEL,
@@ -279,48 +319,69 @@ export class ForeignTunnel {
       });
     }
 
+    const transport = new PortIPCTransport({ port });
     const tunnel = new IPCChannel({
       remote: to,
       name: from,
       via: IPCVias.TUNNEL,
       contract,
-      transport: new PortIPCTransport({ port }),
+      transport,
     });
 
-    ForeignTunnel.track({ shell: channel, ticket, tunnel });
+    ForeignTunnel.track({ shell: channel, ticket, tunnel, transport });
 
     return new TunnelHandle({ channel: tunnel, contract });
   }
 
-  private static track(opts: { shell: IIPCChannel; ticket: string; tunnel: IIPCChannel }): void {
-    const { shell, ticket, tunnel } = opts;
-    const held = ForeignTunnel.tunnels.get(shell) ?? new Map<string, IIPCChannel>();
+  /** The enders of a shell channel; the first call also serves its `foreign.tunnel_close`. */
+  private static ender(opts: { shell: IIPCChannel }): Map<string, () => void> {
+    const { shell } = opts;
+    const held = ForeignTunnel.enders.get(shell) ?? new Map<string, () => void>();
 
-    if (!ForeignTunnel.tunnels.has(shell)) {
-      ForeignTunnel.tunnels.set(shell, held);
+    if (!ForeignTunnel.enders.has(shell)) {
+      ForeignTunnel.enders.set(shell, held);
       shell.handle({
         command: IPCTunnelNames.CLOSE,
         handler: ({ req }) => {
-          const closing = Reflect.get(Object(req.valid('args')), 'ticket');
+          const ticket = Reflect.get(Object(req.valid('args')), 'ticket');
 
-          held.get(closing)?.close({ reason: IPCCloseReasons.HOST_CLOSED });
-          held.delete(closing);
+          held.get(ticket)?.();
+          held.delete(ticket);
         },
       });
     }
 
-    held.set(ticket, tunnel);
+    return held;
+  }
+
+  private static track(opts: {
+    shell: IIPCChannel;
+    ticket: string;
+    tunnel: IPCChannel;
+    transport: PortIPCTransport;
+  }): void {
+    const { shell, ticket, tunnel, transport } = opts;
+    const held = ForeignTunnel.ender({ shell });
+
+    held.set(ticket, () => {
+      tunnel.close({ reason: IPCCloseReasons.HOST_CLOSED });
+    });
+    transport.onClose({
+      handler: () => {
+        held.delete(ticket);
+      },
+    });
   }
 
   private static closeAll(opts: { shell: IIPCChannel }): void {
-    const held = ForeignTunnel.tunnels.get(opts.shell)?.values() ?? [];
+    const held = ForeignTunnel.enders.get(opts.shell);
 
-    for (const tunnel of held) {
-      if (tunnel.status !== IPCChannelStatuses.CLOSED) {
-        tunnel.close({ reason: IPCCloseReasons.HOST_CLOSED });
-      }
+    const ends = [...(held?.values() ?? [])];
+
+    for (const end of ends) {
+      end();
     }
 
-    ForeignTunnel.tunnels.delete(opts.shell);
+    held?.clear();
   }
 }

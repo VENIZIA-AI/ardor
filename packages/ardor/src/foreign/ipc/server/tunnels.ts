@@ -90,6 +90,10 @@ export class IPCTunnels implements IIPCTunnels {
     const { caller, to } = opts;
     const from = caller.remote;
 
+    if (this.opts.isFrame({ channel: caller })) {
+      throw IPCErrorFactory.create({ code: IPCErrorCodes.COMMAND_FORBIDDEN });
+    }
+
     if (typeof to !== 'string' || to === from || to === ForeignScopes.HOST) {
       throw IPCErrorFactory.create({ code: IPCErrorCodes.INVALID });
     }
@@ -107,7 +111,7 @@ export class IPCTunnels implements IIPCTunnels {
       throw IPCErrorFactory.create({ code: IPCErrorCodes.TUNNEL_NOT_FOUND });
     }
 
-    if (this.opts.isFrame({ channel: caller }) || this.opts.isFrame({ channel: target })) {
+    if (this.opts.isFrame({ channel: target })) {
       throw IPCErrorFactory.create({ code: IPCErrorCodes.COMMAND_FORBIDDEN });
     }
 
@@ -117,6 +121,9 @@ export class IPCTunnels implements IIPCTunnels {
       }),
     );
     const held = await this.opts.grants?.resolve({ from, to });
+
+    IPCTunnels.assertOpen({ ends: [caller, target] });
+
     const scope = [...new Set(held)].filter((value) => {
       return used.has(value);
     });
@@ -136,12 +143,50 @@ export class IPCTunnels implements IIPCTunnels {
     } catch (error) {
       port1.close();
       port2.close();
-      throw error;
+
+      throw Reflect.get(Object(Reflect.get(Object(error), 'normalized')), 'code') ===
+        IPCErrorCodes.COMMAND_UNKNOWN
+        ? IPCErrorFactory.create({ code: IPCErrorCodes.COMMAND_FORBIDDEN })
+        : error;
+    }
+
+    if (IPCTunnels.isOpen({ ends: [caller, target] }) === false) {
+      port1.close();
+      port2.close();
+      this.tell({ channel: target, ticket });
+
+      throw IPCErrorFactory.create({ code: IPCErrorCodes.CHANNEL_CLOSED });
     }
 
     this.joined.set(ticket, [caller, target]);
 
     return { ticket, from, scope, timeout: this.timeout, port: port1 };
+  }
+
+  private static isOpen(opts: { ends: IIPCChannel[] }): boolean {
+    return opts.ends.every((end) => {
+      return end.status !== IPCChannelStatuses.CLOSED;
+    });
+  }
+
+  /** Throws `503 ipc.channel_closed` when a side closed while the shell waited. */
+  private static assertOpen(opts: { ends: IIPCChannel[] }): void {
+    if (!IPCTunnels.isOpen(opts)) {
+      throw IPCErrorFactory.create({ code: IPCErrorCodes.CHANNEL_CLOSED });
+    }
+  }
+
+  /** Tells the side that stays that its tunnel is gone; a closed side is not told. */
+  private tell(opts: { channel: IIPCChannel; ticket: string }): void {
+    const { channel, ticket } = opts;
+
+    if (channel.status === IPCChannelStatuses.CLOSED) {
+      return;
+    }
+
+    channel.invoke({ command: IPCTunnelNames.CLOSE, args: { ticket } }).catch((error: unknown) => {
+      this.opts.onError?.({ remote: channel.remote, error, command: IPCTunnelNames.CLOSE });
+    });
   }
 
   /** The channel closed: tells the other side of each of its tunnels, and forgets them. */
@@ -157,17 +202,7 @@ export class IPCTunnels implements IIPCTunnels {
 
       this.joined.delete(ticket);
 
-      if (other.status !== IPCChannelStatuses.CLOSED) {
-        other
-          .invoke({ command: IPCTunnelNames.CLOSE, args: { ticket } })
-          .catch((error: unknown) => {
-            this.opts.onError?.({
-              remote: other.remote,
-              error,
-              command: IPCTunnelNames.CLOSE,
-            });
-          });
-      }
+      this.tell({ channel: other, ticket });
     }
   }
 }

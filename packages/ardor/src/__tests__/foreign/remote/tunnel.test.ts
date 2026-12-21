@@ -1,4 +1,5 @@
-import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import {
   DirectIPCTransport,
   type IIPCChannel,
@@ -11,7 +12,7 @@ import {
 } from '../../../foreign/ipc/index.ts';
 import { ForeignApplication } from '../../../foreign/remote/application/application.ts';
 import { ForeignTunnel } from '../../../foreign/remote/tunnel/index.ts';
-import { IPCTunnels } from '../../../foreign/tunnel/index.ts';
+import { IPCTunnelNames, IPCTunnels } from '../../../foreign/tunnel/index.ts';
 import type { IForeignProvider } from '../../../foreign/wire/index.ts';
 import { expectIPCError, schemaOf } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
@@ -263,9 +264,160 @@ describe('a remote as the callee of a tunnel', () => {
 
     await expectIPCError({
       task: ForeignTunnel.open({ channel: shop, to: 'inventory', contract: InventoryContract }),
-      statusCode: 501,
-      code: IPCErrorCodes.COMMAND_UNKNOWN,
+      statusCode: 403,
+      code: IPCErrorCodes.COMMAND_FORBIDDEN,
     });
+  });
+
+  test('a tunnel asked for while fromArdor still starts is refused, and served once it has started', async () => {
+    const server = shell();
+    const own = new IPCServer({});
+
+    let release: () => void = () => {};
+
+    const starting = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    own.addSource({
+      source: {
+        events: new Map(),
+        commands: new Map([
+          [
+            'inventory.count',
+            {
+              command: 'inventory.count',
+              scope: { values: ['inventory.read'] },
+              handler: () => {
+                return { count: 9 };
+              },
+            },
+          ],
+        ]),
+      },
+    });
+    servers.push(own);
+
+    const provider = ForeignApplication.fromArdor({
+      name: 'inventory',
+      expose: './inventory',
+      contract: InventoryContract,
+      tunnel: ForeignTunnel.serve(),
+      createApplication: () => {
+        return {
+          start: () => {
+            return starting;
+          },
+          get: () => {
+            return own;
+          },
+        };
+      },
+      render: () => {
+        return () => {};
+      },
+    })();
+    const mounting = mount({ shell: server, name: 'inventory', provider });
+    const shop = await mount({ shell: server, name: 'shop' });
+
+    await expectIPCError({
+      task: ForeignTunnel.open({ channel: shop, to: 'inventory', contract: InventoryContract }),
+      statusCode: 403,
+      code: IPCErrorCodes.COMMAND_FORBIDDEN,
+    });
+    release();
+    await mounting;
+
+    const tunnel = await ForeignTunnel.open({
+      channel: shop,
+      to: 'inventory',
+      contract: InventoryContract,
+    });
+
+    const result3 = await tunnel.invoke({ command: 'inventory.count' });
+    expect(result3).toEqual({ count: 9 });
+  });
+
+  test('stop clears the timers of the tickets still waiting', async () => {
+    const spy = spyOn(globalThis, 'clearTimeout');
+
+    try {
+      const { parent, child } = DirectIPCTransport.pair();
+      const host = new IPCChannel({ remote: 'inventory', transport: parent });
+      const end = new IPCChannel({ remote: 'host', name: 'inventory', transport: child });
+      const { port2 } = new MessageChannel();
+
+      opened.push(host, end);
+
+      const stop = ForeignTunnel.serve()({ channel: end, contract: InventoryContract });
+
+      await host.invoke({
+        command: IPCTunnelNames.OFFER,
+        args: {
+          from: 'shop',
+          to: 'inventory',
+          scope: ['inventory.read'],
+          ticket: 't',
+          port: port2,
+          timeout: { value: 5, unit: DurationUnits.SECOND },
+        },
+      });
+
+      const before = spy.mock.calls.length;
+
+      stop();
+      expect(spy.mock.calls.length).toBeGreaterThan(before);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test('a caller keeps nothing of a shell channel that is gone', async () => {
+    const server = shell();
+
+    await mount({
+      shell: server,
+      name: 'inventory',
+      provider: ForeignApplication.from({
+        name: 'inventory',
+        expose: './inventory',
+        contract: InventoryContract,
+        tunnel: ForeignTunnel.serve({ onOpen: () => {} }),
+        create: (opts) => {
+          return {
+            mount: () => {
+              return Promise.resolve();
+            },
+            unmount: () => {
+              return Promise.resolve();
+            },
+            ...opts,
+          };
+        },
+      })(),
+    });
+
+    const refs: WeakRef<IIPCChannel>[] = [];
+
+    const run = async () => {
+      const shop = await mount({ shell: server, name: 'shop' });
+
+      refs.push(new WeakRef(shop));
+      await ForeignTunnel.open({ channel: shop, to: 'inventory', contract: InventoryContract });
+      shop.close({ reason: IPCCloseReasons.HOST_CLOSED });
+    };
+
+    await run();
+    opened.length = 0;
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    Bun.gc(true);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    Bun.gc(true);
+    expect(refs[0]?.deref()).toBeUndefined();
   });
 
   test('a remote that is unmounted no longer takes a tunnel', async () => {

@@ -182,7 +182,7 @@ export class ForeignApplication {
     return (): IForeignProvider => {
       const applications = new WeakMap<
         HTMLElement,
-        { application: ReturnType<typeof create>; mounting: Promise<void>; stop?: () => void }
+        { application: IForeignApplication; mounting: Promise<void>; stop?: () => void }
       >();
 
       return {
@@ -210,19 +210,28 @@ export class ForeignApplication {
           }
 
           const application = create({ name, expose });
-          const stop =
-            contract && mount.ipc ? tunnel?.({ channel: mount.ipc, contract }) : undefined;
           const mounting = application.mount(mount);
+          const entry: {
+            application: IForeignApplication;
+            mounting: Promise<void>;
+            stop?: () => void;
+          } = {
+            application,
+            mounting,
+          };
 
-          applications.set(mount.container, { application, mounting, stop });
+          applications.set(mount.container, entry);
 
           try {
             await mounting;
           } catch (error) {
             applications.delete(mount.container);
-            stop?.();
             throw error;
           }
+
+          // Offered only once the application started: a tunnel asked for sooner is refused, never half served.
+          entry.stop =
+            contract && mount.ipc ? tunnel?.({ channel: mount.ipc, contract }) : undefined;
         },
         destroy: async (destroyOptions) => {
           const entry = applications.get(destroyOptions.dom);

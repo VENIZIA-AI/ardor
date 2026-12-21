@@ -1,4 +1,5 @@
 import { DurationUnits } from '@venizia/ignis-helpers/common';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { afterEach, describe, expect, test } from 'bun:test';
 import {
   DirectIPCTransport,
@@ -29,6 +30,16 @@ const sku = schemaOf({
   },
 });
 
+const stripped = {
+  '~standard': {
+    version: 1 as const,
+    vendor: 'ardor-test',
+    validate: (value: unknown) => {
+      return { value: { count: Object(value).count } };
+    },
+  },
+};
+
 const flag = schemaOf({
   check: (v): v is boolean => {
     return typeof v === 'boolean';
@@ -53,6 +64,12 @@ const contractOf = <V extends string>(version: V) => {
           description: 'answers what its contract does not say',
           scope: { values: ['inventory.read'] },
           response: { schema: count },
+        },
+        STRIP: {
+          command: 'inventory.strip',
+          description: 'answers more than its contract says',
+          scope: { values: ['inventory.read'] },
+          response: { schema: stripped },
         },
         OPEN: {
           command: 'inventory.open',
@@ -156,6 +173,13 @@ const shell = (opts: { grants?: IPCGrantRules; isOn?: boolean }) => {
                 scope: { values: ['inventory.read'] },
                 handler: () => {
                   return { count: 'many' };
+                },
+              });
+              tunnel.handle({
+                command: 'inventory.strip',
+                scope: { values: ['inventory.read'] },
+                handler: () => {
+                  return { count: 1, secret: 'x' };
                 },
               });
               tunnel.handle({
@@ -350,6 +374,94 @@ describe('foreign.tunnel', () => {
     });
   });
 
+  test('a frame cannot probe which remotes are mounted: it is refused before the target is looked up', async () => {
+    const { mount } = shell({ grants: grants('inventory.read') });
+    const frame = shopOf(mount, true);
+
+    await expectIPCError({
+      task: open({ shop: frame }),
+      statusCode: 403,
+      code: IPCErrorCodes.COMMAND_FORBIDDEN,
+    });
+    mount({ name: 'inventory', contract: InventoryContract });
+    mount({ name: 'inventory', contract: InventoryContract });
+    await expectIPCError({
+      task: open({ shop: frame }),
+      statusCode: 403,
+      code: IPCErrorCodes.COMMAND_FORBIDDEN,
+    });
+  });
+
+  test('a result is the value the callee schema answers, not the raw result', async () => {
+    const { mount } = shell({ grants: grants('inventory.read') });
+
+    mount({ name: 'inventory', contract: InventoryContract });
+
+    const tunnel = await open({ shop: shopOf(mount) });
+
+    const result3 = await tunnel.invoke({ command: 'inventory.strip' });
+    expect(result3).toEqual({ count: 1 });
+  });
+
+  test('a callee whose onOpen throws answers no READY: the caller fails with 409', async () => {
+    const { server } = shell({ grants: grants('inventory.read') });
+    const { parent, child } = DirectIPCTransport.pair();
+    const channel = server.connect({ remote: 'inventory', transport: parent });
+    const end = new IPCChannel({ remote: 'host', name: 'inventory', transport: child });
+
+    opened.push(end);
+    server.register({
+      channel,
+      description: IPCContract.describe({ contract: InventoryContract }),
+    });
+    stops.push(
+      ForeignTunnel.serve({
+        onOpen: () => {
+          throw new Error('not ready');
+        },
+      })({ channel: end, contract: InventoryContract }),
+    );
+
+    const pair = DirectIPCTransport.pair();
+
+    server.connect({ remote: 'shop', transport: pair.parent });
+
+    const shop = new IPCChannel({ remote: 'host', name: 'shop', transport: pair.child });
+
+    opened.push(shop);
+    await expectIPCError({
+      task: ForeignTunnel.open({ channel: shop, to: 'inventory', contract: InventoryContract }),
+      statusCode: 409,
+      code: IPCTunnelNames.FAILED,
+    });
+  });
+
+  test('a callee that does not take tunnels answers 403, not 501', async () => {
+    const { mount } = shell({ grants: grants('inventory.read') });
+
+    mount({ name: 'inventory', contract: InventoryContract, serves: false });
+    await expectIPCError({
+      task: open({ shop: shopOf(mount) }),
+      statusCode: 403,
+      code: IPCErrorCodes.COMMAND_FORBIDDEN,
+    });
+  });
+
+  test('the handle closes the tunnel on purpose', async () => {
+    const { mount } = shell({ grants: grants('inventory.read') });
+
+    mount({ name: 'inventory', contract: InventoryContract });
+
+    const tunnel = await open({ shop: shopOf(mount) });
+
+    tunnel.close();
+    await expectIPCError({
+      task: tunnel.invoke({ command: 'inventory.count', args: { sku: 'a' } }),
+      statusCode: 503,
+      code: IPCErrorCodes.CHANNEL_CLOSED,
+    });
+  });
+
   test('a grant taken back refuses the next tunnel at once', async () => {
     const { mount } = shell({ grants: grants('inventory.read') });
 
@@ -482,5 +594,128 @@ describe('the callee end of a tunnel', () => {
     });
     const result9 = await hello({ port });
     expect(result9).toBeUndefined();
+  });
+});
+
+describe('the shell while a tunnel is opening', () => {
+  const made: MessagePort[] = [];
+  const shut = new Set<MessagePort>();
+
+  afterEach(() => {
+    made.length = 0;
+    shut.clear();
+  });
+
+  const watchPorts = (): void => {
+    globalThis.MessageChannel = class extends RealMessageChannel {
+      constructor() {
+        super();
+
+        for (const port of [this.port1, this.port2]) {
+          const close = port.close.bind(port);
+
+          port.close = () => {
+            shut.add(port);
+            close();
+          };
+
+          made.push(port);
+        }
+      }
+    };
+  };
+
+  const setup = (opts: { slowGrants?: Promise<void>; slowOffer?: Promise<void> }) => {
+    const callerPair = DirectIPCTransport.pair();
+    const targetPair = DirectIPCTransport.pair();
+    const caller = new IPCChannel({ remote: 'shop', transport: callerPair.parent });
+    const callerEnd = new IPCChannel({ remote: 'host', name: 'shop', transport: callerPair.child });
+    const target = new IPCChannel({ remote: 'inventory', transport: targetPair.parent });
+    const targetEnd = new IPCChannel({
+      remote: 'host',
+      name: 'inventory',
+      transport: targetPair.child,
+    });
+    const closed: string[] = [];
+
+    opened.push(caller, callerEnd, target, targetEnd);
+    targetEnd.handle({
+      command: IPCTunnelNames.OFFER,
+      handler: async () => {
+        await opts.slowOffer;
+      },
+    });
+    targetEnd.handle({
+      command: IPCTunnelNames.CLOSE,
+      handler: ({ req }) => {
+        closed.push(String(Object(req.valid('args')).ticket));
+      },
+    });
+
+    IPCTunnels.with()({
+      grants: {
+        resolve: async () => {
+          await opts.slowGrants;
+
+          return ['inventory.read'];
+        },
+      },
+      find: () => {
+        return [target];
+      },
+      describe: () => {
+        return IPCContract.describe({ contract: InventoryContract });
+      },
+      isFrame: () => {
+        return false;
+      },
+    }).attach({ channel: caller });
+
+    const asking = callerEnd.invoke({ command: IPCTunnelNames.TUNNEL, args: { to: 'inventory' } });
+
+    asking.catch((error: unknown) => {
+      LoggerFactory.getLogger(['tunnel-test']).debug('The call ended | Error: %o', error);
+    });
+
+    return { caller, target, closed, asking };
+  };
+
+  test('a caller that closes while the grants resolve gets no MessageChannel', async () => {
+    watchPorts();
+
+    let release: () => void = () => {};
+
+    const slow = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { caller, closed } = setup({ slowGrants: slow });
+
+    await flush();
+    caller.close({ reason: IPCCloseReasons.HOST_CLOSED });
+    release();
+    await flush();
+    await flush();
+    expect(made).toHaveLength(0);
+    expect(closed).toEqual([]);
+  });
+
+  test('a caller that closes while the callee takes the offer: ports closed, the callee told', async () => {
+    watchPorts();
+
+    let release: () => void = () => {};
+
+    const slow = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { caller, closed } = setup({ slowOffer: slow });
+
+    await flush();
+    expect(made).toHaveLength(2);
+    caller.close({ reason: IPCCloseReasons.HOST_CLOSED });
+    release();
+    await flush();
+    await flush();
+    expect(shut.size).toBeGreaterThan(0);
+    expect(closed).toHaveLength(1);
   });
 });
