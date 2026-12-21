@@ -85,7 +85,8 @@ describe('ForeignFrame.syncRoute', () => {
 
     host.listen({
       event: ForeignEvents.ROUTE,
-      handler: ({ data }) => {
+      handler: ({ req }) => {
+        const data = req.valid('data');
         seen.push(data);
       },
     });
@@ -124,7 +125,8 @@ describe('ForeignFrame.syncRoute', () => {
 
     host.listen({
       event: ForeignEvents.ROUTE,
-      handler: ({ data }) => {
+      handler: ({ req }) => {
+        const data = req.valid('data');
         seen.push(data);
       },
     });
@@ -193,7 +195,8 @@ describe('an event of the app own contract', () => {
 
     frame.listen({
       event: 'app.theme_changed',
-      handler: ({ data }) => {
+      handler: ({ req }) => {
+        const data = req.valid('data');
         heard.push(data);
       },
     });

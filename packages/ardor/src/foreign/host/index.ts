@@ -15,7 +15,9 @@ export {
   type IIPCSchema,
   type ILooseIPCContract,
   type IIPCTypedChannel,
+  type IIPCScope,
   IPCContract,
+  IPCScopeModes,
   type TIPCContract,
   type TIPCJSONSchema,
 } from '../ipc/index.ts';

@@ -1,5 +1,5 @@
 import { ConstClass } from '@venizia/ignis-helpers/common';
-import { type IIPCEvent, IPCContract } from '../../../foreign/ipc/index.ts';
+import { type IIPCEvent, IPCContract, IPCGrantRules } from '../../../foreign/ipc/index.ts';
 import { schemaOf } from './ipc.helper.ts';
 
 export class TestCommands extends ConstClass {
@@ -79,7 +79,12 @@ export const TestContract = IPCContract.define({
 /** THEME_CHANGED with its data widened to `unknown`, so a test can send data the host's schema refuses. */
 export const LooseThemeChanged: IIPCEvent = TestContract.events.THEME_CHANGED;
 
-/** A contract whose only command may be called by `billing` alone. */
+/** What the guarded command asks for is granted to `billing` at the host, and to no other remote. */
+export const GuardedGrants = new IPCGrantRules({
+  rules: [{ from: 'billing', to: 'host', scope: ['secret.read'] }],
+});
+
+/** A contract whose only command asks the scope `secret.read`. */
 export const GuardedContract = IPCContract.define({
   contract: {
     version: '1',
@@ -87,8 +92,8 @@ export const GuardedContract = IPCContract.define({
     commands: {
       SECRET: {
         command: 'guarded.secret',
-        description: 'Only billing may call it.',
-        authorize: { remotes: ['billing'] },
+        description: 'Only a caller granted secret.read may call it.',
+        scope: { values: ['secret.read'] },
         response: { schema: schemaOf({ check: isBoolean }) },
       },
     },

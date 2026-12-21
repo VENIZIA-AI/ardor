@@ -44,7 +44,7 @@ export class IPCErrorFactory {
     [IPCErrorCodes.COMMAND_UNKNOWN]:
       '[IPC] no handler serves this command | register a handler for it on the other side',
     [IPCErrorCodes.COMMAND_FORBIDDEN]:
-      '[IPC] this remote may not call this command | add the remote to authorize.remotes',
+      '[IPC] this remote is not granted the scope of this command | grant it with a grant provider',
     [IPCErrorCodes.HANDLER_FAILED]:
       '[IPC] the handler of this command failed | read the log of the side that serves it',
     [IPCErrorCodes.TIMEOUT]:

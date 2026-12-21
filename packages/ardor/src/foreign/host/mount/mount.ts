@@ -211,6 +211,7 @@ export class ForeignMount {
 
     const childEnd = new IPCChannel({
       remote: ForeignScopes.HOST,
+      name: remote,
       transport: child,
       timeout: timeout ?? server.timeout,
     });

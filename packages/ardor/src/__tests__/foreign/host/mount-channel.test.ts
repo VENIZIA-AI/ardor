@@ -26,7 +26,10 @@ const mountServing = (): Promise<IForeignMounted> => {
     onRender: (options) => {
       options.ipc?.handle({
         command: 'greet',
-        handler: ({ remote, args }) => {
+        handler: ({ req }) => {
+          const remote = req.from;
+          const args = req.valid('args');
+
           return { remote, args };
         },
       });

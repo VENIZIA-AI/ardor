@@ -1,7 +1,13 @@
-import { IPCErrorCodes } from '../common/constants/index.ts';
+import { IPCErrorCodes, IPCScopeModes } from '../common/constants/index.ts';
 import { IPCErrorFactory } from '../common/errors.ts';
-import type { TIPCRateLimit } from '../common/types.ts';
+import type { TIPCRateLimit, TIPCScopeMode } from '../common/types.ts';
 import type { IIPCSchema, TIPCSchemaOutput } from './schema.ts';
+
+/** The scopes a command asks for: `values` is not empty and has no blank text; `mode` is `any` when absent. */
+export interface IIPCScope {
+  readonly mode?: TIPCScopeMode;
+  readonly values: readonly string[];
+}
 
 /** A command of a contract: its name, the schema of its args (absent when it takes none) and of its result. */
 export interface IIPCCommand {
@@ -10,8 +16,8 @@ export interface IIPCCommand {
   readonly description: string;
   readonly request?: { readonly args: IIPCSchema };
   readonly response: { readonly schema: IIPCSchema };
-  /** The remotes that may call the command; any other remote gets `403 ipc.command_forbidden`. Every remote may call it when absent. */
-  readonly authorize?: { readonly remotes: readonly string[] };
+  /** What a caller must be granted to call the command; a caller short of it gets `403 ipc.command_forbidden`. Every remote may call it when absent. */
+  readonly scope?: IIPCScope;
   /** Replaces the channel's limit for this command alone. */
   readonly rateLimit?: TIPCRateLimit;
 }
@@ -73,8 +79,8 @@ export interface IIPCCommandDescription {
   description: string;
   input?: TIPCJSONSchema;
   output: TIPCJSONSchema;
-  /** The remotes that may call it; absent when every remote may. */
-  callers?: string[];
+  /** What a caller must be granted; absent when every remote may call it. */
+  scope?: { mode: TIPCScopeMode; values: string[] };
 }
 
 /** An event as `IPCContract.describe` answers it. */
@@ -103,6 +109,19 @@ const toJsonSchema = (opts: { schema: IIPCSchema; side: 'input' | 'output' }): T
   }
 };
 
+const isScopeValid = (opts: { scope: IIPCScope | undefined }): boolean => {
+  const { scope } = opts;
+
+  return (
+    scope === undefined ||
+    ((scope.mode === undefined || IPCScopeModes.isValid(scope.mode)) &&
+      scope.values.length > 0 &&
+      scope.values.every((value) => {
+        return value.trim() !== '';
+      }))
+  );
+};
+
 const assertDescribed = (opts: { contract: IIPCContract }): void => {
   const { contract } = opts;
   const blank = [
@@ -116,6 +135,20 @@ const assertDescribed = (opts: { contract: IIPCContract }): void => {
   ].filter((entry) => {
     return entry.text.trim() === '';
   });
+  const bad = Object.values(contract.commands).filter(({ scope }) => {
+    return !isScopeValid({ scope });
+  });
+
+  if (bad.length > 0) {
+    throw IPCErrorFactory.create({
+      code: IPCErrorCodes.INVALID,
+      message: `[IPC] scope is invalid on ${bad
+        .map((entry) => {
+          return entry.command;
+        })
+        .join(', ')} | see IIPCScope`,
+    });
+  }
 
   if (blank.length > 0) {
     throw IPCErrorFactory.create({
@@ -131,6 +164,11 @@ const assertDescribed = (opts: { contract: IIPCContract }): void => {
 
 /** Builds and reads a contract. */
 export class IPCContract {
+  /** True for no scope, or a scope whose `values` are not empty and have no blank text and whose `mode` is absent or a scope mode. */
+  static isScopeValid(opts: { scope: IIPCScope | undefined }): boolean {
+    return isScopeValid(opts);
+  }
+
   /**
    * Answers the same value, typed with its literal names and its schemas, so `TIPCContract` can infer from it.
    * Throws `422 ipc.invalid` when a description of the contract, a command or an event is blank.
@@ -158,7 +196,9 @@ export class IPCContract {
             input: toJsonSchema({ schema: entry.request.args, side: 'input' }),
           }),
           output: toJsonSchema({ schema: entry.response.schema, side: 'output' }),
-          ...(entry.authorize && { callers: [...entry.authorize.remotes] }),
+          ...(entry.scope && {
+            scope: { mode: entry.scope.mode ?? IPCScopeModes.ANY, values: [...entry.scope.values] },
+          }),
         };
       }),
       events: Object.values(contract.events).map((entry) => {

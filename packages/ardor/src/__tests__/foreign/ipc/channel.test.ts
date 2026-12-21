@@ -12,13 +12,7 @@ import {
   IPCErrorFactory,
   IPCMessageTypes,
 } from '../../../foreign/ipc/index.ts';
-import {
-  GuardedContract,
-  isTokenArgs,
-  LooseThemeChanged,
-  TestCommands,
-  TestContract,
-} from './ipc.fixture.ts';
+import { isTokenArgs, LooseThemeChanged, TestCommands, TestContract } from './ipc.fixture.ts';
 import {
   expectIPCError,
   flush,
@@ -125,7 +119,9 @@ describe('IPCChannel commands', () => {
 
     host.handle({
       command: TestCommands.GET_TOKEN,
-      handler: ({ args, remote: caller }) => {
+      handler: ({ req }) => {
+        const args = req.valid('args');
+        const caller = req.from;
         seen.push(args, caller);
 
         return { token: 'abc' };
@@ -171,36 +167,6 @@ describe('IPCChannel commands', () => {
       statusCode: HTTP.ResultCodes.RS_5.NotImplemented,
       code: IPCErrorCodes.COMMAND_UNKNOWN,
     });
-  });
-
-  test('a remote outside authorize.remotes gets 403; a listed remote passes', async () => {
-    const { host, remote } = open();
-
-    host.handle({
-      command: TestCommands.PING,
-      authorize: { remotes: ['other'] },
-      handler: () => {
-        return true;
-      },
-    });
-
-    await expectIPCError({
-      task: remote.invoke({ command: TestCommands.PING }),
-      statusCode: HTTP.ResultCodes.RS_4.Forbidden,
-      code: IPCErrorCodes.COMMAND_FORBIDDEN,
-    });
-
-    host.handle({
-      command: TestCommands.PING,
-      authorize: { remotes: ['billing'] },
-      handler: () => {
-        return true;
-      },
-    });
-
-    const result = await remote.invoke({ command: TestCommands.PING });
-
-    expect(result).toBe(true);
   });
 
   test('a handler that throws gives 500 ipc.handler_failed without its text, and onError hears it', async () => {
@@ -287,7 +253,8 @@ describe('IPCChannel validation (host side)', () => {
 
     host.handle({
       command: TestCommands.GET_TOKEN,
-      handler: ({ args }) => {
+      handler: ({ req }) => {
+        const args = req.valid('args');
         calls.push(args);
 
         return { token: isTokenArgs(args) ? args.scope : 'none' };
@@ -470,7 +437,8 @@ describe('IPCChannel close', () => {
 
     host.handle({
       command: TestCommands.NEVER,
-      handler: ({ signal }) => {
+      handler: ({ req }) => {
+        const { signal } = req;
         signals.push(signal);
 
         return never();
@@ -501,7 +469,9 @@ describe('IPCChannel close of a busy or closed end', () => {
 
     host.handle({
       command: TestCommands.NEVER,
-      handler: ({ signal }) => {
+      handler: ({ req }) => {
+        const { signal } = req;
+
         return new Promise((_resolve, reject) => {
           signal.addEventListener('abort', () => {
             reject(new Error('stopped by close'));
@@ -545,7 +515,9 @@ describe('IPCChannel events', () => {
     const received: unknown[] = [];
     const unsubscribe = remote.listen({
       event: THEME_CHANGED.event,
-      handler: ({ data, remote: sender }) => {
+      handler: ({ req }) => {
+        const data = req.valid('data');
+        const sender = req.from;
         received.push(data, sender);
       },
     });
@@ -569,7 +541,8 @@ describe('IPCChannel events', () => {
 
     host.listen({
       event: THEME_CHANGED.event,
-      handler: ({ data }) => {
+      handler: ({ req }) => {
+        const data = req.valid('data');
         received.push(data);
       },
     });
@@ -607,7 +580,8 @@ describe('IPCChannel events', () => {
     });
     host.listen({
       event: THEME_CHANGED.event,
-      handler: ({ data }) => {
+      handler: ({ req }) => {
+        const data = req.valid('data');
         received.push(data);
       },
     });
@@ -633,7 +607,8 @@ describe('IPCChannel events', () => {
     opened.push(host, remote);
     host.listen({
       event: THEME_CHANGED.event,
-      handler: ({ data }) => {
+      handler: ({ req }) => {
+        const data = req.valid('data');
         received.push(data);
 
         throw new Error('handler broke');
@@ -677,7 +652,8 @@ describe('IPCChannel events', () => {
     opened.push(host, remote);
     host.listen({
       event: THEME_CHANGED.event,
-      handler: ({ data }) => {
+      handler: ({ req }) => {
+        const data = req.valid('data');
         received.push(data);
 
         if (received.length === 1) {
@@ -727,7 +703,8 @@ describe('IPCChannel events', () => {
 
     channel.listen({
       event: THEME_CHANGED.event,
-      handler: ({ data }) => {
+      handler: ({ req }) => {
+        const data = req.valid('data');
         received.push(data);
       },
     });
@@ -750,7 +727,8 @@ describe('IPCChannel events', () => {
 
     remote.listen({
       event: THEME_CHANGED.event,
-      handler: ({ data }) => {
+      handler: ({ req }) => {
+        const data = req.valid('data');
         received.push(data);
       },
     });
@@ -760,36 +738,5 @@ describe('IPCChannel events', () => {
     await flush();
 
     expect(received).toEqual([]);
-  });
-});
-
-describe('IPCChannel authorize', () => {
-  test('a command served by handle takes authorize from its contract entry: another remote gets 403', async () => {
-    const { parent, child } = DirectIPCTransport.pair();
-    const host = new IPCChannel({
-      remote: 'reports',
-      transport: parent,
-      contract: GuardedContract,
-      isValidating: true,
-    });
-    const remote = new IPCChannel({ remote: 'host', transport: child });
-    let calls = 0;
-
-    opened.push(host, remote);
-    host.handle({
-      command: GuardedContract.commands.SECRET.command,
-      handler: () => {
-        calls += 1;
-
-        return true;
-      },
-    });
-
-    await expectIPCError({
-      task: remote.invoke({ command: GuardedContract.commands.SECRET.command }),
-      statusCode: HTTP.ResultCodes.RS_4.Forbidden,
-      code: IPCErrorCodes.COMMAND_FORBIDDEN,
-    });
-    expect(calls).toBe(0);
   });
 });

@@ -12,7 +12,7 @@ tags: [example, foreign, federation, ipc, host]
 pair; [foreign-remote](/examples/foreign-remote.md) is the other half.
 
 - **One shared contract** - `src/contract.ts` holds `ShellContract` (`IPCContract.define`: the command
-  `GET_AUTH_TOKEN` with `authorize: { remotes: ['inventory'] }`, the event `THEME_CHANGED`), its names in
+  `GET_AUTH_TOKEN` with `scope: { values: ['shell.token'] }`, granted to each listed remote by an `IPCGrantRules` on `IPCComponent`, the event `THEME_CHANGED`), its names in
   `ConstClass` classes and hand-written Standard Schema checks typed through `IIPCSchema<T>` (no cast,
   no schema library). The package exports it as `foreign-host/contract`; the remote depends on
   `foreign-host: workspace:*` for it. The host owns it because the host serves the command and sends the event. The same file holds `InventoryContract` (the remote's `COUNT_ITEMS`, args checked by the remote's controller), so the host types its channel with `ForeignOutlet<typeof InventoryContract>`; "Count the items of the remote" calls it and shows `Stock of A-100: 3`.

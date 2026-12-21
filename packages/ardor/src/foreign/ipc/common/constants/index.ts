@@ -7,3 +7,5 @@ export * from './ipc-error-codes.ts';
 export * from './foreign-events.ts';
 export * from './ipc-message-types.ts';
 export * from './ipc-rate-limits.ts';
+export * from './ipc-scope-modes.ts';
+export * from './ipc-vias.ts';

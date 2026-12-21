@@ -22,7 +22,7 @@ needs no React.
 - **The build** - `foreignScope({ name: 'stock' })`, `@vitejs/plugin-vue` and `federation({ name: 'stock' })` on port
   5175. The CSS of the single-file component is wrapped in `@scope ([data-foreign-scope=stock])`, and its `:root` rule
   becomes `:scope`.
-- **The host** - `foreign-host` lists the remote as `stock` (`remotes.ts`), authorizes it for `GET_AUTH_TOKEN`
+- **The host** - `foreign-host` lists the remote as `stock` (`remotes.ts`), grants it the scope of `GET_AUTH_TOKEN`
   (`contract.ts`) and has a "Show the Vue remote" button; the Vue remote answers the same `InventoryContract` command.
 
 - **As a frame** - `framed.html` and `src/framed.ts` connect with `ForeignFrame.connect`, keep the route in vue-router's

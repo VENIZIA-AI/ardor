@@ -1,5 +1,5 @@
 import { type ISize, SizeMultipliers, SizeUnits } from '@venizia/ignis-helpers/common';
-import { IPCErrorCodes } from '../common/constants/index.ts';
+import { IPCErrorCodes, IPCScopeModes } from '../common/constants/index.ts';
 import { IPCErrorFactory } from '../common/errors.ts';
 import type {
   IIPCCommandDescription,
@@ -21,6 +21,22 @@ const toSchema = (value: unknown): TIPCJSONSchema | undefined => {
   return value === undefined || value === true ? true : isObject(value) ? value : undefined;
 };
 
+/** A scope has a known mode, and values that are not empty and not blank. */
+const toScope = (value: unknown): IIPCCommandDescription['scope'] | undefined => {
+  if (!isObject(value) || !Array.isArray(value.values) || value.values.length === 0) {
+    return undefined;
+  }
+
+  const { mode, values } = value;
+  const texts = values.map(toText).filter((text) => {
+    return text !== undefined;
+  });
+
+  return IPCScopeModes.isValid(mode) && texts.length === values.length
+    ? { mode, values: texts }
+    : undefined;
+};
+
 const toCommand = (value: unknown): IIPCCommandDescription | undefined => {
   if (!isObject(value)) {
     return undefined;
@@ -30,20 +46,14 @@ const toCommand = (value: unknown): IIPCCommandDescription | undefined => {
   const description = toText(value.description);
   const output = toSchema(value.output);
   const input = value.input === undefined ? undefined : toSchema(value.input);
-  const { callers } = value;
-  const isCallersValid =
-    callers === undefined ||
-    (Array.isArray(callers) &&
-      callers.every((caller) => {
-        return typeof caller === 'string';
-      }));
+  const scope = value.scope === undefined ? undefined : toScope(value.scope);
 
   if (
     name === undefined ||
     description === undefined ||
     output === undefined ||
     (input === undefined && value.input !== undefined) ||
-    !isCallersValid
+    (scope === undefined && value.scope !== undefined)
   ) {
     return undefined;
   }
@@ -53,7 +63,7 @@ const toCommand = (value: unknown): IIPCCommandDescription | undefined => {
     description,
     ...(input !== undefined && { input }),
     output,
-    ...(Array.isArray(callers) && { callers: callers.map(String) }),
+    ...(scope !== undefined && { scope }),
   };
 };
 

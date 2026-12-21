@@ -265,7 +265,7 @@ generated:
 
 ## ardor
 
-### `@venizia/ardor` (226)
+### `@venizia/ardor` (231)
 
 - `AbstractArdorApplication` class
 - `AccessDeniedPage` const
@@ -284,6 +284,7 @@ generated:
 - `BaseArdorApplication` class
 - `BaseComponent` class
 - `BaseIPCController` class
+- `BaseIPCGrantProvider` class
 - `BaseProvider` class
 - `BaseService` class
 - `BindingKey` class
@@ -347,6 +348,9 @@ generated:
 - `IIPCContractDescription` interface
 - `IIPCControllerMetadata` interface
 - `IIPCEventDescription` interface
+- `IIPCGrantProvider` interface
+- `IIPCGrantQuery` interface
+- `IIPCGrantRule` interface
 - `IIPCServer` interface
 - `IIPCServerDescription` interface
 - `IListFilter` interface
@@ -358,6 +362,7 @@ generated:
 - `INoAuthOptions` interface
 - `IPCBindingKeys` class
 - `IPCComponent` class
+- `IPCGrantRules` class
 - `IPermissionProvider` interface
 - `IRequestPayload` interface
 - `IResponseSchema` interface
@@ -494,7 +499,7 @@ generated:
 - `ValueOptionalExcept` type
 - `vietnameseMessages` const
 
-### `@venizia/ardor/host` (18)
+### `@venizia/ardor/host` (20)
 
 - `ForeignChannelHook` class
 - `ForeignContract` const
@@ -509,9 +514,11 @@ generated:
 - `IIPCContractDescription` interface
 - `IIPCEventDescription` interface
 - `IIPCSchema` interface
+- `IIPCScope` interface
 - `IIPCTypedChannel` interface
 - `ILooseIPCContract` interface
 - `IPCContract` class
+- `IPCScopeModes` class
 - `TIPCContract` type
 - `TIPCJSONSchema` type
 
@@ -529,7 +536,7 @@ generated:
 - `TForeignFrameHistory` type
 - `TForeignFrameSandbox` type
 
-### `@venizia/ardor/remote` (23)
+### `@venizia/ardor/remote` (25)
 
 - `AbstractForeignApplication` class
 - `ForeignApplication` class
@@ -549,8 +556,10 @@ generated:
 - `IIPCContractDescription` interface
 - `IIPCEventDescription` interface
 - `IIPCSchema` interface
+- `IIPCScope` interface
 - `IPCChannelHandle` class
 - `IPCContract` class
+- `IPCScopeModes` class
 - `TForeignProvider` type
 - `TIPCContract` type
 - `TIPCJSONSchema` type

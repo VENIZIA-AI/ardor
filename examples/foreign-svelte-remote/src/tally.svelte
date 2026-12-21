@@ -19,8 +19,8 @@
 
   const stop = channel.listen({
     event: ShellEvents.THEME_CHANGED,
-    handler: ({ data }) => {
-      theme = data.mode;
+    handler: ({ req }) => {
+      theme = req.valid('data').mode;
     },
   });
 

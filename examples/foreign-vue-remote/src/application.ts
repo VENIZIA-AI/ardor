@@ -14,7 +14,9 @@ export class StockApplication extends AbstractForeignApplication {
     opts.ipc?.bind({
       command: InventoryCommands.COUNT_ITEMS,
       schema: InventoryContract.commands.COUNT_ITEMS,
-      handler: ({ args }) => {
+      handler: ({ req }) => {
+        const args = req.valid('args');
+
         // `bind` has checked the args against the contract; this only narrows `unknown`.
         if (!isCountArgs(args)) {
           throw getError({ message: '[StockApplication] COUNT_ITEMS got args that are not a sku' });

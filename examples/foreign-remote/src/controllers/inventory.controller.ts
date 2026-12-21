@@ -8,7 +8,9 @@ const STOCK: Record<string, number> = { 'A-100': 3, 'B-200': 12 };
 export class InventoryController extends BaseIPCController {
   override bindRoutes(): void {
     this.bindRoute({ configs: InventoryContract.commands.COUNT_ITEMS }).to({
-      handler: ({ args }) => {
+      handler: ({ req }) => {
+        const args = req.valid('args');
+
         return { sku: args.sku, count: STOCK[args.sku] ?? 0 };
       },
     });

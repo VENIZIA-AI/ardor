@@ -41,13 +41,17 @@ const remoteEnd = (opts: { transport: IIPCTransport }): IIPCChannel => {
 const makeServer = (opts: { events?: unknown[] } = {}): IIPCServer => {
   const command: IIPCCommandBinding = {
     command: TestCommands.GET_TOKEN,
-    handler: ({ remote }) => {
+    handler: ({ req }) => {
+      const remote = req.from;
+
       return { token: remote };
     },
   };
   const event: IIPCEventBinding = {
     event: TestEvents.THEME_CHANGED,
-    handler: ({ remote, data }) => {
+    handler: ({ req }) => {
+      const remote = req.from;
+      const data = req.valid('data');
       opts.events?.push(remote, data);
     },
   };
@@ -170,7 +174,8 @@ describe('IPCServer', () => {
     for (const transport of [billing.child, crm.child]) {
       remoteEnd({ transport }).listen({
         event: THEME_CHANGED.event,
-        handler: ({ data }) => {
+        handler: ({ req }) => {
+          const data = req.valid('data');
           received.push(data);
         },
       });
@@ -222,7 +227,8 @@ describe('IPCServer', () => {
     for (const remote of [firstRemote, secondRemote]) {
       remote.listen({
         event: THEME_CHANGED.event,
-        handler: ({ data }) => {
+        handler: ({ req }) => {
+          const data = req.valid('data');
           received.push(data);
         },
       });

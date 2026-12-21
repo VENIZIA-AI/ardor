@@ -7,7 +7,7 @@ import {
   IPCCloseReasons,
   IPCServer,
 } from '../../../foreign/ipc/index.ts';
-import { GuardedContract, TestCommands, TestContract } from '../ipc/ipc.fixture.ts';
+import { GuardedContract, GuardedGrants, TestCommands, TestContract } from '../ipc/ipc.fixture.ts';
 import { expectIPCError, flush } from '../ipc/ipc.helper.ts';
 import {
   DuplicateController,
@@ -31,7 +31,7 @@ const connect = (opts: { server: IIPCServer; remote: string }): IIPCChannel => {
 };
 
 const serve = (opts: { controllers: Array<TokenController | GuardedController> }): IIPCServer => {
-  const server = new IPCServer({ sources: opts.controllers });
+  const server = new IPCServer({ sources: opts.controllers, grants: GuardedGrants });
 
   for (const controller of opts.controllers) {
     controller.binding();
@@ -90,7 +90,7 @@ describe('BaseIPCController', () => {
     });
   });
 
-  test('authorize lets a named remote call and forbids another with 403', async () => {
+  test('a scoped command serves a granted remote and forbids another with 403', async () => {
     const server = serve({ controllers: [new GuardedController()] });
     const allowed = connect({ server, remote: 'billing' });
     const refused = connect({ server, remote: 'reports' });

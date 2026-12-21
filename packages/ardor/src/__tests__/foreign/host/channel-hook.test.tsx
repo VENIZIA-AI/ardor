@@ -180,7 +180,7 @@ describe('ForeignChannelHook', () => {
         return handle.listen({
           event: TestEvents.THEME_CHANGED,
           handler: (opts) => {
-            heard.push(opts.data.mode);
+            heard.push(opts.req.valid('data').mode);
           },
         });
       }, [handle]);
@@ -499,7 +499,7 @@ describe('ForeignChannelHook misuse and identity', () => {
         return handle.listen({
           event: TestEvents.THEME_CHANGED,
           handler: (opts) => {
-            heard.push(opts.data.mode);
+            heard.push(opts.req.valid('data').mode);
           },
         });
       }, [handle]);

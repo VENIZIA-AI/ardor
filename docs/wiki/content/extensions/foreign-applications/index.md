@@ -24,7 +24,7 @@ Every kind talks to the host over one typed [channel](./ipc) of commands and eve
 
 | Entry | For | Needs |
 |---|---|---|
-| `@venizia/ardor` | An ARDOR app: `ForeignComponent`, `ForeignHostProvider`, `IPCComponent`, IPC controllers | The IGNIS kernel; `react` for `ForeignHostProvider` |
+| `@venizia/ardor` | An ARDOR app: `ForeignComponent`, `ForeignHostProvider`, `IPCComponent`, `IPCGrantRules`, `BaseIPCGrantProvider`, IPC controllers | The IGNIS kernel; `react` for `ForeignHostProvider` |
 | `@venizia/ardor/host` | The app that loads others: `ForeignOutlet`, contract helpers, channel types. No ARDOR core | `react` |
 | `@venizia/ardor/federation` | The host's list of federated remotes: `ForeignFederation.remote` | `@module-federation/runtime` |
 | `@venizia/ardor/frame` | The host's list of frames: `ForeignFrame.remote` | none |

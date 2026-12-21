@@ -11,11 +11,14 @@ import type {
   TIPCInvokeOptions,
 } from '../common/types.ts';
 import type { IIPCContract } from '../contracts/contract.ts';
+import type { IIPCEventRequest } from '../server/server.ts';
 
 /** Options of `listen` on a handle. */
 export interface IIPCHandleListenOptions<T extends IIPCContract, N extends TIPCEventNames<T>> {
   event: N;
-  handler: (opts: { remote: string; data: TEventOf<T, N>['data'] }) => TValueOrPromise<void>;
+  handler: (context: {
+    req: Omit<IIPCEventRequest, 'valid'> & { valid(target: 'data'): TEventOf<T, N>['data'] };
+  }) => TValueOrPromise<void>;
 }
 
 /** Options of `IPCChannelHandle`. */

@@ -88,7 +88,7 @@ describe('IPCChannelHook', () => {
     host.handle({
       command: TestCommands.GET_TOKEN,
       handler: (opts) => {
-        return { token: `token-for-${JSON.stringify(opts.args)}` };
+        return { token: `token-for-${JSON.stringify(opts.req.valid('args'))}` };
       },
     });
 
@@ -125,7 +125,7 @@ describe('IPCChannelHook', () => {
     host.listen({
       event: TestEvents.THEME_CHANGED,
       handler: (opts) => {
-        sent.push(opts.data);
+        sent.push(opts.req.valid('data'));
       },
     });
 
@@ -146,7 +146,7 @@ describe('IPCChannelHook', () => {
     const stop = handle?.listen({
       event: TestEvents.THEME_CHANGED,
       handler: (opts) => {
-        heard.push(opts.data.mode);
+        heard.push(opts.req.valid('data').mode);
       },
     });
 
