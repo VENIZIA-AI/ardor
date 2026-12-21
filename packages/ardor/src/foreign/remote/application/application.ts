@@ -3,6 +3,7 @@ import { getError } from '@venizia/ignis-inversion';
 import { IPCServerKeys } from '../../ipc/common/keys.ts';
 import type { IIPCChannel } from '../../ipc/common/types.ts';
 import { IPCContract } from '../../ipc/contracts/contract.ts';
+import type { IIPCServer } from '../../ipc/server/server.ts';
 import { ForeignCommands, ForeignErrorCodes } from '../../wire/common/constants/index.ts';
 import type {
   IForeignMountOptions,
@@ -106,18 +107,22 @@ interface IForeignArdorApplicationOptions<
   A extends IForeignArdorApplication,
 > extends IForeignApplicationOptions {
   source: IForeignApplicationFromArdorOptions<A>;
+  /** The IPC server of each mounted application, by the channel to the shell: a tunnel is served by it. */
+  servers: WeakMap<IIPCChannel, IIPCServer>;
 }
 
 class ForeignArdorApplication<
   A extends IForeignArdorApplication,
 > extends AbstractForeignApplication {
   private readonly source: IForeignApplicationFromArdorOptions<A>;
+  private readonly servers: WeakMap<IIPCChannel, IIPCServer>;
   private application: A | undefined;
   private cleanup: (() => unknown) | undefined;
 
   constructor(opts: IForeignArdorApplicationOptions<A>) {
     super({ name: opts.name, expose: opts.expose });
     this.source = opts.source;
+    this.servers = opts.servers;
   }
 
   protected async doMount(opts: IForeignDoMountOptions): Promise<void> {
@@ -127,9 +132,12 @@ class ForeignArdorApplication<
 
     try {
       if (opts.ipc) {
-        application
-          .get?.({ key: IPCServerKeys.SERVER, isOptional: true })
-          ?.serve({ channel: opts.ipc });
+        const server = application.get?.({ key: IPCServerKeys.SERVER, isOptional: true });
+
+        if (server) {
+          server.serve({ channel: opts.ipc });
+          this.servers.set(opts.ipc, server);
+        }
       }
 
       const cleanup = await this.source.render({
@@ -168,13 +176,13 @@ class ForeignArdorApplication<
 export class ForeignApplication {
   /** A provider that keeps one application for each container the host renders into. */
   static from(opts: IForeignApplicationFromOptions): TForeignProvider {
-    const { name, expose, contract, canLeave, create } = opts;
+    const { name, expose, contract, canLeave, create, tunnel } = opts;
     const described = contract ? IPCContract.describe({ contract }) : undefined;
 
     return (): IForeignProvider => {
       const applications = new WeakMap<
         HTMLElement,
-        { application: ReturnType<typeof create>; mounting: Promise<void> }
+        { application: IForeignApplication; mounting: Promise<void>; stop?: () => void }
       >();
 
       return {
@@ -203,8 +211,16 @@ export class ForeignApplication {
 
           const application = create({ name, expose });
           const mounting = application.mount(mount);
+          const entry: {
+            application: IForeignApplication;
+            mounting: Promise<void>;
+            stop?: () => void;
+          } = {
+            application,
+            mounting,
+          };
 
-          applications.set(mount.container, { application, mounting });
+          applications.set(mount.container, entry);
 
           try {
             await mounting;
@@ -212,6 +228,10 @@ export class ForeignApplication {
             applications.delete(mount.container);
             throw error;
           }
+
+          // Offered only once the application started: a tunnel asked for sooner is refused, never half served.
+          entry.stop =
+            contract && mount.ipc ? tunnel?.({ channel: mount.ipc, contract }) : undefined;
         },
         destroy: async (destroyOptions) => {
           const entry = applications.get(destroyOptions.dom);
@@ -235,6 +255,7 @@ export class ForeignApplication {
           }
 
           applications.delete(destroyOptions.dom);
+          entry.stop?.();
           await entry.application.unmount();
         },
       };
@@ -245,15 +266,26 @@ export class ForeignApplication {
   static fromArdor<A extends IForeignArdorApplication>(
     opts: IForeignApplicationFromArdorOptions<A>,
   ): TForeignProvider {
-    const { name, expose, contract, canLeave } = opts;
+    const { name, expose, contract, canLeave, tunnel } = opts;
+    const servers = new WeakMap<IIPCChannel, IIPCServer>();
 
     return ForeignApplication.from({
       name,
       expose,
       contract,
       canLeave,
+      tunnel:
+        tunnel &&
+        ((served) => {
+          return tunnel({
+            ...served,
+            onOpen: ({ channel, shell }) => {
+              servers.get(shell)?.serve({ channel });
+            },
+          });
+        }),
       create: (created) => {
-        return new ForeignArdorApplication({ ...created, source: opts });
+        return new ForeignArdorApplication({ ...created, source: opts, servers });
       },
     });
   }

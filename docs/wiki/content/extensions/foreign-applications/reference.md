@@ -31,6 +31,8 @@ Use this page to look up defaults, fixed limits, error codes and what is not bui
 | Let frames read other remotes in `foreign.describe` | `false` (off) | `describe.canFrameSeeRemotes` | `IPCComponent`, `IPCServer` |
 | Max size of a remote's contract at load | 1 MiB (bytes of JSON text) | `describe.maxSize` | `IPCComponent`, `IPCServer` |
 | Scopes granted to a remote | none (scoped commands answer `403`) | `grants` | `IPCComponent`, `IPCServer` |
+| Remote-to-remote tunnels | off | `tunnel` (`IPCTunnels.with()`) | `IPCComponent`, `IPCServer`; `ForeignApplication.from` / `fromArdor` |
+| Wait for caller's `HELLO` on a tunnel | 10 seconds | `ticketTimeout` | `IPCTunnels.with({ ticketTimeout })` |
 
 ## Fixed values
 
@@ -45,6 +47,7 @@ Use this page to look up defaults, fixed limits, error codes and what is not bui
 | Text of a frame's error in the host's log | 1000 characters, no control characters | A frame cannot forge a log line or fill the log. |
 | The origin of a frame's `url` | Never the host's | A page on the host's origin escapes the sandbox. |
 | Built-in discovery command | `foreign.describe` (`ForeignCommands.DESCRIBE`) | Fixed wire name served by the host to remotes, beside `foreign.check_leave`. |
+| Built-in tunnel commands | `foreign.tunnel`, `foreign.tunnel_offer`, `foreign.tunnel_close` (`IPCTunnelNames`) | Fixed wire names used by the shell and remotes to open and close tunnels. |
 
 ## Error codes
 
@@ -69,25 +72,32 @@ Errors carry a `normalized.code`. They cross the [channel](./ipc) with their cod
 | `foreign.application_not_mounted` | 409 | An unmount while the application is not mounted |
 | `ipc.channel_closed` | 503 | The channel is closed, or closes while a call waits |
 | `ipc.command_unknown` | 501 | No handler serves the command |
-| `ipc.command_forbidden` | 403 | The remote is not granted the `scope` of the command |
+| `ipc.command_forbidden` | 403 | The remote is not granted the `scope` of the command, or a tunnel is denied (no matching grant, unscoped command on a tunnel, frame, or callee without `tunnel`) |
 | `ipc.handler_failed` | 500 | The handler threw. The caller gets a fixed text, never the handler's |
 | `ipc.timeout` | 504 | No answer in time |
 | `ipc.cancelled` | 499 | The `signal` of the call aborted |
-| `ipc.invalid` | 422 | Args or event data do not match their schema (a remote checks args only), a contract/command/event `description` is blank, a `scope` or `IPCGrantRules` entry is empty or blank, or a remote's contract at load fails `IPCDescription.parse` (wrong shape or over `describe.maxSize`) |
+| `ipc.invalid` | 422 | Args or event data do not match their schema (a remote checks args only), a tunnel result fails its response schema, a tunnel target is invalid, a contract/command/event `description` is blank, a `scope` or `IPCGrantRules` entry is empty or blank, or a remote's contract at load fails `IPCDescription.parse` (wrong shape or over `describe.maxSize`) |
+| `ipc.tunnel_not_found` | 404 | Target remote of `foreign.tunnel` is not mounted or states no contract |
+| `ipc.tunnel_ambiguous` | 409 | Target remote of `foreign.tunnel` is mounted more than once |
+| `ipc.tunnel_failed` | 409 | Caller-only: tunnel handshake denied, contract version mismatch, or ticket timed out |
 | `ipc.rate_limited` | 429 | A call went over the channel limit. An event over it is dropped. |
 | `ipc.command_duplicate` | 500 | A command is bound twice |
 | `ipc.controller_invalid` | 500 | A controller is not a `BaseIPCController` |
 | `ipc.provider_missing` | 500 | A remote's channel hook ran outside `IPCChannelProvider` |
 
-## Grant and scope exports
+## Grant, scope and tunnel exports
 
 | Entry | Exports |
 |---|---|
 | `@venizia/ardor` | `IPCGrantRules`, `BaseIPCGrantProvider`, `IIPCGrantProvider`, `IIPCGrantRule`, `IIPCGrantQuery` |
 | `@venizia/ardor/host`, `@venizia/ardor/remote` | `IPCScopeModes`, `IIPCScope` |
+| `@venizia/ardor/remote` | `TForeignTunnelServe` |
+| `@venizia/ardor/tunnel` | `IPCTunnels`, `IPCTunnelNames`, `IIPCTunnels`, `IIPCTunnelsContext`, `IIPCTunnelAnswer`, `TIPCTunnelsFactory` |
+| `@venizia/ardor/remote/tunnel` | `ForeignTunnel`, `IPCTunnelNames`, `IForeignTunnelOpened`, `IForeignTunnelOpenOptions`, `IForeignTunnelServeOptions` |
 
 ## Not built
 
 - `ForeignApplication.fromBridge`, a helper for the Module Federation bridge.
 - A fallback stylesheet for browsers without `@scope`.
 - Persistence of remote contract descriptions (kept in memory only while a channel is open).
+- Tunnels to or from framed pages (refused with `403`).

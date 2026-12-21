@@ -35,6 +35,8 @@ export class IPCErrorFactory {
     [IPCErrorCodes.INVALID]: HTTP.ResultCodes.RS_4.UnprocessableEntity,
     [IPCErrorCodes.RATE_LIMITED]: HTTP.ResultCodes.RS_4.TooManyRequests,
     [IPCErrorCodes.COMMAND_DUPLICATE]: HTTP.ResultCodes.RS_5.InternalServerError,
+    [IPCErrorCodes.TUNNEL_NOT_FOUND]: HTTP.ResultCodes.RS_4.NotFound,
+    [IPCErrorCodes.TUNNEL_AMBIGUOUS]: HTTP.ResultCodes.RS_4.Conflict,
   };
 
   /** The default text of each IPC error code; it never carries a handler's text or a validated value. */
@@ -55,6 +57,8 @@ export class IPCErrorFactory {
       '[IPC] too many calls in one window | send fewer, or raise the limit on the side that serves them',
     [IPCErrorCodes.COMMAND_DUPLICATE]:
       '[IPC] a command is served twice | serve each command from one handler',
+    [IPCErrorCodes.TUNNEL_NOT_FOUND]: '[IPC] the remote is not mounted or states no contract',
+    [IPCErrorCodes.TUNNEL_AMBIGUOUS]: '[IPC] the remote is mounted more than once',
   };
 
   /** Builds the error of an IPC code, with its status and its code as `messageCode`. */

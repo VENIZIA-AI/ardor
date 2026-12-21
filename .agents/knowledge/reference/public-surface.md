@@ -536,7 +536,7 @@ generated:
 - `TForeignFrameHistory` type
 - `TForeignFrameSandbox` type
 
-### `@venizia/ardor/remote` (25)
+### `@venizia/ardor/remote` (26)
 
 - `AbstractForeignApplication` class
 - `ForeignApplication` class
@@ -561,8 +561,18 @@ generated:
 - `IPCContract` class
 - `IPCScopeModes` class
 - `TForeignProvider` type
+- `TForeignTunnelServe` type
 - `TIPCContract` type
 - `TIPCJSONSchema` type
+
+### `@venizia/ardor/remote/tunnel` (6)
+
+- `ForeignTunnel` class
+- `IForeignTunnelHandle` interface
+- `IForeignTunnelOpened` interface
+- `IForeignTunnelOpenOptions` interface
+- `IForeignTunnelServeOptions` interface
+- `IPCTunnelNames` class
 
 ### `@venizia/ardor/remote/react` (4)
 
@@ -570,6 +580,15 @@ generated:
 - `IIPCChannelProviderProps` interface
 - `IPCChannelHook` class
 - `IPCChannelProvider` const
+
+### `@venizia/ardor/tunnel` (6)
+
+- `IIPCTunnelAnswer` interface
+- `IIPCTunnels` interface
+- `IIPCTunnelsContext` interface
+- `IPCTunnelNames` class
+- `IPCTunnels` class
+- `TIPCTunnelsFactory` type
 
 ### `@venizia/ardor/repository` (19)
 

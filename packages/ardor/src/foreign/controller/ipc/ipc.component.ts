@@ -36,6 +36,8 @@ export interface IIPCComponentOptions {
   grants?: IIPCGrantProvider | (new (...args: never[]) => BaseIPCGrantProvider);
   /** Whether the server serves `foreign.describe`, see `IIPCServerOptions.describe`. @default { use: true } */
   describe?: IIPCServerOptions['describe'];
+  /** `IPCTunnels.with()` lets remotes ask for a tunnel to each other, see `IIPCServerOptions.tunnel` */
+  tunnel?: IIPCServerOptions['tunnel'];
 }
 
 /**
@@ -81,6 +83,7 @@ export class IPCComponent extends BaseComponent<IIPCComponentOptions> {
       contract: this.options?.contract,
       grants: this.resolveGrants(),
       describe: this.options?.describe,
+      tunnel: this.options?.tunnel,
     });
 
     this.application.bind({ key: IPCBindingKeys.SERVER }).toValue(server);

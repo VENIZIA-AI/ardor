@@ -30,6 +30,7 @@ import type {
   TIPCErrorHandler,
   TIPCGrants,
   TIPCMessage,
+  TIPCVia,
 } from '../common/types.ts';
 import type { IIPCCommand, IIPCEvent, IIPCScope } from '../contracts/contract.ts';
 import { IPCContract } from '../contracts/contract.ts';
@@ -56,6 +57,7 @@ export class IPCChannel implements IIPCChannel {
   readonly remote: string;
 
   private readonly name: string;
+  private readonly via: TIPCVia;
   private readonly grants: TIPCGrants | undefined;
   private readonly transport: IIPCTransport;
   private readonly timeoutMs: number;
@@ -81,6 +83,7 @@ export class IPCChannel implements IIPCChannel {
   constructor(opts: IIPCChannelOptions) {
     this.remote = opts.remote;
     this.name = opts.name ?? ForeignScopes.HOST;
+    this.via = opts.via ?? IPCVias.HOST;
     this.grants = opts.grants;
     this.transport = opts.transport;
     this.timeoutMs = IPCChannel.toMilliseconds({
@@ -419,7 +422,7 @@ export class IPCChannel implements IIPCChannel {
         command,
         from: this.remote,
         to: this.name,
-        via: IPCVias.HOST,
+        via: this.via,
         scope: granted,
         id,
         requestedAt,
@@ -465,6 +468,10 @@ export class IPCChannel implements IIPCChannel {
     granted: readonly string[];
   }): void {
     const { command, scope, granted } = opts;
+
+    if (!scope && this.via === IPCVias.TUNNEL) {
+      throw IPCErrorFactory.create({ code: IPCErrorCodes.COMMAND_FORBIDDEN });
+    }
 
     if (!scope || this.remote === ForeignScopes.HOST) {
       return;
@@ -590,7 +597,7 @@ export class IPCChannel implements IIPCChannel {
         event: opts.event,
         from: this.remote,
         to: this.name,
-        via: IPCVias.HOST,
+        via: this.via,
         valid: () => {
           return opts.value;
         },

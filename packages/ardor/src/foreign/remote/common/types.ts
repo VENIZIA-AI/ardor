@@ -4,6 +4,7 @@ import type { IIPCChannel } from '../../ipc/common/types.ts';
 import type { IIPCContract } from '../../ipc/contracts/contract.ts';
 import type { IIPCServer } from '../../ipc/server/server.ts';
 import type { IForeignMountOptions } from '../../wire/common/types.ts';
+import type { IForeignTunnelOpened } from '../tunnel/tunnel.ts';
 import type { ForeignStatuses } from './constants/index.ts';
 
 /** One of the foreign application statuses. */
@@ -31,6 +32,16 @@ export interface IForeignDoMountOptions extends IForeignMountOptions {
   portalContainer: HTMLElement;
 }
 
+/**
+ * What a remote takes tunnels with: `ForeignTunnel.serve()` from `@venizia/ardor/remote/tunnel`. A remote that is not
+ * given one takes none, and does not carry the code.
+ */
+export type TForeignTunnelServe = (opts: {
+  channel: IIPCChannel;
+  contract: IIPCContract;
+  onOpen?: (opts: IForeignTunnelOpened) => void;
+}) => () => void;
+
 /** Options of `ForeignApplication.from`. */
 export interface IForeignApplicationFromOptions {
   name: string;
@@ -41,6 +52,8 @@ export interface IForeignApplicationFromOptions {
   canLeave?: () => TValueOrPromise<boolean>;
   /** Makes one application; called once for each container the host renders into. */
   create: (opts: IForeignApplicationOptions) => IForeignApplication;
+  /** Takes tunnels from other remotes: `ForeignTunnel.serve({ accept, onOpen })`; `onOpen` serves each tunnel with `channel.handle`. Needs a `contract`. */
+  tunnel?: TForeignTunnelServe;
 }
 
 /** The part of an ARDOR application a remote needs: the remote entry does not import ARDOR core. */
@@ -73,6 +86,8 @@ export interface IForeignApplicationFromArdorOptions<A extends IForeignArdorAppl
   /** Answers whether the user may leave the remote; the host asks before it navigates away. Without it the user may always leave. */
   canLeave?: () => TValueOrPromise<boolean>;
   createApplication: () => A;
+  /** Takes tunnels from other remotes: `ForeignTunnel.serve({ accept })`; the commands of the application's IPC controllers serve them. Needs a `contract`. */
+  tunnel?: TForeignTunnelServe;
   /** Renders and answers the function that removes what it rendered. */
   render: (opts: IForeignArdorRenderOptions<A>) => TValueOrPromise<() => TValueOrPromise<void>>;
 }

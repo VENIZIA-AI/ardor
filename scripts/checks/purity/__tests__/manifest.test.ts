@@ -150,6 +150,8 @@ describe('PURITY_MANIFEST derivation', () => {
       'packages/ardor/dist/foreign/host/index.js',
       'packages/ardor/dist/foreign/remote/index.js',
       'packages/ardor/dist/foreign/remote/react/index.js',
+      'packages/ardor/dist/foreign/remote/tunnel/index.js',
+      'packages/ardor/dist/foreign/tunnel/index.js',
       'packages/ardor/dist/index.js',
       'packages/ardor/dist/repository/index.js',
       'packages/ardor/dist/testing/index.js',
