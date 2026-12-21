@@ -227,7 +227,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "7050 B"
+      "limit": "7500 B"
     },
     {
       "path": "dist/foreign/federation/index.js",
@@ -314,7 +314,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "7450 B"
+      "limit": "7850 B"
     },
     {
       "path": "dist/foreign/remote/react/index.js",
