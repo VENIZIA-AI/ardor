@@ -1,4 +1,3 @@
-import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { IPCErrorCodes } from '../common/constants/index.ts';
 import { IPCErrorFactory } from '../common/errors.ts';
 import type { TIPCRateLimit } from '../common/types.ts';
@@ -98,12 +97,8 @@ const toJsonSchema = (opts: { schema: IIPCSchema; side: 'input' | 'output' }): T
 
   try {
     return schema['~standard'].jsonSchema?.[side]({ target: 'draft-2020-12' }) ?? true;
-  } catch (error) {
-    LoggerFactory.getLogger(['IPCContract']).warn(
-      'A schema gave no JSON Schema, described as any value | Error: %o',
-      error,
-    );
-
+    // oxlint-disable-next-line @venizia/no-silent-catch -- a schema that cannot be written as JSON Schema is described as `true`
+  } catch {
     return true;
   }
 };
