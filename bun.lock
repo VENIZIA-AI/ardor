@@ -456,7 +456,7 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@venizia/dev-configs": "^0.5.2-0",
+    "@venizia/dev-configs": "^0.5.2-1",
     "@venizia/ignis-boot": "^0.5.2-0",
     "@venizia/ignis-connectors": "^0.5.2-1",
     "@venizia/ignis-filter": "^0.5.2-0",
@@ -1089,7 +1089,7 @@
 
     "@venizia/ardor-react": ["@venizia/ardor-react@workspace:packages/react"],
 
-    "@venizia/dev-configs": ["@venizia/dev-configs@0.5.2-0", "", { "dependencies": { "oxc-parser": "^0.163.0" }, "peerDependencies": { "eslint": "^9.0.0 || ^10.0.0" }, "optionalPeers": ["eslint"], "bin": { "devz": "dist/cli/index.js" } }, "sha512-e0aXk5fk8kOC3ucTCLrov7/79FoRdT4Rm2RWM4qt3HDHLdjGxbZkbeYVOyNDXfgGzRsoLsHvtIbf8ZCOc0gcSw=="],
+    "@venizia/dev-configs": ["@venizia/dev-configs@0.5.2-1", "", { "dependencies": { "oxc-parser": "^0.163.0" }, "peerDependencies": { "eslint": "^9.0.0 || ^10.0.0" }, "optionalPeers": ["eslint"], "bin": { "devz": "dist/cli/index.js" } }, "sha512-3YcGeL4pT/pbC5a781mtUWCdsvdmGXWLwp3o2kbBbMrPF3+IBK09Jx1zDH/oWoyanIesSJPYBjDms4U1s3C7tg=="],
 
     "@venizia/ignis-boot": ["@venizia/ignis-boot@0.5.2-0", "", { "dependencies": { "@venizia/ignis-helpers": "0.5.2-0", "@venizia/ignis-inversion": "0.5.2-0", "oxc-parser": "^0.163.0", "oxc-resolver": "^11.25.0" } }, "sha512-tYm3obA6W+QGkyNorzegHMKXuiXTaw3bEjExv5lGSW/p9rRSkaF60i2K10N6wqoYwj0Yan1n+Z1aTQb0hwww+g=="],
 
