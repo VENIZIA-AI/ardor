@@ -209,6 +209,74 @@ const stopSync = ForeignFrame.syncRoute({ channel, router });
 
 List the page in the host with `ForeignFrame.remote({ name, url, contractVersion: '1' })` (this `ForeignFrame` comes from `@venizia/ardor/frame`; the page's own `ForeignFrame` comes from `@venizia/ardor/remote`) and show it with `ForeignOutlet`, as for a federated remote. The page must be served from another origin than the host: the host refuses a page on its own origin. More is in [Run an app in an iframe](../../extensions/foreign-applications/frames).
 
+## Let two remotes talk
+
+To let a `shop` remote call a scoped command on an `inventory` remote directly, define the contract with a `scope`, turn tunnels and grants on in the shell, serve tunnels on `inventory`, and open one from `shop`:
+
+```ts file=tunnel-contract.ts
+import { IPCContract } from '@venizia/ardor/host';
+import { z } from 'zod';
+
+export const InventoryContract = IPCContract.define({
+  contract: {
+    version: '1',
+    description: 'What the inventory remote serves.',
+    commands: {
+      COUNT: {
+        command: 'inventory.count',
+        description: 'Counts stock for a sku.',
+        scope: { values: ['inventory.read'] },
+        request: { args: z.object({ sku: z.string() }) },
+        response: { schema: z.object({ count: z.number() }) },
+      },
+    },
+    events: {},
+  },
+});
+```
+
+```ts
+import { type AbstractArdorApplication, IPCComponent, IPCGrantRules } from '@venizia/ardor';
+import { ForeignApplication, type IForeignDoMountOptions } from '@venizia/ardor/remote';
+import { ForeignTunnel } from '@venizia/ardor/remote/tunnel';
+import { IPCTunnels } from '@venizia/ardor/tunnel';
+import { InventoryContract } from './tunnel-contract';
+
+declare const application: AbstractArdorApplication;
+declare function createApplication(): AbstractArdorApplication;
+
+// Shell: enable tunnels and grant shop access to inventory.read.
+application.component(IPCComponent, {
+  options: {
+    grants: new IPCGrantRules({
+      rules: [{ from: 'shop', to: 'inventory', scope: ['inventory.read'] }],
+    }),
+    tunnel: IPCTunnels.with(),
+  },
+});
+
+// Callee (inventory): IPC controllers serve tunnel calls automatically.
+export const inventoryRemote = ForeignApplication.fromArdor({
+  name: 'inventory',
+  expose: './application',
+  contract: InventoryContract,
+  tunnel: ForeignTunnel.serve(),
+  createApplication,
+  render: () => {
+    return () => {};
+  },
+});
+
+// Caller (shop): open, invoke (result is schema-checked), and close when done.
+export const countFromShop = async (ipc: NonNullable<IForeignDoMountOptions['ipc']>) => {
+  const handle = await ForeignTunnel.open({ channel: ipc, to: 'inventory', contract: InventoryContract });
+  const result = await handle.invoke({ command: InventoryContract.commands.COUNT.command, args: { sku: 'A1' } });
+  handle.close();
+
+  return result;
+};
+```
+
 ## What you should see
 
 - The remote appears in the host, with its own CSS and none of the host's.

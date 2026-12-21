@@ -31,6 +31,8 @@ Every kind talks to the host over one typed [channel](./ipc) of commands and eve
 | `@venizia/ardor/remote` | The app that is loaded: `ForeignApplication`, `ForeignFrame.connect`, `ForeignFrame.syncRoute`. No React at runtime | `react` peer, unused |
 | `@venizia/ardor/remote/react` | The channel hooks of a React remote | `react` |
 | `@venizia/ardor/vite` | The remote's build: `foreignScope`, `foreignScopeCss` | `vite`; `postcss` for `foreignScope` |
+| `@venizia/ardor/tunnel` | Shell-side remote-to-remote tunnels: `IPCTunnels`, `IPCTunnelNames` | none |
+| `@venizia/ardor/remote/tunnel` | Remote-side tunnels: `ForeignTunnel`, `IPCTunnelNames` | none |
 
 ## Start from the examples
 

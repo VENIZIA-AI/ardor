@@ -69,7 +69,7 @@ export const Page = () => {
 };
 ```
 
-The provider gives its outlets the loader and what to show while a remote loads or fails. Without `IPCComponent` a remote gets no channel. `IPCComponent` also accepts `grants` (an `IPCGrantRules`, any `IIPCGrantProvider`, or a `BaseIPCGrantProvider` class built through DI) to grant scopes for scoped shell commands; without `grants`, scoped commands answer `403 ipc.command_forbidden`, see [Scopes and grants](./ipc#scopes-and-grants).
+The provider gives its outlets the loader and what to show while a remote loads or fails. Without `IPCComponent` a remote gets no channel. `IPCComponent` also accepts `grants` (an `IPCGrantRules`, any `IIPCGrantProvider`, or a `BaseIPCGrantProvider` class built through DI) to grant scopes for scoped shell commands; without `grants`, scoped commands answer `403 ipc.command_forbidden`, see [Scopes and grants](./ipc#scopes-and-grants). To let two federated remotes talk directly, also pass `tunnel: IPCTunnels.with({ ticketTimeout? })` from `@venizia/ardor/tunnel` (needs `grants` to allow anything; frames are refused for now), see [Tunnels](./ipc#tunnels).
 
 ## List the remotes
 

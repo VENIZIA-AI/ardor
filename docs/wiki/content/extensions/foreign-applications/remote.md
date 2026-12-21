@@ -45,6 +45,7 @@ export default ForeignApplication.fromArdor({
 | `expose` | required | The key of this module under `exposes` in the Vite config. |
 | `contract` | none | The remote's `IIPCContract`: the provider carries it, the host reads it before render and compares `contract.version` with its list entry. |
 | `canLeave` | none | Returns whether the user may leave, see [the leave check](./leave-check). |
+| `tunnel` | none | `ForeignTunnel.serve({ accept, onOpen })` from `@venizia/ardor/remote/tunnel`; needs `contract`. `fromArdor` serves its IPC controllers; `from` serves in `onOpen` with `channel.handle`. Without it, offers answer `403`. |
 | `createApplication` | required | `fromArdor` only: makes the ARDOR application. |
 | `render` | required | `fromArdor` only: renders into `container` and returns the function that removes it. |
 | `create` | required | `from` only: makes the application object, see [A remote in another framework](#a-remote-in-another-framework). |
@@ -176,6 +177,15 @@ export default ForeignApplication.from({
 - `opts.ipc` in `doMount` gives `invoke`, `listen`, `emit`, `bind` and `handle` with no hook or provider, see [Channel](./ipc#serve-commands-in-the-remote).
 - A framework that cannot be federated, such as the Next.js App Router, goes in a [frame](./frames).
 - Runnable examples in the repository: `foreign-vue-remote`, `foreign-svelte-remote`, `foreign-preact-remote` and `foreign-next-app`.
+
+## Talk to another remote
+
+Import `ForeignTunnel` from `@venizia/ardor/remote/tunnel`:
+
+- **As callee:** pass `tunnel: ForeignTunnel.serve({ accept })` to `ForeignApplication.fromArdor` (its IPC controllers serve every tunnel) or `ForeignTunnel.serve({ accept, onOpen })` to `ForeignApplication.from` (`onOpen` registers handlers with `channel.handle`, each command carrying a `scope`). Both require `contract`; without `tunnel`, offers answer `403 ipc.command_forbidden`.
+- **As caller:** call `ForeignTunnel.open({ channel: ipc, to, contract })` to get a typed handle with `invoke` (validates results against `contract`, returning the validated value or rejecting with `422 ipc.invalid`) and `close()`.
+
+See [Tunnels](./ipc#tunnels) for the handshake, scope rules, and error codes.
 
 ## Limits
 

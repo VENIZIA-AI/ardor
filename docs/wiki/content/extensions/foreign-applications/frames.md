@@ -56,6 +56,7 @@ The options of the host's entry and of the page are in [Frame options](./frame-o
 - The host's `IPCServer` checks calls from the frame (schemas, `scope`, timeout) as for a federated remote. The page checks the commands it serves.
 - Nobody checks what a frame returns to a host call. Check a result before you use it.
 - A frame's handshake contract is treated as untrusted: parsed with `IPCDescription.parse`, capped at 1 MiB of JSON text by default (`describe.maxSize`), and rebuilt from known fields only (wrong shape or size fails the mount with `422 ipc.invalid`). When a frame asks the host's `foreign.describe`, it sees every shell command with its `scope` (no other remotes) unless the server sets `describe: { use: true, canFrameSeeRemotes: true }`. Frame contract reading is tested with a relay provider and `ForeignFrame.connect({ contract })` unit tests; there is no end-to-end test in a real iframe yet.
+- A framed page can neither open nor take a tunnel yet (`403 ipc.command_forbidden`).
 - A frame that reloads connects again and replaces the old port. Call `connect` once in a page.
 - The frame shares no cookies or storage with the host. Ask the host for a token with a command.
 - Servers decide who may frame whom. The host's `Content-Security-Policy` `frame-src` lists the frame's origin, and the frame's `frame-ancestors` lists the host. The page does not know the host's origin, so its `frame-ancestors` header is what keeps other sites from framing it.

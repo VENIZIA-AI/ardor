@@ -196,7 +196,7 @@ export { rules };
 
 Handlers receive one context object shaped like an IGNIS HTTP handler's:
 
-- **Commands:** `context.req` carries `command`, `from` (the old `remote`), `to`, `via` (`'host'`), `scope` (the granted scopes kept for this side; `[]` for an unscoped command), `id`, `requestedAt` (ms since the epoch), `signal`, and `valid('args')`. Return `context.json(result)`.
+- **Commands:** `context.req` carries `command`, `from` (the old `remote`), `to`, `via` (`'host'` or `'tunnel'`), `scope` (the granted scopes kept for this side; `[]` for an unscoped command), `id`, `requestedAt` (ms since the epoch), `signal`, and `valid('args')`. Return `context.json(result)`.
 - **Events:** `{ req }` carries `event`, `from`, `to`, `via`, and `valid('data')`.
 
 ## Serve commands in the remote
@@ -336,6 +336,56 @@ Because a remote or frame contract is untrusted and can be shown to other remote
 - Must succeed with `JSON.stringify` (cycles or `BigInt` throw) and fit within `describe.maxSize` (an `ISize`, default 1 MiB of UTF-8 JSON bytes).
 - Parsed into a new object containing only `version`, `description`, `commands[{ name, description, input?, output, scope? }]`, and `events[{ name, description, data }]`. Extra keys are dropped.
 - Strings must be non-blank, `scope.mode` must be `'any'` or `'all'` and `scope.values` must be non-empty strings without blank text, and schemas must be a plain object or `true` (missing `output`/`data` becomes `true`). Anything else fails the mount before render with `422 ipc.invalid`.
+
+## Tunnels
+
+Two federated remotes can talk directly over a `MessageChannel` allocated by the shell. Both halves live in their own entries so apps without tunnels do not bundle them: `@venizia/ardor/tunnel` (`IPCTunnels`) for the shell, and `@venizia/ardor/remote/tunnel` (`ForeignTunnel`) for remotes.
+
+Built-in commands (`IPCTunnelNames`):
+
+- `foreign.tunnel`: caller asks the shell for a tunnel to another remote (`to`).
+- `foreign.tunnel_offer`: shell offers the callee's port, granted scopes, and a one-time ticket.
+- `foreign.tunnel_close`: shell notifies the surviving side when the other remote unmounts.
+
+How it runs:
+
+1. The shell verifies `to` is mounted once (`404 ipc.tunnel_not_found`, `409 ipc.tunnel_ambiguous`), resolves `grants` fresh for `{ from, to }`, and keeps only scopes used by some command of the callee's contract. If none remain, it returns `403 ipc.command_forbidden` before creating a `MessageChannel`.
+2. The shell offers the callee `foreign.tunnel_offer`. A callee without a `tunnel` option, still starting, or whose `accept({ from, scope })` returns `false` answers `403`.
+3. The shell returns the caller its port and one-time ticket and keeps no port reference. On the raw port, the caller sends `ardor.tunnel.hello` with `{ ticket, from, contractVersion }`; the callee replies `ardor.tunnel.ready` or `ardor.tunnel.denied` within `ticketTimeout` (default 10 s), otherwise the caller rejects with `409 ipc.tunnel_failed`.
+4. Both sides run with `context.req.via === 'tunnel'`. A tunnel serves only commands with a `scope`, checked against the scopes it was opened with (unscoped commands answer `403`, built-ins answer `501`).
+5. The caller validates every result against the callee's response schema and returns the validated value (`422 ipc.invalid` on mismatch). The returned handle also has `close()`.
+
+Tunnel names are never `'host'`, self-tunnels fail with `422 ipc.invalid`, and framed pages can neither open nor take tunnels yet (`403 ipc.command_forbidden`).
+
+> [!NOTE]
+> Inside one page, a tunnel adds no encryption. The protection comes from the shell's grant, one `MessageChannel` per pair, and checks on both ends.
+
+```ts
+import { type AbstractArdorApplication, IPCComponent, IPCGrantRules } from '@venizia/ardor';
+import type { IForeignDoMountOptions } from '@venizia/ardor/remote';
+import { ForeignTunnel } from '@venizia/ardor/remote/tunnel';
+import { IPCTunnels } from '@venizia/ardor/tunnel';
+import { InventoryContract, ShellContract } from './contracts';
+
+declare const application: AbstractArdorApplication;
+application.component(IPCComponent, {
+  options: {
+    contract: ShellContract,
+    grants: new IPCGrantRules({
+      rules: [{ from: 'shop', to: 'inventory', scope: ['inventory.read'] }],
+    }),
+    tunnel: IPCTunnels.with(),
+  },
+});
+
+export const openInventory = async (ipc: NonNullable<IForeignDoMountOptions['ipc']>) => {
+  const handle = await ForeignTunnel.open({ channel: ipc, to: 'inventory', contract: InventoryContract });
+  const result = await handle.invoke({ command: InventoryContract.commands.COUNT_ITEMS.command, args: { sku: 'A1' } });
+  handle.close();
+
+  return result;
+};
+```
 
 ## Closing, errors and timeouts
 
