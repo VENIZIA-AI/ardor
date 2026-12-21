@@ -1,7 +1,10 @@
 import type { TIPCMessage } from '../common/types.ts';
 
 /** Receives every message that arrives at a transport. */
-export type TIPCMessageHandler = (opts: { message: TIPCMessage }) => void;
+export type TIPCMessageHandler = (opts: {
+  message: TIPCMessage;
+  transfer?: Transferable[];
+}) => void;
 
 /** One end of the wire between two sides: it moves messages and knows nothing of commands or events. */
 export interface IIPCTransport {
@@ -99,7 +102,7 @@ export abstract class AbstractIPCTransport implements IIPCTransport {
   }
 
   /** Hands an arrived message to every handler; a closed transport drops it. */
-  protected deliver(opts: { message: TIPCMessage }): void {
+  protected deliver(opts: { message: TIPCMessage; transfer?: Transferable[] }): void {
     if (this.closed) {
       return;
     }

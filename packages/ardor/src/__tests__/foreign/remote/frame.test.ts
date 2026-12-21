@@ -144,6 +144,37 @@ describe('ForeignFrame.connect', () => {
     });
   });
 
+  test('stops the tunnel serving when its channel closes', async () => {
+    framed();
+
+    const stops: string[] = [];
+    const contract = IPCContract.define({
+      contract: { version: '3', description: 'the page contract', commands: {}, events: {} },
+    });
+    const connecting = ForeignFrame.connect({
+      contract,
+      tunnel: () => {
+        return () => {
+          stops.push('stopped');
+        };
+      },
+    });
+    const wire = new MessageChannel();
+
+    deliver({
+      data: { type: ForeignFrameMessageTypes.CONNECTED },
+      source: fakeParent,
+      ports: [wire.port2],
+    });
+
+    const channel = await connecting;
+
+    expect(stops).toEqual([]);
+    channel.close({ reason: 'HOST_CLOSED' });
+    await Bun.sleep(10);
+    expect(stops).toEqual(['stopped']);
+  });
+
   test('a page without a contract says CONNECT with none', async () => {
     framed();
 

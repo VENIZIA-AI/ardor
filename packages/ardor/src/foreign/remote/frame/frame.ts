@@ -205,10 +205,11 @@ export class ForeignFrame {
 
         try {
           const name: unknown = Reflect.get(data, 'name');
+          const transport = new PortIPCTransport({ port, isAnsweringPing: true });
           const channel = new IPCChannel({
             remote: ForeignScopes.HOST,
             name: typeof name === 'string' ? name : undefined,
-            transport: new PortIPCTransport({ port, isAnsweringPing: true }),
+            transport,
             timeout: opts?.timeout,
             rateLimit: opts?.rateLimit,
             onError: opts?.onError,
@@ -227,7 +228,11 @@ export class ForeignFrame {
           }
 
           if (opts?.contract) {
-            opts.tunnel?.({ channel, contract: opts.contract });
+            const stop = opts.tunnel?.({ channel, contract: opts.contract });
+
+            if (stop) {
+              transport.onClose({ handler: stop });
+            }
           }
 
           resolve(channel);
