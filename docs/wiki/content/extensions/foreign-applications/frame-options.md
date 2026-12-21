@@ -64,8 +64,7 @@ A login or payment page that the frame opens in a new tab inherits the sandbox, 
 
 | Option | Default | Meaning |
 |---|---|---|
-| `contract` | none | The page's `IIPCContract`: sets the version (`contract.version`) and serves `foreign.describe`. |
-| `contractVersion` | none | The version this page was built for; used only when `contract` is absent. |
+| `contract` | none | The page's `IIPCContract`: sent in the connect handshake so the host reads it before render and compares `contract.version` with its list entry. |
 | `canLeave` | none | Returns whether the user may leave, see [the leave check](./leave-check). |
 | `connectTimeout` | 30 seconds | An `IDuration`: how long the host has to answer the handshake. Zero or less throws. |
 | `timeout` | 10 seconds | The wait for the page's own calls. |
@@ -123,7 +122,7 @@ Set `isFullyIsolated: true` for content you do not trust at all. The sandbox is 
 - Its messages carry the origin `null`. The host accepts `null` only from this frame's own window, and posts to `'*'` because a page without an origin cannot be addressed. The host cannot check the page's address.
 - A login inside the page does not work. It has no cookies and no storage.
 - Its module scripts, fonts and other fetches need CORS (`Access-Control-Allow-Origin`), because the origin is `null`. Answer with `*` rather than echoing `null`.
-- Do not give such a page a privileged command. The host knows only that the message came from the frame's window. `authorize.remotes` still names the remote, so list it only for commands that are safe for an untrusted page. A frame's own `foreign.describe` answer is sanitized and capped at 65 536 characters, and it reads only the shell unless the host sets `describe: { use: true, canFrameSeeRemotes: true }`.
+- Do not give such a page a privileged command. The host knows only that the message came from the frame's window. `authorize.remotes` still names the remote, so list it only for commands that are safe for an untrusted page. A frame's handshake contract is parsed with `IPCDescription.parse` and capped at 1 MiB by default (`describe.maxSize`), and the frame reads only the shell via `foreign.describe` unless the host sets `describe: { use: true, canFrameSeeRemotes: true }`.
 - The host's `frame-src` must still list the frame's URL. A `url` on the host's own origin is still refused, because with `POPUPS_TO_ESCAPE_SANDBOX` a popup would get the host's whole origin.
 
 Tested in Chrome and Firefox, not in WebKit.
