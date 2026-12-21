@@ -14,6 +14,12 @@ export class InventoryController extends BaseIPCController {
         return { sku: args.sku, count: STOCK[args.sku] ?? 0 };
       },
     });
+    // Served on a tunnel only: a remote that holds `inventory.read` here asks for it.
+    this.bindRoute({ configs: InventoryContract.commands.PEEK_STOCK }).to({
+      handler: () => {
+        return { level: STOCK['A-100'] ?? 0 };
+      },
+    });
   }
 
   override bindEvents(): void {}

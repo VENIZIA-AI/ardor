@@ -7,6 +7,7 @@ export class ShellCommands extends ConstClass {
 
 export class InventoryCommands extends ConstClass {
   static readonly COUNT_ITEMS = 'inventory.count_items';
+  static readonly PEEK_STOCK = 'inventory.peek_stock';
 }
 
 export class ShellEvents extends ConstClass {
@@ -54,6 +55,12 @@ const isCount = (value: unknown): value is { sku: string; count: number } => {
   );
 };
 
+const isStockLevel = (value: unknown): value is { level: number } => {
+  return (
+    typeof value === 'object' && value !== null && typeof Reflect.get(value, 'level') === 'number'
+  );
+};
+
 const isTheme = (value: unknown): value is { mode: TShellTheme } => {
   return (
     typeof value === 'object' && value !== null && ShellThemes.isValid(Reflect.get(value, 'mode'))
@@ -94,6 +101,13 @@ export const InventoryContract = IPCContract.define({
         description: 'Counts the items of a sku.',
         request: { args: schema({ check: isCountArgs }) },
         response: { schema: schema({ check: isCount }) },
+      },
+      PEEK_STOCK: {
+        command: InventoryCommands.PEEK_STOCK,
+        description:
+          'Gives the stock level to a remote that holds `inventory.read`, over a tunnel.',
+        response: { schema: schema({ check: isStockLevel }) },
+        scope: { values: ['inventory.read'] },
       },
     },
     events: {},
