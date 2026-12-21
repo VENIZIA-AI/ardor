@@ -105,6 +105,8 @@ export interface IIPCInvokeOptions {
   signal?: AbortSignal;
   /** Replaces the channel's timeout for this call. */
   timeout?: IDuration;
+  /** Objects `args` carries that are moved, not copied (a `MessagePort`); the tunnel offer uses it. Nothing scans `args`. */
+  transfer?: Transferable[];
 }
 
 /** Options of `IPCChannel.handle`. */

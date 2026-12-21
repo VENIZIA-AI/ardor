@@ -2,6 +2,7 @@ import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
 import { UUIDV4Generator } from '@venizia/ignis-helpers/uuid';
 import { ForeignScopes } from '../../wire/common/constants/index.ts';
 import { ForeignDurations } from '../../wire/durations.ts';
+import { IPCTransfer } from '../channel/transfer.ts';
 import { IPCChannelStatuses, IPCErrorCodes } from '../common/constants/index.ts';
 import { IPCTunnelNames } from '../common/constants/ipc-tunnel-names.ts';
 import { IPCErrorFactory } from '../common/errors.ts';
@@ -50,23 +51,35 @@ export class IPCTunnels implements IIPCTunnels {
   private readonly timeout: IDuration;
   private readonly opts: IIPCTunnelsContext;
 
-  private constructor(opts: IIPCTunnelsContext & { ticketTimeout: IDuration }) {
+  private readonly canFrameTunnel: boolean;
+
+  private constructor(
+    opts: IIPCTunnelsContext & { ticketTimeout: IDuration; canFrameTunnel: boolean },
+  ) {
     this.opts = opts;
     this.timeout = opts.ticketTimeout;
+    this.canFrameTunnel = opts.canFrameTunnel;
   }
 
   /**
    * Turns tunnels on for a server: `new IPCServer({ tunnel: IPCTunnels.with() })`. `ticketTimeout` is how long a callee
    * waits for the caller's first message (10 s when absent). Imported from `@venizia/ardor/tunnel`, so a shell that
-   * opens none does not carry the code.
+   * opens none does not carry the code. A framed page may open or take a tunnel only with `canFrameTunnel: true`
+   * (off by default: a frame is refused first, so it cannot probe which remotes are mounted).
    */
-  static with(opts: { ticketTimeout?: IDuration } = {}): TIPCTunnelsFactory {
+  static with(
+    opts: { ticketTimeout?: IDuration; canFrameTunnel?: boolean } = {},
+  ): TIPCTunnelsFactory {
     const ticketTimeout = opts.ticketTimeout ?? { value: 10, unit: DurationUnits.SECOND };
 
     ForeignDurations.check({ name: 'IPCTunnels', option: 'ticketTimeout', value: ticketTimeout });
 
     return (context) => {
-      return new IPCTunnels({ ...context, ticketTimeout });
+      return new IPCTunnels({
+        ...context,
+        ticketTimeout,
+        canFrameTunnel: opts.canFrameTunnel === true,
+      });
     };
   }
 
@@ -86,11 +99,11 @@ export class IPCTunnels implements IIPCTunnels {
    * no grant the callee's contract uses, or when the callee refuses; `404` for a remote that is not mounted or states no
    * contract; `409` for one mounted twice; `422` for a name that is not a remote.
    */
-  private async open(opts: { caller: IIPCChannel; to: unknown }): Promise<IIPCTunnelAnswer> {
+  private async open(opts: { caller: IIPCChannel; to: unknown }): Promise<IPCTransfer> {
     const { caller, to } = opts;
     const from = caller.remote;
 
-    if (this.opts.isFrame({ channel: caller })) {
+    if (!this.canFrameTunnel && this.opts.isFrame({ channel: caller })) {
       throw IPCErrorFactory.create({ code: IPCErrorCodes.COMMAND_FORBIDDEN });
     }
 
@@ -111,7 +124,7 @@ export class IPCTunnels implements IIPCTunnels {
       throw IPCErrorFactory.create({ code: IPCErrorCodes.TUNNEL_NOT_FOUND });
     }
 
-    if (this.opts.isFrame({ channel: target })) {
+    if (!this.canFrameTunnel && this.opts.isFrame({ channel: target })) {
       throw IPCErrorFactory.create({ code: IPCErrorCodes.COMMAND_FORBIDDEN });
     }
 
@@ -139,6 +152,7 @@ export class IPCTunnels implements IIPCTunnels {
       await target.invoke({
         command: IPCTunnelNames.OFFER,
         args: { from, to, scope, ticket, port: port2, timeout: this.timeout },
+        transfer: [port2],
       });
     } catch (error) {
       port1.close();
@@ -160,7 +174,10 @@ export class IPCTunnels implements IIPCTunnels {
 
     this.joined.set(ticket, [caller, target]);
 
-    return { ticket, from, scope, timeout: this.timeout, port: port1 };
+    return new IPCTransfer({
+      result: { ticket, from, scope, timeout: this.timeout, port: port1 },
+      transfer: [port1],
+    });
   }
 
   private static isOpen(opts: { ends: IIPCChannel[] }): boolean {

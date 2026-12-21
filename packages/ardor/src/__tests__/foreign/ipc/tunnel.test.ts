@@ -13,6 +13,7 @@ import {
   IPCGrantRules,
   IPCServer,
 } from '../../../foreign/ipc/index.ts';
+import { PortIPCTransport } from '../../../foreign/ipc/transports/port.transport.ts';
 import { ForeignTunnel } from '../../../foreign/remote/tunnel/index.ts';
 import { IPCTunnelNames, IPCTunnels } from '../../../foreign/tunnel/index.ts';
 import { ForeignCommands } from '../../../foreign/wire/common/constants/index.ts';
@@ -134,17 +135,28 @@ interface IMountOptions {
 }
 
 /** One shell with the tunnel on, and the remotes mounted on it. */
-const shell = (opts: { grants?: IPCGrantRules; isOn?: boolean }) => {
+/** A frame's wire: a real MessageChannel, so what a call carries is cloned and a port must be transferred. */
+const portPair = () => {
+  const wire = new MessageChannel();
+
+  return {
+    parent: new PortIPCTransport({ port: wire.port1 }),
+    child: new PortIPCTransport({ port: wire.port2, isAnsweringPing: true }),
+  };
+};
+
+const shell = (opts: { grants?: IPCGrantRules; isOn?: boolean; canFrameTunnel?: boolean }) => {
   const server = new IPCServer({
     grants: opts.grants,
-    tunnel: opts.isOn === false ? undefined : IPCTunnels.with(),
+    tunnel:
+      opts.isOn === false ? undefined : IPCTunnels.with({ canFrameTunnel: opts.canFrameTunnel }),
   });
 
   servers.push(server);
 
   const mount = (mounting: IMountOptions): IMounted => {
     const { name, contract } = mounting;
-    const { parent, child } = DirectIPCTransport.pair();
+    const { parent, child } = mounting.isFrame ? portPair() : DirectIPCTransport.pair();
     const channel = server.connect({ remote: name, transport: parent, isFrame: mounting.isFrame });
     const end = new IPCChannel({ remote: 'host', name, transport: child });
     const seen: IIPCRequest[] = [];
@@ -521,6 +533,62 @@ describe('foreign.tunnel', () => {
     await flush();
     await flush();
     expect(inventory.seen).toHaveLength(0);
+  });
+});
+
+describe('frames as tunnel ends', () => {
+  const frames = () => {
+    return shell({ grants: grants('inventory.read'), canFrameTunnel: true });
+  };
+
+  test('a framed caller reaches a federated callee', async () => {
+    const { mount } = frames();
+
+    mount({ name: 'inventory', contract: InventoryContract });
+
+    const tunnel = await open({ shop: shopOf(mount, true) });
+
+    const result = await tunnel.invoke({ command: 'inventory.count', args: { sku: 'abc' } });
+    expect(result).toEqual({ count: 3 });
+  });
+
+  test('a federated caller reaches a framed callee', async () => {
+    const { mount } = frames();
+
+    mount({ name: 'inventory', contract: InventoryContract, isFrame: true });
+
+    const tunnel = await open({ shop: shopOf(mount) });
+
+    const result2 = await tunnel.invoke({ command: 'inventory.count', args: { sku: 'abcd' } });
+    expect(result2).toEqual({ count: 4 });
+  });
+
+  test('a framed caller reaches a framed callee', async () => {
+    const { mount } = frames();
+
+    mount({ name: 'inventory', contract: InventoryContract, isFrame: true });
+
+    const tunnel = await open({ shop: shopOf(mount, true) });
+
+    const result3 = await tunnel.invoke({ command: 'inventory.count', args: { sku: 'ab' } });
+    expect(result3).toEqual({ count: 2 });
+  });
+
+  test('a framed page that unmounts closes the other end of its tunnel', async () => {
+    const { mount, server } = frames();
+
+    mount({ name: 'inventory', contract: InventoryContract, isFrame: true });
+
+    const tunnel = await open({ shop: shopOf(mount, true) });
+
+    server.disconnect({ remote: 'inventory' });
+    await flush();
+    await flush();
+    await expectIPCError({
+      task: tunnel.invoke({ command: 'inventory.count', args: { sku: 'a' } }),
+      statusCode: 503,
+      code: IPCErrorCodes.CHANNEL_CLOSED,
+    });
   });
 });
 

@@ -19,6 +19,7 @@ import {
   ForeignScopes,
 } from '../../wire/common/constants/index.ts';
 import { ForeignDurations } from '../../wire/durations.ts';
+import type { TForeignTunnelServe } from '../common/types.ts';
 
 /** What `ForeignFrame.connect` takes. */
 export interface IForeignFrameConnectOptions {
@@ -34,6 +35,8 @@ export interface IForeignFrameConnectOptions {
   rateLimit?: TIPCRateLimit;
   /** Gets the errors that have no caller to answer; without it ARDOR logs them. */
   onError?: TIPCErrorHandler;
+  /** Takes tunnels from other remotes: `ForeignTunnel.serve({ accept, onOpen })` from `@venizia/ardor/remote/tunnel`. Needs `contract`, and the shell's `IPCTunnels.with({ canFrameTunnel: true })`. */
+  tunnel?: TForeignTunnelServe;
 }
 
 /** The part of a react-router data router (`createMemoryRouter`, `createBrowserRouter`) that `syncRoute` uses. */
@@ -202,10 +205,11 @@ export class ForeignFrame {
 
         try {
           const name: unknown = Reflect.get(data, 'name');
+          const transport = new PortIPCTransport({ port, isAnsweringPing: true });
           const channel = new IPCChannel({
             remote: ForeignScopes.HOST,
             name: typeof name === 'string' ? name : undefined,
-            transport: new PortIPCTransport({ port, isAnsweringPing: true }),
+            transport,
             timeout: opts?.timeout,
             rateLimit: opts?.rateLimit,
             onError: opts?.onError,
@@ -221,6 +225,14 @@ export class ForeignFrame {
                 return { isAllowed: result };
               },
             });
+          }
+
+          if (opts?.contract) {
+            const stop = opts.tunnel?.({ channel, contract: opts.contract });
+
+            if (stop) {
+              transport.onClose({ handler: stop });
+            }
           }
 
           resolve(channel);

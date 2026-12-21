@@ -355,7 +355,7 @@ How it runs:
 4. Both sides run with `context.req.via === 'tunnel'`. A tunnel serves only commands with a `scope`, checked against the scopes it was opened with (unscoped commands answer `403`, built-ins answer `501`).
 5. The caller validates every result against the callee's response schema and returns the validated value (`422 ipc.invalid` on mismatch). The returned handle also has `close()`.
 
-Tunnel names are never `'host'`, self-tunnels fail with `422 ipc.invalid`, and framed pages can neither open nor take tunnels yet (`403 ipc.command_forbidden`).
+Tunnel names are never `'host'`, and self-tunnels fail with `422 ipc.invalid`. A framed page can be either end of a tunnel only when the shell sets `IPCTunnels.with({ canFrameTunnel: true })` (off by default: a framed caller is refused with `403 ipc.command_forbidden` before any lookup so it cannot probe mounted remotes). Over a frame's `MessagePort` wire, the tunnel's `MessagePort` crosses in an explicit `transfer` list (the offer to the callee and the answer to the caller); nothing scans args or results. There is no count cap on open tunnels; the channel's `rateLimit` bounds how fast a remote can ask.
 
 > [!NOTE]
 > Inside one page, a tunnel adds no encryption. The protection comes from the shell's grant, one `MessageChannel` per pair, and checks on both ends.

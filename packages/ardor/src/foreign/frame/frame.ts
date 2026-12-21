@@ -145,12 +145,12 @@ class FrameConnection {
     });
     this.rate = new IPCRateCounter({ rateLimit: opts.rateLimit ?? IPCRateLimits.DEFAULT });
     this.unsubscribe = opts.transport.subscribe({
-      handler: ({ message }) => {
+      handler: ({ message, transfer }) => {
         if (message.type === IPCMessageTypes.INVOKE && this.port) {
           this.pending.add(message.id);
         }
 
-        this.port?.send({ message });
+        this.port?.send({ message, transfer });
       },
     });
 

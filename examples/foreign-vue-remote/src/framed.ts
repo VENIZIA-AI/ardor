@@ -3,6 +3,7 @@ import FramedApp from '#src/framed-app.vue';
 import LedgerPage from '#src/ledger-page.vue';
 import OrdersPage from '#src/orders-page.vue';
 import { ForeignFrame, type IForeignFrameRouter } from '@venizia/ardor/remote';
+import { ForeignTunnel } from '@venizia/ardor/remote/tunnel';
 import { getError } from '@venizia/ignis-inversion';
 import { InventoryCommands, InventoryContract } from 'foreign-host/contract';
 import { createApp } from 'vue';
@@ -15,7 +16,20 @@ if (!root) {
   throw getError({ message: '[framed] The page has no #root element' });
 }
 
-const channel = await ForeignFrame.connect({ contract: InventoryContract });
+const channel = await ForeignFrame.connect({
+  contract: InventoryContract,
+  tunnel: ForeignTunnel.serve({
+    onOpen: ({ channel: tunnel }) => {
+      tunnel.bind({
+        command: InventoryCommands.PEEK_STOCK,
+        schema: InventoryContract.commands.PEEK_STOCK,
+        handler: () => {
+          return { level: 4 };
+        },
+      });
+    },
+  }),
+});
 
 channel.bind({
   command: InventoryCommands.COUNT_ITEMS,

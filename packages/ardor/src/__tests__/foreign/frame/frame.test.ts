@@ -223,6 +223,46 @@ describe('ForeignFrame.remote', () => {
     expect(fromFrame).toEqual([{ type: IPCMessageTypes.RESULT, id: '9', result: 'pong' }]);
   });
 
+  test('relays a MessagePort the host transfers, so the frame can use it', async () => {
+    const { frame, rendered, host } = startRender({ contractVersion: '1' });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    const framePort = new PortIPCTransport({ port: portOf({ frame, index: 0 }) });
+    const arrived = new Promise<unknown>((resolve) => {
+      framePort.subscribe({
+        handler: ({ message }) => {
+          resolve(message);
+        },
+      });
+    });
+    const carried = new MessageChannel();
+    const heard = new Promise<unknown>((resolve) => {
+      carried.port2.onmessage = (event: MessageEvent) => {
+        resolve(event.data);
+      };
+    });
+
+    host.parent.send({
+      message: { type: IPCMessageTypes.RESULT, id: '1', result: { port: carried.port1 } },
+      transfer: [carried.port1],
+    });
+
+    const message = await Promise.race([
+      arrived,
+      Bun.sleep(500).then(() => {
+        return 'never arrived';
+      }),
+    ]);
+    const port: unknown = Object(Object(message).result).port;
+
+    expect(typeof Object(port).postMessage).toBe('function');
+    Reflect.apply(Reflect.get(Object(port), 'postMessage'), port, ['over the relayed port']);
+    const result7 = await heard;
+    expect(result7).toBe('over the relayed port');
+  });
+
   test('events of the frame count against the rate limit before the history acts on them', async () => {
     const { frame, rendered, iframe } = startRender({ contractVersion: '1' });
 

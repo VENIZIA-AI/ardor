@@ -262,6 +262,37 @@ for (const app of APPS) {
   });
 }
 
+describe(`a tunnel from a framed page in ${ENGINE}`, () => {
+  test(
+    'reaches a federated remote and another framed page without the host in between',
+    async () => {
+      const notes = page.frameLocator('iframe[title="notes"]');
+
+      await page.goto(HOST_URL);
+      await page.getByRole('button', { name: 'Show the Vue frame' }).click();
+      await page
+        .frameLocator('iframe[title="ledger"]')
+        .getByRole('heading', { name: 'Ledger (framed Vue app)' })
+        .waitFor();
+      await page.getByRole('button', { name: 'Show the framed remote' }).click();
+      await notes.getByRole('heading', { name: 'Notes (framed ARDOR remote)' }).waitFor();
+
+      // The federated inventory remote is shown by default: the framed page is the caller, the federated remote the callee.
+      await notes.getByRole('button', { name: 'Open a tunnel to inventory' }).click();
+      await notes
+        .getByText('Tunnel to inventory: level 3', { exact: true })
+        .waitFor({ timeout: 10_000 });
+
+      // The callee is a framed page too: both ends hold a MessagePort that crossed a postMessage.
+      await notes.getByRole('button', { name: 'Open a tunnel to ledger' }).click();
+      await notes
+        .getByText('Tunnel to ledger: level 4', { exact: true })
+        .waitFor({ timeout: 10_000 });
+    },
+    TEST_TIMEOUT,
+  );
+});
+
 describe(`an isolated page in ${ENGINE}`, () => {
   test(
     'connects, answers a command and has no storage',

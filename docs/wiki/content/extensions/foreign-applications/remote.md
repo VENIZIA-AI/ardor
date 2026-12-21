@@ -184,6 +184,7 @@ Import `ForeignTunnel` from `@venizia/ardor/remote/tunnel`:
 
 - **As callee:** pass `tunnel: ForeignTunnel.serve({ accept })` to `ForeignApplication.fromArdor` (its IPC controllers serve every tunnel) or `ForeignTunnel.serve({ accept, onOpen })` to `ForeignApplication.from` (`onOpen` registers handlers with `channel.handle`, each command carrying a `scope`). Both require `contract`; without `tunnel`, offers answer `403 ipc.command_forbidden`.
 - **As caller:** call `ForeignTunnel.open({ channel: ipc, to, contract })` to get a typed handle with `invoke` (validates results against `contract`, returning the validated value or rejecting with `422 ipc.invalid`) and `close()`.
+- **In a framed page:** pass `tunnel: ForeignTunnel.serve({ accept, onOpen })` alongside `contract` to `ForeignFrame.connect` (needs `canFrameTunnel: true` on the shell) to take tunnels, and call `ForeignTunnel.open({ channel, to, contract })` to open them.
 
 See [Tunnels](./ipc#tunnels) for the handshake, scope rules, and error codes.
 
