@@ -38,7 +38,7 @@ export {
   type IForeignComponentOptions,
   type IForeignHostProviderProps,
 } from './foreign/component/index.ts';
-export type { IIPCServer } from './foreign/ipc/index.ts';
+export type { IIPCServer, IIPCServerDescription } from './foreign/ipc/index.ts';
 export {
   BaseIPCController,
   type IIPCComponentOptions,

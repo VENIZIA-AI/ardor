@@ -1,4 +1,5 @@
-import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IDuration, TToggle, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { ForeignCommands } from '../../wire/common/constants/index.ts';
 import { ForeignDurations } from '../../wire/durations.ts';
 import { IPCChannel } from '../channel/channel.ts';
 import { IPCChannelStatuses, IPCCloseReasons, IPCErrorCodes } from '../common/constants/index.ts';
@@ -10,7 +11,13 @@ import type {
   TIPCErrorHandler,
   TIPCRateLimit,
 } from '../common/types.ts';
-import type { IIPCCommand, IIPCContract, IIPCEvent } from '../contracts/contract.ts';
+import {
+  type IIPCCommand,
+  type IIPCContract,
+  type IIPCContractDescription,
+  type IIPCEvent,
+  IPCContract,
+} from '../contracts/contract.ts';
 import type { IIPCTransport } from '../transports/transport.ts';
 
 /** What a command handler receives. On the validating side `args` has passed the contract's schema. */
@@ -62,6 +69,66 @@ export interface IIPCHandlerSource {
   events: ReadonlyMap<string, readonly IIPCEventBinding[]>;
 }
 
+/** What `IPCServer.describe` answers, and what a remote that asks `foreign.describe` gets (without `callers`). */
+export interface IIPCServerDescription {
+  /** The shell's own contract; absent when the server has none. */
+  host?: IIPCContractDescription;
+  /** The remotes that state a contract and are mounted, by their list name. */
+  remotes: Record<string, IIPCContractDescription>;
+}
+
+/** The longest description of a remote the host keeps, as JSON text: a frame is untrusted. */
+const MAX_DESCRIPTION_LENGTH = 65_536;
+
+const read = (opts: { value: unknown; key: string }): unknown => {
+  const { value, key } = opts;
+
+  return typeof value === 'object' && value !== null ? Reflect.get(value, key) : undefined;
+};
+
+const isNamed = (value: unknown): boolean => {
+  return (
+    typeof read({ value, key: 'name' }) === 'string' &&
+    typeof read({ value, key: 'description' }) === 'string'
+  );
+};
+
+const isDescription = (value: unknown): value is IIPCContractDescription => {
+  const commands = read({ value, key: 'commands' });
+  const events = read({ value, key: 'events' });
+
+  return (
+    typeof read({ value, key: 'version' }) === 'string' &&
+    typeof read({ value, key: 'description' }) === 'string' &&
+    Array.isArray(commands) &&
+    commands.every(isNamed) &&
+    Array.isArray(events) &&
+    events.every(isNamed) &&
+    JSON.stringify(value).length <= MAX_DESCRIPTION_LENGTH
+  );
+};
+
+/** What `remote` may read of a description: only the commands it may call, and never who may call them. */
+const redact = (opts: {
+  description: IIPCContractDescription;
+  remote?: string;
+}): IIPCContractDescription => {
+  const { description, remote } = opts;
+
+  return {
+    ...description,
+    commands: description.commands
+      .filter((entry) => {
+        return (
+          remote === undefined || entry.callers === undefined || entry.callers.includes(remote)
+        );
+      })
+      .map(({ callers: _callers, ...entry }) => {
+        return entry;
+      }),
+  };
+};
+
 /** Options of `IPCServer`. */
 export interface IIPCServerOptions {
   sources?: IIPCHandlerSource[];
@@ -72,6 +139,12 @@ export interface IIPCServerOptions {
   rateLimit?: TIPCRateLimit;
   /** Handed to every channel: hears the errors no caller sees (see `TIPCErrorHandler`). */
   onError?: TIPCErrorHandler;
+  /**
+   * Serves `ForeignCommands.DESCRIBE` on every channel. `{ use: false }` turns it off; `isFrameSeeingRemotes`
+   * lets a framed page read the other remotes too, where by default it reads only the shell.
+   * @default { use: true }
+   */
+  describe?: TToggle<{ isFrameSeeingRemotes?: boolean }>;
 }
 
 /** Options of `IPCServer.connect`. */
@@ -83,6 +156,8 @@ export interface IIPCServerConnectOptions {
   timeout?: IDuration;
   /** The limit of this channel; replaces the server's. */
   rateLimit?: TIPCRateLimit;
+  /** The remote runs in a frame, which is untrusted: it reads the other remotes only when the server allows it. */
+  isFrame?: boolean;
 }
 
 /** Options of `IPCServer.disconnect`. */
@@ -123,6 +198,13 @@ export interface IIPCServer {
   serve(opts: { channel: IIPCChannel }): void;
   /** Emits an event of the contract, its data typed by the entry, on every open channel. */
   broadcast<E extends IIPCEvent>(opts: IIPCEmitOptions<E>): void;
+  /** The shell's contract and the description of every mounted remote that stated one, `callers` included. */
+  describe(): IIPCServerDescription;
+  /**
+   * Asks the remote end of a channel this server opened for its description (`foreign.describe`) and keeps it
+   * under the remote's name until the channel closes. Rejects when the remote gives none, or one of the wrong shape or too large (`422 ipc.invalid`).
+   */
+  discover(opts: { channel: IIPCChannel }): Promise<void>;
   /** Closes every channel with `HOST_CLOSED`. */
   close(): void;
 }
@@ -134,7 +216,10 @@ export class IPCServer implements IIPCServer {
   readonly timeout?: IDuration;
   readonly rateLimit?: TIPCRateLimit;
   private readonly onError: TIPCErrorHandler | undefined;
+  private readonly isDescribing: boolean;
+  private readonly isFrameSeeingRemotes: boolean;
   private readonly registry = new Map<string, IIPCChannel[]>();
+  private readonly descriptions = new Map<IIPCChannel, IIPCContractDescription>();
 
   constructor(opts: IIPCServerOptions = {}) {
     if (opts.timeout) {
@@ -145,6 +230,9 @@ export class IPCServer implements IIPCServer {
     this.timeout = opts.timeout;
     this.rateLimit = opts.rateLimit;
     this.onError = opts.onError;
+    this.isDescribing = opts.describe?.use !== false;
+    this.isFrameSeeingRemotes =
+      opts.describe?.use === true && opts.describe.isFrameSeeingRemotes === true;
 
     const sources = opts.sources ?? [];
 
@@ -178,6 +266,25 @@ export class IPCServer implements IIPCServer {
    */
   connect(opts: IIPCServerConnectOptions): IIPCChannel {
     const { remote, transport } = opts;
+    const merged = IPCServer.merge({ sources: this.sources });
+    const commands: IIPCHandlerSource = this.isDescribing
+      ? {
+          events: merged.events,
+          commands: new Map([
+            ...merged.commands,
+            [
+              ForeignCommands.DESCRIBE,
+              {
+                command: ForeignCommands.DESCRIBE,
+                handler: (context: IIPCCommandContext) => {
+                  return this.answer({ remote: context.remote, isFrame: opts.isFrame === true });
+                },
+              },
+            ],
+          ]),
+        }
+      : merged;
+
     const channel: IIPCChannel = new IPCChannel({
       remote,
       transport,
@@ -185,7 +292,7 @@ export class IPCServer implements IIPCServer {
       timeout: opts.timeout ?? this.timeout,
       rateLimit: opts.rateLimit ?? this.rateLimit,
       isValidating: true,
-      commands: IPCServer.merge({ sources: this.sources }),
+      commands,
       onError: this.onError,
     });
 
@@ -248,6 +355,45 @@ export class IPCServer implements IIPCServer {
     }
   }
 
+  /** The shell's contract and the description of every mounted remote that stated one, `callers` included. */
+  describe(): IIPCServerDescription {
+    const remotes: Record<string, IIPCContractDescription> = {};
+
+    for (const [remote, held] of this.registry) {
+      for (const channel of held) {
+        const description = this.descriptions.get(channel);
+
+        if (description && channel.status !== IPCChannelStatuses.CLOSED) {
+          remotes[remote] ??= description;
+        }
+      }
+    }
+
+    return this.contract
+      ? { host: IPCContract.describe({ contract: this.contract }), remotes }
+      : { remotes };
+  }
+
+  /**
+   * Asks the remote end of a channel this server opened for its description (`foreign.describe`) and keeps it
+   * under the remote's name until the channel closes. Rejects when the remote gives none, or one of the wrong shape or too large (`422 ipc.invalid`).
+   */
+  async discover(opts: { channel: IIPCChannel }): Promise<void> {
+    const { channel } = opts;
+    const answer: unknown = await channel.invoke({ command: ForeignCommands.DESCRIBE });
+
+    if (!isDescription(answer)) {
+      throw IPCErrorFactory.create({
+        code: IPCErrorCodes.INVALID,
+        message: `[IPCServer] the description of '${channel.remote}' has the wrong shape or is too large | send what IPCContract.describe answers`,
+      });
+    }
+
+    if (channel.status !== IPCChannelStatuses.CLOSED) {
+      this.descriptions.set(channel, answer);
+    }
+  }
+
   /** Closes every channel with `HOST_CLOSED`. */
   close(): void {
     const remotes = [...this.registry.keys()];
@@ -280,6 +426,23 @@ export class IPCServer implements IIPCServer {
     return { commands, events };
   }
 
+  private answer(opts: { remote: string; isFrame: boolean }): IIPCServerDescription {
+    const { remote, isFrame } = opts;
+    const { host, remotes } = this.describe();
+    const others = Object.entries(remotes).filter(([name]) => {
+      return name !== remote && (!isFrame || this.isFrameSeeingRemotes);
+    });
+
+    return {
+      ...(host && { host: redact({ description: host, remote }) }),
+      remotes: Object.fromEntries(
+        others.map(([name, description]) => {
+          return [name, redact({ description })];
+        }),
+      ),
+    };
+  }
+
   private openOf(opts: { remote: string }): IIPCChannel[] {
     const held = this.registry.get(opts.remote) ?? [];
 
@@ -290,6 +453,8 @@ export class IPCServer implements IIPCServer {
 
   private forget(opts: { remote: string; channel: IIPCChannel }): void {
     const { remote, channel } = opts;
+    this.descriptions.delete(channel);
+
     const rest = (this.registry.get(remote) ?? []).filter((held) => {
       return held !== channel;
     });

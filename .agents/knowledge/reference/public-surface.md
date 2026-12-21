@@ -265,7 +265,7 @@ generated:
 
 ## ardor
 
-### `@venizia/ardor` (221)
+### `@venizia/ardor` (222)
 
 - `AbstractArdorApplication` class
 - `AccessDeniedPage` const
@@ -345,6 +345,7 @@ generated:
 - `IIPCComponentOptions` interface
 - `IIPCControllerMetadata` interface
 - `IIPCServer` interface
+- `IIPCServerDescription` interface
 - `IListFilter` interface
 - `ILoginParams` interface
 - `IMenuEntry` interface

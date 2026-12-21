@@ -120,6 +120,16 @@ export class ForeignMount {
       throw error;
     }
 
+    if (ends && ipc) {
+      ipc.discover({ channel: ends.parent }).catch((error: unknown) => {
+        LoggerFactory.getLogger([ForeignScopes.MOUNT]).debug(
+          'The remote gave no description | Remote: %s | Error: %o',
+          remote,
+          error,
+        );
+      });
+    }
+
     let task: Promise<void> | undefined;
 
     return {
@@ -166,7 +176,13 @@ export class ForeignMount {
     }
 
     const { parent, child } = DirectIPCTransport.pair();
-    const parentEnd = server.connect({ remote, transport: parent, timeout, rateLimit });
+    const parentEnd = server.connect({
+      remote,
+      transport: parent,
+      timeout,
+      rateLimit,
+      isFrame: isRelay,
+    });
 
     if (isRelay) {
       return { parent: parentEnd, transport: child };

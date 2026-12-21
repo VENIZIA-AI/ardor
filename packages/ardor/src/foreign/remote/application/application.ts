@@ -167,7 +167,8 @@ class ForeignArdorApplication<
 export class ForeignApplication {
   /** A provider that keeps one application for each container the host renders into. */
   static from(opts: IForeignApplicationFromOptions): TForeignProvider {
-    const { name, expose, contractVersion, canLeave, create } = opts;
+    const { name, expose, contract, canLeave, create } = opts;
+    const contractVersion = contract ? contract.version : opts.contractVersion;
 
     return (): IForeignProvider => {
       const applications = new WeakMap<
@@ -179,6 +180,10 @@ export class ForeignApplication {
         contractVersion,
         render: async (renderOptions) => {
           const mount = ForeignWire.toMount(renderOptions);
+
+          if (contract && mount.ipc) {
+            ForeignWire.serveContract({ channel: mount.ipc, contract });
+          }
 
           if (canLeave) {
             mount.ipc?.handle({
@@ -243,12 +248,13 @@ export class ForeignApplication {
   static fromArdor<A extends IForeignArdorApplication>(
     opts: IForeignApplicationFromArdorOptions<A>,
   ): TForeignProvider {
-    const { name, expose, contractVersion, canLeave } = opts;
+    const { name, expose, contractVersion, contract, canLeave } = opts;
 
     return ForeignApplication.from({
       name,
       expose,
       contractVersion,
+      contract,
       canLeave,
       create: (created) => {
         return new ForeignArdorApplication({ ...created, source: opts });

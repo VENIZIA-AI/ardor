@@ -4,6 +4,7 @@ import { IPCChannel } from '../../ipc/channel/channel.ts';
 import { IPCRateCounter } from '../../ipc/channel/rate-limit.ts';
 import { ForeignEvents } from '../../ipc/common/constants/index.ts';
 import type { IIPCChannel, TIPCErrorHandler, TIPCRateLimit } from '../../ipc/common/types.ts';
+import type { IIPCContract } from '../../ipc/contracts/contract.ts';
 import { ForeignContract } from '../../ipc/contracts/foreign.contract.ts';
 import { ForeignEventData } from '../../ipc/contracts/foreign.event.ts';
 import { PortIPCTransport } from '../../ipc/transports/port.transport.ts';
@@ -14,11 +15,14 @@ import {
   ForeignScopes,
 } from '../../wire/common/constants/index.ts';
 import { ForeignDurations } from '../../wire/durations.ts';
+import { ForeignWire } from '../../wire/wire.ts';
 
 /** What `ForeignFrame.connect` takes. */
 export interface IForeignFrameConnectOptions {
-  /** The version of the contract this page was built against; the host compares it with its list entry. */
+  /** The version of the contract this page was built against; the host compares it with its list entry. Used only when `contract` is absent. */
   contractVersion?: string;
+  /** The contract this page exposes: its `version` is the contract version, and the host reads its description. */
+  contract?: IIPCContract;
   /** Answers the host's leave check (`ForeignCommands.CHECK_LEAVE`); without it the host is told the page may be left. */
   canLeave?: () => TValueOrPromise<boolean>;
   /** How long the host has to answer the handshake. @default 30 seconds */
@@ -191,7 +195,11 @@ export class ForeignFrame {
             rateLimit: opts?.rateLimit,
             onError: opts?.onError,
           });
-          const { canLeave } = opts ?? {};
+          const { canLeave, contract } = opts ?? {};
+
+          if (contract) {
+            ForeignWire.serveContract({ channel, contract });
+          }
 
           if (canLeave) {
             channel.handle({
@@ -213,7 +221,10 @@ export class ForeignFrame {
 
       globalThis.addEventListener('message', listener, { signal: controller.signal });
       host.postMessage(
-        { type: ForeignFrameMessageTypes.CONNECT, contractVersion: opts?.contractVersion },
+        {
+          type: ForeignFrameMessageTypes.CONNECT,
+          contractVersion: opts?.contract ? opts.contract.version : opts?.contractVersion,
+        },
         '*',
       );
     });
