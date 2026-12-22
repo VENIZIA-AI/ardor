@@ -514,7 +514,7 @@ describe('IPCChannel events', () => {
     const { host, remote } = open();
     const received: unknown[] = [];
     const unsubscribe = remote.listen({
-      event: THEME_CHANGED.event,
+      configs: THEME_CHANGED,
       handler: ({ req }) => {
         const data = req.valid('data');
         const sender = req.from;
@@ -540,7 +540,7 @@ describe('IPCChannel events', () => {
     const received: unknown[] = [];
 
     host.listen({
-      event: THEME_CHANGED.event,
+      configs: THEME_CHANGED,
       handler: ({ req }) => {
         const data = req.valid('data');
         received.push(data);
@@ -567,19 +567,19 @@ describe('IPCChannel events', () => {
     const received: unknown[] = [];
 
     host.listen({
-      event: THEME_CHANGED.event,
+      configs: THEME_CHANGED,
       handler: () => {
         throw new Error('sync failure');
       },
     });
     host.listen({
-      event: THEME_CHANGED.event,
+      configs: THEME_CHANGED,
       handler: () => {
         return Promise.reject(new Error('async failure'));
       },
     });
     host.listen({
-      event: THEME_CHANGED.event,
+      configs: THEME_CHANGED,
       handler: ({ req }) => {
         const data = req.valid('data');
         received.push(data);
@@ -606,7 +606,7 @@ describe('IPCChannel events', () => {
 
     opened.push(host, remote);
     host.listen({
-      event: THEME_CHANGED.event,
+      configs: THEME_CHANGED,
       handler: ({ req }) => {
         const data = req.valid('data');
         received.push(data);
@@ -651,7 +651,7 @@ describe('IPCChannel events', () => {
 
     opened.push(host, remote);
     host.listen({
-      event: THEME_CHANGED.event,
+      configs: THEME_CHANGED,
       handler: ({ req }) => {
         const data = req.valid('data');
         received.push(data);
@@ -702,7 +702,7 @@ describe('IPCChannel events', () => {
     const received: unknown[] = [];
 
     channel.listen({
-      event: THEME_CHANGED.event,
+      configs: THEME_CHANGED,
       handler: ({ req }) => {
         const data = req.valid('data');
         received.push(data);
@@ -726,7 +726,7 @@ describe('IPCChannel events', () => {
     const received: unknown[] = [];
 
     remote.listen({
-      event: THEME_CHANGED.event,
+      configs: THEME_CHANGED,
       handler: ({ req }) => {
         const data = req.valid('data');
         received.push(data);

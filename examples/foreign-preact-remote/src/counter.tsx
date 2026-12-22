@@ -2,8 +2,7 @@ import { type IForeignDoMountOptions, IPCChannelHandle } from '@venizia/ardor/re
 import {
   type InventoryContract,
   ShellCommands,
-  type ShellContract,
-  ShellEvents,
+  ShellContract,
   ShellThemes,
 } from 'foreign-host/contract';
 import { useEffect, useMemo, useState } from 'preact/hooks';
@@ -20,7 +19,7 @@ export const Counter = (props: { ipc?: IForeignDoMountOptions['ipc'] }) => {
 
   useEffect(() => {
     return channel.listen({
-      event: ShellEvents.THEME_CHANGED,
+      configs: ShellContract.events.THEME_CHANGED,
       handler: ({ req }) => {
         const data = req.valid('data');
         setTheme(data.mode);

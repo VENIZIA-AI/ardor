@@ -229,7 +229,7 @@ export const Inventory = () => {
   const [selected, setSelected] = useState('');
   const inventory = useShellToInventoryChannel();
   useEffect(() => inventory.listen({
-    event: InventoryContract.events.ITEM_SELECTED.event,
+    configs: InventoryContract.events.ITEM_SELECTED,
     handler: ({ req }) => { setSelected(req.valid('data').sku); },
   }), [inventory]);
 
@@ -252,7 +252,7 @@ What the phone can do:
 |---|---|
 | `invoke({ command, args })` | Calls, and returns a promise of the answer |
 | `emit({ configs, data })` | Announces an event |
-| `listen({ event, handler })` | Hears an event. Returns the function that stops listening |
+| `listen({ configs, handler })` | Hears an event. Returns the function that stops listening |
 | `checkLeave()` | Asks whether the user may leave, see [Leave check](./leave-check) |
 
 `source` is you, `target` is the app you call. With both, TypeScript knows every command, its arguments and its answer. Without them everything is allowed and answers are `unknown`.
@@ -427,8 +427,7 @@ If the check fails, the remote does not open: `422 ipc.invalid`. The shell keeps
 | What travels | Checked? |
 |---|---|
 | Arguments of a command | Yes, by the side that answers. Not when it answers with `handle` |
-| Data of an event the shell hears in a controller, with `bindEvent` | Yes |
-| Data of an event the shell hears only with `listen` | No |
+| Data of an event sent to the shell | Yes, with `bindEvent` and with `listen`. Wrong data does not reach your handler, and `onError` gets the error |
 | Data of an event sent to a remote | No |
 | The answer of a command | No. Check it yourself if you do not trust the other side |
 

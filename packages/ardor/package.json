@@ -208,7 +208,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "9925 B"
+      "limit": "9960 B"
     },
     {
       "path": "dist/foreign/host/index.js",
@@ -353,7 +353,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "1660 B"
+      "limit": "1675 B"
     },
     {
       "path": "dist/foreign/remote/tunnel/index.js",
@@ -382,7 +382,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "6340 B"
+      "limit": "6355 B"
     },
     {
       "path": "dist/foreign/tunnel/index.js",

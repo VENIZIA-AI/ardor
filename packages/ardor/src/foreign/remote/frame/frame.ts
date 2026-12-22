@@ -2,7 +2,7 @@ import { HTTP, type IDuration, type TValueOrPromise } from '@venizia/ignis-helpe
 import { getError } from '@venizia/ignis-inversion';
 import { IPCChannel } from '../../ipc/channel/channel.ts';
 import { IPCRateCounter } from '../../ipc/channel/rate-limit.ts';
-import { ForeignEvents, IPCErrorCodes } from '../../ipc/common/constants/index.ts';
+import { IPCErrorCodes } from '../../ipc/common/constants/index.ts';
 import type { IIPCChannel, TIPCErrorHandler, TIPCRateLimit } from '../../ipc/common/types.ts';
 import {
   type IIPCContract,
@@ -88,7 +88,7 @@ export class ForeignFrame {
       channel.emit({ configs: ForeignContract.events.ROUTE, data: { path: pathname } });
     });
     const stopHost = channel.listen({
-      event: ForeignEvents.NAVIGATE,
+      configs: ForeignContract.events.NAVIGATE,
       handler: ({ req }) => {
         const path = ForeignEventData.path({ data: req.valid('data') });
 

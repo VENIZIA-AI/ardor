@@ -10,7 +10,7 @@ import {
   IPCChannelHook,
   IPCChannelProvider,
 } from '../../../foreign/remote/react/index.ts';
-import { TestCommands, TestContract, TestEvents } from '../ipc/ipc.fixture.ts';
+import { TestCommands, TestContract } from '../ipc/ipc.fixture.ts';
 import { expectIPCError, flush } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 
@@ -123,7 +123,7 @@ describe('IPCChannelHook', () => {
     const sent: unknown[] = [];
 
     host.listen({
-      event: TestEvents.THEME_CHANGED,
+      configs: ShellContract.events.THEME_CHANGED,
       handler: (opts) => {
         sent.push(opts.req.valid('data'));
       },
@@ -144,7 +144,7 @@ describe('IPCChannelHook', () => {
     });
 
     const stop = handle?.listen({
-      event: TestEvents.THEME_CHANGED,
+      configs: ShellContract.events.THEME_CHANGED,
       handler: (opts) => {
         heard.push(opts.req.valid('data').mode);
       },
@@ -184,7 +184,7 @@ describe('IPCChannelHook', () => {
     });
 
     const stop = handle?.listen({
-      event: TestEvents.THEME_CHANGED,
+      configs: ShellContract.events.THEME_CHANGED,
       handler: () => {
         return undefined;
       },

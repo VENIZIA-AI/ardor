@@ -91,10 +91,9 @@ export interface IIPCCommandBinding {
 
 /** One event handler as a source feeds it to a channel. */
 export interface IIPCEventBinding {
-  event: string;
+  /** The contract entry of the event. */
+  configs: IIPCEvent;
   handler: TIPCEventHandler;
-  /** The contract entry of the event; without it the channel looks the event up in its contract. */
-  schema?: IIPCEvent;
 }
 
 /** The handlers a channel serves: commands by name (one each, across all sources), events by name (any number each). */

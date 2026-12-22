@@ -1,25 +1,14 @@
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { IPCErrorCodes } from '../common/constants/index.ts';
 import { IPCErrorFactory } from '../common/errors.ts';
 import type {
   IIPCChannel,
   IIPCEmitOptions,
+  IIPCListenOptions,
   TCommandOf,
-  TEventOf,
   TIPCCommandNames,
-  TIPCEventNames,
   TIPCInvokeOptions,
 } from '../common/types.ts';
 import type { IIPCContract } from '../contracts/contract.ts';
-import type { IIPCEventRequest } from '../server/server.ts';
-
-/** Options of `listen` on a handle. */
-export interface IIPCHandleListenOptions<T extends IIPCContract, N extends TIPCEventNames<T>> {
-  event: N;
-  handler: (context: {
-    req: Omit<IIPCEventRequest, 'valid'> & { valid(target: 'data'): TEventOf<T, N>['data'] };
-  }) => TValueOrPromise<void>;
-}
 
 /** Options of `IPCChannelHandle`. */
 export interface IIPCChannelHandleOptions {
@@ -43,8 +32,11 @@ export interface IIPCChannelHandle<S extends IIPCContract, T extends IIPCContrac
   ): Promise<TCommandOf<T, N>['result']>;
   /** Sends an event of the source contract, given as its entry (`InventoryContract.events.X`). */
   emit<E extends S['events'][keyof S['events']]>(opts: IIPCEmitOptions<E>): void;
-  /** Listens to an event of the target contract; answers the function that removes the handler. */
-  listen<N extends TIPCEventNames<T>>(opts: IIPCHandleListenOptions<T, N>): () => void;
+  /**
+   * Listens to an event of the target contract, given as its entry (`InventoryContract.events.X`); answers the
+   * function that removes the handler. Only the host checks the data with the schema of the entry.
+   */
+  listen<E extends T['events'][keyof T['events']]>(opts: IIPCListenOptions<E>): () => void;
 }
 
 /**
@@ -95,17 +87,11 @@ export class IPCChannelHandle<
   }
 
   /**
-   * Listens to an event of the target contract; answers the function that removes the handler. `data` is typed
-   * by the target contract but not checked here: only the host validates, so a remote trusts what its host
-   * sends.
+   * Listens to an event of the target contract, given as its entry (`InventoryContract.events.X`); answers the
+   * function that removes the handler. On the host, data the schema of the entry refuses does not reach the handler
+   * and goes to `onError`. A remote checks nothing: it trusts what its host sends.
    */
-  listen<N extends TIPCEventNames<T>>(opts: IIPCHandleListenOptions<T, N>): () => void {
-    const { channel } = this;
-
-    if (!channel) {
-      return NO_OP;
-    }
-
-    return channel.listen({ event: opts.event, handler: opts.handler });
+  listen<E extends T['events'][keyof T['events']]>(opts: IIPCListenOptions<E>): () => void {
+    return this.channel?.listen(opts) ?? NO_OP;
   }
 }

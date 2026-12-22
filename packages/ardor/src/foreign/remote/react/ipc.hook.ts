@@ -3,16 +3,11 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { ConstClass, HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
-import type {
-  IIPCChannel,
-  TIPCCommandNames,
-  TIPCEventNames,
-  TIPCInvokeOptions,
-} from '../../ipc/common/types.ts';
+import type { IIPCChannel, TIPCCommandNames, TIPCInvokeOptions } from '../../ipc/common/types.ts';
 import type { IIPCContract } from '../../ipc/contracts/contract.ts';
 import { type IIPCChannelHandle, IPCChannelHandle } from '../../ipc/handle/index.ts';
 
-export type { TIPCCommandNames, TIPCEventNames, TIPCInvokeOptions };
+export type { TIPCCommandNames, TIPCInvokeOptions };
 
 /** The `messageCode` of an error the IPC hooks raise. */
 export class IPCHookErrorCodes extends ConstClass {

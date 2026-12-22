@@ -14,7 +14,7 @@ import {
   IPCErrorCodes,
   IPCServer,
 } from '../../../foreign/ipc/index.ts';
-import { TestCommands, TestContract, TestEvents } from './ipc.fixture.ts';
+import { TestCommands, TestContract } from './ipc.fixture.ts';
 import { expectIPCError, flush, rejectionOf } from './ipc.helper.ts';
 
 const THEME_CHANGED = TestContract.events.THEME_CHANGED;
@@ -48,7 +48,7 @@ const makeServer = (opts: { events?: unknown[] } = {}): IIPCServer => {
     },
   };
   const event: IIPCEventBinding = {
-    event: TestEvents.THEME_CHANGED,
+    configs: THEME_CHANGED,
     handler: ({ req }) => {
       const remote = req.from;
       const data = req.valid('data');
@@ -57,7 +57,7 @@ const makeServer = (opts: { events?: unknown[] } = {}): IIPCServer => {
   };
   const source: IIPCHandlerSource = {
     commands: new Map([[command.command, command]]),
-    events: new Map([[event.event, [event]]]),
+    events: new Map([[event.configs.event, [event]]]),
   };
   const server = new IPCServer({ sources: [source], contract: TestContract });
 
@@ -173,7 +173,7 @@ describe('IPCServer', () => {
 
     for (const transport of [billing.child, crm.child]) {
       remoteEnd({ transport }).listen({
-        event: THEME_CHANGED.event,
+        configs: THEME_CHANGED,
         handler: ({ req }) => {
           const data = req.valid('data');
           received.push(data);
@@ -226,7 +226,7 @@ describe('IPCServer', () => {
 
     for (const remote of [firstRemote, secondRemote]) {
       remote.listen({
-        event: THEME_CHANGED.event,
+        configs: THEME_CHANGED,
         handler: ({ req }) => {
           const data = req.valid('data');
           received.push(data);
