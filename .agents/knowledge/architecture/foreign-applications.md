@@ -8,6 +8,22 @@ tags: [architecture, federation, css, host, remote, vite, ipc]
 
 # Foreign applications
 
+<!-- okf:generated:contents start -->
+
+**Contents**
+
+- [Entries](#entries)
+- [The host: `ForeignRemotes`](#the-host-foreignremotes)
+- [The remote: `ForeignStylesheets`](#the-remote-foreignstylesheets)
+- [The build: `foreignScope({ name })`](#the-build-foreignscope-name-)
+- [IPC](#ipc)
+- [Host React side](#host-react-side)
+- [Remote application](#remote-application)
+- [Route sync of a remote in the shell's page](#route-sync-of-a-remote-in-the-shells-page)
+- [Not built yet](#not-built-yet)
+
+<!-- okf:generated:contents end -->
+
 A foreign application is an app built, released and deployed apart from the host and loaded into it at run time with Module Federation. Slices V1 and V1b of the plan were approved on 17 December 2026. This concept holds what is built: the loader, the IPC channel, the host React side and the remote application helpers. The frame path (V4) and its history (V5) are built.
 
 ## Entries
@@ -41,7 +57,7 @@ A Vite plugin (`ardor:foreign-scope`) of its own, beside `buildInfoFile`. It is 
 
 ## IPC
 
-`packages/ardor/src/foreign/ipc` is internal, like `wire`: not an entry. The host entry exports only `ForeignOutlet`, `ForeignChannelHook`, `IForeignRemote`, `IPCContract` and the types `IForeignChannelHandle`, `IForeignCheckLeaveOptions`, `IIPCSchema`, `IIPCTypedChannel` and `TIPCContract`; the remote entry exports `ForeignApplication`, `AbstractForeignApplication`, `ForeignFrame`, `ForeignEvents`, `ForeignCommands`, `ForeignContract`, `IPCContract`, `IPCChannelHandle` and their types, and the React part `IPCChannelHook` and `IPCChannelProvider` from `remote/react`. Anything else (`IPCServer`, `ForeignMount`, `ForeignRemotes`, the channel and transport classes) is internal: a test imports it from its source file. Neither entry carries the IGNIS kernel. The kernel-bound parts live in `packages/ardor/src/foreign/controller` and `packages/ardor/src/foreign/component` (outside the layer check's browser-pure folders) and are exported from the main entry `@venizia/ardor`: `BaseIPCController`, `IPCComponent`, `IPCBindingKeys`, `IIPCComponentOptions`, `controller` and `ControllerTransports` (re-exported, so an app imports nothing from `@venizia/ignis-kernel/metadata`), `ForeignComponent` and `ForeignHostProvider`. `ipc` imports IGNIS and `../wire`, never ARDOR core, the kernel packages, React or ra-core.
+`packages/ardor/src/foreign/ipc` is internal, like `wire`: not an entry. The host entry exports only `ForeignOutlet`, `ForeignChannelHook`, `IForeignRemote`, `IPCContract` and the types `IForeignLocation`, `IForeignNavigate`, `IForeignChannelHandle`, `IForeignCheckLeaveOptions`, `IIPCSchema`, `IIPCTypedChannel` and `TIPCContract`; the remote entry exports `ForeignApplication`, `AbstractForeignApplication`, `ForeignNavigation`, `ForeignFrame`, `ForeignEvents`, `ForeignCommands`, `ForeignContract`, `IPCContract`, `IPCChannelHandle` and their types, and the React part `IPCChannelHook` and `IPCChannelProvider` from `remote/react`. Anything else (`IPCServer`, `ForeignMount`, `ForeignRemotes`, the channel and transport classes) is internal: a test imports it from its source file. Neither entry carries the IGNIS kernel. The kernel-bound parts live in `packages/ardor/src/foreign/controller` and `packages/ardor/src/foreign/component` (outside the layer check's browser-pure folders) and are exported from the main entry `@venizia/ardor`: `BaseIPCController`, `IPCComponent`, `IPCBindingKeys`, `IIPCComponentOptions`, `controller` and `ControllerTransports` (re-exported, so an app imports nothing from `@venizia/ignis-kernel/metadata`), `ForeignComponent` and `ForeignHostProvider`. `ipc` imports IGNIS and `../wire`, never ARDOR core, the kernel packages, React or ra-core.
 
 | File | Holds |
 |---|---|
@@ -79,6 +95,24 @@ Two federated remotes talk through a `MessageChannel` the shell allocates (`pack
 After `start()`, when the host handed a channel, `fromArdor` calls the optional structural `get({ key: IPCBindingKeys.SERVER, isOptional: true })` and `serve({ channel })` on the server it answers, so the remote's `BaseIPCController`s serve host invokes and hear host events with `remote: 'host'`, before `render`.
 
 Each application is its own DI container and lists `[AutoArtifacts]` of its own `src` (with `IgnisArtifactsVitePlugin.create()` in its Vite config), the host and a remote alike: a host and a remote share one page and one process-wide list of decorated classes, and neither registers the classes of the other.
+
+## Route sync of a remote in the shell's page
+
+Optional: it runs only when `ForeignOutlet` gets `location` and `navigate` (structural types `IForeignLocation`, `IForeignNavigate`; no router import in ARDOR). The shell is the only writer of the address bar. The remote gets `navigation` (`IForeignNavigation { path, subscribe, navigate({ path, isReplace }) }`); on the wire the field is `hostNavigation`, so an app's own `props.navigation` is untouched. A relay (frame) never uses it: `FrameHistory` is its sync.
+
+| Part | Does |
+|---|---|
+| `host/navigation/navigation.ts` `ForeignHostNavigation` | One for each mount. Turns shell renders into paths for the remote, and moves of the remote into `navigate` calls |
+| `remote/navigation/navigation.ts` `ForeignNavigation.syncRoute` | Keeps a react-router memory router on `navigation`; reads blocker states to see that the user stayed |
+| `wire/path.ts` `ForeignPath` | `split` matches `basePath` by decoded segments; `normalize` writes a path as the address bar does, so both sides compare one form |
+
+- **Refusal by the shell**: `navigate()` has settled and the address bar did not change. A render cannot tell: a refused move renders nothing, and react-router commits a new location in a transition with no fixed order. A shell whose router does not write the address bar gets no detection; it is recognised at the mount, or when a move that looked refused renders while the address stays.
+- **Refusal by the remote**: the remote reports the path both last agreed on, and the host goes back to that history entry by its index (Navigation API), else it replaces.
+- **Pending moves**: a render of an earlier pending move is skipped; a render of any other path is the shell's own move and is told to the remote.
+- **Start**: a shell move that no remote heard yet wins over the path the remote starts with.
+- **Limits**: listed on the wiki page `extensions/foreign-applications/routes`.
+
+Tests: `packages/ardor/src/__tests__/foreign/host/outlet-navigation.test.tsx` (real routers, no `act`, because the order of the renders is what is tested) and `scripts/e2e/same-build.e2e.ts` in Chrome.
 
 ## Not built yet
 
