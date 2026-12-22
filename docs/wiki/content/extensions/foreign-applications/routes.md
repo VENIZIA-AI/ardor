@@ -101,6 +101,7 @@ To ask the remote before the user opens another page of the shell, use the [leav
 - `location.state` is lost when Back returns to a route of the remote.
 - When the shell's own `useBlocker` refuses the step back after "stay", the address bar keeps the refused path until the next move.
 - After a shell link and "stay", the browser's Forward button opens the refused page again.
-- In a browser without the Navigation API, or when the old entry is gone, "stay" replaces the current entry and does not go back.
+- In a browser without the Navigation API, or when the old entry is gone or was replaced, "stay" replaces the current entry and does not go back.
+- While the shell is outside `basePath` and the outlet stays mounted, the shell does not follow the moves of the remote. The next shell page under `basePath` moves the remote.
 - A shell on a memory router does not write the address bar, so a move it refuses is not noticed: the remote stays on that page.
 - When the path of such a shell is `/`, the first move of the remote can go back and forward once.
