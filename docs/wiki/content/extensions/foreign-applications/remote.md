@@ -16,7 +16,7 @@ So a remote is your app plus one file that answers those two requests. ARDOR wri
 
 ## The smallest remote
 
-Save this as `src/expose.ts`:
+Save this as `src/expose.tsx`:
 
 ```tsx
 import type { AbstractArdorApplication } from '@venizia/ardor';
@@ -89,7 +89,7 @@ export default defineConfig({
     federation({
       name: 'inventory',
       manifest: true,
-      exposes: { './application': { import: './src/expose.ts', cssInjection: 'manual' } },
+      exposes: { './application': { import: './src/expose.tsx', cssInjection: 'manual' } },
     }),
   ],
 });
@@ -97,7 +97,7 @@ export default defineConfig({
 
 | Setting | Why it is there |
 |---|---|
-| `exposes` | The door of your app. The key, `./application`, must be the same as `expose` in `src/expose.ts`. |
+| `exposes` | The door of your app. The key, `./application`, must be the same as `expose` in `src/expose.tsx`. |
 | `base` | A full address, so your files load from your server and not from the shell's. |
 | `server.origin` | The same, for the dev server. |
 | `server.cors`, `preview.cors` | Let the shell's page fetch your files. |
@@ -202,7 +202,7 @@ export default ForeignApplication.from({
 
 - `doUnmount` must remove **everything** you added outside your element. A forgotten `window` listener stays, and you get one more each time the user comes back.
 - `opts.ipc` is your line to the shell, with no hook needed, see [Answer calls in the remote](./ipc#serve-commands-in-the-remote).
-- The build is the one above, plus your framework's Vite plugin.
+- The build is the one above, plus your framework's Vite plugin. A file without JSX, like this one, can be `src/expose.ts`; write that name under `exposes`.
 - Some frameworks cannot be loaded this way, such as the Next.js App Router. Show those in a [frame](./frames).
 
 Working examples in the repository: `foreign-vue-remote`, `foreign-svelte-remote`, `foreign-preact-remote` and `foreign-next-app`.

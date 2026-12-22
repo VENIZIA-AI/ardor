@@ -90,7 +90,36 @@ Reading it line by line:
 
 `navigation` is `undefined` when the shell did not pass the two props. The remote then runs on its own.
 
-An `ArdorApplication` works too: draw it inside a route of this router.
+### When the remote is an admin app
+
+If your remote is itself an ARDOR admin, with resources and forms, it draws an `ArdorApplication`. Keep the router above as it is and give it one route, `*`, that holds the admin:
+
+```tsx
+import type { ReactElement } from 'react';
+
+import { type AbstractArdorApplication, ArdorApplication } from '@venizia/ardor';
+import type { RouteObject } from 'react-router-dom';
+
+declare function ItemList(): ReactElement;
+
+// `application` is the prop your component receives.
+export const adminRoutes = (opts: { application: AbstractArdorApplication }): RouteObject[] => {
+  return [
+    {
+      path: '*',
+      element: (
+        <ArdorApplication
+          container={opts.application}
+          suspense={<p>Loading</p>}
+          resources={[{ name: 'items', list: ItemList }]}
+        />
+      ),
+    },
+  ];
+};
+```
+
+Pass `adminRoutes({ application })` to `createMemoryRouter` in place of `routes`. The admin then makes no router of its own: it uses yours. The example `foreign-same-build` has a whole admin remote.
 
 ## What the user sees
 
@@ -127,7 +156,7 @@ Rare cases:
 
 - In a browser without the Navigation API, or when the old entry is gone from the history or was replaced, "stay" replaces the current entry instead of going back to the old one.
 - The shell can keep the outlet on the page while it shows an address outside `basePath`. The address bar then does not follow the remote. The next shell address under `basePath` moves the remote again.
-- From such an outside address, the user opens a screen of the remote and chooses "stay". The shell steps back to the entry of the remote's screen, so the outside page is then behind Forward, not Back. The address bar and the remote still show the same screen.
-- The shell can write a new address before it draws the page, for example while a page loads. If the shell leaves `basePath` this way and the remote redirects before the new page is drawn, the redirect could replace the new address. We have not seen this happen.
+- The same shell shows an outside page while the remote is still on its screen `/a`. The user opens the remote's screen `/b`, the remote asks before it leaves `/a`, and the user stays. The shell steps back to the entry of `/a`, so the outside page is then behind Forward, not Back. The address bar and the remote both show `/a`.
+- The user leaves for a shell page whose component is loaded with `React.lazy`. React-router writes the new address first and keeps the old page until the component is there. If the remote redirects in that moment, the redirect replaces the new address and the user stays in the remote. With a slow `loader` the address is not written yet, and the redirect cancels the move: the user stays too.
 - After "stay", the shell steps back. If the shell's own `useBlocker` refuses that step, the address bar keeps the refused path until the next move.
 - A shell that uses a memory router itself has no address bar to read. If it refuses a move, the remote is not told and stays on that screen. If its path is `/`, the first move of the remote can go back and forward once.
