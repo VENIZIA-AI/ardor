@@ -1,41 +1,65 @@
-# @venizia/ardor-react
+<h1 align="center">
+  <a href="https://ardor.venizia.ai/references/hooks">
+    <img src="https://ardor.venizia.ai/readme/ardor-react.webp" alt="@venizia/ardor-react - React hooks that read your services, and hooks for everyday screens." width="100%">
+  </a>
+</h1>
 
-The React bindings of [ARDOR](https://github.com/VENIZIA-AI/ardor): the application context, the
-hooks that resolve out of it, and the UI hooks. No react-admin.
+[![npm](https://img.shields.io/npm/v/@venizia/ardor-react.svg?style=flat-square&color=cb3837)](https://www.npmjs.com/package/@venizia/ardor-react) [![License: MIT](https://img.shields.io/badge/License-MIT-3DA639.svg?style=flat-square)](LICENSE.md) [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6.svg?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+
+A React component often needs something that is not its own: a service, a repository, a logger. Passing
+them down through props fills every component in between with things it does not use.
+
+This package lets a component ask the [ARDOR](https://ardor.venizia.ai) application for them with a hook. It also has
+hooks for common screen work: wait until typing stops, save a draft, confirm, copy. It has no
+react-admin in it.
+
+> Building an admin console? Install
+> [`@venizia/ardor`](https://www.npmjs.com/package/@venizia/ardor) instead: it includes this package.
+
+## Install
 
 ```bash
-bun add @venizia/ardor-react @venizia/ardor-kernel @venizia/ignis-inversion @venizia/ignis-filter @venizia/ignis-kernel @venizia/ignis-helpers reflect-metadata react react-redux
+bun add @venizia/ardor-react \
+  @venizia/ardor-kernel \
+  @venizia/ignis-inversion \
+  @venizia/ignis-filter \
+  @venizia/ignis-helpers \
+  @venizia/ignis-kernel \
+  react react-redux reflect-metadata
 ```
 
-`@reduxjs/toolkit` is an optional peer: only the types of `DispatchHook` use it.
+`@reduxjs/toolkit` is optional: only the types of `DispatchHook` use it.
 
-Most applications install [`@venizia/ardor`](https://www.npmjs.com/package/@venizia/ardor) instead,
-which re-exports this package.
+## A first look
+
+```tsx
+import { useService } from '@venizia/ardor-react';
+
+import { PriceService } from './price.service';
+
+export const Total = () => {
+  const prices = useService({ target: PriceService });
+
+  return <strong>{prices.total()}</strong>;
+};
+```
+
+`PriceService` is a class of yours. The application makes it once, and each component gets the same one.
 
 ## What is in it
 
-| Area | Exports |
+| For | Hooks |
 |---|---|
-| Context | `ApplicationContext`, `useApplicationContext`, `useApplicationLogger` |
-| Injection | `useInjectable` - resolve a binding by key or by class; the artifact hooks `useApplicationContainer`, `useService`, `useProvider`, `useComponent`, `useConfiguration`, `useRepository` |
-| Redux | `DispatchHook.create`, `SelectorHook.create` - factories that bind your `RootState` and `AppDispatch` (the old `createAppDispatch` and `createAppSelectors` are removed; the 0.5.1 codemod `bun run ardor codemod namespace` moved your code) |
-| UI hooks | `useDebounce`, `useAutosave`, `useConfirm`, `useBeforeUnload`, `useCopyToClipboard`, `useWindowDimensions`, `useElementSize`, `useResizeEffect`, `useIntersection`, `useStoredState`, `useMediaQuery`, `useBreakpoint`, `useDocumentVisibility`, `useOnlineStatus` |
+| [Your classes](https://ardor.venizia.ai/references/hooks/container) | `useService`, `useRepository`, `useProvider`, `useInjectable` and more |
+| [Redux](https://ardor.venizia.ai/references/hooks/container#redux) | `DispatchHook.create` and `SelectorHook.create`, typed with your store |
+| [Editing](https://ardor.venizia.ai/references/hooks/editing) | `useDebounce`, `useAutosave`, `useConfirm`, `useBeforeUnload`, `useCopyToClipboard` |
+| [Stored values](https://ardor.venizia.ai/references/hooks/stored-state) | `useStoredState`: state that is still there after a reload |
+| [Size and network](https://ardor.venizia.ai/references/hooks/browser) | `useElementSize`, `useMediaQuery`, `useBreakpoint`, `useOnlineStatus` and more |
 
-## Typing your own binding keys
+A value of your own can have a typed key, so the hook knows its type:
+[module augmentation and typed keys](https://ardor.venizia.ai/best-practices/module-augmentation).
 
-A key carries the type of its value: make it with `BindingKey.build<T>` and `useInjectable({ key })` returns `T`, with no generic and no augmentation.
-
-```typescript
-import { BindingKey } from '@venizia/ignis-inversion';
-
-export const PRICING_OPTIONS = BindingKey.build<{ currency: string }>({
-  key: '@app/pricing/options',
-});
-```
-
-## License
-
-MIT - see [LICENSE.md](./LICENSE.md).
+MIT licensed - see [LICENSE.md](LICENSE.md).
 
 ---
 

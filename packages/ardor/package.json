@@ -1,7 +1,7 @@
 {
   "name": "@venizia/ardor",
   "version": "0.5.2-3",
-  "description": "ARDOR - frontend application framework for the VENIZIA family. One entry point over ardor-kernel, ardor-react and ardor-admin: IGNIS inversion of control, a REST data layer, auth and i18n providers, and the React bindings for a react-admin application.",
+  "description": "A framework for admin consoles on React and react-admin: your REST API, sign-in and languages are connected for you.",
   "keywords": [
     "ardor",
     "dependency-injection",
