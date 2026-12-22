@@ -26,7 +26,7 @@ the shell and its modules are one build: no Module Federation and no network loa
   separate React root that renders `ModuleRouter` (`src/modules/module-router.tsx`): `createMemoryRouter` with `basename: basePath`,
   started at `navigation.path` and kept on the shell's route with `ForeignNavigation.syncRoute`. react-admin makes a hash router
   of its own only when no router is above it, so the admin module renders inside `ModuleRouter`. The inventory has an unsaved
-  draft (`Draft.isDirty`) that its `canLeave` and its own `useBlocker` read. A module counts its mounts (`Mount N of <module>`) so a test sees a remount.
+  draft (`Draft.isDirty`) that its `canLeave` reads; the edit form of the admin module warns on unsaved changes itself. A module counts its mounts (`Mount N of <module>`) so a test sees a remount.
 - **One shell command** - `shell.navigate` (`src/contract.ts`, scope `shell.navigate`, args `{ module, path }`): the shell
   owns the address bar, so a module asks it to open `/merchant/<current merchant>/<module><path>`, a screen of the shell or of
   another module. `ShellController` calls `router.navigate`. `IPCGrantRules` grants the scope to both modules.
