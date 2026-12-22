@@ -152,7 +152,7 @@ To see it run first, open the examples in the repository: `foreign-same-build` (
 | `@venizia/ardor/host` | The shell: `ForeignOutlet`, contracts, channel hooks | `react` |
 | `@venizia/ardor/federation` | The list entry of a federated remote | `@module-federation/runtime` |
 | `@venizia/ardor/frame` | The list entry of a frame | none |
-| `@venizia/ardor/remote` | A remote: `ForeignApplication`, route sync | `react` peer, unused at runtime |
+| `@venizia/ardor/remote` | A remote: `ForeignApplication`, route sync | Nothing at run time; `react` only has to be installed |
 | `@venizia/ardor/remote/react` | A React remote: `ForeignReact`, channel hooks | `react` |
 | `@venizia/ardor/vite` | The build of a remote: keeps its CSS to itself | `vite`; `postcss` for `foreignScope` |
 | `@venizia/ardor/tunnel` | The shell, when remotes talk directly to each other | none |

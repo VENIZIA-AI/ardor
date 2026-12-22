@@ -101,7 +101,7 @@ How you write an entry depends on where the remote lives:
 | Built and deployed on its own | `ForeignFederation.remote({ name, entry, expose? })` |
 | Shown in an iframe | `ForeignFrame.remote({ name, url })`, see [Frames](./frames) |
 
-`name` is how the rest of your code calls this remote. It must be unique: a lowercase letter, then lowercase letters, digits, `_` or `-`.
+`name` is how the rest of your code calls this remote. It must be unique: a lowercase letter, then lowercase letters, digits, `_` or `-`. Do not use `host`: that is the shell's own name.
 
 Good to know:
 
@@ -198,4 +198,4 @@ All codes are in the [reference](./reference#error-codes).
 
 You need this only when none of the three kinds of entry fits.
 
-`load({ isFresh })` returns the remote's module. `isFresh` is `true` when the shell wants a new copy: after `retry`, and on every try after the first. If your loader caches, skip the cache then. The module's default export is a function that returns an object with `render({ dom, basename })` and `destroy({ dom })`. This is the shape of the Module Federation bridge, so a remote built with that bridge opens too.
+`load({ isFresh })` returns the remote's module. `isFresh` is `true` when an earlier load failed and the shell wants a new copy. That is the case after the user presses the button of your error view that calls `retry()`, and on each automatic second or later try, when you set the `retry` option. If your loader caches, skip the cache then. The module's default export is a function that returns an object with `render({ dom, basename })` and `destroy({ dom })`. This is the shape of the Module Federation bridge, so a remote built with that bridge opens too.
