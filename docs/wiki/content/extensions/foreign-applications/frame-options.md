@@ -1,80 +1,95 @@
 ---
 title: Frame options
-description: The options of ForeignFrame.remote and ForeignFrame.connect, the sandbox, the heartbeat and pages with no origin.
+description: Look up the settings of a frame - its size, its permissions, its history, and how to notice that it stopped.
 ---
 
 # Frame options
 
-The host lists a frame with `ForeignFrame.remote`. The framed page connects with `ForeignFrame.connect`. The guide to both is [Run an app in an iframe](./frames).
+The settings of a [frame](./frames). The defaults are safe, so come here when you need something specific:
 
-## Options of ForeignFrame.remote
+| I want to | Go to |
+|---|---|
+| Set the height, or load the frame later | [iframe](#iframe) |
+| Allow popups, downloads or a sign-in window | [sandbox](#sandbox) |
+| Keep the frame out of the address bar | [history](#history) |
+| Notice a frame that crashed or hangs | [Heartbeat](#heartbeat) |
+| Lock in a page I do not trust at all | [A page with no origin](#a-page-with-no-origin) |
 
-| Option | Default | Meaning |
+## In the shell: ForeignFrame.remote
+
+| Option | Default | What it does |
 |---|---|---|
-| `name` | required | As for any [list entry](./host#list-the-remotes). |
-| `contractVersion` | none | As for any list entry. |
-| `timeout` | 10 seconds | The wait for the host's calls to the frame. Does not change `connectTimeout`. |
-| `leaveTimeout` | 3 seconds | The wait for the leave check. |
-| `rateLimit` | 100 a second | `{ use: false }` or `{ use: true, limit, window }`. |
-| `url` | required | The framed page: `http:` or `https:`, on another origin than the host. |
-| `connectTimeout` | 30 seconds | An `IDuration`: how long the frame has to connect. Zero or less throws `foreign.option_invalid`. |
+| `name` | required | The name in the [list](./host#list-the-remotes). |
+| `url` | required | The page: `http:` or `https:`, on another origin than the shell. |
+| `contractVersion` | none | Opens the page only if it states this version. |
+| `connectTimeout` | 30 seconds | How long the page has to call `connect`. |
+| `timeout` | 10 seconds | How long the shell's calls wait for an answer. |
+| `leaveTimeout` | 3 seconds | How long the page has to answer the leave check. |
+| `rateLimit` | 100 a second | How much the page may send: `{ use: false }` or `{ use: true, limit, window }`. |
 | `iframe` | see below | Attributes of the `<iframe>`. |
-| `history` | on | How the frame's routes reach the host's address bar. |
-| `sandbox` | none | Permissions beyond the base. |
-| `isFullyIsolated` | `false` | `true` gives the page no origin, see [A page with no origin](#a-page-with-no-origin). |
-| `heartbeat` | off | Notices a frame that stops answering, see [Heartbeat](#heartbeat). |
+| `history` | on | Whether the page's routes reach the address bar. |
+| `sandbox` | none | Extra permissions. |
+| `isFullyIsolated` | `false` | Takes away the page's own origin. |
+| `heartbeat` | off | Notices a page that stopped answering. |
 
-An `IDuration` is `{ value, unit }`, such as `{ value: 30, unit: DurationUnits.SECOND }`. Limits are in the [reference](./reference#defaults).
+A time is an `IDuration`, such as `{ value: 30, unit: DurationUnits.SECOND }`.
 
-A call over the `rateLimit` is answered `429 ipc.rate_limited`, and an event over it is dropped. The limit is per channel, so one frame never slows another. Set it for every channel on `IPCComponent`, for one remote on its entry, and for one command on its contract entry. The narrowest wins.
+**Over the rate limit?** A call gets `429 ipc.rate_limited` and an event is dropped. Each frame has its own count, so one cannot slow down another. You can set the limit for all (`IPCComponent`), for one remote (its entry) or for one command (its contract). The closest one wins.
 
-A bad option fails in one of two places:
-
-- `ForeignFrame.remote` throws `foreign.option_invalid` for a bad `connectTimeout`, `pushInterval` or `heartbeat`. Inside `remotes()` the host wraps it as `502 foreign.list_unreadable`, with the first error in `cause`, see [Errors](./host#errors).
-- The host checks a bad `timeout`, `leaveTimeout` or `rateLimit` when it reads the list, and gives `502 foreign.list_unreadable` with the reason in its `message`.
+**A wrong value** reaches you as `502 foreign.list_unreadable`, because the list could not be read. The reason is in `cause`, or in the `message` for `timeout`, `leaveTimeout` and `rateLimit`. Outside the list function, `ForeignFrame.remote` throws at once: `foreign.option_invalid` for a wrong time, `foreign.list_unreadable` for a wrong `url`.
 
 ### iframe
 
 | Attribute | Default |
 |---|---|
-| `allow`, `className`, `id`, `loading` | none |
 | `title` | The remote's name |
+| `style` | No border, full width, full height. Yours is added on top, so `{ height: '600px' }` keeps the rest |
 | `referrerPolicy` | `no-referrer` |
-| `style` | `border:0;width:100%;height:100%`, with your value merged over it |
+| `allow`, `className`, `id`, `loading` | none |
 
-`{ height: '600px' }` keeps the border and the width. `src` and `sandbox` have their own options. With `loading: 'lazy'`, a frame below the visible part stays unloaded and sends no connect. The connect timer starts when `src` is set, so it ends in `504 foreign.frame_unreachable` after `connectTimeout`. Raise `connectTimeout` or leave `loading` out.
+With `loading: 'lazy'` the browser waits until the frame scrolls into view, but the connect clock is already running. The frame can then fail with `504` before anyone saw it. Raise `connectTimeout`, or leave `loading` out.
 
 ### history
 
-- `{ use: false }` leaves the host's address bar alone. No route is written and no `NAVIGATE` is sent. `RESIZE` and `ERROR` still work.
-- `{ use: true, pushInterval }` sets how long a route waits before it adds an entry instead of replacing the last. Default 500 milliseconds. 0 makes every route add one. A negative or non-finite value throws.
+- `{ use: false }`: the shell's address bar stays as it is. It does not write the frame's routes, and does not pass Back and Forward on to the frame.
+- `{ use: true, pushInterval }`: a route that comes sooner than this after the last one replaces it, and does not add a step to Back. Default 500 milliseconds; `0` adds a step for every route.
 
 ### sandbox
 
-The frame always has `allow-scripts allow-forms allow-same-origin` (its own origin, never the host's) and `referrerpolicy="no-referrer"`. `sandbox` adds values from `ForeignFrameSandboxes`:
+A frame can run scripts, use forms and keep its **own** origin. Everything else is off. Switch on what the page needs, with the names in `ForeignFrameSandboxes`:
 
-- `POPUPS`, `POPUPS_TO_ESCAPE_SANDBOX`
-- `DOWNLOADS`, `MODALS`
-- `POINTER_LOCK`, `PRESENTATION`, `ORIENTATION_LOCK`
-- `STORAGE_ACCESS_BY_USER_ACTIVATION`, which needs the page's own origin and does nothing with `isFullyIsolated`
+| Value | Allows |
+|---|---|
+| `POPUPS` | Opening a new window or tab |
+| `POPUPS_TO_ESCAPE_SANDBOX` | That new window runs without these limits |
+| `DOWNLOADS` | Downloading files |
+| `MODALS` | `alert`, `confirm` and `print` |
+| `POINTER_LOCK`, `PRESENTATION`, `ORIENTATION_LOCK` | What their names say |
+| `STORAGE_ACCESS_BY_USER_ACTIVATION` | Asking for its own cookies after a click. No effect with `isFullyIsolated` |
 
-A login or payment page that the frame opens in a new tab inherits the sandbox, so it cannot sign in. Add `POPUPS` and `POPUPS_TO_ESCAPE_SANDBOX` for a page you trust with that. The new tab then runs without the sandbox. Top navigation has no constant and is never allowed, because a frame that moves the host's window undoes the sandbox. `allow-top-navigation` and `allow-top-navigation-by-user-activation` are dropped.
+**Sign-in or payment in a new tab** needs both `POPUPS` and `POPUPS_TO_ESCAPE_SANDBOX`. Give them only to a page you trust with that.
 
-## Options of ForeignFrame.connect
+A frame can never move the shell's own window. There is no value for it, and `allow-top-navigation` is removed if you write it by hand.
 
-| Option | Default | Meaning |
+## In the page: ForeignFrame.connect
+
+| Option | Default | What it does |
 |---|---|---|
-| `contract` | none | The page's `IIPCContract`: sent in the connect handshake so the host reads it before render and compares `contract.version` with its list entry. |
-| `canLeave` | none | Returns whether the user may leave, see [the leave check](./leave-check). |
-| `connectTimeout` | 30 seconds | An `IDuration`: how long the host has to answer the handshake. Zero or less throws. |
-| `timeout` | 10 seconds | The wait for the page's own calls. |
-| `rateLimit` | 100 a second | The most calls and events the host may send. |
-| `onError` | logged | Gets errors that have no caller to reply to. |
-| `tunnel` | none | `ForeignTunnel.serve({ accept, onOpen })` from `@venizia/ardor/remote/tunnel`; needs `contract` and `canFrameTunnel: true` on the shell. |
+| `contract` | none | What the page offers. The shell reads it before the page is shown. |
+| `canLeave` | none | Answers the [leave check](./leave-check). |
+| `connectTimeout` | 30 seconds | How long to wait for the shell. |
+| `timeout` | 10 seconds | How long the page's own calls wait. |
+| `rateLimit` | 100 a second | How much the shell may send. |
+| `onError` | logged | Gets the errors that have no caller. |
+| `tunnel` | none | Accepts [tunnels](./tunnels). Needs `contract`, and `canFrameTunnel: true` in the shell. |
 
 ## Heartbeat
 
-A framed page that crashed, hangs, or moved to a page that never calls `connect` stays on screen, and each call to it waits for its timeout. The heartbeat finds such a frame. It is off by default. Turn it on for every frame of the app with `heartbeat: { use: true }` in the options of `ForeignComponent`, or for one frame on its entry. The entry overrides the app, so `{ use: false }` switches one frame off:
+A page in a frame can crash or hang. It stays on the screen, but nothing in it works, and every call waits until its time is up.
+
+The heartbeat notices. Every 30 seconds the shell asks "are you there?" and the page answers by itself; you write no code in the page. After three questions without an answer the shell gives up, removes the frame and shows your error view with `retry`.
+
+It is off by default. Turn it on for all frames with `heartbeat: { use: true }` in the options of `ForeignComponent`, or for one frame in its entry:
 
 ```ts
 import { ForeignFrame } from '@venizia/ardor/frame';
@@ -87,44 +102,50 @@ export const ledger = ForeignFrame.remote({
 });
 ```
 
-The host sends a `PING` over the frame's port when the frame connects, then one every `interval`. It sends none while the tab is hidden. The page replies with a `PONG` by itself, so you write no code. Only the page replies. A `PING` that a page sends to the host gets no reply.
+The entry wins, so `{ use: false }` there turns it off for one frame.
 
-| Option | Default | Meaning |
+| Option | Default | What it does |
 |---|---|---|
-| `interval` | 30 seconds | An `IDuration` between pings. |
-| `timeout` | 90 seconds (three intervals) | An `IDuration` without a `PONG` before the frame is lost. |
+| `interval` | 30 seconds | Time between two questions |
+| `timeout` | Three times `interval` | How long without an answer until the frame counts as lost. Not below `interval` |
 
-A bad value in the app's heartbeat throws `foreign.option_invalid` when the app starts, and so does a `timeout` below the `interval`. A bad value in a frame's own heartbeat throws from `ForeignFrame.remote`. Inside `remotes()` the same fault reaches the host as `502 foreign.list_unreadable`, with the reason in `cause`.
+The number of questions is `timeout` divided by `interval`, rounded up, and at least two. One answer starts the count again.
 
-A frame is lost after `max(2, ceil(timeout / interval))` pings in a row go unanswered, so with the defaults after three. Any `PONG` resets the count. With `timeout` equal to `interval` the limit is two pings, so a frame dead from the start closes after two intervals.
+**When a frame is lost:**
 
-When a frame is lost:
+1. The line closes with `PING_TIMEOUT`, and waiting calls fail with `503 ipc.channel_closed`.
+2. The frame is removed from the page.
+3. The user sees your error view, with `504 foreign.frame_unreachable`. `onError` runs once.
+4. `retry` opens the page again.
 
-1. The host closes the channel with `PING_TIMEOUT`. Each waiting call rejects with `503 ipc.channel_closed`.
-2. The host removes the `<iframe>`.
-3. The outlet shows its error view with `504 foreign.frame_unreachable`, and `onError` runs once.
-4. A call to `retry` mounts the page again.
+**Leave it off** for a page that opens `alert` or `confirm`, works for a long time without a pause, or is open in a debugger. Such a page cannot answer, although nothing is wrong.
 
-A frame that reloads with another contract version after it connected, or whose channel cannot be handed to the reloaded page, is lost the same way. The close reason is `TARGET_CLOSED` and the error is `409 foreign.contract_mismatch` or `502 foreign.frame_unreachable`. This happens with the heartbeat on or off.
+Good to know:
 
-- A frame's own `heartbeat` overrides the app's, `{ use: false }` included.
-- Closing the channel from the host stops the heartbeat with it: no more pings, no error view.
-- `PING` and `PONG` never count against the rate limit.
-- A `PONG` proves that the page's port is open and its main thread is not blocked, not that the app works. A blank page still answers.
-- A page that calls `channel.close()` stops answering, so with the heartbeat on the host sees silence.
-- Leave the heartbeat off for a frame that opens `alert` or `confirm`, blocks for long, or runs under a debugger. It cannot answer meanwhile.
-- A federated remote and a module of the host's own build share the host's page and have no heartbeat.
+- An answer proves that the page is not blocked, not that it works. An empty page answers too.
+- The shell does not ask while the browser tab is hidden. The questions do not count for the rate limit.
+- If the page calls `channel.close()`, it stops answering and counts as lost.
+- A wrong value in `ForeignComponent` throws `foreign.option_invalid` when the app starts.
+- A normal remote has no heartbeat: it runs in the shell's own page, so if it hangs, the shell hangs too.
+
+A frame is also lost, with the heartbeat on or off, when it reloads and comes back with another contract version (`409 foreign.contract_mismatch`), or when the shell cannot give it a new line (`502 foreign.frame_unreachable`).
 
 ## A page with no origin
 
-Set `isFullyIsolated: true` for content you do not trust at all. The sandbox is then `allow-scripts allow-forms`, and the page has an opaque origin.
+Every page normally has an origin, its address of birth: its cookies and storage belong to it. With `isFullyIsolated: true` the browser takes that away. The page becomes a stranger to everyone, even to its own server.
 
-- The page connects and answers commands. Reading `localStorage` throws `SecurityError`. `history.pushState` with another path on the same URL still works, so a normal router keeps working. `sealed.html` of `foreign-vue-remote` is such a page.
-- Its messages carry the origin `null`. The host accepts `null` only from this frame's own window, and posts to `'*'` because a page without an origin cannot be addressed. The host cannot check the page's address.
-- A login inside the page does not work. It has no cookies and no storage.
-- Its module scripts, fonts and other fetches need CORS (`Access-Control-Allow-Origin`), because the origin is `null`. Answer with `*` rather than echoing `null`.
-- Do not give such a page a privileged command. The host knows only that the message came from the frame's window. The shell grants a frame the scopes its provider answers for the frame's list name: grant a frame only scopes of commands that are safe for an untrusted page. A frame's handshake contract is parsed with `IPCDescription.parse` and capped at 1 MiB by default (`describe.maxSize`), and the frame reads only the shell via `foreign.describe` unless the host sets `describe: { use: true, canFrameSeeRemotes: true }`.
-- Tunnels are off by default for frames (`403 ipc.command_forbidden` before any target lookup); enable `canFrameTunnel: true` only for frames you trust to talk to other remotes.
-- The host's `frame-src` must still list the frame's URL. A `url` on the host's own origin is still refused, because with `POPUPS_TO_ESCAPE_SANDBOX` a popup would get the host's whole origin.
+Use it for content you do not trust at all.
 
-Tested in Chrome and Firefox, not in WebKit.
+| Still works | Does not work |
+|---|---|
+| Scripts and forms | Cookies and `localStorage` (reading it throws) |
+| Calls to and from the shell | Signing in inside the page |
+| A normal router | Loading its own modules and fonts, unless its server allows it |
+
+What to prepare:
+
+- **The page's server** must answer with `Access-Control-Allow-Origin: *`. The browser now treats the page's own files as foreign.
+- **Your grants.** The shell cannot check which address the page came from, only that the message came from this frame. Grant only scopes that are safe for a stranger, and leave tunnels off.
+- **Your `frame-src`** must still list the page. An address on the shell's own origin is still refused.
+
+A working example is `sealed.html` of `foreign-vue-remote`. Tested in Chrome and Firefox, not in WebKit.

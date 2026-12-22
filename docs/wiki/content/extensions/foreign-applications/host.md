@@ -1,15 +1,27 @@
 ---
-title: Load remotes in a host
-description: List remotes, register ForeignComponent and show a remote with ForeignOutlet.
+title: Open remotes in a shell
+description: Tell the shell which remotes exist, and choose where each one appears on the page.
 ---
 
-# Load remotes in a host
+# Open remotes in a shell
 
-The host keeps a list of remotes, loads the one a user opens and shows it with `ForeignOutlet`. You register `ForeignComponent` once, then render an outlet where the remote should appear.
+The shell is the app that stays open. Its job on this page: know which remotes exist, and open the right one when the user needs it. A remote is any app the shell opens inside itself.
 
-## The smallest host
+## Three pieces
 
-Register [`IPCComponent`](./ipc) (it gives each remote a channel) and `ForeignComponent` with the list. Save it as `src/application.ts`:
+| Piece | The question it answers | Think of it as | Without it |
+|---|---|---|---|
+| `ForeignComponent` | Which remotes exist, and how are they loaded? | The address book | The provider throws `foreign.component_unconfigured` |
+| `ForeignHostProvider` | What does the user see while a remote loads or fails? | The receptionist | An outlet throws `foreign.host_missing` |
+| `ForeignOutlet` | Where on the page does the remote appear? | The room the guest sits in | Nothing is shown |
+
+You register the first one once, in your application class. The other two go in your React pages.
+
+You also want [`IPCComponent`](./ipc), the telephone exchange. Without it remotes still open, but the shell and the remotes cannot call each other. A [frame](./frames) does not open at all, because it needs the line from the start.
+
+## The smallest shell
+
+First the address book. Save this as `src/application.ts`:
 
 ```ts
 import {
@@ -43,7 +55,7 @@ export class Application extends AbstractArdorApplication {
 }
 ```
 
-Start the application, then render the outlet inside `ForeignHostProvider`, anywhere in your React tree:
+Then the page. Put the outlet where the remote should appear:
 
 ```tsx
 import { ForeignHostProvider } from '@venizia/ardor';
@@ -69,98 +81,121 @@ export const Page = () => {
 };
 ```
 
-The provider gives its outlets the loader and what to show while a remote loads or fails. Without `IPCComponent` a remote gets no channel. `IPCComponent` also accepts `grants` (an `IPCGrantRules`, any `IIPCGrantProvider`, or a `BaseIPCGrantProvider` class built through DI) to grant scopes for scoped shell commands; without `grants`, scoped commands answer `403 ipc.command_forbidden`, see [Scopes and grants](./ipc#scopes-and-grants). To let two federated remotes talk directly, also pass `tunnel: IPCTunnels.with({ ticketTimeout?, canFrameTunnel? })` from `@venizia/ardor/tunnel` (needs `grants` to allow anything; frames are refused unless `canFrameTunnel: true`), see [Tunnels](./ipc#tunnels).
+What happens when the user opens this page:
+
+1. The outlet looks up `inventory` in the address book. The user sees `loading`.
+2. The shell loads the remote and gives it an empty element on the page.
+3. The remote draws itself there.
+4. If a step fails, the user sees `error`. Its `retry` tries again from the start.
+5. When the user leaves the page, the shell tells the remote to clean up, then empties the element.
 
 ## List the remotes
 
-`remotes` is a function that returns `IForeignRemote[]` or a promise of one.
+`remotes` is a function. It returns the list, or a promise of it, so you can also fetch the list from your server.
 
-- The host calls it once and keeps the result. A remote removed from the list stays loadable until the page reloads.
-- If the call fails, the host calls it again on the next use.
-- `retry` does not cover this call. Retry inside your function if you need it.
+How you write an entry depends on where the remote lives:
 
-Build an entry with the helper for its kind:
-
-| Kind | Entry |
+| The remote is | Entry |
 |---|---|
-| Federated remote | `ForeignFederation.remote({ name, entry, expose? })` |
-| Module in the host's own build | `{ name, load: () => import('./inventory') }` |
-| Frame | `ForeignFrame.remote({ name, url })`, see [Frames](./frames) |
+| In the same build as the shell | `{ name, load: () => import('./inventory/expose') }` |
+| Built and deployed on its own | `ForeignFederation.remote({ name, entry, expose? })` |
+| Shown in an iframe | `ForeignFrame.remote({ name, url })`, see [Frames](./frames) |
 
-For a federated remote:
+`name` is how the rest of your code calls this remote. It must be unique: a lowercase letter, then lowercase letters, digits, `_` or `-`. Do not use `host`: that is the shell's own name.
 
-- `entry` is the `http:` or `https:` URL of the remote's `mf-manifest.json`. Any other scheme throws.
-- `expose` names the exposed module, such as `'./application'` or `'application'`. It defaults to `'./application'`, which [`ForeignApplication`](./remote) builds. An empty string throws `foreign.option_invalid`.
-- The remote must be an ES module build.
+Good to know:
 
-Every entry also takes these fields, checked when the list is read:
-
-| Field | Default | Rule |
-|---|---|---|
-| `name` | required | Unique. A lowercase letter, then lowercase letters, digits, `_` or `-`. |
-| `contractVersion` | none | A string. The remote must state the same one (through `contract.version`), see [Show a remote](#show-a-remote). |
-| `timeout` | 10 seconds | An `IDuration` (`{ value, unit }`) above zero: how long a call on this remote's channel waits. |
-| `rateLimit` | 100 a second | `{ use: false }` or `{ use: true, limit, window }`: the limit of this remote's channel. |
-| `leaveTimeout` | 3 seconds | An `IDuration`: how long the remote has to answer the [leave check](./leave-check). |
-
-The call timeout comes from the first of these that is set: the `invoke` call, the list entry, `IPCComponent`, then 10 seconds. For a frame, the entry's `timeout` sets only the host's calls. The page's own calls use `ForeignFrame.connect({ timeout })`.
-
-A row fetched as JSON cannot carry `load`. Validate each row, then pass it through `ForeignFederation.remote` or `ForeignFrame.remote`. Serve each `mf-manifest.json` with `cache-control: no-cache`, or a cached manifest keeps pointing at the old build after a deploy.
+- The shell calls the function once and keeps the list until the page reloads. If the call fails, it calls again the next time a remote is needed.
+- `retry` in the options covers loading a remote, not this function. Retry inside your function if you need to.
 
 > [!WARNING]
-> Fetch the remote list only from your own origin. The host loads whatever URLs the list returns.
+> Fetch the list only from your own server. The shell loads whatever address the list gives it.
 
-## Options of ForeignComponent
+### A remote deployed on its own
 
-| Option | Default | Meaning |
+- `entry` is the `http:` or `https:` address of the remote's `mf-manifest.json`. It is the file that tells the shell which files to load.
+- `expose` is which module of the remote to open. Leave it out if the remote uses `'./application'`, as [these pages](./remote) do.
+- The remote must be built as ES modules.
+- Serve `mf-manifest.json` with `cache-control: no-cache`. Otherwise a browser keeps the old file and opens the old version after a deploy.
+- A list that comes from your server is JSON, and JSON cannot hold a `load` function. Check each row, then pass it to `ForeignFederation.remote` or `ForeignFrame.remote`.
+
+### More settings for one remote
+
+| Field | Default | What it does |
 |---|---|---|
-| `remotes` | required | The list function. |
-| `retry` | one try | The IGNIS retry setting for loading: `{ maxAttempts, backoff }`. `maxAttempts` counts the first try. |
-| `leaveTimeout` | 3 seconds | The leave-check wait of every remote, unless its entry sets one. |
-| `heartbeat` | off | Notices framed remotes that stop answering, see [Frame options](./frame-options#heartbeat). |
-| `identity` | none | `tenantId` and `userId` of every outlet. It is only a remount key and never reaches the remote. |
-| `fallback` | none | `loading` and `error({ error, retry })`, shown by every outlet. |
-| `onError` | logged | `({ remote, error })`, called for every failure of an outlet. |
+| `contractVersion` | none | Opens the remote only if it states this version, see [Check the version](#check-the-version). |
+| `timeout` | 10 seconds | How long a call to this remote waits for an answer. |
+| `rateLimit` | 100 a second | How many calls and events its line takes: `{ use: false }` or `{ use: true, limit, window }`. |
+| `leaveTimeout` | 3 seconds | How long the remote has to answer the [leave check](./leave-check). |
 
-On each load try the host calls `load({ isFresh })`. `isFresh` is true on a forced reload and on every try after the first, so a loader that caches can skip its cache.
+A time is an `IDuration`, such as `{ value: 5, unit: DurationUnits.SECOND }`.
 
-- `ForeignFederation.remote` registers the remote in a Module Federation instance of its own, and registers it again when `isFresh` is true.
-- The host then calls the default export of the module. It returns an object with `render({ dom, basename })` and `destroy({ dom })`, the wire of the Module Federation bridge, so a remote built with the bridge loads too.
+More than one place can set the call timeout. The closest one wins: the `invoke` call, then the list entry, then `IPCComponent`, then 10 seconds. For a frame, the entry's `timeout` covers the shell's calls only; the page sets its own in `ForeignFrame.connect`.
 
 ## Show a remote
 
-`ForeignHostProvider` takes `identity`, `fallback` and `onError`. A prop that is not `undefined` replaces the same option of `ForeignComponent`; an `undefined` one leaves it in place. When the tenant or the user can change, pass `identity` to the provider, not in the options.
+`ForeignOutlet` needs two things: which remote, and the path it lives under. The rest is optional.
 
-| Prop of `ForeignOutlet` | Default | Meaning |
+| Prop | Default | What it does |
 |---|---|---|
-| `remote` | required | The `name` of a list entry. |
-| `basePath` | required | The path the remote is mounted under, such as `/inventory`. |
-| `location`, `navigate` | none | The shell's route and router, for a remote in the same page, see [Keep the routes in step](./routes). |
-| `props` | none | Extra fields for the remote's `render`. |
-| `fallback` | the provider's | `loading` and `error({ error, retry })`, merged key by key. |
-| `identity` | the provider's | `tenantId` and `userId`, merged key by key. |
-| `channel` | none | The handle of a [`ForeignChannelHook`](./ipc#call-a-command-of-the-remote). |
-| `onMounted` | none | `({ channel })`, called each time the remote mounts. `channel` is `undefined` without `IPCComponent`. |
+| `remote` | required | The `name` in your list. |
+| `basePath` | required | The path the remote lives under, such as `/inventory`. |
+| `location`, `navigate` | none | Keep the address bar and the remote on one screen, see [Routes](./routes). |
+| `channel` | none | Lets this page call the remote, see [Channel](./ipc#call-a-command-of-the-remote). |
+| `props` | none | Extra values for the remote's `render`. |
+| `fallback` | the provider's | What to show while loading and on failure, for this outlet only. |
+| `identity` | the provider's | Who is using the app, for this outlet only. |
+| `onMounted` | none | Called with `{ channel }` each time the remote opens. |
 
-The outlet remounts the remote when `remote`, the tenant or the user changes, because its key is `remote:tenantId:userId`. A new `basePath` loads the remote again. A new `location`, `navigate`, `props` or `onMounted` does not remount. The `retry` of the error fallback loads the remote again with `isFresh`. When a remote unmounts or its `render` fails, the host empties its container (`replaceChildren()`) after `destroy`, so a forgotten cleanup leaves nothing on screen.
+### When does the remote start over?
 
-When an entry has a `contractVersion`, the remote must state the same one (through `contract.version`). If it differs, nothing renders and the outlet fails with `409 foreign.contract_mismatch`. An entry without `contractVersion` is not checked.
+Starting over means the remote closes and opens again, and loses what the user typed.
 
-## Contract discovery
+| Changes | Starts over? |
+|---|---|
+| `remote`, the tenant or the user | Yes: another customer's data must not stay on screen |
+| `basePath` | Yes |
+| `location`, `navigate`, `props`, `onMounted` | No |
 
-The host reads each remote's contract at load, before render: from the provider for federated remotes (`ForeignApplication.from` / `fromArdor`), and from the connect handshake (`ardor.frame.connect`) for frames (`ForeignFrame.connect`). It parses the contract with `IPCDescription.parse` (known fields only, capped at 1 MiB of JSON text by default via `describe.maxSize`) and keeps it in memory on `IPCServer` until the remote's last open channel closes.
+So pass the fixed part as `basePath` (`/inventory`), never the whole current path.
 
-- Wrong shape or size fails the mount before render with `422 ipc.invalid`.
-- If the remote's `contract.version` differs from the list entry's `contractVersion` (or the remote states no contract when `contractVersion` is set), nothing renders and the mount fails with `409 foreign.contract_mismatch`.
-- Call `server.describe()` on the host to read `{ host?, remotes }` with each command's `scope`.
-- When a remote invokes `foreign.describe` on the host, the response shows every command with its `scope`, and hides other remotes from frames unless `describe: { use: true, canFrameSeeRemotes: true }` is set on `IPCServer` / `IPCComponent`.
+`identity` holds `tenantId` and `userId`. The shell uses it only to decide when to start over; the remote never receives it. If the user can switch tenant while the app is open, pass `identity` to `ForeignHostProvider`, not in the options of `ForeignComponent`.
 
-See [Describe and discover contracts](./ipc#describe-and-discover-contracts) for the full shape, parser rules, and limits.
+## Check the version
+
+A remote is deployed on its own, so it can be newer or older than the shell expects. A version check stops a wrong pair before the user sees a broken screen.
+
+The remote states a version in its [contract](./ipc#define-a-contract). Put the version you expect in the list, as `contractVersion`. If they differ, or the remote states none, nothing opens and the outlet fails with `409 foreign.contract_mismatch`. Without `contractVersion`, nothing is checked.
+
+The shell reads the contract before it opens the remote. A contract with a wrong shape, or one that is too large, also stops the remote, with `422 ipc.invalid`. To see what every open remote offers, read [Describe and discover contracts](./ipc#describe-and-discover-contracts).
+
+## Options of ForeignComponent
+
+| Option | Default | What it does |
+|---|---|---|
+| `remotes` | required | The function that returns the list. |
+| `retry` | one try | How often to try loading a remote: `{ maxAttempts, backoff }`. The first try counts. |
+| `fallback` | none | `loading` and `error({ error, retry })` for every outlet. |
+| `onError` | logged | Called with `{ remote, error }` for every failure. With an `error` view and no `onError`, nothing is logged. |
+| `identity` | none | `tenantId` and `userId` for every outlet. |
+| `leaveTimeout` | 3 seconds | The leave-check wait for every remote. |
+| `heartbeat` | off | Notices a frame that stopped answering, see [Heartbeat](./frame-options#heartbeat). |
+
+`ForeignHostProvider` takes `identity`, `fallback` and `onError` too. What you pass there wins over these options. A prop that is `undefined` changes nothing.
 
 ## Errors
 
-- Inside `remotes`, every fault of an entry, such as an empty `expose` or a bad URL, reaches the host as `502 foreign.list_unreadable`. Read its `cause` for the reason. Outside that function the helpers throw the specific code themselves, such as `500 foreign.option_invalid`.
-- A provider without a configured `ForeignComponent` throws `500 foreign.component_unconfigured`.
-- An outlet outside `ForeignHostProvider` throws `foreign.host_missing`.
+| You see | It usually means |
+|---|---|
+| `500 foreign.component_unconfigured` | `ForeignComponent` is not registered, or has no options |
+| `500 foreign.host_missing` | The outlet is not inside `ForeignHostProvider` |
+| `502 foreign.list_unreadable` | Your `remotes` function failed, or one entry is wrong. The reason is in `cause` or in the message |
+| `409 foreign.contract_mismatch` | The remote has another version than the list expects |
 
 All codes are in the [reference](./reference#error-codes).
+
+## Write your own loader
+
+You need this only when none of the three kinds of entry fits.
+
+`load({ isFresh })` returns the remote's module. `isFresh` is `true` when an earlier load failed and the shell wants a new copy. That is the case after the user presses the button of your error view that calls `retry()`, and on each automatic second or later try, when you set the `retry` option. If your loader caches, skip the cache then. The module's default export is a function that returns an object with `render({ dom, basename })` and `destroy({ dom })`. This is the shape of the Module Federation bridge, so a remote built with that bridge opens too.
