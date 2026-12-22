@@ -31,15 +31,30 @@ export class ForeignHostNavigation {
   private remotePath: string;
   /** The last path both were on, and its history entry. */
   private agreed: { path: string; index: number | undefined };
-  /** The last move of the remote, until the shell renders it or refuses it; `isSettled` once `navigate` ended. */
-  private requested: { path: string; isSettled: boolean } | undefined;
+  /** The moves of the remote the shell has neither rendered nor refused, oldest first; `href` is the address before. */
+  private moves = new Array<{ path: string; href: string }>();
+  /** The last move that was taken for a refused one. */
+  private refused: { path: string; href: string } | undefined;
+  /** The shell moved while no remote listened. */
+  private isUntold = false;
   /** False for a shell whose router does not write the address bar (a memory router): a refused move is not seen then. */
-  private readonly isOnAddressBar: boolean;
+  private isOnAddressBar: boolean;
   private isClosed = false;
 
   constructor(opts: IForeignHostNavigationOptions) {
-    this.base = ForeignPath.base({ basePath: opts.basePath });
-    this.path = this.read({ location: opts.location }) ?? '/';
+    const base = ForeignPath.base({ basePath: opts.basePath });
+    const start = ForeignPath.split({ base, location: opts.location });
+
+    if (!start) {
+      LoggerFactory.getLogger([ForeignScopes.OUTLET]).warn(
+        'The location is not under the base path, so the routes are not kept in step | Location: %s | Base path: %s',
+        opts.location.pathname,
+        opts.basePath,
+      );
+    }
+
+    this.base = start?.base ?? base;
+    this.path = start?.path ?? '/';
     this.remotePath = this.path;
     this.agreed = { path: this.path, index: entryIndex() };
     this.isOnAddressBar = globalThis.location.href.includes(
@@ -72,7 +87,7 @@ export class ForeignHostNavigation {
   update(opts: IForeignHostRoute): void {
     this.navigateShell = opts.navigate;
 
-    const path = this.read({ location: opts.location });
+    const path = ForeignPath.split({ base: this.base, location: opts.location })?.path;
 
     if (path === undefined || path === this.path) {
       return;
@@ -80,13 +95,20 @@ export class ForeignHostNavigation {
 
     this.path = path;
 
-    // A render on the way to the last move is not where the shell stays.
-    if (this.requested && this.requested.path !== path && !this.requested.isSettled) {
-      return;
+    if (path === this.refused?.path && globalThis.location.href === this.refused.href) {
+      this.isOnAddressBar = false;
     }
 
-    this.requested = undefined;
-    this.publish();
+    const index = this.moves.findLastIndex((move) => {
+      return move.path === path;
+    });
+
+    this.moves = index < 0 ? [] : this.moves.slice(index + 1);
+
+    // A render on the way to a later move of the remote is not where the shell stays.
+    if (this.moves.length === 0) {
+      this.publish();
+    }
   }
 
   close(): void {
@@ -103,29 +125,41 @@ export class ForeignHostNavigation {
       return;
     }
 
+    this.isUntold = this.listeners.size === 0;
+
     for (const listener of this.listeners) {
       listener({ path });
     }
   }
 
   private follow(opts: { path: string; isReplace?: boolean }): void {
-    const { path, isReplace } = opts;
+    const { isReplace } = opts;
 
     if (this.isClosed) {
       return;
     }
 
+    const path = ForeignPath.normalize({ path: opts.path });
+    const pending = this.moves.at(-1);
+
     this.remotePath = path;
 
-    if (path === (this.requested?.path ?? this.path)) {
-      if (this.requested === undefined) {
+    if (path === (pending?.path ?? this.path)) {
+      if (!pending) {
         this.agree();
       }
 
       return;
     }
 
-    const isRefusal = this.requested === undefined && path === this.agreed.path;
+    // A remote that starts to listen after the shell moved is behind: it did not refuse the move.
+    if (this.isUntold && this.listeners.size > 0) {
+      this.publish();
+
+      return;
+    }
+
+    const isRefusal = !pending && path === this.agreed.path;
     const index = entryIndex();
 
     if (
@@ -148,11 +182,11 @@ export class ForeignHostNavigation {
    */
   private move(opts: { path: string; isReplace?: boolean }): void {
     const { path, isReplace } = opts;
-    const requested = { path, isSettled: false };
-
-    this.requested = requested;
-
     const { href } = globalThis.location;
+    const move = { path, href };
+
+    this.moves.push(move);
+
     const to = `${this.base}${path === '/' && this.base ? '' : path}`;
 
     Promise.resolve(this.navigateShell(to, { replace: isReplace }))
@@ -164,12 +198,16 @@ export class ForeignHostNavigation {
         );
       })
       .finally(() => {
-        requested.isSettled = true;
+        const index = this.moves.indexOf(move);
 
-        const isRefused = this.isOnAddressBar && globalThis.location.href === href;
+        if (index < 0 || !this.isOnAddressBar || globalThis.location.href !== href) {
+          return;
+        }
 
-        if (this.requested === requested && isRefused) {
-          this.requested = undefined;
+        this.moves.splice(index, 1);
+        this.refused = move;
+
+        if (this.moves.length === 0) {
           this.publish();
         }
       });
@@ -177,12 +215,6 @@ export class ForeignHostNavigation {
 
   private agree(): void {
     this.agreed = { path: this.path, index: entryIndex() };
-  }
-
-  private read(opts: { location: IForeignLocation }): string | undefined {
-    const { pathname, search } = opts.location;
-    const path = ForeignPath.below({ base: this.base, pathname });
-
-    return path === undefined ? undefined : `${path}${search}`;
+    this.isUntold = false;
   }
 }

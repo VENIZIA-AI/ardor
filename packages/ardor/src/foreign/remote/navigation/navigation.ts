@@ -1,5 +1,8 @@
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import type { IForeignNavigation } from '../../wire/common/types.ts';
 import { ForeignPath } from '../../wire/path.ts';
+
+const LOG_SCOPE = 'ForeignNavigation';
 
 /** The part of a router's state that `ForeignNavigation.syncRoute` reads. */
 export interface IForeignNavigationRouterState {
@@ -38,8 +41,19 @@ export class ForeignNavigation {
     const read = (state: IForeignNavigationRouterState): string => {
       const { pathname, search } = state.location;
 
-      return `${ForeignPath.below({ base, pathname }) ?? pathname}${search}`;
+      return (
+        ForeignPath.split({ base, location: state.location })?.path ??
+        ForeignPath.normalize({ path: `${pathname}${search}` })
+      );
     };
+
+    if (!ForeignPath.split({ base, location: router.state.location })) {
+      LoggerFactory.getLogger([LOG_SCOPE]).warn(
+        'The router starts outside its basename | start it at the base path followed by navigation.path | Path: %s | Basename: %s',
+        router.state.location.pathname,
+        router.basename,
+      );
+    }
 
     let path = read(router.state);
     let isFollowing = false;
