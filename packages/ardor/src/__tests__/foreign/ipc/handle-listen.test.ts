@@ -200,7 +200,7 @@ describe('IPCChannelHandle.listen', () => {
       const validate = mock(() => {
         return gate.promise;
       });
-      const heard: string[] = [];
+      const heard: unknown[] = [];
 
       const stop = shell.listen({
         configs: {
@@ -208,7 +208,7 @@ describe('IPCChannelHandle.listen', () => {
           schema: { '~standard': { version: 1, vendor: 'ardor-test', validate } },
         },
         handler: ({ req }) => {
-          heard.push(req.valid('data').mode);
+          heard.push(req.valid('data'));
         },
       });
 
