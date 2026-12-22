@@ -107,9 +107,10 @@ Optional: it runs only when `ForeignOutlet` gets `location` and `navigate` (stru
 | `wire/path.ts` `ForeignPath` | `split` matches `basePath` by decoded segments; `normalize` writes a path as the address bar does, so both sides compare one form |
 
 - **Refusal by the shell**: `navigate()` has settled and the address bar did not change. A render cannot tell: a refused move renders nothing, and react-router commits a new location in a transition with no fixed order. A shell whose router does not write the address bar gets no detection; it is recognised at the mount, or when a move that looked refused renders while the address stays.
-- **Refusal by the remote**: the remote reports the path both last agreed on, and the host goes back to that history entry by its index (Navigation API), else it replaces.
+- **Refusal by the remote**: the remote reports the path both last agreed on, and the host goes back to that history entry, found by its key (Navigation API); when the entry is gone or there is no such API, it replaces. The remote reports each new location object, so a redirect that ends on the page it is on is an answer too.
 - **Pending moves**: a render of an earlier pending move is skipped; a render of any other path is the shell's own move and is told to the remote.
-- **Start**: a shell move that no remote heard yet wins over the path the remote starts with.
+- **Unanswered move**: the host keeps that the remote has not answered the shell's last move. Told: the next shell move is told even when the path is the one the remote reported last, because it may still be loading. Not told (no listener yet): the shell's path wins over the one the remote starts with.
+- **Shell outside the base path** with the remote still mounted: the pending moves are dropped, and the next path under the base is told.
 - **Limits**: listed on the wiki page `extensions/foreign-applications/routes`.
 
 Tests: `packages/ardor/src/__tests__/foreign/host/outlet-navigation.test.tsx` (real routers, no `act`, because the order of the renders is what is tested) and `scripts/e2e/same-build.e2e.ts` in Chrome.

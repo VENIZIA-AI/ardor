@@ -101,6 +101,8 @@ const entryIndex = (): number => {
 const recordHistory = (opts: { shell: TRouter; start: string; hasIndex: boolean }) => {
   const { shell } = opts;
   const history = { entries: [opts.start], index: 0, log: new Array<string>() };
+  // The browser gives each history entry a key of its own, which a replace keeps.
+  let keys = ['entry-0'];
   let last = shell.state.location;
 
   if (opts.hasIndex) {
@@ -108,7 +110,12 @@ const recordHistory = (opts: { shell: TRouter; start: string; hasIndex: boolean 
       configurable: true,
       value: {
         get currentEntry() {
-          return { index: entryIndex() };
+          return { index: entryIndex(), key: keys[entryIndex()] };
+        },
+        entries: () => {
+          return keys.map((key, index) => {
+            return { index, key };
+          });
         },
       },
     });
@@ -129,6 +136,7 @@ const recordHistory = (opts: { shell: TRouter; start: string; hasIndex: boolean 
     if (state.historyAction === 'PUSH') {
       history.entries.splice(entryIndex());
       history.entries.push(path);
+      keys = [...keys.slice(0, entryIndex()), `entry-${history.log.length}`];
     } else if (state.historyAction === 'REPLACE') {
       history.entries[entryIndex()] = path;
     }
@@ -146,6 +154,8 @@ const open = async (opts: {
   hasIndex?: boolean;
   isPlain?: boolean;
   hasSlowPage?: boolean;
+  /** The shell's router sends `/private` of the module to the shell's `/login`; the outlet stays mounted there. */
+  hasPrivatePage?: boolean;
   /** The shell's router keeps its location in memory, as a shell inside a frame does. */
   isMemoryShell?: boolean;
   /** How long the shell's `navigate` takes to settle after the move, in milliseconds. */
@@ -165,6 +175,7 @@ const open = async (opts: {
 
   const Module = (props: { basePath: string; navigation?: IForeignNavigation }): ReactElement => {
     const { navigation } = props;
+    const basename = props.basePath.replace(/\/$/, '');
     const [router] = useState(() => {
       return createMemoryRouter(
         [
@@ -174,11 +185,26 @@ const open = async (opts: {
               return redirect('/new');
             },
           },
+          {
+            path: '/home',
+            loader: () => {
+              return redirect('/items');
+            },
+          },
+          {
+            path: '/wait',
+            loader: async () => {
+              await Bun.sleep(30);
+
+              return null;
+            },
+            element: null,
+          },
           { path: '*', element: null },
         ],
         {
-          basename: props.basePath,
-          initialEntries: [`${props.basePath.replace(/\/$/, '')}${navigation?.path ?? '/'}`],
+          basename,
+          initialEntries: [`${basename}${navigation?.path ?? '/'}`],
         },
       );
     });
@@ -269,15 +295,20 @@ const open = async (opts: {
     {
       path: '*',
       element: <Shell />,
-      loader: opts.hasSlowPage
-        ? async ({ request }: { request: Request }) => {
-            if (request.url.endsWith(SLOW)) {
-              await Bun.sleep(15);
-            }
+      loader:
+        opts.hasSlowPage || opts.hasPrivatePage
+          ? async ({ request }: { request: Request }) => {
+              if (request.url.endsWith(SLOW)) {
+                await Bun.sleep(15);
+              }
 
-            return null;
-          }
-        : undefined,
+              if (request.url.endsWith('/private')) {
+                return redirect('/login');
+              }
+
+              return null;
+            }
+          : undefined,
     },
   ];
   const shell = opts.isMemoryShell
@@ -599,6 +630,170 @@ describe('ForeignOutlet with the location and navigate of the shell', () => {
     expect(pathOf(module)).toBe('/m/1/b');
   });
 
+  test('the module redirects the page a shell link opened to the page it is on: the shell comes back', async () => {
+    const { shell, module, seen, run } = await open({ start: '/m/1/items' });
+
+    for (const _ of [1, 2]) {
+      await run(() => {
+        return shell.navigate('/m/1/home');
+      });
+      await run();
+
+      expect(pathOf(shell)).toBe('/m/1/items');
+      expect(pathOf(module)).toBe('/m/1/items');
+    }
+
+    expect(seen.mounts).toBe(1);
+  });
+
+  test('a link of the module to its current page stops a slow page a shell link opened: both stay', async () => {
+    const { shell, module, run } = await open({ start: '/m/1/items' });
+
+    await run(async () => {
+      await shell.navigate('/m/1/wait');
+      await Bun.sleep(5);
+      await module.navigate('/items');
+      await Bun.sleep(50);
+    });
+
+    expect(pathOf(shell)).toBe('/m/1/items');
+    expect(pathOf(module)).toBe('/m/1/items');
+  });
+
+  test('the shell opens a slow page of the module and goes back before it is there: both are back', async () => {
+    const { shell, module, run } = await open({ start: '/m/1/items' });
+
+    await run(async () => {
+      await shell.navigate('/m/1/wait');
+      await Bun.sleep(5);
+      await shell.navigate(-1);
+      await Bun.sleep(60);
+    });
+
+    expect(pathOf(shell)).toBe('/m/1/items');
+    expect(pathOf(module)).toBe('/m/1/items');
+  });
+
+  test('the shell opened the page it is on again: "stay" goes back to the last of these entries', async () => {
+    const { shell, module, history, run } = await open({ start: '/m/1/items' });
+
+    await run(() => {
+      return module.navigate('/form');
+    });
+    await run(() => {
+      return shell.navigate('/m/1/form');
+    });
+    makeDirty({ module, isLeaving: false });
+    await run(async () => {
+      await shell.navigate('/m/1/other');
+      await Bun.sleep(20);
+    });
+
+    expect(pathOf(shell)).toBe('/m/1/form');
+    expect(history.index).toBe(2);
+  });
+
+  test('the shell sends a move of the module to a page outside the base path and returns: both are on one route', async () => {
+    const { shell, module, run } = await open({ start: '/m/1/items', hasPrivatePage: true });
+
+    await run(() => {
+      return module.navigate('/private');
+    });
+    expect(pathOf(shell)).toBe('/login');
+
+    await run(() => {
+      return shell.navigate('/m/1/items');
+    });
+
+    expect(pathOf(shell)).toBe('/m/1/items');
+    expect(pathOf(module)).toBe('/m/1/items');
+  });
+
+  test('the shell leaves the base path while the module still opens a slow page: the shell stays where it is', async () => {
+    const { shell, module, run } = await open({ start: '/m/1/items' });
+
+    await run(async () => {
+      await shell.navigate('/m/1/wait');
+      await Bun.sleep(5);
+      await shell.navigate('/login');
+      await Bun.sleep(60);
+    });
+    expect(pathOf(shell)).toBe('/login');
+
+    await run(() => {
+      return shell.navigate('/m/1/items');
+    });
+
+    expect(pathOf(shell)).toBe('/m/1/items');
+    expect(pathOf(module)).toBe('/m/1/items');
+  });
+
+  test('"stay" when the history entry of the form is gone replaces the entry of the refused page', async () => {
+    const { shell, module, history, run } = await open({ start: '/m/1/a' });
+
+    await run(() => {
+      return module.navigate('/b');
+    });
+    await run(() => {
+      return module.navigate('/form');
+    });
+    module.getBlocker(BLOCKER, () => {
+      return true;
+    });
+
+    for (const move of [-1, -1]) {
+      await run(() => {
+        return shell.navigate(move);
+      });
+    }
+
+    await run(() => {
+      return shell.navigate('/m/1/other');
+    });
+    await run(() => {
+      module.state.blockers.get(BLOCKER)?.reset?.();
+    });
+
+    expect(pathOf(module)).toBe('/m/1/form');
+    expect(pathOf(shell)).toBe('/m/1/form');
+    expect(history.entries).toEqual(['/m/1/a', '/m/1/form']);
+  });
+
+  test('the shell moved and came back before the module started its sync: the shell wins', async () => {
+    const { shell, module, seen, run } = await open({ start: '/m/1/a', isSyncLate: true });
+
+    await run(() => {
+      return shell.navigate('/m/1/b');
+    });
+    // What a router made at `navigation.path` just then shows.
+    await run(() => {
+      return module.navigate('/b', { replace: true });
+    });
+    await run(() => {
+      return shell.navigate('/m/1/a');
+    });
+    await run(() => {
+      seen.startSync?.();
+    });
+
+    expect(pathOf(shell)).toBe('/m/1/a');
+    expect(pathOf(module)).toBe('/m/1/a');
+  });
+
+  test.each([{ basePath: '/' }, { basePath: '/m/1/' }])(
+    'base path $basePath ends in a slash: the module starts on its route and both move together',
+    async ({ basePath }) => {
+      const { shell, module, run } = await open({ basePath, start: `${basePath}items` });
+
+      expect(pathOf(module)).toBe(`${basePath}items`);
+      await run(() => {
+        return module.navigate('/a');
+      });
+
+      expect(pathOf(shell)).toBe(`${basePath}a`);
+    },
+  );
+
   test('a base path that is not encoded, as useParams gives it, still matches the address bar', async () => {
     const { shell, module, seen, run } = await open({
       basePath: '/m/café 1',
@@ -875,6 +1070,9 @@ describe('ForeignHostNavigation: moves in an exact order', () => {
       render: (path: string) => {
         host.update({ location: at(path), navigate });
       },
+      leave: () => {
+        host.update({ location: { pathname: '/login', search: '' }, navigate });
+      },
       renderAgain: () => {
         host.update({ location, navigate });
       },
@@ -926,7 +1124,16 @@ describe('ForeignHostNavigation: moves in an exact order', () => {
 
     Object.defineProperty(globalThis, 'navigation', {
       configurable: true,
-      value: { currentEntry: entry },
+      value: {
+        get currentEntry() {
+          return { index: entry.index, key: `entry-${entry.index}` };
+        },
+        entries: () => {
+          return [0, 1, 2, 3].map((index) => {
+            return { index, key: `entry-${index}` };
+          });
+        },
+      },
     });
 
     const { shell, navigation, listen, render } = start();
@@ -942,6 +1149,43 @@ describe('ForeignHostNavigation: moves in an exact order', () => {
     navigation.navigate({ path: '/items', isReplace: true });
 
     expect(shell.moves.at(-1)).toBe(-1);
+  });
+
+  test('the module goes /b, back and /c, and the shell refuses /c: the module is told where the shell is', async () => {
+    const { shell, navigation, listen, render } = start();
+
+    listen();
+    navigation.navigate({ path: '/b' });
+    navigation.navigate({ path: '/items' });
+    shell.isBlocked = true;
+    navigation.navigate({ path: '/c' });
+    await Bun.sleep(0);
+    render('/items');
+
+    expect(shell.told).toEqual(['/items']);
+  });
+
+  test('the shell leaves the base path during the moves of the module: a later link to one of them is told', () => {
+    const { shell, navigation, listen, render, leave } = start();
+
+    listen();
+    navigation.navigate({ path: '/a' });
+    navigation.navigate({ path: '/b' });
+    leave();
+    render('/a');
+
+    expect(shell.told).toEqual(['/a']);
+  });
+
+  test('a module that did not answer yet is not told the same path twice', () => {
+    const { shell, listen, render } = start();
+
+    listen();
+    render('/x');
+    render('/items');
+    render('/items');
+
+    expect(shell.told).toEqual(['/x', '/items']);
   });
 
   test('a render with the old location says nothing about the moves on their way', () => {

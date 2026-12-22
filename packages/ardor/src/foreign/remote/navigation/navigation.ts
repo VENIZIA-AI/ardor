@@ -55,49 +55,33 @@ export class ForeignNavigation {
       );
     }
 
-    let path = read(router.state);
-    let isFollowing = false;
+    let { location } = router.state;
     let isBlocked = false;
 
+    const report = (isReplace: boolean): void => {
+      navigation.navigate({ path: read(router.state), isReplace });
+    };
+
     const stopRouter = router.subscribe((state) => {
-      const next = read(state);
+      const wasBlocked = isBlocked;
 
-      if (next !== path) {
-        path = next;
-        isFollowing = false;
-        isBlocked = false;
-        navigation.navigate({ path, isReplace: state.historyAction === 'REPLACE' });
+      isBlocked = [...state.blockers.values()].some((blocker) => {
+        return blocker.state !== 'unblocked';
+      });
 
-        return;
-      }
-
-      if (!isFollowing) {
-        return;
-      }
-
-      const blockers = [...state.blockers.values()];
-
-      if (
-        blockers.some((blocker) => {
-          return blocker.state !== 'unblocked';
-        })
-      ) {
-        isBlocked = true;
-      } else if (isBlocked) {
-        isFollowing = false;
-        isBlocked = false;
-        navigation.navigate({ path, isReplace: true });
+      // A new location object is a finished move, also when a redirect ends on the page the remote is on.
+      if (state.location !== location) {
+        location = state.location;
+        report(state.historyAction === 'REPLACE');
+      } else if (wasBlocked && !isBlocked) {
+        report(true);
       }
     });
     const stopHost = navigation.subscribe((moved) => {
-      isFollowing = moved.path !== path;
-
-      if (isFollowing) {
-        router.navigate(moved.path, { replace: true });
-      }
+      router.navigate(moved.path, { replace: true });
     });
 
-    navigation.navigate({ path, isReplace: true });
+    report(true);
 
     return () => {
       stopRouter();

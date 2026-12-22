@@ -10,7 +10,7 @@ import { Draft } from '#src/modules/inventory/draft';
 import { ModuleRouter } from '#src/modules/module-router';
 import type { IForeignNavigation } from '@venizia/ardor/remote';
 import { IPCChannelHook } from '@venizia/ardor/remote/react';
-import { Link, type RouteObject, useParams } from 'react-router-dom';
+import { Link, redirect, type RouteObject, useParams } from 'react-router-dom';
 
 const useShell = IPCChannelHook.create<{
   source: typeof InventoryContract;
@@ -75,6 +75,12 @@ const Item = (): ReactElement => {
 const routes: RouteObject[] = [
   { path: '/', element: <List /> },
   { path: '/items/:id', element: <Item /> },
+  {
+    path: '/home',
+    loader: () => {
+      return redirect('/');
+    },
+  },
 ];
 
 export const InventoryApp = (props: {

@@ -45,6 +45,9 @@ export const ShellLayout = (): ReactElement => {
           <Link to={`/merchant/${merchantId}/inventory/items/9`}>
             Shell link to inventory item 9
           </Link>{' '}
+          <Link to={`/merchant/${merchantId}/inventory/home`}>
+            Shell link to the inventory home
+          </Link>{' '}
           <Link to={`/merchant/${merchantId}/admin/items/2`}>Shell link to admin item 2</Link>{' '}
           <Link to="/merchant/m-2/inventory/items/3">Switch to merchant m-2</Link>
         </nav>

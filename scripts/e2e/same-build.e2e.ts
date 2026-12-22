@@ -405,6 +405,39 @@ describe(`same-build modules under a hash shell in ${ENGINE}`, () => {
   );
 
   test(
+    'a link of the shell to a page the module redirects to the page it is on: the shell comes back to it',
+    async () => {
+      const list: IScreen = {
+        route: '/merchant/m-1/inventory',
+        module: { name: 'inventory', heading: 'Inventory list', mounts: 1 },
+      };
+
+      await open(list.route);
+      await expectScreen({ label: 'the list', screen: list });
+      const before = await page.evaluate(() => {
+        return globalThis.navigation.entries().length;
+      });
+
+      await page.getByRole('link', { name: 'Shell link to the inventory home' }).click();
+      // The list is on screen before and after: the new entry shows that the link did open the other path.
+      await page.waitForFunction((count) => {
+        return globalThis.navigation.entries().length === count + 1;
+      }, before);
+      await expectScreen({ label: 'after the redirect', screen: list });
+
+      await page.getByRole('link', { name: 'Open item 3' }).click();
+      await expectScreen({
+        label: 'the module still moves the shell',
+        screen: {
+          route: '/merchant/m-1/inventory/items/3',
+          module: { name: 'inventory', heading: 'Inventory item 3', mounts: 1 },
+        },
+      });
+    },
+    TEST_TIMEOUT,
+  );
+
+  test(
     'switching the merchant mounts the module again under the new basePath, and the module keeps working there',
     async () => {
       await open('/merchant/m-1/inventory/items/3');

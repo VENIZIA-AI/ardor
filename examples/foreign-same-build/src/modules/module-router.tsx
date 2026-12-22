@@ -14,9 +14,11 @@ export const ModuleRouter = (props: {
 }): ReactElement => {
   const { basePath, navigation, routes } = props;
   const [router] = useState(() => {
+    const basename = basePath.replace(/\/$/, '');
+
     return createMemoryRouter(routes, {
-      basename: basePath,
-      initialEntries: [`${basePath}${navigation?.path ?? '/'}`],
+      basename,
+      initialEntries: [`${basename}${navigation?.path ?? '/'}`],
     });
   });
 

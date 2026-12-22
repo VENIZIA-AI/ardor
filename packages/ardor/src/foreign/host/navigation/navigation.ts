@@ -14,9 +14,15 @@ export interface IForeignHostNavigationOptions extends IForeignHostRoute {
   basePath: string;
 }
 
-/** The entry of the browser history the page is on; `undefined` without the Navigation API. */
-const entryIndex = (): number | undefined => {
-  return globalThis.navigation?.currentEntry?.index;
+/** The steps from the entry of the browser history the page is on to the one with `key`; 0 when it is not there. */
+const stepsTo = (key: string | undefined): number => {
+  const { navigation } = globalThis;
+
+  const entry = navigation?.entries().find((candidate) => {
+    return candidate.key === key;
+  });
+
+  return entry && navigation?.currentEntry ? entry.index - navigation.currentEntry.index : 0;
 };
 
 /** The shell's side of the route of one mounted remote: `navigation` is what the remote gets. */
@@ -31,14 +37,14 @@ export class ForeignHostNavigation {
   private path: string;
   /** The path the remote said it is on. */
   private remotePath: string;
-  /** The last path both were on, and its history entry. */
-  private agreed: { path: string; index: number | undefined };
+  /** The last path both were on, and the key of its history entry (absent without the Navigation API). */
+  private agreed: { path: string; key: string | undefined };
   /** The moves of the remote the shell has neither rendered nor refused, oldest first; `href` is the address before. */
   private moves = new Array<{ path: string; href: string }>();
   /** The last move that was taken for a refused one. */
   private refused: { path: string; href: string } | undefined;
-  /** The shell moved while no remote listened. */
-  private isUntold = false;
+  /** The move of the shell the remote has not answered yet; not told when no remote listened. */
+  private unanswered: { isTold: boolean } | undefined;
   /** False for a shell whose router does not write the address bar (a memory router): a refused move is not seen then. */
   private isOnAddressBar: boolean;
   private isClosed = false;
@@ -58,7 +64,7 @@ export class ForeignHostNavigation {
     this.base = start?.base ?? base;
     this.path = start?.path ?? '/';
     this.remotePath = this.path;
-    this.agreed = { path: this.path, index: entryIndex() };
+    this.agreed = { path: this.path, key: globalThis.navigation?.currentEntry?.key };
     this.isOnAddressBar = globalThis.location.href.includes(
       new URL(opts.location.pathname, globalThis.location.origin).pathname,
     );
@@ -96,10 +102,22 @@ export class ForeignHostNavigation {
 
     const path = ForeignPath.split({ base: this.base, location: opts.location })?.path;
 
-    // The remote can move away and back before the shell renders: the end of its moves is then the path of before.
-    const isEndOfMoves = isNavigated && path === this.moves.at(-1)?.path;
+    // The shell is elsewhere with the remote still mounted: the next path under the base is a move of its own.
+    if (path === undefined) {
+      this.moves = [];
 
-    if (path === undefined || (path === this.path && !isEndOfMoves)) {
+      if (!this.unanswered) {
+        this.path = this.remotePath;
+      }
+
+      return;
+    }
+
+    // The path of before is news when the remote moved away and back, or when the shell opened it in a new entry.
+    const isNews =
+      isNavigated && !this.unanswered && path === (this.moves.at(-1)?.path ?? this.remotePath);
+
+    if (path === this.path && !isNews) {
       return;
     }
 
@@ -129,13 +147,14 @@ export class ForeignHostNavigation {
   private publish(): void {
     const { path } = this;
 
-    if (path === this.remotePath) {
+    // A remote that has not answered may still be on its way to the path it was told.
+    if (path === this.remotePath && !this.unanswered) {
       this.agree();
 
       return;
     }
 
-    this.isUntold = this.listeners.size === 0;
+    this.unanswered = { isTold: this.listeners.size > 0 };
 
     for (const listener of this.listeners) {
       listener({ path });
@@ -151,8 +170,10 @@ export class ForeignHostNavigation {
 
     const path = ForeignPath.normalize({ path: opts.path });
     const pending = this.moves.at(-1);
+    const { unanswered } = this;
 
     this.remotePath = path;
+    this.unanswered = undefined;
 
     if (path === (pending?.path ?? this.path)) {
       if (!pending) {
@@ -163,22 +184,17 @@ export class ForeignHostNavigation {
     }
 
     // A remote that starts to listen after the shell moved is behind: it did not refuse the move.
-    if (this.isUntold && this.listeners.size > 0) {
+    if (unanswered?.isTold === false && this.listeners.size > 0) {
       this.publish();
 
       return;
     }
 
     const isRefusal = !pending && path === this.agreed.path;
-    const index = entryIndex();
+    const steps = isRefusal ? stepsTo(this.agreed.key) : 0;
 
-    if (
-      isRefusal &&
-      this.agreed.index !== undefined &&
-      index !== undefined &&
-      this.agreed.index !== index
-    ) {
-      this.navigateShell(this.agreed.index - index);
+    if (steps !== 0) {
+      this.navigateShell(steps);
 
       return;
     }
@@ -224,7 +240,6 @@ export class ForeignHostNavigation {
   }
 
   private agree(): void {
-    this.agreed = { path: this.path, index: entryIndex() };
-    this.isUntold = false;
+    this.agreed = { path: this.path, key: globalThis.navigation?.currentEntry?.key };
   }
 }

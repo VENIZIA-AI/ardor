@@ -31,7 +31,7 @@ export const InventoryPage = () => {
 };
 ```
 
-- The values of react-router's `useLocation()` and `useNavigate()` fit as they are.
+- The values of react-router's `useLocation()` and `useNavigate()` fit as they are. Pass `location` itself, not a copy: a new object means a new navigation.
 - Pass both props. One alone is ignored.
 - The shell's route must match every path under `basePath`, such as `/inventory/*`.
 - A new `location` or `navigate` never remounts the remote.
@@ -55,9 +55,11 @@ const routes: RouteObject[] = [
 export const Inventory = (props: { basePath: string; navigation?: IForeignNavigation }) => {
   const { basePath, navigation } = props;
   const [router] = useState(() => {
+    const basename = basePath.replace(/\/$/, '');
+
     return createMemoryRouter(routes, {
-      basename: basePath,
-      initialEntries: [`${basePath}${navigation?.path ?? '/'}`],
+      basename,
+      initialEntries: [`${basename}${navigation?.path ?? '/'}`],
     });
   });
 
@@ -69,7 +71,7 @@ export const Inventory = (props: { basePath: string; navigation?: IForeignNaviga
 };
 ```
 
-- The router is a react-router data router. Its `basename` is `basePath`, and it starts at `basePath` followed by `navigation.path`.
+- The router is a react-router data router. Its `basename` is `basePath` without a last slash, and it starts at the `basename` followed by `navigation.path`.
 - `syncRoute` returns the function that stops the sync.
 - `navigation` is `{ path, subscribe, navigate({ path, isReplace }) }`. It is `undefined` when the shell does not pass the two props.
 - Its paths are below `basePath` and carry the query, such as `/items/2?tab=stock`.
@@ -82,6 +84,7 @@ export const Inventory = (props: { basePath: string; navigation?: IForeignNaviga
 | A shell link into the remote | The remote opens that route. |
 | A link in the remote | The shell gets one new history entry. |
 | A redirect in the remote | The current history entry is replaced. |
+| A redirect in the remote to the page it is on | The shell goes back to that page. |
 | Back or Forward | The remote moves with the shell. |
 | The shell moved before the sync started | The shell's path wins. |
 | The remote blocks a shell move (`useBlocker`), the user stays | The shell goes back to the entry of the remote. No entry is added. |
@@ -96,7 +99,8 @@ To ask the remote before the user opens another page of the shell, use the [leav
 
 - `navigate(-1)` in the remote adds an entry in the shell. A back button in a remote should navigate to a route.
 - `location.state` is lost when Back returns to a route of the remote.
+- When the shell's own `useBlocker` refuses the step back after "stay", the address bar keeps the refused path until the next move.
 - After a shell link and "stay", the browser's Forward button opens the refused page again.
-- In a browser without the Navigation API, "stay" replaces the current entry and does not go back to the old one.
+- In a browser without the Navigation API, or when the old entry is gone, "stay" replaces the current entry and does not go back.
 - A shell on a memory router does not write the address bar, so a move it refuses is not noticed: the remote stays on that page.
 - When the path of such a shell is `/`, the first move of the remote can go back and forward once.
