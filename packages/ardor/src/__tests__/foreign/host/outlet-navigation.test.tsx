@@ -1378,6 +1378,19 @@ describe('ForeignHostNavigation: moves in an exact order', () => {
     expect(shell.told).toEqual(['/x', '/items']);
   });
 
+  test('the shell moves back before it renders the move of the module: the module is told', () => {
+    const { shell, navigation, listen, render } = start();
+
+    listen();
+    navigation.navigate({ path: '/a' });
+    render('/items');
+    expect(shell.told).toEqual(['/items']);
+
+    navigation.navigate({ path: '/items' });
+    render('/a');
+    expect(shell.told).toEqual(['/items', '/a']);
+  });
+
   test('a render with the old location says nothing about the moves on their way', () => {
     const { shell, navigation, listen, render, renderAgain } = start();
 

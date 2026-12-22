@@ -125,9 +125,10 @@ export class ForeignHostNavigation {
       this.entry = globalThis.navigation?.currentEntry?.id;
     }
 
-    // The path of before is news when the remote moved away and back, or when the shell opened it in a new entry.
+    // The path of before is news when the remote moved away and back, when the shell opened it in a new entry, or when
+    // the shell came back to it before it rendered a move of the remote.
     const isNews =
-      isNavigated && !this.unanswered && path === (this.moves.at(-1)?.path ?? this.remotePath);
+      isNavigated && !this.unanswered && (this.moves.length > 0 || path === this.remotePath);
 
     if (path === this.path && !isNews) {
       return;
