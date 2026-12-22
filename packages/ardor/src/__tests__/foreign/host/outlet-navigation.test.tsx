@@ -101,8 +101,8 @@ const entryIndex = (): number => {
 const recordHistory = (opts: { shell: TRouter; start: string; hasIndex: boolean }) => {
   const { shell } = opts;
   const history = { entries: [opts.start], index: 0, log: new Array<string>() };
-  // The browser gives each history entry a key of its own, which a replace keeps.
-  let keys = ['entry-0'];
+  // The browser gives each history entry an id of its own, and a new one when the entry is replaced.
+  let ids = ['entry-0'];
   let last = shell.state.location;
 
   if (opts.hasIndex) {
@@ -110,11 +110,11 @@ const recordHistory = (opts: { shell: TRouter; start: string; hasIndex: boolean 
       configurable: true,
       value: {
         get currentEntry() {
-          return { index: entryIndex(), key: keys[entryIndex()] };
+          return { index: entryIndex(), id: ids[entryIndex()] };
         },
         entries: () => {
-          return keys.map((key, index) => {
-            return { index, key };
+          return ids.map((id, index) => {
+            return { index, id };
           });
         },
       },
@@ -136,9 +136,10 @@ const recordHistory = (opts: { shell: TRouter; start: string; hasIndex: boolean 
     if (state.historyAction === 'PUSH') {
       history.entries.splice(entryIndex());
       history.entries.push(path);
-      keys = [...keys.slice(0, entryIndex()), `entry-${history.log.length}`];
+      ids = [...ids.slice(0, entryIndex()), `entry-${history.log.length}`];
     } else if (state.historyAction === 'REPLACE') {
       history.entries[entryIndex()] = path;
+      ids[entryIndex()] = `entry-${history.log.length}`;
     }
 
     history.index = entryIndex();
@@ -156,6 +157,8 @@ const open = async (opts: {
   hasSlowPage?: boolean;
   /** The shell's router sends `/private` of the module to the shell's `/login`; the outlet stays mounted there. */
   hasPrivatePage?: boolean;
+  /** The shell's router sends `/away` of the module back to `/a`. */
+  hasReturn?: boolean;
   /** The shell's router keeps its location in memory, as a shell inside a frame does. */
   isMemoryShell?: boolean;
   /** How long the shell's `navigate` takes to settle after the move, in milliseconds. */
@@ -199,6 +202,14 @@ const open = async (opts: {
               return null;
             },
             element: null,
+          },
+          {
+            path: '/later',
+            loader: async () => {
+              await Bun.sleep(30);
+
+              return redirect('/new');
+            },
           },
           { path: '*', element: null },
         ],
@@ -296,7 +307,7 @@ const open = async (opts: {
       path: '*',
       element: <Shell />,
       loader:
-        opts.hasSlowPage || opts.hasPrivatePage
+        opts.hasSlowPage || opts.hasPrivatePage || opts.hasReturn
           ? async ({ request }: { request: Request }) => {
               if (request.url.endsWith(SLOW)) {
                 await Bun.sleep(15);
@@ -304,6 +315,10 @@ const open = async (opts: {
 
               if (request.url.endsWith('/private')) {
                 return redirect('/login');
+              }
+
+              if (request.url.endsWith('/away')) {
+                return redirect('/m/1/a');
               }
 
               return null;
@@ -728,6 +743,181 @@ describe('ForeignOutlet with the location and navigate of the shell', () => {
     expect(pathOf(module)).toBe('/m/1/items');
   });
 
+  test('a slow page of the module opens while the shell is outside the base path: a later "stay" goes back to it', async () => {
+    const { shell, module, history, run } = await open({ start: '/m/1/a' });
+
+    await run(async () => {
+      await shell.navigate('/m/1/wait');
+      await Bun.sleep(5);
+      await shell.navigate('/other');
+      await Bun.sleep(40);
+    });
+    expect(pathOf(shell)).toBe('/other');
+    expect(pathOf(module)).toBe('/m/1/wait');
+
+    const form = makeDirty({ module, isLeaving: false });
+
+    await run(async () => {
+      await shell.navigate('/m/1/c');
+      await Bun.sleep(20);
+    });
+
+    expect(form.asks).toBe(1);
+    expect(pathOf(shell)).toBe('/m/1/wait');
+    expect(pathOf(module)).toBe('/m/1/wait');
+    expect(history.index).toBe(1);
+  });
+
+  test('the module redirects or moves while the shell is outside the base path: the shell stays, and a later "stay" ends on one route', async () => {
+    const { shell, module, history, run } = await open({ start: '/m/1/a' });
+
+    await run(async () => {
+      await shell.navigate('/m/1/later');
+      await Bun.sleep(5);
+      await shell.navigate('/other');
+      await Bun.sleep(40);
+    });
+    expect(pathOf(module)).toBe('/m/1/new');
+
+    await run(() => {
+      return module.navigate('/link');
+    });
+    expect(pathOf(shell)).toBe('/other');
+    expect(history.log).toEqual(['PUSH /m/1/later', 'PUSH /other']);
+
+    makeDirty({ module, isLeaving: false });
+    await run(async () => {
+      await shell.navigate('/m/1/c');
+      await Bun.sleep(20);
+    });
+
+    expect(pathOf(shell)).toBe('/m/1/link');
+    expect(pathOf(module)).toBe('/m/1/link');
+    expect(history.entries.at(-1)).toBe('/m/1/link');
+    expect(history.index).toBe(3);
+  });
+
+  test('a page the module opened while the shell was outside the base path is told nothing when the shell opens it', async () => {
+    const { shell, module, seen, run } = await open({ start: '/m/1/a' });
+
+    await run(() => {
+      return shell.navigate('/other');
+    });
+    await run(() => {
+      return module.navigate('/b');
+    });
+    seen.visited.length = 0;
+    await run(() => {
+      return shell.navigate('/m/1/b');
+    });
+    expect(seen.visited).toEqual([]);
+
+    await run(() => {
+      return module.navigate('/c');
+    });
+    expect(pathOf(shell)).toBe('/m/1/c');
+  });
+
+  test('the module mounts while the shell is outside the base path: "stay" does not go back to that page', async () => {
+    const { shell, module, history, run } = await open({ start: '/other' });
+
+    makeDirty({ module, isLeaving: false });
+    await run(async () => {
+      await shell.navigate('/m/1/c');
+      await Bun.sleep(20);
+    });
+
+    expect(pathOf(shell)).toBe('/m/1');
+    expect(pathOf(module)).toBe('/m/1/');
+    expect(history.entries).toEqual(['/other', '/m/1']);
+  });
+
+  test('"stay" on a page the shell sent outside the base path replaces the entry of the refused page', async () => {
+    const { shell, module, history, run } = await open({
+      start: '/m/1/items',
+      hasPrivatePage: true,
+    });
+
+    await run(() => {
+      return module.navigate('/private');
+    });
+    makeDirty({ module, isLeaving: false });
+    await run(async () => {
+      await shell.navigate('/m/1/c');
+      await Bun.sleep(20);
+    });
+
+    expect(pathOf(module)).toBe('/m/1/private');
+    expect(pathOf(shell)).toBe('/login');
+    expect(history.entries).toEqual(['/m/1/items', '/login', '/login']);
+  });
+
+  test.each([{ to: '/m/1/x' }, { to: '/other' }])(
+    '"stay" when the shell replaced the entry of the form by $to: both are on the form, asked once a move',
+    async ({ to }) => {
+      const { shell, module, history, run } = await open({ start: '/m/1/form' });
+      let asks = 0;
+
+      module.subscribe((state) => {
+        asks += state.blockers.get(BLOCKER)?.state === 'blocked' ? 1 : 0;
+      });
+      module.getBlocker(BLOCKER, () => {
+        return true;
+      });
+      await run(() => {
+        return shell.navigate(to, { replace: true });
+      });
+      await run(() => {
+        return shell.navigate('/m/1/b');
+      });
+      const asked = asks;
+
+      await run(() => {
+        module.state.blockers.get(BLOCKER)?.reset?.();
+      });
+
+      expect(asks).toBe(asked);
+      expect(pathOf(shell)).toBe('/m/1/form');
+      expect(pathOf(module)).toBe('/m/1/form');
+      expect(history.entries).toEqual([to, '/m/1/form']);
+    },
+  );
+
+  test('the shell opens the page it is on again by replace: "stay" still goes back to that entry', async () => {
+    const { shell, module, history, run } = await open({ start: '/m/1/form' });
+
+    await run(() => {
+      return shell.navigate('/m/1/form', { replace: true });
+    });
+    makeDirty({ module, isLeaving: false });
+    await run(async () => {
+      await shell.navigate('/m/1/other');
+      await Bun.sleep(20);
+    });
+
+    expect(pathOf(shell)).toBe('/m/1/form');
+    expect(history.index).toBe(0);
+  });
+
+  test.each([{ settleDelay: 0 }, { settleDelay: 30 }])(
+    'the shell redirects a move of the module back to where it was (navigate settles after $settleDelay ms): both are there',
+    async ({ settleDelay }) => {
+      const { shell, module, run } = await open({ start: '/m/1/a', hasReturn: true, settleDelay });
+
+      await run(async () => {
+        await module.navigate('/away');
+        await Bun.sleep(settleDelay + 10);
+      });
+      expect(pathOf(shell)).toBe('/m/1/a');
+      expect(pathOf(module)).toBe('/m/1/a');
+
+      await run(() => {
+        return module.navigate('/c');
+      });
+      expect(pathOf(shell)).toBe('/m/1/c');
+    },
+  );
+
   test('"stay" when the history entry of the form is gone replaces the entry of the refused page', async () => {
     const { shell, module, history, run } = await open({ start: '/m/1/a' });
 
@@ -1126,11 +1316,11 @@ describe('ForeignHostNavigation: moves in an exact order', () => {
       configurable: true,
       value: {
         get currentEntry() {
-          return { index: entry.index, key: `entry-${entry.index}` };
+          return { index: entry.index, id: `entry-${entry.index}` };
         },
         entries: () => {
           return [0, 1, 2, 3].map((index) => {
-            return { index, key: `entry-${index}` };
+            return { index, id: `entry-${index}` };
           });
         },
       },
