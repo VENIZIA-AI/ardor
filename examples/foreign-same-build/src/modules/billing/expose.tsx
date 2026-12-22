@@ -12,8 +12,8 @@ export default ForeignApplication.fromArdor({
     return new BillingApplication();
   },
   render: ForeignReact.render({
-    component: ({ basePath }) => {
-      return <BillingApp basePath={basePath} />;
+    component: ({ basePath, navigation }) => {
+      return <BillingApp basePath={basePath} navigation={navigation} />;
     },
   }),
 });

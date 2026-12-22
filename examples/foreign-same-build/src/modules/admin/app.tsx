@@ -1,9 +1,11 @@
-import { type ReactElement, useEffect, useState } from 'react';
+import { type ReactElement, useState } from 'react';
 
+import { ModuleRouter } from '#src/modules/module-router';
 import { type AbstractArdorApplication, ArdorApplication } from '@venizia/ardor';
+import type { IForeignNavigation } from '@venizia/ardor/remote';
 import { getError } from '@venizia/ignis-helpers/core';
 import { type DataProvider, EditBase, Form, ListBase, useInput, useListContext } from 'ra-core';
-import { createMemoryRouter, Link, RouterProvider } from 'react-router-dom';
+import { Link, type RouteObject } from 'react-router-dom';
 
 interface IItem {
   id: number;
@@ -102,13 +104,25 @@ const NameInput = (): ReactElement => {
 };
 
 const ItemEdit = (): ReactElement => {
+  const [saved, setSaved] = useState(0);
+
   return (
-    <EditBase resource="items" redirect={false}>
+    <EditBase
+      resource="items"
+      redirect={false}
+      mutationMode="pessimistic"
+      mutationOptions={{
+        onSuccess: () => {
+          setSaved(saved + 1);
+        },
+      }}
+    >
       <h2>Edit item</h2>
       <Form warnWhenUnsavedChanges>
         <NameInput />
         <button type="submit">Save</button>
       </Form>
+      <p>Saved items: {saved}</p>
       <Link to="/items">Back to the item list</Link>
     </EditBase>
   );
@@ -120,42 +134,34 @@ let mounts = 0;
 export const AdminApp = (props: {
   application: AbstractArdorApplication;
   basePath: string;
+  navigation?: IForeignNavigation;
 }): ReactElement => {
-  const { application, basePath } = props;
+  const { application, basePath, navigation } = props;
   const [mount] = useState(() => {
     mounts += 1;
 
     return mounts;
   });
-  const [router] = useState(() => {
-    return createMemoryRouter(
-      [
-        {
-          path: '*',
-          element: (
-            <ArdorApplication
-              container={application}
-              suspense={<p>Loading the admin</p>}
-              dataProvider={dataProvider}
-              resources={[{ name: 'items', list: ItemList, edit: ItemEdit }]}
-            />
-          ),
-        },
-      ],
-      { basename: basePath, initialEntries: [basePath] },
-    );
+  const [routes] = useState((): RouteObject[] => {
+    return [
+      {
+        path: '*',
+        element: (
+          <ArdorApplication
+            container={application}
+            suspense={<p>Loading the admin</p>}
+            dataProvider={dataProvider}
+            resources={[{ name: 'items', list: ItemList, edit: ItemEdit }]}
+          />
+        ),
+      },
+    ];
   });
-
-  useEffect(() => {
-    return () => {
-      router.dispose();
-    };
-  }, [router]);
 
   return (
     <section data-module="admin">
       <p>Mount {mount} of admin</p>
-      <RouterProvider router={router} />
+      <ModuleRouter basePath={basePath} navigation={navigation} routes={routes} />
     </section>
   );
 };

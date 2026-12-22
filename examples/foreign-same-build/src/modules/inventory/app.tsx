@@ -1,4 +1,4 @@
-import { type ReactElement, useEffect, useState } from 'react';
+import { type ReactElement, useState } from 'react';
 
 import {
   type InventoryContract,
@@ -6,8 +6,11 @@ import {
   type ShellContract,
   ShellModules,
 } from '#src/contract';
+import { Draft } from '#src/modules/inventory/draft';
+import { ModuleRouter } from '#src/modules/module-router';
+import type { IForeignNavigation } from '@venizia/ardor/remote';
 import { IPCChannelHook } from '@venizia/ardor/remote/react';
-import { createHashRouter, Link, RouterProvider, useParams } from 'react-router-dom';
+import { Link, type RouteObject, useParams } from 'react-router-dom';
 
 const useShell = IPCChannelHook.create<{
   source: typeof InventoryContract;
@@ -23,6 +26,15 @@ const List = (): ReactElement => {
     <>
       <h2>Inventory list</h2>
       <Link to="/items/3">Open item 3</Link>
+      <label>
+        <input
+          type="checkbox"
+          onChange={(event) => {
+            Draft.isDirty = event.target.checked;
+          }}
+        />
+        Unsaved draft
+      </label>
       <button
         type="button"
         onClick={() => {
@@ -60,36 +72,25 @@ const Item = (): ReactElement => {
   );
 };
 
-/**
- * The module's own routes: a hash router on the same hash as the shell's, with `basePath` as its basename. This is what
- * react-admin does when it is not inside a router, and a module is a separate React root, so it never is.
- */
-export const InventoryApp = (props: { basePath: string }): ReactElement => {
+const routes: RouteObject[] = [
+  { path: '/', element: <List /> },
+  { path: '/items/:id', element: <Item /> },
+];
+
+export const InventoryApp = (props: {
+  basePath: string;
+  navigation?: IForeignNavigation;
+}): ReactElement => {
   const [mount] = useState(() => {
     mounts += 1;
 
     return mounts;
   });
-  const [router] = useState(() => {
-    return createHashRouter(
-      [
-        { path: '/', element: <List /> },
-        { path: '/items/:id', element: <Item /> },
-      ],
-      { basename: props.basePath },
-    );
-  });
-
-  useEffect(() => {
-    return () => {
-      router.dispose();
-    };
-  }, [router]);
 
   return (
     <section data-module="inventory">
       <p>Mount {mount} of inventory</p>
-      <RouterProvider router={router} />
+      <ModuleRouter basePath={props.basePath} navigation={props.navigation} routes={routes} />
     </section>
   );
 };

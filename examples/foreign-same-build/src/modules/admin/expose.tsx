@@ -10,8 +10,8 @@ export default ForeignApplication.fromArdor({
     return new AdminApplication();
   },
   render: ForeignReact.render({
-    component: ({ application, basePath }) => {
-      return <AdminApp application={application} basePath={basePath} />;
+    component: ({ application, basePath, navigation }) => {
+      return <AdminApp application={application} basePath={basePath} navigation={navigation} />;
     },
   }),
 });

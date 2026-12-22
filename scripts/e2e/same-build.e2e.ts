@@ -1,7 +1,8 @@
 /**
  * Drives the same-build form of the foreign examples in one browser engine: a shell with a hash router (the router
  * react-admin builds) shows two ARDOR modules that are part of the shell's own bundle (`load: () => import(...)`). Each
- * module has a hash router of its own on the same hash, with the `basePath` of its outlet as the basename.
+ * module has a memory router of its own, with the `basePath` of its outlet as the basename, kept on the shell's route by
+ * `ForeignNavigation.syncRoute`.
  *
  * Every case is a test of its own, so one run says which of them hold. Each test asserts what a user expects, so a
  * broken behaviour is a red test and never a test written to pass on it. After every navigation the screen is checked in
@@ -98,6 +99,15 @@ const hash = (): string => {
   return new URL(page.url()).hash.slice(1);
 };
 
+/** The history entry the page is on, as the browser numbers them. */
+const entryIndex = async (): Promise<number> => {
+  const index = await page.evaluate(() => {
+    return globalThis.navigation?.currentEntry?.index;
+  });
+
+  return index ?? -1;
+};
+
 /** Opens the shell on a hash route in a fresh document, so the state of an earlier test is gone. */
 const open = async (route: string): Promise<void> => {
   await page.goto('about:blank');
@@ -108,7 +118,7 @@ interface IScreen {
   /** The route: the address bar's hash and the shell's own view of its route. */
   route: string;
   /** The module that must be shown, its heading and how many times it has been mounted; none for a screen of the shell. */
-  module?: { name: 'inventory' | 'billing'; heading: string; mounts: number };
+  module?: { name: 'inventory' | 'billing' | 'admin'; heading: string; mounts: number };
   /** The heading of a screen of the shell (when no module is shown). */
   shellHeading?: string;
 }
@@ -184,6 +194,18 @@ const expectScreen = async (opts: { label: string; screen: IScreen }): Promise<v
     });
 
   expect(problems, `${opts.label}: what the user does not see`).toEqual([]);
+};
+
+const ADMIN_LIST: IScreen = {
+  route: '/merchant/m-1/admin/items',
+  module: { name: 'admin', heading: 'Items', mounts: 1 },
+};
+
+const adminItem = (opts: { id: number }): IScreen => {
+  return {
+    route: `/merchant/m-1/admin/items/${opts.id}`,
+    module: { name: 'admin', heading: 'Edit item', mounts: 1 },
+  };
 };
 
 describe(`same-build modules under a hash shell in ${ENGINE}`, () => {
@@ -440,41 +462,143 @@ describe(`same-build modules under a hash shell in ${ENGINE}`, () => {
   );
 
   test(
-    'ArdorApplication runs in a module: its list, an unsaved form that asks, and a list filter that survives going back',
+    'ArdorApplication runs in a module: its first redirect replaces, and a list filter is in the address bar and survives Back',
     async () => {
-      const showsHeading = (name: string): Promise<void> => {
-        return page.getByRole('heading', { name, exact: true }).waitFor();
-      };
+      await open('/merchant/m-1/settings');
+      await expectScreen({
+        label: 'settings',
+        screen: { route: '/merchant/m-1/settings', shellHeading: 'Shell settings' },
+      });
+      const start = await entryIndex();
 
-      await open('/merchant/m-1/admin');
-      await showsHeading('Items');
-      await page.getByText('Showing 3 items', { exact: true }).waitFor();
+      await page.getByRole('link', { name: 'Admin', exact: true }).click();
+      await expectScreen({ label: 'the first list', screen: ADMIN_LIST });
+      const listed = await entryIndex();
+      expect(listed).toBe(start + 1);
+
       await page.getByRole('button', { name: 'Filter red items' }).click();
       await page.getByText('Showing 2 items', { exact: true }).waitFor();
+      await page.waitForURL((url) => {
+        return url.hash.startsWith(`#${ADMIN_LIST.route}?`) && url.hash.includes('filter=');
+      });
+      const filtered = hash();
 
       await page.getByRole('link', { name: 'Rose' }).click();
-      await showsHeading('Edit item');
+      await expectScreen({ label: 'an item', screen: adminItem({ id: 3 }) });
+      await page.goBack();
+      await page.getByRole('heading', { name: 'Items', exact: true }).waitFor();
+      await page.getByText('Showing 2 items', { exact: true }).waitFor();
+      expect(hash()).toBe(filtered);
+      await page.getByText('Mount 1 of admin', { exact: true }).waitFor();
+    },
+    TEST_TIMEOUT,
+  );
+
+  test.each([
+    { move: 'a link of the module', isLeaving: false },
+    { move: 'a link of the module', isLeaving: true },
+    { move: 'a link of the shell', isLeaving: false },
+    { move: 'a link of the shell', isLeaving: true },
+    { move: 'Back', isLeaving: false },
+    { move: 'Back', isLeaving: true },
+  ])(
+    'an unsaved form of ArdorApplication asks on $move (leaving: $isLeaving), and the history gets no extra entry',
+    async ({ move, isLeaving }) => {
+      const item = adminItem({ id: 1 });
+
+      await open(ADMIN_LIST.route);
+      await expectScreen({ label: 'list', screen: ADMIN_LIST });
+      await page.getByRole('link', { name: 'Apple' }).click();
+      await expectScreen({ label: 'item', screen: item });
       await page.getByLabel('Name').fill('Changed');
+      const start = await entryIndex();
 
-      // The click ends only once the dialog is answered: the dialog blocks the page.
-      const leave = async (opts: { isLeaving: boolean }): Promise<void> => {
-        const asked = page.waitForEvent('dialog');
-        const clicked = page.getByRole('link', { name: 'Back to the item list' }).click();
-        const dialog = await asked;
+      const go = {
+        'a link of the module': {
+          run: () => {
+            return page.getByRole('link', { name: 'Back to the item list' }).click();
+          },
+          leaves: { screen: ADMIN_LIST, step: 1, back: item },
+        },
+        'a link of the shell': {
+          run: () => {
+            return page.getByRole('link', { name: 'Shell link to admin item 2' }).click();
+          },
+          leaves: { screen: adminItem({ id: 2 }), step: 1, back: item },
+        },
+        Back: {
+          run: () => {
+            return page.goBack();
+          },
+          leaves: { screen: ADMIN_LIST, step: -1, back: undefined },
+        },
+      }[move];
 
-        await (opts.isLeaving ? dialog.accept() : dialog.dismiss());
-        await clicked;
+      if (!go) {
+        throw new Error(`no such move: ${move}`);
+      }
+
+      // The move ends only once the dialog is answered: the dialog blocks the page.
+      const asked = page.waitForEvent('dialog');
+      const moved = go.run();
+      const dialog = await asked;
+
+      await (isLeaving ? dialog.accept() : dialog.dismiss());
+      await moved;
+
+      await expectScreen({
+        label: 'after the answer',
+        screen: isLeaving ? go.leaves.screen : item,
+      });
+      const ended = await entryIndex();
+      expect(ended).toBe(isLeaving ? start + go.leaves.step : start);
+
+      if (!isLeaving) {
+        const kept = await page.getByLabel('Name').inputValue();
+        expect(kept).toBe('Changed');
+
+        // Saved, so the next Back does not ask: it shows the page before the form.
+        await page.getByRole('button', { name: 'Save' }).click();
+        await page.getByText('Saved items: 1', { exact: true }).waitFor();
+      }
+
+      const back = isLeaving ? go.leaves.back : ADMIN_LIST;
+
+      if (back) {
+        await page.goBack();
+        await expectScreen({ label: 'the page Back shows', screen: back });
+        const returned = await entryIndex();
+        expect(returned).toBe(ended - 1);
+      }
+    },
+    TEST_TIMEOUT,
+  );
+
+  test(
+    'the shell asks a module with unsaved changes before it leaves it, and both stay where they are',
+    async () => {
+      const list: IScreen = {
+        route: '/merchant/m-1/inventory',
+        module: { name: 'inventory', heading: 'Inventory list', mounts: 1 },
       };
 
-      await leave({ isLeaving: false });
-      await showsHeading('Edit item');
-      const kept = await page.getByLabel('Name').inputValue();
-      expect(kept).toBe('Changed');
+      await open(list.route);
+      await expectScreen({ label: 'list', screen: list });
+      await page.getByLabel('Unsaved draft').check();
+      const start = await entryIndex();
 
-      await leave({ isLeaving: true });
-      await showsHeading('Items');
-      await page.getByText('Showing 2 items', { exact: true }).waitFor();
-      await page.getByText('Mount 1 of admin', { exact: true }).waitFor();
+      await page.getByRole('link', { name: 'Settings', exact: true }).click();
+      await page.getByText('Answer: the module has unsaved changes', { exact: true }).waitFor();
+      await expectScreen({ label: 'refused', screen: list });
+      const refused = await entryIndex();
+      expect(refused).toBe(start);
+
+      await page.getByLabel('Unsaved draft').uncheck();
+      await page.getByRole('link', { name: 'Settings', exact: true }).click();
+      await expectScreen({
+        label: 'left',
+        screen: { route: '/merchant/m-1/settings', shellHeading: 'Shell settings' },
+      });
     },
     TEST_TIMEOUT,
   );

@@ -1,4 +1,4 @@
-import { type ReactElement, useEffect, useState } from 'react';
+import { type ReactElement, useState } from 'react';
 
 import {
   type BillingContract,
@@ -6,8 +6,10 @@ import {
   type ShellContract,
   ShellModules,
 } from '#src/contract';
+import { ModuleRouter } from '#src/modules/module-router';
+import type { IForeignNavigation } from '@venizia/ardor/remote';
 import { IPCChannelHook } from '@venizia/ardor/remote/react';
-import { createHashRouter, Link, RouterProvider, useParams } from 'react-router-dom';
+import { Link, type RouteObject, useParams } from 'react-router-dom';
 
 const useShell = IPCChannelHook.create<{
   source: typeof BillingContract;
@@ -60,36 +62,25 @@ const Item = (): ReactElement => {
   );
 };
 
-/**
- * The module's own routes: a hash router on the same hash as the shell's, with `basePath` as its basename. This is what
- * react-admin does when it is not inside a router, and a module is a separate React root, so it never is.
- */
-export const BillingApp = (props: { basePath: string }): ReactElement => {
+const routes: RouteObject[] = [
+  { path: '/', element: <List /> },
+  { path: '/invoices/:id', element: <Item /> },
+];
+
+export const BillingApp = (props: {
+  basePath: string;
+  navigation?: IForeignNavigation;
+}): ReactElement => {
   const [mount] = useState(() => {
     mounts += 1;
 
     return mounts;
   });
-  const [router] = useState(() => {
-    return createHashRouter(
-      [
-        { path: '/', element: <List /> },
-        { path: '/invoices/:id', element: <Item /> },
-      ],
-      { basename: props.basePath },
-    );
-  });
-
-  useEffect(() => {
-    return () => {
-      router.dispose();
-    };
-  }, [router]);
 
   return (
     <section data-module="billing">
       <p>Mount {mount} of billing</p>
-      <RouterProvider router={router} />
+      <ModuleRouter basePath={props.basePath} navigation={props.navigation} routes={routes} />
     </section>
   );
 };
