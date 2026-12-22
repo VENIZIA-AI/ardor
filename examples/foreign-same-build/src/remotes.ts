@@ -12,6 +12,12 @@ export const remotes = (): IForeignRemote[] => {
       },
     },
     {
+      name: 'admin',
+      load: () => {
+        return import('#src/modules/admin/expose');
+      },
+    },
+    {
       name: 'billing',
       contractVersion: BillingContract.version,
       load: () => {

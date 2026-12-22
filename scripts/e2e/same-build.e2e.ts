@@ -440,6 +440,46 @@ describe(`same-build modules under a hash shell in ${ENGINE}`, () => {
   );
 
   test(
+    'ArdorApplication runs in a module: its list, an unsaved form that asks, and a list filter that survives going back',
+    async () => {
+      const showsHeading = (name: string): Promise<void> => {
+        return page.getByRole('heading', { name, exact: true }).waitFor();
+      };
+
+      await open('/merchant/m-1/admin');
+      await showsHeading('Items');
+      await page.getByText('Showing 3 items', { exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Filter red items' }).click();
+      await page.getByText('Showing 2 items', { exact: true }).waitFor();
+
+      await page.getByRole('link', { name: 'Rose' }).click();
+      await showsHeading('Edit item');
+      await page.getByLabel('Name').fill('Changed');
+
+      // The click ends only once the dialog is answered: the dialog blocks the page.
+      const leave = async (opts: { isLeaving: boolean }): Promise<void> => {
+        const asked = page.waitForEvent('dialog');
+        const clicked = page.getByRole('link', { name: 'Back to the item list' }).click();
+        const dialog = await asked;
+
+        await (opts.isLeaving ? dialog.accept() : dialog.dismiss());
+        await clicked;
+      };
+
+      await leave({ isLeaving: false });
+      await showsHeading('Edit item');
+      const kept = await page.getByLabel('Name').inputValue();
+      expect(kept).toBe('Changed');
+
+      await leave({ isLeaving: true });
+      await showsHeading('Items');
+      await page.getByText('Showing 2 items', { exact: true }).waitFor();
+      await page.getByText('Mount 1 of admin', { exact: true }).waitFor();
+    },
+    TEST_TIMEOUT,
+  );
+
+  test(
     'the notice about decorated classes of other applications breaks nothing',
     () => {
       console.info(
