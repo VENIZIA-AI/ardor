@@ -18,6 +18,11 @@ A page to look things up, not to read from top to bottom. New here? Start with t
 
 You can change all of these. A time is an `IDuration` (`{ value, unit }`) above zero and at most about 24 days, the longest a browser timer can wait. Anything else is refused with `foreign.option_invalid`. Only `pushInterval` may be zero.
 
+Two exceptions:
+
+- The `window` of a `rateLimit` has no upper limit outside the list, and a wrong `rateLimit` there throws an error with no code.
+- A wrong `timeout`, `leaveTimeout` or `rateLimit` in a list entry fails with `foreign.list_unreadable`.
+
 | What | Default | Option | Set at |
 |---|---|---|---|
 | Wait for a call | 10 seconds | `timeout` | `IPCComponent`, a list entry, one `invoke`, `ForeignFrame.connect` |
@@ -40,7 +45,7 @@ You can change all of these. A time is an `IDuration` (`{ value, unit }`) above 
 | Let frames read other remotes in `foreign.describe` | `false` (off) | `describe.canFrameSeeRemotes` | `IPCComponent`, `IPCServer` |
 | Max size of a remote's contract at load | 1 MiB (bytes of JSON text) | `describe.maxSize` | `IPCComponent`, `IPCServer` |
 | Scopes granted to a remote | none (scoped commands answer `403`) | `grants` | `IPCComponent`, `IPCServer` |
-| Remote-to-remote tunnels | off | `tunnel` (`IPCTunnels.with()`) | `IPCComponent`, `IPCServer`; `ForeignApplication.from` / `fromArdor` |
+| Remote-to-remote tunnels | off | `tunnel` (`IPCTunnels.with()`) | `IPCComponent`, `IPCServer`; `ForeignApplication.from` / `fromArdor`; `ForeignFrame.connect` |
 | Wait for caller's `HELLO` on a tunnel | 10 seconds | `ticketTimeout` | `IPCTunnels.with({ ticketTimeout })` |
 | Let framed pages open or take tunnels | `false` (off; `403` before lookup) | `canFrameTunnel` | `IPCTunnels.with({ canFrameTunnel })` |
 
@@ -54,7 +59,7 @@ You cannot change these. The last column says why.
 | Sandbox tokens a frame always has | `allow-scripts allow-forms` | The page needs scripts and forms. `allow-same-origin` is added unless `isFullyIsolated` is set. |
 | Wait before a refused history write is tried again | 1 second | A fixed pause keeps the host from retrying a write the browser refuses with `SecurityError`. |
 | Module type of a federated remote | `module` | ARDOR loads the exposed module as an ES module. |
-| Name of a remote | A lowercase letter, then lowercase letters, digits, `_` and `-` | The name builds scope and attribute names. |
+| Name of a remote | A lowercase letter, then lowercase letters, digits, `_` and `-`; not `host` | The name builds scope and attribute names. `host` is the shell's name (`422 ipc.invalid`). |
 | Top navigation by a frame | Never allowed | A frame that moves the host's window undoes the sandbox. |
 | Text of a frame's error in the host's log | 1000 characters, no control characters | A frame cannot forge a log line or fill the log. |
 | The origin of a frame's `url` | Never the host's | A page on the host's origin escapes the sandbox. |
@@ -69,6 +74,7 @@ Read the code from `error.normalized.code`. The first half tells you where to lo
 |---|---|---|
 | `foreign.remote_unknown` | 404 | The name is not in the list |
 | `foreign.list_unreadable` | 502 | The list function throws (`cause` holds its error) or returns a bad entry (the message names it) |
+| `foreign.list_unreadable` | 500 | `ForeignFrame.remote` or `ForeignFederation.remote`, called outside the list function, got a wrong `url` or `entry` |
 | `foreign.load_failed` | 502 | Every try to load the remote failed; `cause` holds the last error |
 | `foreign.provider_invalid` | 502 | The module exports no function, or the function returns no `{ render, destroy }` |
 | `foreign.contract_mismatch` | 409 | The remote states another `contract.version` (or none) than its list entry's `contractVersion` |
@@ -104,6 +110,7 @@ Read the code from `error.normalized.code`. The first half tells you where to lo
 - The arguments of a command, or the data of an event sent to the shell, do not match the contract.
 - The answer that came through a tunnel does not match the contract.
 - A tunnel was opened to the remote itself or to `'host'`.
+- A remote is named `'host'`, which is the shell's own name.
 - A `description` in a contract is empty, or a `scope` or grant is empty.
 - The contract of a remote has the wrong shape or is larger than `describe.maxSize`.
 
