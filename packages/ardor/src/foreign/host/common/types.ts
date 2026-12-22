@@ -69,11 +69,31 @@ export interface IForeignOutletMountedOptions<T extends IIPCContract = ILooseIPC
   channel?: IIPCTypedChannel<T>;
 }
 
+/** The part of a router's location the outlet reads; react-router's `useLocation()` fits. */
+export interface IForeignLocation {
+  readonly pathname: string;
+  readonly search: string;
+}
+
+/**
+ * What the outlet moves the shell's router with; react-router's `useNavigate()` fits. When the move takes time, it
+ * answers a promise that settles after the address bar changed, or after the router refused the move.
+ */
+export interface IForeignNavigate {
+  (to: string, opts?: { replace?: boolean }): unknown;
+  /** Goes that many history entries forward, or back when it is negative. */
+  (delta: number): unknown;
+}
+
 /** Props of `ForeignOutlet`; `fallback` and `identity` beat the context's. */
 export interface IForeignOutletProps<T extends IIPCContract = ILooseIPCContract> {
   remote: string;
   basePath: string;
   props?: Record<string, unknown>;
+  /** The shell router's location: with `navigate`, the remote gets `navigation`. A new value does not remount. */
+  location?: IForeignLocation;
+  /** The shell router's navigate function, given together with `location`. */
+  navigate?: IForeignNavigate;
   /** Merged with the context's fallback, key by key. */
   fallback?: IForeignFallback;
   /** Merged with the context's identity, key by key. */

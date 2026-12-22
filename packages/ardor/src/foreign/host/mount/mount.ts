@@ -16,7 +16,11 @@ import type { IIPCServer } from '../../ipc/server/server.ts';
 import { DirectIPCTransport } from '../../ipc/transports/direct.transport.ts';
 import type { IIPCTransport } from '../../ipc/transports/transport.ts';
 import { ForeignErrorCodes, ForeignScopes } from '../../wire/common/constants/index.ts';
-import type { IForeignProvider, TForeignHeartbeat } from '../../wire/common/types.ts';
+import type {
+  IForeignNavigation,
+  IForeignProvider,
+  TForeignHeartbeat,
+} from '../../wire/common/types.ts';
 import type { IForeignRemotesLike } from '../common/types.ts';
 
 interface IForeignMountEnds {
@@ -41,6 +45,8 @@ export interface IForeignHostMountOptions {
   props?: Record<string, unknown>;
   /** The host's channel server; without it the remote gets no channel. */
   ipc?: IIPCServer;
+  /** The route of the shell, given to the remote. */
+  navigation?: IForeignNavigation;
   /** Aborts when the host no longer wants the mount; the remote's `render` receives it as `signal`. */
   signal?: AbortSignal;
   /** The app's wait for the leave check; the list entry's `leaveTimeout` beats it. */
@@ -115,6 +121,7 @@ export class ForeignMount {
         dom: container,
         basename: basePath,
         ipc: ends?.child,
+        hostNavigation: opts.navigation,
         signal,
         ...(isRelay && ends
           ? {

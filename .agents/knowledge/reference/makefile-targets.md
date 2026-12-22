@@ -35,7 +35,7 @@ generated:
 | `make cycles-check` | - | Gate: no import cycle in any dist. Needs a build. |
 | `make docs` | - | Build the wiki (VitePress) with the sidebar gate. |
 | `make e2e-foreign` | - | The foreign-host and foreign-remote examples in Chrome, servers included. Needs a build. |
-| `make e2e-frame` | - | The framed React, Vue and Next apps in one engine (E2E_ENGINE=chrome|chromium|msedge|firefox|webkit). Needs a build. |
+| `make e2e-frame` | - | The framed React, Vue and Next apps in one engine (E2E_ENGINE=chrome|chromium|msedge|firefox|webkit; E2E_HEADED=1 shows the window, E2E_SLOW_MO=<ms> slows each action). Needs a build. |
 | `make e2e-preact` | - | The Preact remote beside the React remote in the foreign host, in one engine (E2E_ENGINE as for e2e-frame). Needs a build. |
 | `make e2e-quickstart` | - | The Quickstart example in one engine (E2E_ENGINE as for e2e-frame): sign in and the product list, from vite dev and from the production build. Needs a build. |
 | `make e2e-same-build` | - | A shell with a hash router and two modules of the same bundle, each with a router of its own, in one engine (E2E_ENGINE as for e2e-frame). Needs a build. |

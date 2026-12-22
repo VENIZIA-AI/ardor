@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 
 import { createRoot } from 'react-dom/client';
 import type { IIPCChannel } from '../../ipc/common/types.ts';
+import type { IForeignNavigation } from '../../wire/common/types.ts';
 import type {
   IForeignApplicationFromArdorOptions,
   IForeignArdorApplication,
@@ -17,6 +18,8 @@ export interface IForeignReactProps<A extends IForeignArdorApplication> {
   basePath: string;
   /** The remote's end of the channel to the host, for `ForeignTunnel.open`; absent when the host opens none. */
   ipc?: IIPCChannel;
+  /** The route of the shell, for `ForeignNavigation.syncRoute`; absent when the outlet has no `location` and `navigate`. */
+  navigation?: IForeignNavigation;
   /** The extra fields the host's outlet passed to the remote. */
   props?: Record<string, unknown>;
 }
@@ -33,14 +36,21 @@ export class ForeignReact {
   }): IForeignApplicationFromArdorOptions<A>['render'] {
     const { component } = opts;
 
-    return ({ application, container, portalContainer, basePath, ipc, props }) => {
+    return ({ application, container, portalContainer, basePath, ipc, navigation, props }) => {
       const root = createRoot(container);
 
       root.render(
         createElement(
           IPCChannelProvider,
           { channel: ipc },
-          createElement(component, { application, portalContainer, basePath, ipc, props }),
+          createElement(component, {
+            application,
+            portalContainer,
+            basePath,
+            ipc,
+            navigation,
+            props,
+          }),
         ),
       );
 
