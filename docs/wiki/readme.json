@@ -3,26 +3,13 @@
   "logo": "docs/wiki/content/public/logo.svg",
   "output": "docs/wiki/content/public/readme",
   "accent": "#6FD3FF",
-  "glow": [
-    0,
-    145,
-    234
-  ],
+  "glow": [0, 145, 234],
   "pictures": {
     "ardor": {
       "layout": "large",
       "tagline": "Admin console framework",
-      "headline": [
-        "Shape your admin panels.",
-        "ARDOR tempers the surface."
-      ],
-      "words": [
-        "React",
-        "react-admin",
-        "IGNIS container",
-        "i18n",
-        "Foreign apps"
-      ],
+      "headline": ["Shape your admin panels.", "ARDOR tempers the surface."],
+      "words": ["React", "react-admin", "IGNIS container", "i18n", "Foreign apps"],
       "sample": {
         "title": "admin.configuration.ts",
         "lines": [
