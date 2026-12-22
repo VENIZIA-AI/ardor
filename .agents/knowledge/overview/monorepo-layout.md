@@ -20,10 +20,10 @@ never its `src` (rule B-05): `kernel -> react -> admin -> ardor`.
 <!-- okf:generated:packages-table start -->
 | Package | npm name | Description |
 |---|---|---|
-| [`admin`](/packages/admin.md) | `@venizia/ardor-admin` | ARDOR react-admin adapter - the REST data provider, auth provider and i18n provider wired through IGNIS inversion, the ArdorApplication root component, the translate and notify hooks, and the English and Vietnamese message bundles. |
-| [`ardor`](/packages/ardor.md) | `@venizia/ardor` | ARDOR - frontend application framework for the VENIZIA family. |
-| [`kernel`](/packages/kernel.md) | `@venizia/ardor-kernel` | ARDOR kernel - the isomorphic core of the ARDOR frontend framework: application base on IGNIS inversion, service and provider bases, request/auth constants, binding keys, the network request service, runtime config and the HTTP repository (from IGNIS). |
-| [`react`](/packages/react.md) | `@venizia/ardor-react` | ARDOR React bindings - the application context, the injectable and logger hooks that read it, typed Redux hook factories, and the framework-agnostic UI hooks (debounce, autosave, confirm, clipboard, element size, window dimensions). |
+| [`admin`](/packages/admin.md) | `@venizia/ardor-admin` | The react-admin part of ARDOR: ready data, sign-in and language providers for a REST API. |
+| [`ardor`](/packages/ardor.md) | `@venizia/ardor` | A framework for admin consoles on React and react-admin: your REST API, sign-in and languages are connected for you. |
+| [`kernel`](/packages/kernel.md) | `@venizia/ardor-kernel` | The core of ARDOR, with no React in it: the application container, network calls, sign-in tokens and runtime settings. |
+| [`react`](/packages/react.md) | `@venizia/ardor-react` | React hooks that read the services of an ARDOR application, and hooks for everyday screen work. |
 <!-- okf:generated:packages-table end -->
 
 Every runtime package is ESM only (`dist/index.js` + `dist/index.d.ts`), emitted by
