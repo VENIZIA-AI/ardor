@@ -24,7 +24,7 @@ help:
 	@$(HELP_ROW) "typecheck-examples" "Type-check every example against the built packages. Needs a build."
 	@$(HELP_ROW) "test-examples" "Run the test script of every example. Needs a build."
 	@$(HELP_ROW) "e2e-foreign" "The foreign-host and foreign-remote examples in Chrome, servers included. Needs a build."
-	@$(HELP_ROW) "e2e-frame" "The framed React, Vue and Next apps in one engine (E2E_ENGINE=chrome|chromium|msedge|firefox|webkit). Needs a build."
+	@$(HELP_ROW) "e2e-frame" "The framed React, Vue and Next apps in one engine (E2E_ENGINE=chrome|chromium|msedge|firefox|webkit; E2E_HEADED=1 shows the window, E2E_SLOW_MO=<ms> slows each action). Needs a build."
 	@$(HELP_ROW) "e2e-same-build" "A shell with a hash router and two modules of the same bundle, each with a router of its own, in one engine (E2E_ENGINE as for e2e-frame). Needs a build."
 	@$(HELP_ROW) "e2e-quickstart" "The Quickstart example in one engine (E2E_ENGINE as for e2e-frame): sign in and the product list, from vite dev and from the production build. Needs a build."
 	@$(HELP_ROW) "e2e-preact" "The Preact remote beside the React remote in the foreign host, in one engine (E2E_ENGINE as for e2e-frame). Needs a build."
