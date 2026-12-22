@@ -123,9 +123,11 @@ This is for moves **inside** the remote. If the user opens another page of the s
 - **Special characters are fine.** `/m/café 1` and `/m/caf%C3%A9%201` are the same `basePath`. Whole parts are compared, so `/m/10` is not inside `/m/1`.
 - **See a warning in the log?** The shell opened the remote on a path outside `basePath`, or the remote's router starts outside its `basename`.
 
-Four rare cases:
+Rare cases:
 
 - In a browser without the Navigation API, or when the old entry is gone from the history or was replaced, "stay" replaces the current entry instead of going back to the old one.
 - The shell can keep the outlet on the page while it shows an address outside `basePath`. The address bar then does not follow the remote. The next shell address under `basePath` moves the remote again.
+- From such an outside address, the user opens a screen of the remote and chooses "stay". The shell steps back to the entry of the remote's screen, so the outside page is then behind Forward, not Back. The address bar and the remote still show the same screen.
+- The shell can write a new address before it draws the page, for example while a page loads. If the shell leaves `basePath` this way and the remote redirects before the new page is drawn, the redirect could replace the new address. We have not seen this happen.
 - After "stay", the shell steps back. If the shell's own `useBlocker` refuses that step, the address bar keeps the refused path until the next move.
 - A shell that uses a memory router itself has no address bar to read. If it refuses a move, the remote is not told and stays on that screen. If its path is `/`, the first move of the remote can go back and forward once.
