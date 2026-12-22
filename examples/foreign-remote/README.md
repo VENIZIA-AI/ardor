@@ -1,14 +1,20 @@
-# Foreign remote
+<h1 align="center">
+  <a href="https://ardor.venizia.ai/extensions/foreign-applications/">
+    <img src="../../docs/wiki/content/public/readme/example-foreign-remote.webp" alt="Foreign remote - An ARDOR app that runs inside another one, with its CSS kept to itself." width="100%">
+  </a>
+</h1>
 
 An ARDOR app built with Module Federation and loaded by [foreign-host](../foreign-host/). It asks the
 host for a token over IPC, answers the host's `COUNT_ITEMS` command from its own controller, follows the host's theme event, and keeps its CSS to itself: the
 `foreignScope` Vite plugin wraps every stylesheet in `@scope ([data-foreign-scope="inventory"])` at
 build time, after Tailwind 4 and the project's `postcss.config.mjs` have run.
 
+## Run it
+
 ```bash
-bun install && make build    # from the repository root: the examples run on the built packages
+bun install && make build    # once, from the repository root
 cd examples/foreign-remote
-bun run server:dev           # Vite dev on :5174; the host loads http://localhost:5174/mf-manifest.json
+bun run server:dev           # Vite dev on :5174
 bun run compile              # or build dist/, then
 bun run preview              # serve it on :5174
 bun run test                 # builds the remote three times and checks the manifest and the CSS
@@ -17,6 +23,8 @@ bun run test                 # builds the remote three times and checks the mani
 The browser test of the pair (`make e2e-foreign`, see the host's README) runs this remote in both modes.
 Start the remote before the host (see the host's README). <http://localhost:5174> opens the remote on
 its own page: it renders without a host, and a token request answers that no channel is open.
+
+## What it shows
 
 | File | What it shows |
 | --- | --- |

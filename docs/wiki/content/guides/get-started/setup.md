@@ -40,7 +40,7 @@ cd my-admin
 
 ## Step 3: Install ARDOR and its peers
 
-0.5.1 is a prerelease, so the commands use `@next`; without it you get 0.5.0.
+This page describes 0.5.2, which is a prerelease, so the commands use `@next`. Without it you get the stable 0.5.1, which needs TypeScript 6.
 
 ```bash
 bun add @venizia/ardor@next @venizia/ignis-inversion@next @venizia/ignis-filter@next @venizia/ignis-kernel@next @venizia/ignis-helpers@next @venizia/ignis-connectors@next ra-core ra-i18n-polyglot react react-dom react-redux @reduxjs/toolkit react-router-dom @tanstack/react-query reflect-metadata

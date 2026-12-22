@@ -1,8 +1,10 @@
+<h1 align="center">
+  <a href="https://ardor.venizia.ai">
+    <img src="content/public/readme/ardor-wiki.webp" alt="ARDOR documentation - The source of ardor.venizia.ai: guides, references and changelogs." width="100%">
+  </a>
+</h1>
+
 <div align="center">
-
-# <img src="https://ardor.venizia.ai/logo.svg" alt="" height="32" align="top"> ARDOR - @venizia/ardor-docs
-
-**Documentation site for the ARDOR framework**
 
 [![License](https://img.shields.io/badge/License-MIT-3DA639.svg?style=flat-square)](LICENSE.md)
 

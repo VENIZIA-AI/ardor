@@ -1,16 +1,16 @@
+<h1 align="center">
+  <a href="https://ardor.venizia.ai">
+    <img src="docs/wiki/content/public/readme/ardor.webp" alt="ARDOR - Shape your admin panels. ARDOR tempers the surface." width="100%">
+  </a>
+</h1>
+
 <div align="center">
 
-<br />
-
-# <img src="https://ardor.venizia.ai/logo.svg" alt="" height="32" align="top"> ARDOR
-
-**A TypeScript framework for admin consoles on react-admin: dependency injection, a REST data provider, sign-in with token refresh and i18n.**
-
 [![Docs](https://img.shields.io/badge/Docs-ardor.venizia.ai-0369A1.svg?style=flat-square)](https://ardor.venizia.ai)
-[![npm](https://img.shields.io/npm/v/@venizia/ardor.svg?style=flat-square&color=cb3837&label=@venizia/ardor)](https://www.npmjs.com/package/@venizia/ardor)
+[![npm](https://img.shields.io/npm/v/@venizia/ardor.svg?style=flat-square&color=cb3837)](https://www.npmjs.com/package/@venizia/ardor)
 [![License: MIT](https://img.shields.io/badge/License-MIT-3DA639.svg?style=flat-square)](LICENSE.md)
 [![Bun](https://img.shields.io/badge/Bun-%E2%89%A51.5-f472b6.svg?style=flat-square&logo=bun&logoColor=white)](https://bun.sh)
-[![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3178C6.svg?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6.svg?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
 [Documentation](https://ardor.venizia.ai) &#8226;
 [Quickstart](https://ardor.venizia.ai/guides/get-started/5-minute-quickstart) &#8226;
@@ -20,16 +20,11 @@
 
 </div>
 
----
+ARDOR is a TypeScript framework for admin consoles that outgrow a single screen. You write
+configuration classes, repositories and pages on `ra-core`, the core of react-admin; ARDOR connects them
+to your REST API and handles sign-in, token refresh and languages.
 
-ARDOR is a TypeScript framework for admin consoles that outgrow a single screen. It builds on
-`ra-core`, the core of react-admin: you write configuration classes, repositories and pages; ARDOR
-wires them through an [IGNIS](https://ignis.venizia.ai) dependency injection container, sends your
-REST API the IGNIS filter language, and handles sign-in, token refresh and i18n. It is 0.x: a patch
-release can carry a breaking change, labeled in the
-[changelog](https://ardor.venizia.ai/changelogs/) with how to migrate.
-
-## Get started
+## Install
 
 ```bash
 bun x @venizia/vulcan project init --preset ardor --project demo --frontend-dir apps --app admin
@@ -53,7 +48,7 @@ import {
 export class AdminConfiguration {
   @provide({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })
   restDataProviderOptions(): IRestDataProviderOptions {
-    // The API is `/api` unless VITE_API_URL says otherwise, in .env or in the container's config.js.
+    // `/api`, unless VITE_API_URL is set in .env or in the container's config.js.
     const url = RuntimeConfig.get({
       key: 'VITE_API_URL',
       buildTimeEnv: import.meta.env,
@@ -75,12 +70,17 @@ Next: the [Quickstart](https://ardor.venizia.ai/guides/get-started/5-minute-quic
 
 ## What you get
 
-- **Dependency injection in the browser** - the application is an IGNIS container, configured with `@configuration` and `@provide` classes: [application](https://ardor.venizia.ai/guides/core-concepts/application), [configuration](https://ardor.venizia.ai/guides/core-concepts/configuration).
+- **Dependency injection in the browser** - the application is an [IGNIS](https://ignis.venizia.ai) container, configured with `@configuration` and `@provide` classes: [application](https://ardor.venizia.ai/guides/core-concepts/application), [configuration](https://ardor.venizia.ai/guides/core-concepts/configuration).
 - **A REST data provider** - react-admin's data calls sent in the IGNIS filter language, totals from `Content-Range`: [data provider](https://ardor.venizia.ai/references/data-provider).
 - **Sign-in with token refresh** - a 401 refreshes once for a burst of requests, then retries them: [auth provider](https://ardor.venizia.ai/references/auth-provider).
 - **i18n with typed keys** - English and Vietnamese included, your own keys checked through module augmentation: [internationalization](https://ardor.venizia.ai/references/i18n).
 - **HTTP repositories** - read the same API with the data provider's token and headers: [repositories](https://ardor.venizia.ai/references/repository).
+- **Apps inside your app** - show another ARDOR, React, Vue, Svelte or Preact app in a page, from the same build or from its own server, with a typed channel between them: [foreign applications](https://ardor.venizia.ai/extensions/foreign-applications/).
 - **Runtime configuration and an nginx image** - one built image for every environment, with `/health` and security headers: [create a project](https://ardor.venizia.ai/guides/get-started/create-a-project#one-image-for-every-environment).
+
+> [!NOTE]
+> ARDOR is before 1.0: a patch release can carry a breaking change, labeled in the
+> [changelog](https://ardor.venizia.ai/changelogs/) with how to migrate.
 
 ## Packages
 

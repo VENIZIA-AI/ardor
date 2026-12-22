@@ -1,14 +1,18 @@
-# Foreign host
+<h1 align="center">
+  <a href="https://ardor.venizia.ai/extensions/foreign-applications/">
+    <img src="../../docs/wiki/content/public/readme/example-foreign-host.webp" alt="Foreign host - A shell that loads another ARDOR app and talks to it." width="100%">
+  </a>
+</h1>
 
 An ARDOR shell that loads [foreign-remote](../foreign-remote/), an ARDOR app built and served on its
 own, through Module Federation. The shell serves the remote one command over IPC (`GET_AUTH_TOKEN`) and calls one command of the remote (`COUNT_ITEMS`)
 and sends it one event (`THEME_CHANGED`). Both sides type the channel from one contract,
 `src/contract.ts`, which this package exports as `foreign-host/contract`.
 
-Run the remote first: the host reads its `mf-manifest.json` from `http://localhost:5174`.
+## Run it
 
 ```bash
-bun install && make build    # from the repository root: the examples run on the built packages
+bun install && make build    # once, from the repository root
 cd examples/foreign-remote
 bun run server:dev           # the remote on :5174 (or: bun run compile && bun run preview)
 cd ../foreign-host
@@ -16,11 +20,15 @@ bun run server:dev           # the host on :5173
 bun run test                 # the controller answers GET_AUTH_TOKEN, the broadcast reaches the remote
 ```
 
+Each server needs a terminal of its own. Start the remote first: the host reads its `mf-manifest.json` from `http://localhost:5174`.
+
 Open <http://localhost:5173>. The host text stays 16px while the remote renders at 40px: the remote's
 CSS is scoped to its own elements. "Ask the host for a token" calls `GET_AUTH_TOKEN`; "Count the items of the remote" calls `COUNT_ITEMS` on the typed channel (`ForeignOutlet<typeof InventoryContract>`) and shows the answer; "Theme" sends
 `THEME_CHANGED` to every open channel; "Open dialog" renders into the remote's portal container at the
 end of `<body>`, still styled by the remote. "Hide the remote" unmounts the outlet and "Show the remote"
 mounts it again.
+
+## What it shows
 
 | File | What it shows |
 | --- | --- |

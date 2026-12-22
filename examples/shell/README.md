@@ -1,13 +1,19 @@
-# Shell with feature packages
+<h1 align="center">
+  <a href="https://ardor.venizia.ai/references/features">
+    <img src="../../docs/wiki/content/public/readme/example-shell.webp" alt="Shell with feature packages - Two features in one shell, with a menu that follows the role." width="100%">
+  </a>
+</h1>
 
 A thin ARDOR shell and two feature packages. The shell owns sign-in, the layout, the role table and
 the locales. Each feature owns its pages, its classes and its messages, and the shell mounts it with
 one line in `features()`.
 
+## Run it
+
 ```bash
-bun install && make build  # from the repository root: the example runs on the built packages
+bun install && make build  # once, from the repository root
 cd examples/shell
-bun run server:dev          # the stub API on :3100 and Vite on :5173, proxying /api
+bun run server:dev          # the stub API on :3100 and Vite on :5173
 bun run test                # the boot, grants, menu and route tests
 ```
 
@@ -25,6 +31,8 @@ Vietnamese messages the first time.
 
 The permission names a feature lists in `permissions` describe what its pages check, for a role
 editor to list. They enforce nothing: `access` on a route or a menu entry is what asks the provider.
+
+## What it shows
 
 | File | What it shows |
 | --- | --- |

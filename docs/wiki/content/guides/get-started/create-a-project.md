@@ -5,7 +5,7 @@ description: Scaffold a new ARDOR monorepo or add an admin application to an exi
 
 # Create a Project
 
-`bun x @venizia/vulcan@next project init --preset ardor@next` creates a monorepo with one ARDOR admin inside it. To add an admin to a monorepo that already exists, run `bun x @venizia/vulcan@next package add --preset ardor@next` at its root. The commands name the `next` tag, because without a tag `--preset ardor` makes the files of the stable 0.5.0 release, not those this page describes.
+`bun x @venizia/vulcan@next project init --preset ardor@next` creates a monorepo with one ARDOR admin inside it. To add an admin to a monorepo that already exists, run `bun x @venizia/vulcan@next package add --preset ardor@next` at its root. The commands name the `next` tag, because without a tag `--preset ardor` makes the files of the stable 0.5.1 release, not those this page describes.
 
 You get an ARDOR admin on Vite and React, styled with Tailwind CSS and shadcn components, with the REST data provider and i18n (no sign-in), plus a Dockerfile for an nginx image that gzips, answers `/health`, sends security headers and reads its configuration when the container starts.
 
