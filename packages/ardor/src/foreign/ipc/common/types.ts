@@ -14,9 +14,9 @@ import type {
 import type { IIPCSchema } from '../contracts/schema.ts';
 import type {
   IIPCCommandBinding,
+  IIPCEventRequest,
   IIPCHandlerSource,
   TIPCCommandHandler,
-  TIPCEventHandler,
 } from '../server/server.ts';
 import type { IIPCTransport } from '../transports/transport.ts';
 import type {
@@ -71,7 +71,7 @@ export interface IIPCChannelOptions {
   /** Answers what `from` holds on this side; without it a command with a `scope` answers `403`. */
   grants?: TIPCGrants;
   transport: IIPCTransport;
-  /** Where the channel finds the schemas, by command and event name. */
+  /** Where the channel finds the schema and the scope of a command, by its name. */
   contract?: IIPCContract;
   /** The default `invoke` timeout; 10 s when absent. */
   timeout?: IDuration;
@@ -122,10 +122,12 @@ export interface IIPCEmitOptions<E extends IIPCEvent = IIPCEvent> {
   data: TIPCEventData<E>;
 }
 
-/** Options of `IPCChannel.listen`. */
-export interface IIPCListenOptions {
-  event: string;
-  handler: TIPCEventHandler;
+/** Options of `listen` on a channel and on a handle: an event entry of a contract and what hears it. */
+export interface IIPCListenOptions<E extends IIPCEvent = IIPCEvent> {
+  configs: E;
+  handler: (context: {
+    req: Omit<IIPCEventRequest, 'valid'> & { valid(target: 'data'): TIPCEventData<E> };
+  }) => TValueOrPromise<void>;
 }
 
 /** One typed channel between two sides: commands with an answer, and events. */
@@ -151,8 +153,11 @@ export interface IIPCChannel {
   bind(opts: IIPCCommandBinding): void;
   /** Sends an event of the contract, its data typed by the entry; fire and forget, dropped when the channel is closed. */
   emit<E extends IIPCEvent>(opts: IIPCEmitOptions<E>): void;
-  /** Answers the function that removes the handler. */
-  listen(opts: IIPCListenOptions): () => void;
+  /**
+   * Listens to an event, given as its contract entry; answers the function that removes the handler. On the host,
+   * data the schema of the entry refuses does not reach the handler and goes to `onError`; a remote checks nothing.
+   */
+  listen<E extends IIPCEvent>(opts: IIPCListenOptions<E>): () => void;
   /**
    * Closes the channel and its transport; every call still waiting rejects with `503 ipc.channel_closed` and no
    * queued event is dispatched any more.
@@ -205,14 +210,8 @@ export type TIPCRateLimit = TToggle<{ limit: number; window: IDuration }>;
 export type TCommands<T extends IIPCContract> =
   TIPCContract<T>['commands'][keyof TIPCContract<T>['commands']];
 
-export type TEvents<T extends IIPCContract> =
-  TIPCContract<T>['events'][keyof TIPCContract<T>['events']];
-
 /** The names of the commands a contract defines. */
 export type TIPCCommandNames<T extends IIPCContract> = TCommands<T>['command'];
-
-/** The names of the events a contract defines. */
-export type TIPCEventNames<T extends IIPCContract> = TEvents<T>['event'];
 
 /** The command of the contract that answers to `N`; a loose contract (`command: string`) answers to any name. */
 export type TCommandOf<T extends IIPCContract, N extends string> =
@@ -223,8 +222,6 @@ export type TCommandOf<T extends IIPCContract, N extends string> =
         : never
       : never
     : never;
-
-export type TEventOf<T extends IIPCContract, N extends string> = Extract<TEvents<T>, { event: N }>;
 
 export type TArgsOption<A> = [A] extends [undefined]
   ? { args?: undefined }

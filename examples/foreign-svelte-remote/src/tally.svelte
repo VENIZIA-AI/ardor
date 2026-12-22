@@ -3,8 +3,7 @@
   import {
     type InventoryContract,
     ShellCommands,
-    ShellEvents,
-    type ShellContract,
+    ShellContract,
     ShellThemes,
   } from 'foreign-host/contract';
   import { onDestroy } from 'svelte';
@@ -18,7 +17,7 @@
   let token = $state('');
 
   const stop = channel.listen({
-    event: ShellEvents.THEME_CHANGED,
+    configs: ShellContract.events.THEME_CHANGED,
     handler: ({ req }) => {
       theme = req.valid('data').mode;
     },

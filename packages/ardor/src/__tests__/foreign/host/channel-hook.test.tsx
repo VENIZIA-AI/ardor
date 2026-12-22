@@ -20,7 +20,7 @@ import {
   IPCServer,
 } from '../../../foreign/ipc/index.ts';
 import { ForeignCommands } from '../../../foreign/wire/index.ts';
-import { TestCommands, TestContract, TestEvents } from '../ipc/ipc.fixture.ts';
+import { LooseThemeChanged, TestCommands, TestContract } from '../ipc/ipc.fixture.ts';
 import { expectIPCError, RecordingLogger, rejectionOf } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 import { makeProvider, makeRemotes } from '../support/mount.helper.ts';
@@ -169,16 +169,22 @@ describe('ForeignChannelHook', () => {
     expect(result).toEqual({ token: 'shop-token' });
   });
 
-  test('a listener registered before the mount hears the events after it', async () => {
+  test('a listener registered before the mount hears the events after it, and not one with wrong data', async () => {
     const remoteChannels: IIPCChannel[] = [];
     const heard: string[] = [];
+    const refused: Array<string | undefined> = [];
+    const server = new IPCServer({
+      onError: ({ event }) => {
+        refused.push(event);
+      },
+    });
 
     const Listener = (): ReactElement => {
       const handle = useShopChannel();
 
       useEffect(() => {
         return handle.listen({
-          event: TestEvents.THEME_CHANGED,
+          configs: TestContract.events.THEME_CHANGED,
           handler: (opts) => {
             heard.push(opts.req.valid('data').mode);
           },
@@ -198,7 +204,7 @@ describe('ForeignChannelHook', () => {
               }).provider,
             },
           })}
-          ipc={new IPCServer()}
+          ipc={server}
         >
           <ForeignOutlet remote="shop" basePath="/" channel={handle} />
         </ForeignHostContextProvider>
@@ -209,10 +215,13 @@ describe('ForeignChannelHook', () => {
     await settle();
     await settle();
 
+    remoteChannels[0]?.emit({ configs: LooseThemeChanged, data: { mode: 1 } });
     remoteChannels[0]?.emit({ configs: TestContract.events.THEME_CHANGED, data: { mode: 'dark' } });
+    await settle();
     await settle();
 
     expect(heard).toEqual(['dark']);
+    expect(refused).toEqual([TestContract.events.THEME_CHANGED.event]);
   });
 
   test('hiding the outlet empties the handle', async () => {
@@ -497,7 +506,7 @@ describe('ForeignChannelHook misuse and identity', () => {
       handles.current = handle;
       useEffect(() => {
         return handle.listen({
-          event: TestEvents.THEME_CHANGED,
+          configs: TestContract.events.THEME_CHANGED,
           handler: (opts) => {
             heard.push(opts.req.valid('data').mode);
           },

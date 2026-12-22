@@ -1,6 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { IPCChannel } from '../../../foreign/ipc/channel/channel.ts';
-import { ForeignEvents } from '../../../foreign/ipc/common/constants/index.ts';
 import { ForeignContract } from '../../../foreign/ipc/contracts/foreign.contract.ts';
 import { IPCContract } from '../../../foreign/ipc/index.ts';
 import { PortIPCTransport } from '../../../foreign/ipc/transports/port.transport.ts';
@@ -84,7 +83,7 @@ describe('ForeignFrame.syncRoute', () => {
     const seen: unknown[] = [];
 
     host.listen({
-      event: ForeignEvents.ROUTE,
+      configs: ForeignContract.events.ROUTE,
       handler: ({ req }) => {
         const data = req.valid('data');
         seen.push(data);
@@ -106,7 +105,7 @@ describe('ForeignFrame.syncRoute', () => {
     let readyCount = 0;
 
     host.listen({
-      event: ForeignEvents.READY,
+      configs: ForeignContract.events.READY,
       handler: () => {
         readyCount += 1;
       },
@@ -124,7 +123,7 @@ describe('ForeignFrame.syncRoute', () => {
     const seen: unknown[] = [];
 
     host.listen({
-      event: ForeignEvents.ROUTE,
+      configs: ForeignContract.events.ROUTE,
       handler: ({ req }) => {
         const data = req.valid('data');
         seen.push(data);
@@ -194,7 +193,7 @@ describe('an event of the app own contract', () => {
     const heard: unknown[] = [];
 
     frame.listen({
-      event: 'app.theme_changed',
+      configs: AppContract.events.THEME_CHANGED,
       handler: ({ req }) => {
         const data = req.valid('data');
         heard.push(data);

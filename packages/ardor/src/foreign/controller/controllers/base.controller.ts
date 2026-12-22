@@ -118,7 +118,7 @@ export class IPCEventBinder<E extends IIPCEvent> implements IIPCEventBinder<E> {
   to(opts: { handler: TIPCEventHandler }): void {
     const { configs } = this;
 
-    this.register({ binding: { event: configs.event, handler: opts.handler, schema: configs } });
+    this.register({ binding: { configs, handler: opts.handler } });
   }
 }
 
@@ -174,9 +174,10 @@ export abstract class BaseIPCController implements IIPCHandlerSource {
     return new IPCEventBinder({
       configs: opts.configs,
       register: ({ binding }) => {
-        const bound = this.eventBindings.get(binding.event) ?? [];
+        const { event } = binding.configs;
+        const bound = this.eventBindings.get(event) ?? [];
 
-        this.eventBindings.set(binding.event, [...bound, binding]);
+        this.eventBindings.set(event, [...bound, binding]);
       },
     });
   }

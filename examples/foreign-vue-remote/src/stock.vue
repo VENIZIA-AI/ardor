@@ -3,8 +3,7 @@ import { type IForeignDoMountOptions, IPCChannelHandle } from '@venizia/ardor/re
 import {
   type InventoryContract,
   ShellCommands,
-  type ShellContract,
-  ShellEvents,
+  ShellContract,
   ShellThemes,
 } from 'foreign-host/contract';
 import { onBeforeUnmount, ref } from 'vue';
@@ -18,7 +17,7 @@ const theme = ref<string>(ShellThemes.LIGHT);
 const token = ref('');
 
 const stop = channel.listen({
-  event: ShellEvents.THEME_CHANGED,
+  configs: ShellContract.events.THEME_CHANGED,
   handler: ({ req }) => {
     theme.value = req.valid('data').mode;
   },

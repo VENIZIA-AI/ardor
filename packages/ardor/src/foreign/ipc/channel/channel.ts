@@ -38,8 +38,8 @@ import { IPCSchema } from '../contracts/schema.ts';
 import type {
   IIPCCommandBinding,
   IIPCCommandContext,
+  IIPCEventBinding,
   IIPCEventContext,
-  TIPCEventHandler,
 } from '../server/server.ts';
 import type { IIPCTransport } from '../transports/transport.ts';
 import { IPCRateCounter } from './rate-limit.ts';
@@ -66,9 +66,8 @@ export class IPCChannel implements IIPCChannel {
   private readonly onError: TIPCErrorHandler | undefined;
   private readonly logger = LoggerFactory.getLogger([IPCLogScopes.CHANNEL]);
   private readonly commandEntries = new Map<string, IIPCCommand>();
-  private readonly eventEntries = new Map<string, IIPCEvent>();
   private readonly commands = new Map<string, IIPCCommandBinding>();
-  private readonly listeners = new Map<string, Set<TIPCEventHandler>>();
+  private readonly listeners = new Map<string, Set<IIPCEventBinding>>();
   private readonly pending = new Map<string, IPendingCall>();
   private readonly serving = new Set<AbortController>();
   private readonly unsubscribe: () => void;
@@ -97,14 +96,9 @@ export class IPCChannel implements IIPCChannel {
     this.onError = opts.onError;
 
     const commandEntries = Object.values(opts.contract?.commands ?? {});
-    const eventEntries = Object.values(opts.contract?.events ?? {});
 
     for (const entry of commandEntries) {
       this.commandEntries.set(entry.command, entry);
-    }
-
-    for (const entry of eventEntries) {
-      this.eventEntries.set(entry.event, entry);
     }
 
     opts.commands?.commands.forEach((binding) => {
@@ -113,10 +107,6 @@ export class IPCChannel implements IIPCChannel {
     opts.commands?.events.forEach((bindings) => {
       for (const binding of bindings) {
         this.listen(binding);
-
-        if (binding.schema) {
-          this.eventEntries.set(binding.event, binding.schema);
-        }
       }
     });
 
@@ -239,18 +229,24 @@ export class IPCChannel implements IIPCChannel {
     this.transport.send({ message });
   }
 
-  /** Answers the function that removes the handler. */
-  listen(opts: IIPCListenOptions): () => void {
-    const { event, handler } = opts;
-    const handlers = this.listeners.get(event) ?? new Set<TIPCEventHandler>();
+  /**
+   * Listens to an event, given as its contract entry; answers the function that removes the handler. On the host,
+   * data the schema of the entry refuses does not reach the handler and goes to `onError`; a remote checks nothing.
+   */
+  listen<E extends IIPCEvent>(opts: IIPCListenOptions<E>): () => void;
+  listen(opts: IIPCEventBinding): () => void {
+    const { configs, handler } = opts;
+    const { event } = configs;
+    const listeners = this.listeners.get(event) ?? new Set<IIPCEventBinding>();
+    const listener = { configs, handler };
 
-    handlers.add(handler);
-    this.listeners.set(event, handlers);
+    listeners.add(listener);
+    this.listeners.set(event, listeners);
 
     return () => {
-      handlers.delete(handler);
+      listeners.delete(listener);
 
-      if (handlers.size === 0 && this.listeners.get(event) === handlers) {
+      if (listeners.size === 0 && this.listeners.get(event) === listeners) {
         this.listeners.delete(event);
       }
     };
@@ -541,13 +537,13 @@ export class IPCChannel implements IIPCChannel {
 
   /** Answers the checked data, or `undefined` once a failure went to `onError`. */
   private async checkEvent(opts: {
-    event: string;
+    configs: IIPCEvent;
     data: unknown;
   }): Promise<{ value: unknown } | undefined> {
-    const { event, data } = opts;
-    const schema = this.isValidating ? this.eventEntries.get(event)?.schema : undefined;
+    const { configs, data } = opts;
+    const { event, schema } = configs;
 
-    if (!schema) {
+    if (!this.isValidating) {
       return { value: data };
     }
 
@@ -613,21 +609,38 @@ export class IPCChannel implements IIPCChannel {
 
   private async dispatch(opts: { message: IIPCEmitMessage }): Promise<void> {
     const { event, data } = opts.message;
-    const handlers = this.listeners.get(event);
+    const listeners = this.listeners.get(event);
 
-    if (!handlers || handlers.size === 0) {
+    if (!listeners || listeners.size === 0) {
       return;
     }
 
-    const checked = await this.checkEvent({ event, data });
+    const checks = new Map<IIPCEvent, { value: unknown } | undefined>();
+    const waiting = [...listeners];
 
-    if (!checked || this.currentStatus !== IPCChannelStatuses.CONNECTED) {
+    for (const { configs } of waiting) {
+      if (checks.has(configs)) {
+        continue;
+      }
+
+      const checked = await this.checkEvent({ configs, data });
+
+      checks.set(configs, checked);
+    }
+
+    if (this.currentStatus !== IPCChannelStatuses.CONNECTED) {
       return;
     }
 
-    const targets = [...handlers];
+    const targets = [...listeners];
 
-    for (const handler of targets) {
+    for (const { configs, handler } of targets) {
+      const checked = checks.get(configs);
+
+      if (!checked) {
+        continue;
+      }
+
       Promise.resolve()
         .then(() => {
           return handler(this.eventContext({ event, value: checked.value }));

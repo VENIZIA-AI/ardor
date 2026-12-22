@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { useInventoryToShellChannel } from '#src/channel';
-import { ShellCommands, ShellEvents, ShellThemes, type TShellTheme } from 'foreign-host/contract';
+import { ShellCommands, ShellContract, ShellThemes, type TShellTheme } from 'foreign-host/contract';
 import { createPortal } from 'react-dom';
 
 export const Inventory = (props: { portalContainer: HTMLElement }) => {
@@ -12,7 +12,7 @@ export const Inventory = (props: { portalContainer: HTMLElement }) => {
 
   useEffect(() => {
     return channel.listen({
-      event: ShellEvents.THEME_CHANGED,
+      configs: ShellContract.events.THEME_CHANGED,
       handler: ({ req }) => {
         const data = req.valid('data');
         setTheme(data.mode);

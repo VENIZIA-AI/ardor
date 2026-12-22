@@ -11,9 +11,11 @@ import { IPCDescription } from '../../../foreign/ipc/contracts/description.ts';
 import {
   DirectIPCTransport,
   ForeignEvents,
+  IPCChannelHandle,
   IPCCloseReasons,
   IPCMessageTypes,
   IPCPortMessageTypes,
+  IPCServer,
 } from '../../../foreign/ipc/index.ts';
 import type { TIPCRateLimit } from '../../../foreign/ipc/index.ts';
 import { PortIPCTransport } from '../../../foreign/ipc/transports/port.transport.ts';
@@ -25,6 +27,7 @@ import {
   type IForeignRenderOptions,
   type TForeignHeartbeat,
 } from '../../../foreign/wire/index.ts';
+import { TestContract } from '../ipc/ipc.fixture.ts';
 import { flush, rejectionOf } from '../ipc/ipc.helper.ts';
 import { registerDom, unregisterDom } from '../support/dom.helper.ts';
 import { described } from '../support/mount.helper.ts';
@@ -221,6 +224,41 @@ describe('ForeignFrame.remote', () => {
 
     expect(fromHost).toEqual([{ type: IPCMessageTypes.INVOKE, id: '1', command: 'ping' }]);
     expect(fromFrame).toEqual([{ type: IPCMessageTypes.RESULT, id: '9', result: 'pong' }]);
+  });
+
+  test('an event of the frame with wrong data does not reach a listener of the shell', async () => {
+    const { frame, rendered, host } = startRender({ contractVersion: '1' });
+
+    sendFromFrame({ frame, data: CONNECT });
+    await rendered;
+
+    const refused: Array<string | undefined> = [];
+    const heard: string[] = [];
+    const server = new IPCServer({
+      onError: ({ event }) => {
+        refused.push(event);
+      },
+    });
+    const shell = new IPCChannelHandle<typeof TestContract, typeof TestContract>({
+      channel: server.connect({ remote: 'widgets', transport: host.parent, isFrame: true }),
+    });
+
+    shell.listen({
+      configs: TestContract.events.THEME_CHANGED,
+      handler: ({ req }) => {
+        heard.push(req.valid('data').mode);
+      },
+    });
+
+    const framePort = new PortIPCTransport({ port: portOf({ frame, index: 0 }) });
+    const { event } = TestContract.events.THEME_CHANGED;
+
+    framePort.send({ message: { type: IPCMessageTypes.EMIT, event, data: { mode: 1 } } });
+    framePort.send({ message: { type: IPCMessageTypes.EMIT, event, data: { mode: 'dark' } } });
+    await Bun.sleep(20);
+
+    expect(heard).toEqual(['dark']);
+    expect(refused).toEqual([event]);
   });
 
   test('relays a MessagePort the host transfers, so the frame can use it', async () => {

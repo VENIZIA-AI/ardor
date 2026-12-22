@@ -3,6 +3,7 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import {
   DirectIPCTransport,
   type IIPCCommand,
+  type IIPCEvent,
   IPCChannel,
   type TIPCRateLimit,
 } from '../../../foreign/ipc/index.ts';
@@ -22,6 +23,12 @@ const PING: IIPCCommand = {
       },
     },
   },
+};
+
+const TICK: IIPCEvent = {
+  event: 'tick',
+  description: 'A tick.',
+  schema: PING.response.schema,
 };
 
 const limit = (opts: { count: number; milliseconds?: number }): TIPCRateLimit => {
@@ -55,7 +62,7 @@ const open = (opts: { rateLimit?: TIPCRateLimit; commandLimit?: TIPCRateLimit })
     },
   });
   serving.listen({
-    event: 'tick',
+    configs: TICK,
     handler: ({ req }) => {
       const data = req.valid('data');
       received.push(data);
@@ -147,7 +154,7 @@ describe('the rate limit of a channel', () => {
 
     for (let index = 0; index < 5; index += 1) {
       calling.emit({
-        configs: { event: 'tick', description: 'A tick.', schema: PING.response.schema },
+        configs: TICK,
         data: index,
       });
     }

@@ -7,7 +7,7 @@ import {
   InventoryCommands,
   InventoryContract,
   ShellCommands,
-  ShellEvents,
+  ShellContract,
   ShellThemes,
   type TShellTheme,
 } from 'foreign-host/contract';
@@ -20,7 +20,7 @@ export const Notes = (props: { channel: Awaited<ReturnType<typeof ForeignFrame.c
 
   useEffect(() => {
     return channel.listen({
-      event: ShellEvents.THEME_CHANGED,
+      configs: ShellContract.events.THEME_CHANGED,
       handler: ({ req }) => {
         const data = req.valid('data');
         setTheme(data.mode);

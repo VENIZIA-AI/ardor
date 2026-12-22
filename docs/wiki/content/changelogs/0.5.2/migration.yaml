@@ -72,3 +72,13 @@ foreign-contract-description:
     steps:
       - 'Remove the `description` keys from your contracts, commands and events when you pin the four ARDOR packages back to 0.5.1; there a value typed as `IIPCContract`, `IIPCCommand` or `IIPCEvent` fails with TS2353 on an unknown `description`.'
   data: Nothing stored changes.
+
+foreign-listen-entry:
+  symbols: [IPCChannelHandle.listen, IPCChannel.listen, IIPCEventBinding, TIPCEventNames]
+  upgrade:
+    steps:
+      - 'Run `bun check` and change each `listen({ event: X.events.Y.event, handler })` it finds to `listen({ configs: X.events.Y, handler })`.'
+  downgrade:
+    steps:
+      - 'Pin the four ARDOR packages back to 0.5.1 and restore `event: X.events.Y.event` in each `listen` call.'
+  data: Nothing stored changes.
