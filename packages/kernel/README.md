@@ -1,36 +1,65 @@
-# @venizia/ardor-kernel
+<h1 align="center">
+  <a href="https://ardor.venizia.ai/references/">
+    <img src="https://ardor.venizia.ai/readme/ardor-kernel.webp" alt="@venizia/ardor-kernel - The core of ARDOR, with no React in it: container, network and runtime settings." width="100%">
+  </a>
+</h1>
 
-The isomorphic core of [ARDOR](https://github.com/VENIZIA-AI/ardor). No React, no react-admin - the
-layer a browser data client and a plain TypeScript consumer can both use.
+[![npm](https://img.shields.io/npm/v/@venizia/ardor-kernel.svg?style=flat-square&color=cb3837)](https://www.npmjs.com/package/@venizia/ardor-kernel) [![License: MIT](https://img.shields.io/badge/License-MIT-3DA639.svg?style=flat-square)](LICENSE.md) [![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6.svg?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+
+Some code of an admin console has nothing to do with React: calling the API, keeping the token, reading
+the settings of the server it runs on. Mixed into components, that code is hard to test and hard to
+use again.
+
+This package holds that part of [ARDOR](https://ardor.venizia.ai). It has no React and no react-admin in it, so a plain
+TypeScript project can use it too.
+
+> Building an admin console? Install
+> [`@venizia/ardor`](https://www.npmjs.com/package/@venizia/ardor) instead: it includes this package.
+
+## Install
 
 ```bash
-bun add @venizia/ardor-kernel @venizia/ignis-inversion @venizia/ignis-filter @venizia/ignis-helpers @venizia/ignis-kernel reflect-metadata
+bun add @venizia/ardor-kernel \
+  @venizia/ignis-inversion \
+  @venizia/ignis-filter \
+  @venizia/ignis-helpers \
+  @venizia/ignis-kernel \
+  reflect-metadata
 ```
 
-`@venizia/ignis-connectors` is an optional peer, needed only for `./repository`.
+## A first look
 
-`@venizia/ardor-kernel/testing` holds fakes of `ResizeObserver`, `IntersectionObserver`, `matchMedia`, `Storage` and `navigator.clipboard` for your tests; the main entry does not include them.
+One built app can run in every environment when it reads its settings at start:
 
-Most applications install [`@venizia/ardor`](https://www.npmjs.com/package/@venizia/ardor) instead,
-which re-exports this package.
+```typescript
+import { RuntimeConfig } from '@venizia/ardor-kernel';
+
+const url = RuntimeConfig.get({
+  key: 'VITE_API_URL',
+  defaultValue: '/api',
+});
+```
+
+`get` answers the value your server wrote into the page, or the default when there is none. See
+[runtime config](https://ardor.venizia.ai/references/runtime-config).
 
 ## What is in it
 
-| Area | Exports |
+| Part | What it does |
 |---|---|
-| Application | `AbstractArdorApplication` - an IGNIS inversion `Container` to extend with `getAppInfo()` and `bindContext()`. `BaseArdorApplication`, which also binds the default providers, lives in `@venizia/ardor-admin` and is exported from `@venizia/ardor` |
-| Services | `BaseService`, `DefaultAuthService`, `DefaultNetworkRequestService` |
-| Providers | `BaseProvider` |
-| Decorators | `api()` - logs and rethrows a failing API method; the IGNIS stereotypes it re-exports (`component`, `configuration`, `datasource`, `inject`, `injectable`, `model`, `provide`, `repository`, `service`) |
-| Bindings | `CoreBindings`, `LocalStorageKeys`, `BindingKey`, `BindingNamespaces` |
-| Constants | `RequestTypes`, `RequestBodyTypes`, `RequestCountData`, `Environments`, `App`, `StorageAreas`, `RequestChannel` |
-| Network | `RequestBodyEncoder`, `NetworkResponseReader`, `AuthRecoveryHelper`, `AuthTokenStore` (the fetch transport is IGNIS's `NativeFetchNetworkRequest`) |
-| Utilities | `BrowserFile.toDataURL` and `BrowserFile.save`, `RuntimeConfig.get` and `RuntimeConfig.getRequired` (with `RUNTIME_CONFIG_GLOBAL`, `RUNTIME_CONFIG_REQUIRED_CODE` and `RUNTIME_CONFIG_INVALID_CODE`), `BrowserStorage`, `BrowserClipboard`, `StorageCodec`; the earlier bare names are removed (`bun run ardor codemod namespace` moves your code) |
-| Types | `IdType`, `IStoredAuthUser`, `TValueOrPromise`, `TValueOf`, `TConstValue`, `TPaths`, `TFullPaths`, `ISendParams`, `IRequestPayload`, `IRestDataProviderOptions`, `IApplicationInfo`, ... |
+| [Application](https://ardor.venizia.ai/references/application) | `AbstractArdorApplication`: the container that builds your classes and hands them to each other |
+| [Services](https://ardor.venizia.ai/best-practices/services) | `BaseService`, and the default services for sign-in and requests |
+| [Decorators](https://ardor.venizia.ai/guides/core-concepts/dependency-injection) | `@service`, `@repository`, `@configuration`, `@provide`, `@inject` and more |
+| [Network](https://ardor.venizia.ai/references/network) | Bodies, responses, and one token refresh for many failed requests |
+| [Browser helpers](https://ardor.venizia.ai/references/browser-helpers) | `BrowserStorage`, `BrowserClipboard` and `BrowserFile` |
+| [Binding keys](https://ardor.venizia.ai/references/binding-keys) | `CoreBindings` and `LocalStorageKeys`: the names of what the container holds |
+| [Types](https://ardor.venizia.ai/references/types) | Options, request and response types |
 
-## License
+Two more imports: `@venizia/ardor-kernel/repository` reads an API through
+[repositories](https://ardor.venizia.ai/references/repository) and needs `@venizia/ignis-connectors`;
+`@venizia/ardor-kernel/testing` has [fakes of browser APIs](https://ardor.venizia.ai/references/testing) for your tests.
 
-MIT - see [LICENSE.md](./LICENSE.md).
+MIT licensed - see [LICENSE.md](LICENSE.md).
 
 ---
 

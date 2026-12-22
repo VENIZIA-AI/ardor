@@ -1,7 +1,7 @@
 {
   "name": "@venizia/ardor-react",
   "version": "0.5.2-3",
-  "description": "ARDOR React bindings - the application context, the injectable and logger hooks that read it, typed Redux hook factories, and the framework-agnostic UI hooks (debounce, autosave, confirm, clipboard, element size, window dimensions). No react-admin.",
+  "description": "React hooks that read the services of an ARDOR application, and hooks for everyday screen work.",
   "keywords": [
     "ardor",
     "ardor-react",
