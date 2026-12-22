@@ -76,6 +76,7 @@ export class ForeignHostNavigation {
     );
     this.navigateShell = opts.navigate;
     this.location = opts.location;
+    globalThis.addEventListener('popstate', this.undo);
 
     const readPath = (): string => {
       return this.path;
@@ -155,7 +156,28 @@ export class ForeignHostNavigation {
   close(): void {
     this.isClosed = true;
     this.listeners.clear();
+    globalThis.removeEventListener('popstate', this.undo);
   }
+
+  /**
+   * Back takes a move away that the shell has not rendered. The shell may then render nothing, or the location object
+   * of before, so only the address bar tells.
+   */
+  private readonly undo = (): void => {
+    const index = this.moves.findIndex((move) => {
+      return move.href === globalThis.location.href;
+    });
+
+    if (index < 0 || !this.isOnAddressBar) {
+      return;
+    }
+
+    this.moves = this.moves.slice(0, index);
+
+    if (this.moves.length === 0) {
+      this.publish();
+    }
+  };
 
   private publish(): void {
     const { path } = this;

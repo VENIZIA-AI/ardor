@@ -26,6 +26,8 @@ import { E2EServers } from './servers.ts';
 const { SAME_BUILD_DIR, SAME_BUILD_URL, SERVER_TIMEOUT } = E2EServers;
 const TEST_TIMEOUT = 60_000;
 const STEP_TIMEOUT = 5000;
+/** Back lands before the shell's render in most rounds, not in all, so one round proves little. */
+const BACK_ROUNDS = 20;
 const ENGINE = E2EEngine.NAME;
 
 let pageErrors: string[] = [];
@@ -294,6 +296,45 @@ describe(`same-build modules under a hash shell in ${ENGINE}`, () => {
       await expectScreen({ label: 'Forward to the item', screen: item });
       await page.goForward();
       await expectScreen({ label: 'Forward to the list', screen: list });
+    },
+    TEST_TIMEOUT,
+  );
+
+  test(
+    'Back right after a link of a module, before the shell shows the move, leaves the module on the first screen',
+    async () => {
+      const list: IScreen = {
+        route: '/merchant/m-1/inventory',
+        module: { name: 'inventory', heading: 'Inventory list', mounts: 1 },
+      };
+
+      await open(list.route);
+      await expectScreen({ label: 'list', screen: list });
+
+      for (let round = 1; round <= BACK_ROUNDS; round += 1) {
+        const box = await page.getByRole('link', { name: 'Open item 3' }).boundingBox();
+
+        if (!box) {
+          throw new Error(`round ${round}: the link has no place on the page`);
+        }
+
+        // The mouse and not `click()`, which waits for the navigation: Back has to come before the shell renders it.
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await page.evaluate(() => {
+          history.back();
+        });
+
+        await expectScreen({ label: `round ${round}`, screen: list });
+      }
+
+      await page.getByRole('link', { name: 'Open item 3' }).click();
+      await expectScreen({
+        label: 'a link after the rounds',
+        screen: {
+          route: '/merchant/m-1/inventory/items/3',
+          module: { name: 'inventory', heading: 'Inventory item 3', mounts: 1 },
+        },
+      });
     },
     TEST_TIMEOUT,
   );
