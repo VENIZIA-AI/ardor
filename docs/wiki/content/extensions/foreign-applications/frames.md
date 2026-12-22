@@ -127,8 +127,8 @@ You need this only when you write the sync by hand:
 | Event | Direction | What the host does |
 |---|---|---|
 | `ROUTE` `{ path }` | frame to host | Writes one history entry under the remote's `basePath`. |
-| `NAVIGATE` `{ path }` | host to frame | Sent on Back, Forward and when the page says `READY`. The page moves to `path`. |
-| `READY` `{}` | frame to host | The page listens for `NAVIGATE`. The host replies with the page of the address bar. |
+| `NAVIGATE` `{ path }` | host to frame | Sent on Back and Forward, and after `READY` when the address bar is not on the remote's first page (`/`). The page moves to `path`. |
+| `READY` `{}` | frame to host | The page listens for `NAVIGATE`. If the address bar is not on the remote's first page, the host replies with that page. |
 | `RESIZE` `{ height }` | frame to host | Sets the height of the `<iframe>` in pixels. |
 | `ERROR` `{ message }` | frame to host | Logs the message. |
 
@@ -138,10 +138,10 @@ The shell does not trust a path that comes from a frame:
 
 - It must start with one `/`, have at most 2048 characters, and contain no query, no `#`, no `..` and no control characters. Any other path is dropped.
 - Quick route changes are folded together, so a page cannot fill the Back button.
-- `RESIZE` accepts any height. To limit a page, set `iframe: { style: { maxHeight: '2000px' } }`.
+- `RESIZE` accepts any positive, finite height. To limit a page, set `iframe: { style: { maxHeight: '2000px' } }`.
 - If the browser refuses to write the address, the shell tries again a second later.
 
-## The ARDOR shell in a frame
+## An ARDOR app in a frame
 
 An `ArdorApplication` can be the framed page. It makes its own router only when there is none above it, so give it the memory router yourself and pass the same one to `syncRoute`:
 

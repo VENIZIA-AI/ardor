@@ -127,4 +127,4 @@ The one case that is an error: a time that is not valid. `checkLeave` then rejec
 ## Good to know
 
 - **Closing the browser tab is different.** The browser does not wait for an answer from a remote. Use `beforeunload` in the remote for that.
-- **Use `canLeave` or a controller, not both.** Behind the scenes `canLeave` answers the command `ForeignCommands.CHECK_LEAVE`. If a controller of yours serves the same command, the last one registered wins.
+- **Use `canLeave` or a controller, not both.** Behind the scenes `canLeave` answers the command `ForeignCommands.CHECK_LEAVE`. If a controller of yours serves the same command, the controller wins and `canLeave` is never asked, because ARDOR registers it after `canLeave`. The same holds in a framed page: `ForeignFrame.connect` registers `canLeave` before your page can serve anything.

@@ -36,7 +36,12 @@ A time is an `IDuration`, such as `{ value: 30, unit: DurationUnits.SECOND }`.
 
 **Over the rate limit?** A call gets `429 ipc.rate_limited` and an event is dropped. Each frame has its own count, so one cannot slow down another. You can set the limit for all (`IPCComponent`), for one remote (its entry) or for one command (its contract). The closest one wins.
 
-**A wrong value** reaches you as `502 foreign.list_unreadable`, because the list could not be read. The reason is in `cause`, or in the `message` for `timeout`, `leaveTimeout` and `rateLimit`. Outside the list function, `ForeignFrame.remote` throws at once: `foreign.option_invalid` for a wrong time, `foreign.list_unreadable` for a wrong `url`.
+**A wrong value** is found at one of two moments:
+
+- `ForeignFrame.remote` checks `connectTimeout`, `history.pushInterval`, the heartbeat times and `url` when you call it.
+- It only passes on `timeout`, `leaveTimeout` and `rateLimit`. They are checked when the list is read.
+
+Inside the list function, both reach you as `502 foreign.list_unreadable`. The reason is in `cause` for the first group, and in the `message` for the second. Outside the list function, `ForeignFrame.remote` throws at once: `foreign.option_invalid` for a wrong time, `foreign.list_unreadable` for a wrong `url`.
 
 ### iframe
 
@@ -109,7 +114,7 @@ The entry wins, so `{ use: false }` there turns it off for one frame.
 | `interval` | 30 seconds | Time between two questions |
 | `timeout` | Three times `interval` | How long without an answer until the frame counts as lost. Not below `interval` |
 
-The number of questions is `timeout` divided by `interval`, rounded up, and at least two. One answer starts the count again.
+The number of questions is `timeout` divided by `interval`, rounded up, and at least two. So with `timeout` equal to `interval`, the shell still waits for two unanswered questions, and closes the frame one interval later than `timeout`. One answer starts the count again.
 
 **When a frame is lost:**
 
