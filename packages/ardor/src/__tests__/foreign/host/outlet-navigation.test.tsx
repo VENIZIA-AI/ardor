@@ -584,6 +584,21 @@ describe('ForeignOutlet with the location and navigate of the shell', () => {
     },
   );
 
+  test('the module goes to /b and back at once: a shell link to /b still moves the module', async () => {
+    const { shell, module, run } = await open({ start: '/m/1/items' });
+
+    await run(async () => {
+      await module.navigate('/b');
+      await module.navigate('/items');
+    });
+    await run(() => {
+      return shell.navigate('/m/1/b');
+    });
+
+    expect(pathOf(shell)).toBe('/m/1/b');
+    expect(pathOf(module)).toBe('/m/1/b');
+  });
+
   test('a base path that is not encoded, as useParams gives it, still matches the address bar', async () => {
     const { shell, module, seen, run } = await open({
       basePath: '/m/café 1',
@@ -846,7 +861,8 @@ describe('ForeignHostNavigation: moves in an exact order', () => {
       }
     };
 
-    const host = new ForeignHostNavigation({ basePath: '/m/1', location: at('/items'), navigate });
+    const location = at('/items');
+    const host = new ForeignHostNavigation({ basePath: '/m/1', location, navigate });
 
     return {
       shell,
@@ -858,6 +874,9 @@ describe('ForeignHostNavigation: moves in an exact order', () => {
       },
       render: (path: string) => {
         host.update({ location: at(path), navigate });
+      },
+      renderAgain: () => {
+        host.update({ location, navigate });
       },
     };
   };
@@ -888,6 +907,53 @@ describe('ForeignHostNavigation: moves in an exact order', () => {
     render('/b');
 
     expect(shell.told).toEqual(['/b']);
+  });
+
+  test('the module goes /b and back at once and the shell renders only the end: a later link to /b is told', () => {
+    const { shell, navigation, listen, render } = start();
+
+    listen();
+    navigation.navigate({ path: '/b' });
+    navigation.navigate({ path: '/items' });
+    render('/items');
+    render('/b');
+
+    expect(shell.told).toEqual(['/b']);
+  });
+
+  test('the module goes /b and back at once: a refused shell link goes back to the last of the two entries', () => {
+    const entry = { index: 0 };
+
+    Object.defineProperty(globalThis, 'navigation', {
+      configurable: true,
+      value: { currentEntry: entry },
+    });
+
+    const { shell, navigation, listen, render } = start();
+
+    listen();
+    entry.index = 1;
+    navigation.navigate({ path: '/b' });
+    entry.index = 2;
+    navigation.navigate({ path: '/items' });
+    render('/items');
+    entry.index = 3;
+    render('/c');
+    navigation.navigate({ path: '/items', isReplace: true });
+
+    expect(shell.moves.at(-1)).toBe(-1);
+  });
+
+  test('a render with the old location says nothing about the moves on their way', () => {
+    const { shell, navigation, listen, render, renderAgain } = start();
+
+    listen();
+    navigation.navigate({ path: '/b' });
+    navigation.navigate({ path: '/items' });
+    renderAgain();
+    render('/b');
+
+    expect(shell.told).toEqual([]);
   });
 
   test('a refused move after one the shell still renders sends the module to that one only', async () => {

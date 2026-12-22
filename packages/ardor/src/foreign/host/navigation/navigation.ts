@@ -25,6 +25,8 @@ export class ForeignHostNavigation {
   private readonly base: string;
   private readonly listeners = new Set<(opts: { path: string }) => void>();
   private navigateShell: IForeignNavigate;
+  /** What the shell rendered last: a router gives a new object for each navigation. */
+  private location: IForeignLocation;
   /** The path the shell shows. */
   private path: string;
   /** The path the remote said it is on. */
@@ -61,6 +63,7 @@ export class ForeignHostNavigation {
       new URL(opts.location.pathname, globalThis.location.origin).pathname,
     );
     this.navigateShell = opts.navigate;
+    this.location = opts.location;
 
     const readPath = (): string => {
       return this.path;
@@ -87,9 +90,16 @@ export class ForeignHostNavigation {
   update(opts: IForeignHostRoute): void {
     this.navigateShell = opts.navigate;
 
+    const isNavigated = opts.location !== this.location;
+
+    this.location = opts.location;
+
     const path = ForeignPath.split({ base: this.base, location: opts.location })?.path;
 
-    if (path === undefined || path === this.path) {
+    // The remote can move away and back before the shell renders: the end of its moves is then the path of before.
+    const isEndOfMoves = isNavigated && path === this.moves.at(-1)?.path;
+
+    if (path === undefined || (path === this.path && !isEndOfMoves)) {
       return;
     }
 
