@@ -1263,6 +1263,14 @@ describe('ForeignHostNavigation: moves in an exact order', () => {
       leave: () => {
         host.update({ location: { pathname: '/login', search: '' }, navigate });
       },
+      /** The browser goes back to an entry before the shell renders it. */
+      back: (path: string) => {
+        globalThis.history.replaceState(null, '', `/m/1${path}`);
+        globalThis.dispatchEvent(new PopStateEvent('popstate'));
+      },
+      close: () => {
+        host.close();
+      },
       renderAgain: () => {
         host.update({ location, navigate });
       },
@@ -1376,6 +1384,57 @@ describe('ForeignHostNavigation: moves in an exact order', () => {
     render('/items');
 
     expect(shell.told).toEqual(['/x', '/items']);
+  });
+
+  test('the shell moves back before it renders the move of the module: the module is told', () => {
+    const { shell, navigation, listen, render } = start();
+
+    listen();
+    navigation.navigate({ path: '/a' });
+    render('/items');
+    expect(shell.told).toEqual(['/items']);
+
+    navigation.navigate({ path: '/items' });
+    render('/a');
+    expect(shell.told).toEqual(['/items', '/a']);
+  });
+
+  test('Back takes away a move the shell never rendered: the module is told, also without a render', () => {
+    const { shell, navigation, listen, renderAgain, back } = start();
+
+    listen();
+    navigation.navigate({ path: '/a' });
+    back('/items');
+    expect(shell.told).toEqual(['/items']);
+
+    navigation.navigate({ path: '/items' });
+    renderAgain();
+    expect(shell.told).toEqual(['/items']);
+    expect(shell.moves).toEqual(['/m/1/a']);
+  });
+
+  test('Back takes away the last of two moves the shell did not render: the module goes to the first', () => {
+    const { shell, navigation, listen, render, back } = start();
+
+    listen();
+    navigation.navigate({ path: '/a' });
+    navigation.navigate({ path: '/b' });
+    back('/a');
+    expect(shell.told).toEqual([]);
+
+    render('/a');
+    expect(shell.told).toEqual(['/a']);
+  });
+
+  test('Back after the outlet closed tells the module nothing', () => {
+    const { shell, navigation, listen, back, close } = start();
+
+    listen();
+    navigation.navigate({ path: '/a' });
+    close();
+    back('/items');
+
+    expect(shell.told).toEqual([]);
   });
 
   test('a render with the old location says nothing about the moves on their way', () => {

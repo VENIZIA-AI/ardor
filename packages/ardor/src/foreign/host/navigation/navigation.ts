@@ -76,6 +76,7 @@ export class ForeignHostNavigation {
     );
     this.navigateShell = opts.navigate;
     this.location = opts.location;
+    globalThis.addEventListener('popstate', this.undo);
 
     const readPath = (): string => {
       return this.path;
@@ -125,9 +126,10 @@ export class ForeignHostNavigation {
       this.entry = globalThis.navigation?.currentEntry?.id;
     }
 
-    // The path of before is news when the remote moved away and back, or when the shell opened it in a new entry.
+    // The path of before is news when the remote moved away and back, when the shell opened it in a new entry, or when
+    // the shell came back to it before it rendered a move of the remote.
     const isNews =
-      isNavigated && !this.unanswered && path === (this.moves.at(-1)?.path ?? this.remotePath);
+      isNavigated && !this.unanswered && (this.moves.length > 0 || path === this.remotePath);
 
     if (path === this.path && !isNews) {
       return;
@@ -154,7 +156,28 @@ export class ForeignHostNavigation {
   close(): void {
     this.isClosed = true;
     this.listeners.clear();
+    globalThis.removeEventListener('popstate', this.undo);
   }
+
+  /**
+   * Back takes a move away that the shell has not rendered. The shell may then render nothing, or the location object
+   * of before, so only the address bar tells.
+   */
+  private readonly undo = (): void => {
+    const index = this.moves.findIndex((move) => {
+      return move.href === globalThis.location.href;
+    });
+
+    if (index < 0 || !this.isOnAddressBar) {
+      return;
+    }
+
+    this.moves = this.moves.slice(0, index);
+
+    if (this.moves.length === 0) {
+      this.publish();
+    }
+  };
 
   private publish(): void {
     const { path } = this;

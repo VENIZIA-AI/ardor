@@ -237,7 +237,7 @@
         "typescript",
         "vite"
       ],
-      "limit": "9710 B"
+      "limit": "9780 B"
     },
     {
       "path": "dist/foreign/federation/index.js",
