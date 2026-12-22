@@ -423,7 +423,7 @@
     },
     "packages/react": {
       "name": "@venizia/ardor-react",
-      "version": "0.5.2-2",
+      "version": "0.5.2-3",
       "dependencies": {
         "@venizia/ardor-kernel": "workspace:*",
       },
