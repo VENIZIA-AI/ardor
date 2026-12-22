@@ -1,12 +1,18 @@
-# foreign-svelte-remote
+<h1 align="center">
+  <a href="https://ardor.venizia.ai/extensions/foreign-applications/">
+    <img src="../../docs/wiki/content/public/readme/example-foreign-svelte-remote.webp" alt="Foreign Svelte remote - A Svelte 5 app inside an ARDOR shell, with no bridge package." width="100%">
+  </a>
+</h1>
 
 A remote written in Svelte 5 and loaded over Module Federation. It uses no React and no bridge: the entry is
 `@venizia/ardor/remote`, which has no React in it. The host loads it as the remote `tally`.
 
+## Run it
+
 ```bash
-bun install && make build    # from the repository root: the examples run on the built packages
+bun install && make build    # once, from the repository root
 cd examples/foreign-svelte-remote
-bun run server:dev           # Vite dev on :5176; the host loads http://localhost:5176/mf-manifest.json
+bun run server:dev           # Vite dev on :5176
 bun run compile              # or build dist/, then
 bun run preview              # serve it on :5176
 bun run test                 # builds the remote and checks the manifest and the scoped CSS
@@ -15,6 +21,8 @@ bun run test                 # builds the remote and checks the manifest and the
 Start the React remote on :5174 too, then the host (see the host's README), and press "Show the Svelte remote". The
 browser test of the pair (`make e2e-svelte`, one engine at a time: `E2E_ENGINE=chrome|chromium|msedge|firefox|webkit`)
 starts all three servers itself.
+
+## What it shows
 
 | File | What it shows |
 | --- | --- |
@@ -26,7 +34,6 @@ starts all three servers itself.
 | `src/__tests__/build.test.ts` | The real build: the manifest and every CSS rule inside `@scope` |
 
 ---
-
 
 <p align="center">
   <a href="https://venizia.ai">

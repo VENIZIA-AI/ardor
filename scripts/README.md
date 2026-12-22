@@ -1,4 +1,8 @@
-# scripts/
+<h1 align="center">
+  <a href="https://ardor.venizia.ai">
+    <img src="../docs/wiki/content/public/readme/ardor-scripts.webp" alt="ARDOR scripts - Release, preset, browser test and check tooling of this repository." width="100%">
+  </a>
+</h1>
 
 Root tooling of the ARDOR monorepo, grouped by purpose. Each group keeps its tests in its own
 `__tests__/`. `scripts/tsconfig.json` type-checks all of it (`make lint-scripts`). The wiki's own
@@ -39,3 +43,16 @@ controls that run the engines on fixtures. `make test-scripts` runs the `__tests
 `checks/`. The tests of `checks/purity/` run under `make purity-test`. The test of the preset's entrypoint script
 (`preset/__tests__/runtime-config-entrypoint.test.ts`) and the manifest check
 (`release/__tests__/sibling-versions.test.ts`) sit with the group they protect.
+
+---
+
+<p align="center">
+  <a href="https://venizia.ai">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://venizia.ai/assets/logo-white.svg">
+      <img src="https://venizia.ai/assets/logo.svg" alt="VENIZIA" height="28">
+    </picture>
+  </a>
+  <br>
+  <sub>ARDOR is built and maintained by <a href="https://venizia.ai">VENIZIA</a>.</sub>
+</p>

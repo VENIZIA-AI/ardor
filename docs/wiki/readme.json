@@ -1,0 +1,113 @@
+{
+  "name": "ARDOR",
+  "logo": "docs/wiki/content/public/logo.svg",
+  "output": "docs/wiki/content/public/readme",
+  "accent": "#6FD3FF",
+  "glow": [0, 145, 234],
+  "pictures": {
+    "ardor": {
+      "layout": "large",
+      "tagline": "Admin console framework",
+      "headline": ["Shape your admin panels.", "ARDOR tempers the surface."],
+      "words": ["React", "react-admin", "IGNIS container", "i18n", "Foreign apps"],
+      "sample": {
+        "title": "admin.configuration.ts",
+        "lines": [
+          "{{k:@configuration}}()",
+          "{{k:export class}} {{f:AdminConfiguration}} {",
+          "  {{k:@provide}}({ key: CoreBindings",
+          "    .{{f:REST_DATA_PROVIDER_OPTIONS}} })",
+          "  {{f:restDataProviderOptions}}() {",
+          "    {{k:return}} { url: {{s:'/api'}} };",
+          "  }",
+          "}"
+        ]
+      }
+    },
+    "ardor-umbrella": {
+      "layout": "slim",
+      "title": "@venizia/ardor",
+      "line": "Build an admin console from classes: data, sign-in and languages are wired for you."
+    },
+    "ardor-kernel": {
+      "layout": "slim",
+      "title": "@venizia/ardor-kernel",
+      "line": "The core of ARDOR, with no React in it: container, network and runtime settings."
+    },
+    "ardor-react": {
+      "layout": "slim",
+      "title": "@venizia/ardor-react",
+      "line": "React hooks that read your services, and hooks for everyday screens."
+    },
+    "ardor-admin": {
+      "layout": "slim",
+      "title": "@venizia/ardor-admin",
+      "line": "Connects react-admin to your REST API, your sign-in and your languages."
+    },
+    "ardor-wiki": {
+      "layout": "slim",
+      "title": "ARDOR documentation",
+      "line": "The source of ardor.venizia.ai: guides, references and changelogs."
+    },
+    "ardor-scripts": {
+      "layout": "slim",
+      "title": "ARDOR scripts",
+      "line": "Release, preset, browser test and check tooling of this repository."
+    },
+    "examples": {
+      "layout": "slim",
+      "title": "ARDOR examples",
+      "line": "Runnable projects, from one list page to apps inside apps."
+    },
+    "example-5-mins-qs": {
+      "layout": "slim",
+      "title": "5-minute quickstart",
+      "line": "Sign-in, a product list and a repository, against a stub API."
+    },
+    "example-shell": {
+      "layout": "slim",
+      "title": "Shell with feature packages",
+      "line": "Two features in one shell, with a menu that follows the role."
+    },
+    "example-ipc-data-provider": {
+      "layout": "slim",
+      "title": "IPC data provider",
+      "line": "The react-admin data calls over a transport that is not HTTP."
+    },
+    "example-foreign-host": {
+      "layout": "slim",
+      "title": "Foreign host",
+      "line": "A shell that loads another ARDOR app and talks to it."
+    },
+    "example-foreign-remote": {
+      "layout": "slim",
+      "title": "Foreign remote",
+      "line": "An ARDOR app that runs inside another one, with its CSS kept to itself."
+    },
+    "example-foreign-same-build": {
+      "layout": "slim",
+      "title": "Foreign apps in one build",
+      "line": "Three modules in one bundle, each with a router of its own."
+    },
+    "example-foreign-vue-remote": {
+      "layout": "slim",
+      "title": "Foreign Vue remote",
+      "line": "A Vue 3 app inside an ARDOR shell, with no bridge package."
+    },
+    "example-foreign-svelte-remote": {
+      "layout": "slim",
+      "title": "Foreign Svelte remote",
+      "line": "A Svelte 5 app inside an ARDOR shell, with no bridge package."
+    },
+    "example-foreign-preact-remote": {
+      "layout": "slim",
+      "title": "Foreign Preact remote",
+      "line": "A Preact app inside an ARDOR shell, with no bridge package."
+    },
+    "example-foreign-next-app": {
+      "layout": "slim",
+      "title": "Foreign Next.js app",
+      "line": "A Next.js app in a frame, its routes kept in step with the shell."
+    }
+  }
+}
