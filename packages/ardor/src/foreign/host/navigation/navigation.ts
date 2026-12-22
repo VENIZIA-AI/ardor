@@ -14,12 +14,12 @@ export interface IForeignHostNavigationOptions extends IForeignHostRoute {
   basePath: string;
 }
 
-/** The steps from the entry of the browser history the page is on to the one with `key`; 0 when it is not there. */
-const stepsTo = (key: string | undefined): number => {
+/** The steps from the entry of the browser history the page is on to the one with `id`; 0 when it is gone or was replaced. */
+const stepsTo = (id: string | undefined): number => {
   const { navigation } = globalThis;
 
   const entry = navigation?.entries().find((candidate) => {
-    return candidate.key === key;
+    return candidate.id === id;
   });
 
   return entry && navigation?.currentEntry ? entry.index - navigation.currentEntry.index : 0;
@@ -37,8 +37,12 @@ export class ForeignHostNavigation {
   private path: string;
   /** The path the remote said it is on. */
   private remotePath: string;
-  /** The last path both were on, and the key of its history entry (absent without the Navigation API). */
-  private agreed: { path: string; key: string | undefined };
+  /** The id of the history entry `path` was rendered with; absent without the Navigation API. */
+  private entry: string | undefined;
+  /** The shell shows a page that is not under the base path. */
+  private isOutside: boolean;
+  /** The last path both were on, and its history entry when it has one. */
+  private agreed: { path: string; entry: string | undefined };
   /** The moves of the remote the shell has neither rendered nor refused, oldest first; `href` is the address before. */
   private moves = new Array<{ path: string; href: string }>();
   /** The last move that was taken for a refused one. */
@@ -64,7 +68,9 @@ export class ForeignHostNavigation {
     this.base = start?.base ?? base;
     this.path = start?.path ?? '/';
     this.remotePath = this.path;
-    this.agreed = { path: this.path, key: globalThis.navigation?.currentEntry?.key };
+    this.entry = start && globalThis.navigation?.currentEntry?.id;
+    this.isOutside = !start;
+    this.agreed = { path: this.path, entry: this.entry };
     this.isOnAddressBar = globalThis.location.href.includes(
       new URL(opts.location.pathname, globalThis.location.origin).pathname,
     );
@@ -102,15 +108,21 @@ export class ForeignHostNavigation {
 
     const path = ForeignPath.split({ base: this.base, location: opts.location })?.path;
 
+    this.isOutside = path === undefined;
+
     // The shell is elsewhere with the remote still mounted: the next path under the base is a move of its own.
     if (path === undefined) {
       this.moves = [];
 
       if (!this.unanswered) {
-        this.path = this.remotePath;
+        this.stand();
       }
 
       return;
+    }
+
+    if (isNavigated) {
+      this.entry = globalThis.navigation?.currentEntry?.id;
     }
 
     // The path of before is news when the remote moved away and back, or when the shell opened it in a new entry.
@@ -175,6 +187,12 @@ export class ForeignHostNavigation {
     this.remotePath = path;
     this.unanswered = undefined;
 
+    if (this.isOutside) {
+      this.stand();
+
+      return;
+    }
+
     if (path === (pending?.path ?? this.path)) {
       if (!pending) {
         this.agree();
@@ -191,7 +209,7 @@ export class ForeignHostNavigation {
     }
 
     const isRefusal = !pending && path === this.agreed.path;
-    const steps = isRefusal ? stepsTo(this.agreed.key) : 0;
+    const steps = isRefusal ? stepsTo(this.agreed.entry) : 0;
 
     if (steps !== 0) {
       this.navigateShell(steps);
@@ -239,7 +257,17 @@ export class ForeignHostNavigation {
       });
   }
 
+  /** Agrees on the path of the remote while the shell is elsewhere: only a path the shell rendered has an entry. */
+  private stand(): void {
+    if (this.path !== this.remotePath) {
+      this.path = this.remotePath;
+      this.entry = undefined;
+    }
+
+    this.agree();
+  }
+
   private agree(): void {
-    this.agreed = { path: this.path, key: globalThis.navigation?.currentEntry?.key };
+    this.agreed = { path: this.path, entry: this.entry };
   }
 }
