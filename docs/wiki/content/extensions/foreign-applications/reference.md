@@ -1,13 +1,22 @@
 ---
 title: Foreign applications reference
-description: Defaults, fixed values, error codes and what is not built for foreign applications.
+description: Look up a default, a limit or an error code of foreign applications.
 ---
 
 # Foreign applications reference
 
+A page to look things up, not to read from top to bottom. New here? Start with the [overview](./index).
+
+| I have | Go to |
+|---|---|
+| An error code | [Error codes](#error-codes) |
+| A question about a default | [Defaults](#defaults) |
+| Something I cannot change | [Fixed values](#fixed-values) |
+| A name, and need its import path | [Exports](#grant-scope-and-tunnel-exports) |
+
 ## Defaults
 
-Use this page to look up defaults, fixed limits, error codes and what is not built. You can change every default below. A duration option is an `IDuration` (`{ value, unit }`) that is finite, above zero (zero or more for `pushInterval`) and at most 2147483647 milliseconds, about 24 days. That is the longest delay a browser timer takes, and a longer one would fire at once, so ARDOR refuses it with `foreign.option_invalid`.
+You can change all of these. A time is an `IDuration` (`{ value, unit }`) above zero and at most about 24 days, the longest a browser timer can wait. Anything else is refused with `foreign.option_invalid`. Only `pushInterval` may be zero.
 
 | What | Default | Option | Set at |
 |---|---|---|---|
@@ -26,7 +35,7 @@ Use this page to look up defaults, fixed limits, error codes and what is not bui
 | Frame without an origin | `false` (off) | `isFullyIsolated` | `ForeignFrame.remote` |
 | Heartbeat of a frame | off | `heartbeat` | `ForeignComponent`, `ForeignFrame.remote` (the entry wins) |
 | Heartbeat interval | 30 seconds | `heartbeat.interval` | as `heartbeat` |
-| Heartbeat timeout | 90 seconds (three intervals) | `heartbeat.timeout` | as `heartbeat` |
+| Heartbeat timeout | Three times the interval (90 seconds) | `heartbeat.timeout` | as `heartbeat` |
 | Serve `foreign.describe` on host channels | `{ use: true }` (on) | `describe` | `IPCComponent`, `IPCServer` |
 | Let frames read other remotes in `foreign.describe` | `false` (off) | `describe.canFrameSeeRemotes` | `IPCComponent`, `IPCServer` |
 | Max size of a remote's contract at load | 1 MiB (bytes of JSON text) | `describe.maxSize` | `IPCComponent`, `IPCServer` |
@@ -36,6 +45,8 @@ Use this page to look up defaults, fixed limits, error codes and what is not bui
 | Let framed pages open or take tunnels | `false` (off; `403` before lookup) | `canFrameTunnel` | `IPCTunnels.with({ canFrameTunnel })` |
 
 ## Fixed values
+
+You cannot change these. The last column says why.
 
 | What | Value | Why |
 |---|---|---|
@@ -48,16 +59,16 @@ Use this page to look up defaults, fixed limits, error codes and what is not bui
 | Text of a frame's error in the host's log | 1000 characters, no control characters | A frame cannot forge a log line or fill the log. |
 | The origin of a frame's `url` | Never the host's | A page on the host's origin escapes the sandbox. |
 | Built-in discovery command | `foreign.describe` (`ForeignCommands.DESCRIBE`) | Fixed wire name served by the host to remotes, beside `foreign.check_leave`. |
-| Built-in tunnel commands | `foreign.tunnel`, `foreign.tunnel_offer`, `foreign.tunnel_close` (`IPCTunnelNames`) | Fixed wire names used by the shell and remotes to open and close tunnels. Over a frame's wire the tunnel's port crosses in an explicit transfer list set by these two built-ins only; nothing scans args or results. |
+| Built-in tunnel commands | `foreign.tunnel`, `foreign.tunnel_offer`, `foreign.tunnel_close` (`IPCTunnelNames`) | The shell and the remotes use these names to open and close a tunnel. |
 
 ## Error codes
 
-Errors carry a `normalized.code`. They cross the [channel](./ipc) with their code and text.
+Read the code from `error.normalized.code`. The first half tells you where to look: `foreign.` is about opening a remote, `ipc.` is about a call. An error keeps its code when it travels over the [channel](./ipc).
 
 | Code | Status | When |
 |---|---|---|
 | `foreign.remote_unknown` | 404 | The name is not in the list |
-| `foreign.list_unreadable` | 502 | The list function throws or returns a bad entry; `cause` holds the first error |
+| `foreign.list_unreadable` | 502 | The list function throws (`cause` holds its error) or returns a bad entry (the message names it) |
 | `foreign.load_failed` | 502 | Every try to load the remote failed; `cause` holds the last error |
 | `foreign.provider_invalid` | 502 | The module exports no function, or the function returns no `{ render, destroy }` |
 | `foreign.contract_mismatch` | 409 | The remote states another `contract.version` (or none) than its list entry's `contractVersion` |
@@ -73,11 +84,11 @@ Errors carry a `normalized.code`. They cross the [channel](./ipc) with their cod
 | `foreign.application_not_mounted` | 409 | An unmount while the application is not mounted |
 | `ipc.channel_closed` | 503 | The channel is closed, or closes while a call waits |
 | `ipc.command_unknown` | 501 | No handler serves the command |
-| `ipc.command_forbidden` | 403 | The remote is not granted the `scope` of the command, or a tunnel is denied (no matching grant, unscoped command on a tunnel, frame with `canFrameTunnel` off, or callee without `tunnel`) |
-| `ipc.handler_failed` | 500 | The handler threw. The caller gets a fixed text, never the handler's |
+| `ipc.command_forbidden` | 403 | The caller is not granted the `scope`, or a [tunnel was refused](./tunnels#if-it-does-not-open) |
+| `ipc.handler_failed` | 500 | The handler threw. The caller gets a fixed text; the real error goes to `onError` |
 | `ipc.timeout` | 504 | No answer in time |
 | `ipc.cancelled` | 499 | The `signal` of the call aborted |
-| `ipc.invalid` | 422 | Args or event data do not match their schema (a remote checks args only), a tunnel result fails its response schema, a tunnel target is invalid, a contract/command/event `description` is blank, a `scope` or `IPCGrantRules` entry is empty or blank, or a remote's contract at load fails `IPCDescription.parse` (wrong shape or over `describe.maxSize`) |
+| `ipc.invalid` | 422 | Something has the wrong shape, see [What is invalid](#what-is-invalid) |
 | `ipc.tunnel_not_found` | 404 | Target remote of `foreign.tunnel` is not mounted or states no contract |
 | `ipc.tunnel_ambiguous` | 409 | Target remote of `foreign.tunnel` is mounted more than once |
 | `ipc.tunnel_failed` | 409 | Caller-only: tunnel handshake denied, contract version mismatch, or ticket timed out |
@@ -85,6 +96,16 @@ Errors carry a `normalized.code`. They cross the [channel](./ipc) with their cod
 | `ipc.command_duplicate` | 500 | A command is bound twice |
 | `ipc.controller_invalid` | 500 | A controller is not a `BaseIPCController` |
 | `ipc.provider_missing` | 500 | A remote's channel hook ran outside `IPCChannelProvider` |
+
+### What is invalid
+
+`422 ipc.invalid` can mean:
+
+- The arguments of a command, or the data of an event sent to the shell, do not match the contract.
+- The answer that came through a tunnel does not match the contract.
+- A tunnel was opened to the remote itself or to `'host'`.
+- A `description` in a contract is empty, or a `scope` or grant is empty.
+- The contract of a remote has the wrong shape or is larger than `describe.maxSize`.
 
 ## Grant, scope and tunnel exports
 
@@ -96,6 +117,18 @@ Errors carry a `normalized.code`. They cross the [channel](./ipc) with their cod
 | `@venizia/ardor/remote/react` | `ForeignReact`, `IForeignReactProps`, `IPCChannelHook`, `IPCChannelProvider`, `IIPCChannelProviderProps`, `IIPCChannelHandle` |
 | `@venizia/ardor/tunnel` | `IPCTunnels`, `IPCTunnelNames`, `IIPCTunnels`, `IIPCTunnelsContext`, `IIPCTunnelAnswer`, `TIPCTunnelsFactory` |
 | `@venizia/ardor/remote/tunnel` | `ForeignTunnel`, `IPCTunnelNames`, `IForeignTunnelHandle`, `IForeignTunnelOpened`, `IForeignTunnelOpenOptions`, `IForeignTunnelServeOptions` |
+
+## Shapes and types
+
+| What | Shape |
+|---|---|
+| `navigation` of a remote | `{ path, subscribe, navigate({ path, isReplace }) }`. `path` is below `basePath`, with the query |
+| Answer of `checkLeave()` | `{ isAllowed: boolean }` |
+| Why a channel closed | `HOST_CLOSED`, `TARGET_CLOSED` or `PING_TIMEOUT` |
+| Mode of a scope | `IPCScopeModes.ANY` (the default) or `IPCScopeModes.ALL` |
+| Answer of `server.describe()` | `IIPCServerDescription`: `{ host?, remotes }` |
+
+The types of a described contract are `IIPCContractDescription`, `IIPCCommandDescription`, `IIPCEventDescription` and `TIPCJSONSchema`, from `@venizia/ardor`, `@venizia/ardor/host` and `@venizia/ardor/remote`.
 
 ## Not built
 

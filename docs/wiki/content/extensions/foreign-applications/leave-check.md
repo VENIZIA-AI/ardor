@@ -1,13 +1,27 @@
 ---
 title: Ask before the user leaves
-description: Ask a remote whether the user may leave it, and hold the host's navigation until it answers.
+description: Let a remote say "wait, there are unsaved changes" before the shell opens another page.
 ---
 
 # Ask before the user leaves
 
-Before the host navigates away from a remote, it can ask whether the user may leave, for example because a form has unsaved changes. The command is `ForeignCommands.CHECK_LEAVE` (`foreign.check_leave`). It takes no args and returns `{ isAllowed: boolean }`.
+The user is filling in a form in the inventory remote. They click "Orders" in the shell's menu. The shell opens Orders, the remote closes, and the form is gone.
 
-A remote serves it with `canLeave` on `ForeignApplication.from` or `fromArdor`: a function that returns a boolean or a promise of one. A remote without `canLeave` serves no such command, and the host reads that as yes. A controller that also serves `ForeignCommands.CHECK_LEAVE` replaces `canLeave` (the last handler registered wins), so use only one.
+The shell cannot know there was a form. Only the remote knows. So the shell asks first: **may the user leave?**
+
+| Who | Does what | With |
+|---|---|---|
+| The remote | Answers yes or no | `canLeave` |
+| The shell | Asks, and waits before it opens the other page | `checkLeave()` |
+
+Both halves are needed. If the remote has no `canLeave`, the answer is always yes. If the shell does not ask, nobody listens to the remote's answer.
+
+> [!TIP]
+> This is for leaving the remote. When the user moves **inside** the remote, its own router asks, see [Routes](./routes).
+
+## The remote answers
+
+`canLeave` returns `true` for "go ahead" and `false` for "stay". It may also return a promise:
 
 ```tsx
 import { ForeignApplication } from '@venizia/ardor/remote';
@@ -32,26 +46,11 @@ export default ForeignApplication.fromArdor({
 });
 ```
 
-The host asks with `checkLeave()` on the channel handle. Only an explicit `false` keeps the user:
+A framed page passes the same `canLeave` to [`ForeignFrame.connect`](./frames#the-framed-page).
 
-| What happens | `isAllowed` |
-|---|---|
-| The remote returns `{ isAllowed: false }` | `false`: stay |
-| It returns `true`, or anything that is not `{ isAllowed }` | `true` |
-| No answer in time (`504 ipc.timeout`) | `true` |
-| The command is not served (`501`) | `true` |
-| The channel is closed (`503`) or there is none | `true` |
-| Any other failure, such as a handler that throws (`500`) or a `422` | `true` |
-| The wait is not a valid duration | none: the call rejects with `foreign.option_invalid` |
+## The shell asks
 
-A slow or broken remote never traps the user. A bad wait is the one exception: it is your mistake, not the remote's, so `checkLeave` rejects. With a valid wait, a handle whose remote has unmounted, or has not mounted yet, returns `isAllowed: true`. The wait is an `IDuration` and comes from the first of these that is set:
-
-1. The `timeout` of `checkLeave({ timeout })`.
-2. The `leaveTimeout` of the list entry.
-3. The `leaveTimeout` of `ForeignComponent`.
-4. 3 seconds.
-
-The outlet cannot stop the host's router, so the guard is yours. It covers moves out of the remote; for moves inside it, see [Keep the routes in step](./routes). With React Router 7 and a data router, `useBlocker` holds the navigation while the check runs:
+The shell holds the click, asks the remote, then either continues or stays. With React Router 7 and a data router, `useBlocker` does the holding:
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
@@ -107,5 +106,25 @@ export const OrdersPage = () => {
 };
 ```
 
-When the remote returns `false`, `blocker.reset()` keeps the user on the page and the remote shows its own message. A closing browser tab is not a navigation of the router. It needs `beforeunload`, which a remote cannot answer asynchronously.
+When the answer is no, the user stays where they are. The remote shows its own message, because only it knows what is unsaved.
 
+## A broken remote never locks the user in
+
+Only a clear "no" keeps the user on the page. Everything else counts as yes:
+
+| What happens | The user |
+|---|---|
+| The remote answers `false` | Stays |
+| The remote answers `true`, or something else | Leaves |
+| The remote takes too long | Leaves |
+| The remote has no `canLeave` | Leaves |
+| The remote is closed, still loading, or its code throws | Leaves |
+
+How long is too long? 3 seconds, unless you set another time. The closest setting wins: `checkLeave({ timeout })`, then `leaveTimeout` of the list entry, then `leaveTimeout` of `ForeignComponent`.
+
+The one case that is an error: a time that is not valid. `checkLeave` then rejects with `foreign.option_invalid`, because that is a mistake in your code.
+
+## Good to know
+
+- **Closing the browser tab is different.** The browser does not wait for an answer from a remote. Use `beforeunload` in the remote for that.
+- **Use `canLeave` or a controller, not both.** Behind the scenes `canLeave` answers the command `ForeignCommands.CHECK_LEAVE`. If a controller of yours serves the same command, the last one registered wins.
