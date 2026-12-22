@@ -19,6 +19,22 @@ export interface IForeignFrameConnectErrorMessage {
   message: string;
 }
 
+/**
+ * The route of the shell as a remote sees it, for `ForeignNavigation.syncRoute`. A path is relative to the remote's
+ * `basePath` and holds the query string. The shell is the only writer of the address bar.
+ */
+export interface IForeignNavigation {
+  /** The path the shell shows now. */
+  readonly path: string;
+  /** Calls `listener` when the remote must move to another path; answers the function that stops it. */
+  subscribe(listener: (opts: { path: string }) => void): () => void;
+  /**
+   * Tells the shell the path the remote is on, also after a move the shell asked for. The shell moves when it shows
+   * another one; for the path the remote refused to leave, it goes back to that history entry.
+   */
+  navigate(opts: { path: string; isReplace?: boolean }): void;
+}
+
 /** What a Module Federation bridge provider's `render` receives. `dom` and `basename` are the bridge's own names. */
 export interface IForeignRenderOptions {
   dom: HTMLElement;
@@ -40,6 +56,8 @@ export interface IForeignRenderOptions {
    * stated none). It keeps the contract in the host's server and throws when its shape is wrong or its text too large; the provider then refuses the page.
    */
   onContract?: (opts: { contract: unknown }) => IIPCContractDescription | undefined;
+  /** The route of the shell, given when the outlet has the shell's `location` and `navigate`. */
+  hostNavigation?: IForeignNavigation;
   /** Aborts when the host no longer wants this render (the outlet unmounted or its remote changed); a provider may stop waiting. */
   signal?: AbortSignal;
   [key: string]: unknown;
@@ -76,6 +94,8 @@ export interface IForeignMountOptions {
   props?: Record<string, unknown>;
   /** The remote's end of the channel to the host. */
   ipc?: IIPCChannel;
+  /** The route of the shell; absent when the outlet has no `location` and `navigate`. */
+  navigation?: IForeignNavigation;
 }
 
 /** What the loader of a remote is told. */

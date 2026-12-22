@@ -10,6 +10,8 @@ export class E2EServers {
   static readonly SVELTE_DIR = join(E2EServers.ROOT, 'examples', 'foreign-svelte-remote');
   static readonly PREACT_DIR = join(E2EServers.ROOT, 'examples', 'foreign-preact-remote');
   static readonly NEXT_DIR = join(E2EServers.ROOT, 'examples', 'foreign-next-app');
+  static readonly SAME_BUILD_DIR = join(E2EServers.ROOT, 'examples', 'foreign-same-build');
+  static readonly SAME_BUILD_URL = 'http://localhost:5179/';
   static readonly NEXT_URL = 'http://localhost:5178/';
   static readonly HOST_URL = 'http://localhost:5173/';
   static readonly MANIFEST_URL = 'http://localhost:5174/mf-manifest.json';

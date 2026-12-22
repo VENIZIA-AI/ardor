@@ -28,7 +28,7 @@ Every kind talks to the host over one typed [channel](./ipc) of commands and eve
 | `@venizia/ardor/host` | The app that loads others: `ForeignOutlet`, contract helpers, channel types. No ARDOR core | `react` |
 | `@venizia/ardor/federation` | The host's list of federated remotes: `ForeignFederation.remote` | `@module-federation/runtime` |
 | `@venizia/ardor/frame` | The host's list of frames: `ForeignFrame.remote` | none |
-| `@venizia/ardor/remote` | The app that is loaded: `ForeignApplication`, `ForeignFrame.connect`, `ForeignFrame.syncRoute`. No React at runtime | `react` peer, unused |
+| `@venizia/ardor/remote` | The app that is loaded: `ForeignApplication`, `ForeignNavigation.syncRoute`, `ForeignFrame.connect`, `ForeignFrame.syncRoute`. No React at runtime | `react` peer, unused |
 | `@venizia/ardor/remote/react` | React remote renderer and channel hooks: `ForeignReact`, `IPCChannelHook`, `IPCChannelProvider` | `react` |
 | `@venizia/ardor/vite` | The remote's build: `foreignScope`, `foreignScopeCss` | `vite`; `postcss` for `foreignScope` |
 | `@venizia/ardor/tunnel` | Shell-side remote-to-remote tunnels: `IPCTunnels`, `IPCTunnelNames` | none |
@@ -50,6 +50,7 @@ The repository has two runnable examples: `foreign-remote`, an ARDOR remote with
 | [Host](./host) | How do I list, load and show remotes? |
 | [Remote](./remote) | How do I build an app that a host can load? |
 | [Channel](./ipc) | How do host and remote call each other? |
+| [Routes](./routes) | How do a remote in my page and the address bar stay on one route? |
 | [Leave check](./leave-check) | How does a host ask a remote before the user leaves? |
 | [Frames](./frames) | How do I show an app I do not trust, and keep its routes in step? |
 | [Frame options](./frame-options) | Which options do a frame and its page take? |

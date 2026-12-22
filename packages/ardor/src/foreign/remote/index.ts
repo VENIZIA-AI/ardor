@@ -10,6 +10,12 @@ export {
   type IForeignFrameRouter,
   type IForeignFrameSyncRouteOptions,
 } from './frame/frame.ts';
+export {
+  ForeignNavigation,
+  type IForeignNavigationRouter,
+  type IForeignNavigationRouterState,
+  type IForeignNavigationSyncRouteOptions,
+} from './navigation/navigation.ts';
 export { ForeignEvents } from '../ipc/common/constants/index.ts';
 export { ForeignCommands } from '../wire/common/constants/index.ts';
 export {
@@ -27,4 +33,4 @@ export {
 } from '../ipc/index.ts';
 export { IPCChannelHandle, type IIPCChannelHandle } from '../ipc/handle/index.ts';
 export type { TForeignTunnelServe } from './common/types.ts';
-export type { TForeignProvider } from '../wire/index.ts';
+export type { IForeignNavigation, TForeignProvider } from '../wire/index.ts';

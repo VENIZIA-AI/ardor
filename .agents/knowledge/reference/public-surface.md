@@ -499,7 +499,7 @@ generated:
 - `ValueOptionalExcept` type
 - `vietnameseMessages` const
 
-### `@venizia/ardor/host` (20)
+### `@venizia/ardor/host` (22)
 
 - `ForeignChannelHook` class
 - `ForeignContract` const
@@ -508,6 +508,8 @@ generated:
 - `IForeignChannelHandle` interface
 - `IForeignCheckLeaveOptions` interface
 - `IForeignLoadContext` interface
+- `IForeignLocation` interface
+- `IForeignNavigate` interface
 - `IForeignOutletProps` interface
 - `IForeignRemote` interface
 - `IIPCCommandDescription` interface
@@ -536,7 +538,7 @@ generated:
 - `TForeignFrameHistory` type
 - `TForeignFrameSandbox` type
 
-### `@venizia/ardor/remote` (26)
+### `@venizia/ardor/remote` (31)
 
 - `AbstractForeignApplication` class
 - `ForeignApplication` class
@@ -544,12 +546,17 @@ generated:
 - `ForeignContract` const
 - `ForeignEvents` class
 - `ForeignFrame` class
+- `ForeignNavigation` class
 - `IForeignApplication` interface
 - `IForeignApplicationOptions` interface
 - `IForeignDoMountOptions` interface
 - `IForeignFrameConnectOptions` interface
 - `IForeignFrameRouter` interface
 - `IForeignFrameSyncRouteOptions` interface
+- `IForeignNavigation` interface
+- `IForeignNavigationRouter` interface
+- `IForeignNavigationRouterState` interface
+- `IForeignNavigationSyncRouteOptions` interface
 - `IIPCChannelHandle` interface
 - `IIPCCommandDescription` interface
 - `IIPCContract` interface

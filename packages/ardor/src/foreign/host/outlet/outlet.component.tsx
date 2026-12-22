@@ -13,6 +13,7 @@ import type { IForeignOutletProps } from '../common/types.ts';
 import { useForeignHost } from '../contexts/host.context.tsx';
 import { ForeignMount } from '../mount/mount.ts';
 import type { IForeignMounted } from '../mount/mount.ts';
+import { ForeignHostNavigation } from '../navigation/navigation.ts';
 
 class ForeignOutletPhases extends ConstClass {
   static readonly LOADING = 'LOADING';
@@ -42,7 +43,7 @@ const callHost = (opts: { name: string; call: () => void }): void => {
 
 const Instance = (props: IForeignOutletProps): ReactElement => {
   const host = useForeignHost();
-  const { remote, basePath, props: remoteProps } = props;
+  const { remote, basePath, props: remoteProps, location, navigate } = props;
   const { ipc } = host;
   const fallback = {
     loading: preferDefined({ over: props.fallback?.loading, base: host.fallback?.loading }),
@@ -50,6 +51,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
   };
   const [state, setState] = useState<IForeignOutletState>({ phase: ForeignOutletPhases.LOADING });
   const [attempt, setAttempt] = useState(0);
+  const navigationRef = useRef<ForeignHostNavigation>(undefined);
   const containerRef = useRef<HTMLDivElement>(null);
   const queueRef = useRef<Promise<void>>(Promise.resolve());
   const hasErrorView = fallback.error !== undefined;
@@ -64,11 +66,16 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
     onError: host.onError,
     onMounted: props.onMounted,
     hasErrorView,
+    route: location && navigate ? { location, navigate } : undefined,
   };
   const latestRef = useRef(snapshot);
 
   useEffect(() => {
     latestRef.current = snapshot;
+
+    if (snapshot.route) {
+      navigationRef.current?.update(snapshot.route);
+    }
   });
 
   useEffect(() => {
@@ -82,6 +89,10 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
     let isLost = false;
     let mounted: IForeignMounted | undefined;
     const controller = new AbortController();
+    const { route } = latestRef.current;
+    const navigation = route && new ForeignHostNavigation({ ...route, basePath });
+
+    navigationRef.current = navigation;
 
     const run = async (): Promise<void> => {
       if (isCancelled) {
@@ -126,6 +137,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
           isFresh: attempt > 0,
           props: latest.remoteProps,
           ipc: latest.ipc,
+          navigation: navigation?.navigation,
           leaveTimeout: latest.leaveTimeout,
           heartbeat: latest.heartbeat,
           onLost: ({ error }) => {
@@ -176,6 +188,7 @@ const Instance = (props: IForeignOutletProps): ReactElement => {
     return () => {
       isCancelled = true;
       controller.abort();
+      navigation?.close();
       setLinked(undefined);
       queueRef.current = queueRef.current.then(stop);
     };

@@ -51,7 +51,7 @@ A slow or broken remote never traps the user. A bad wait is the one exception: i
 3. The `leaveTimeout` of `ForeignComponent`.
 4. 3 seconds.
 
-The outlet cannot stop the host's router, so the guard is yours. With React Router 7 and a data router, `useBlocker` holds the navigation while the check runs:
+The outlet cannot stop the host's router, so the guard is yours. It covers moves out of the remote; for moves inside it, see [Keep the routes in step](./routes). With React Router 7 and a data router, `useBlocker` holds the navigation while the check runs:
 
 ```tsx
 import { Ardor } from '@venizia/ardor';

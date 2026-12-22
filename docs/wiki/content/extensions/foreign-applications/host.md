@@ -135,13 +135,14 @@ On each load try the host calls `load({ isFresh })`. `isFresh` is true on a forc
 |---|---|---|
 | `remote` | required | The `name` of a list entry. |
 | `basePath` | required | The path the remote is mounted under, such as `/inventory`. |
+| `location`, `navigate` | none | The shell's route and router, for a remote in the same page, see [Keep the routes in step](./routes). |
 | `props` | none | Extra fields for the remote's `render`. |
 | `fallback` | the provider's | `loading` and `error({ error, retry })`, merged key by key. |
 | `identity` | the provider's | `tenantId` and `userId`, merged key by key. |
 | `channel` | none | The handle of a [`ForeignChannelHook`](./ipc#call-a-command-of-the-remote). |
 | `onMounted` | none | `({ channel })`, called each time the remote mounts. `channel` is `undefined` without `IPCComponent`. |
 
-The outlet remounts the remote when `remote`, the tenant or the user changes, because its key is `remote:tenantId:userId`. A new `basePath` loads the remote again. A new `props` or `onMounted` does not remount. The `retry` of the error fallback loads the remote again with `isFresh`. When a remote unmounts or its `render` fails, the host empties its container (`replaceChildren()`) after `destroy`, so a forgotten cleanup leaves nothing on screen.
+The outlet remounts the remote when `remote`, the tenant or the user changes, because its key is `remote:tenantId:userId`. A new `basePath` loads the remote again. A new `location`, `navigate`, `props` or `onMounted` does not remount. The `retry` of the error fallback loads the remote again with `isFresh`. When a remote unmounts or its `render` fails, the host empties its container (`replaceChildren()`) after `destroy`, so a forgotten cleanup leaves nothing on screen.
 
 When an entry has a `contractVersion`, the remote must state the same one (through `contract.version`). If it differs, nothing renders and the outlet fails with `409 foreign.contract_mismatch`. An entry without `contractVersion` is not checked.
 

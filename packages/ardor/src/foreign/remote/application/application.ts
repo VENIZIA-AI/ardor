@@ -146,6 +146,7 @@ class ForeignArdorApplication<
         portalContainer: opts.portalContainer,
         basePath: opts.basePath,
         ipc: opts.ipc,
+        navigation: opts.navigation,
         props: opts.props,
       });
 

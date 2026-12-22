@@ -3,7 +3,7 @@ import type { IPCServerKeys } from '../../ipc/common/keys.ts';
 import type { IIPCChannel } from '../../ipc/common/types.ts';
 import type { IIPCContract } from '../../ipc/contracts/contract.ts';
 import type { IIPCServer } from '../../ipc/server/server.ts';
-import type { IForeignMountOptions } from '../../wire/common/types.ts';
+import type { IForeignMountOptions, IForeignNavigation } from '../../wire/common/types.ts';
 import type { IForeignTunnelOpened } from '../tunnel/tunnel.ts';
 import type { ForeignStatuses } from './constants/index.ts';
 
@@ -74,6 +74,8 @@ export interface IForeignArdorRenderOptions<A extends IForeignArdorApplication> 
   basePath: string;
   /** The remote's end of the channel to the host; absent when the host opens none. */
   ipc?: IIPCChannel;
+  /** The route of the shell, for `ForeignNavigation.syncRoute`; absent when the outlet has no `location` and `navigate`. */
+  navigation?: IForeignNavigation;
   props?: Record<string, unknown>;
 }
 
