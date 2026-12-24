@@ -34,6 +34,10 @@ ARDOR 0.5.2 moves to TypeScript 7, removes the `ardor` codemod bin, and makes ho
 - **The host empties a remote's container when the remote is destroyed** `foreign-container-empty` (`@venizia/ardor`): after a remote's `destroy` (or a failed `render`), `ForeignOutlet` empties the container it gave the remote, whether or not the remote cleaned up, so a forgotten cleanup leaves nothing on screen.
 - **A remote in the shell's page and the address bar stay on one route** `foreign-route-sync` (`@venizia/ardor`): `ForeignOutlet` takes the shell's `location` and `navigate`, and the remote calls `ForeignNavigation.syncRoute({ navigation, router })` from `@venizia/ardor/remote` with its memory router. A link, a redirect, Back and Forward then move both, and a form the user does not want to leave keeps both in place. The values of react-router's `useLocation()` and `useNavigate()` fit as they are. It is optional: an app that does not pass the two props behaves as before. See [Keep the routes in step](/extensions/foreign-applications/routes) for the limits.
 
+## Changed
+
+- **The IGNIS peer packages have higher minimum versions** `ignis-peer-floors` (`@venizia/ardor-kernel`, `@venizia/ardor-react`, `@venizia/ardor-admin`, `@venizia/ardor`): four peer ranges went up: `@venizia/ignis-kernel` to `^0.5.2-2`, `@venizia/ignis-connectors` to `^0.5.2-2`, `@venizia/ignis-helpers` to `^0.5.2-1` and `@venizia/ignis-boot` to `^0.5.2-1`. A project that installs or pins an older version of one of these is affected. Move those pins (for example in the workspace catalog) to the new ranges, then install again.
+
 ## Fixed
 
 - **Back pressed right after a link of a remote takes the remote back too** `foreign-route-sync-fast-back` (`@venizia/ardor`): in 0.5.2-2, with `location` and `navigate` on `ForeignOutlet`, a user who pressed Back before the shell had rendered a move of the remote saw the address go back while the remote stayed on the new screen, until the next move. Both now go back. There is nothing to change in an app.
