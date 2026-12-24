@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ardor",
-  "version": "0.5.2-3",
+  "version": "0.5.2-4",
   "description": "A framework for admin consoles on React and react-admin: your REST API, sign-in and languages are connected for you.",
   "keywords": [
     "ardor",
