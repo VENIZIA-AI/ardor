@@ -5,21 +5,17 @@ description: Call a route that is not CRUD with dataProvider.send and get a type
 
 # Call a custom endpoint
 
-**Goal:** call a route that is not CRUD, here `POST /api/products/reprice` with the body `{ "percent": 5 }`, which returns `{ "updated": 12 }`, and get a typed answer.
+This example calls `POST /api/products/reprice` with `{ "percent": 5 }`, expects `{ "updated": 12 }`, and types the response. You need an app from the VULCAN preset ([Create a Project](../get-started/create-a-project)) and that route on your backend.
 
-You need an app from the VULCAN preset ([Create a Project](../get-started/create-a-project)) and a backend with that route. There is nothing to install.
+## 1. Call the route from a component
 
-## Steps
-
-### 1. Call the route from a component
-
-`dataProvider.send` sends through the data provider, so the request gets the same base URL, token, headers and 401 refresh as every list and form. Create `src/pages/reprice-button.tsx`:
+`dataProvider.send` uses the same base URL, auth token, headers, and 401 refresh as CRUD calls. Create `src/pages/reprice-button.tsx`:
 
 ```tsx
+import { useMutation } from '@tanstack/react-query';
 import { type IDataProvider, type IResponseSchema, useUntypedTranslate } from '@venizia/ardor';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
-import { useMutation } from '@tanstack/react-query';
 import { useDataProvider } from 'ra-core';
 
 // Checks the answer and types it. A zod schema works here too.
@@ -70,27 +66,19 @@ export const RepriceButton = () => {
 };
 ```
 
-### 2. Show it
-
-Render `<RepriceButton />` in a page of your app, for example in `src/pages/home.tsx`.
-
-## What you should see
-
-- One request, `POST /api/products/reprice`, with the body `{"percent":5}`.
-- The button is disabled while the request runs.
-- Then the count under it, such as `12 updated`.
+Render `<RepriceButton />` in a page such as `src/pages/home.tsx`. Click it to send `POST /api/products/reprice` with `{"percent":5}` and display the returned count.
 
 ## Common errors
 
 | What you see | Cause and fix |
 | --- | --- |
-| The server's message under the button (status below 500) | The server refused the request. `send` rejects with its message, arguments filled in |
-| A general HTTP error message (status 500 or higher) | The server failed. The server's text is in `error.cause` |
-| A schema mismatch error (502, `core.fetch.schema_mismatch`) | The answer is not what `parse` accepts. Fix the schema or the server |
-| `[send] Invalid http method to send request!` | `params.method` is missing |
+| Server message under the button (status < 500) | The server refused the request; `send` rejects with its interpolated message. |
+| General HTTP error message (status >= 500) | Server failure; the original error (with the server's text) is in `error.cause`. |
+| Schema mismatch error (502, `core.fetch.schema_mismatch`) | The body failed `parse`. Fix the schema or server response. |
+| `[send] Invalid http method to send request!` | `params.method` is missing. |
 
 ## Related
 
-- [REST data provider](../../references/data-provider): `send`, aborting a request, how errors are built
-- [A route beside the CRUD ones](../../best-practices/services#a-route-beside-the-crud-ones): when the resource already has an `HTTPRepository`
-- [useNotifyError](../../references/hooks#usenotifyerror): a notification instead of inline text, in a layout that renders notifications
+- [REST data provider](../../references/data-provider)
+- [A route beside the CRUD ones](../../best-practices/services#a-route-beside-the-crud-ones)
+- [useNotifyError](../../references/hooks#usenotifyerror)

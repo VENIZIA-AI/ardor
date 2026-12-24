@@ -5,7 +5,7 @@ description: Configure custom message bundles, add a second language, type trans
 
 # Add a Language and Custom Messages
 
-To add custom messages and support multiple languages in ARDOR, bind `CoreBindings.I18N_PROVIDER_OPTIONS` in an application configuration class. `BaseArdorApplication` binds `DefaultI18nProvider` itself and reads those options, so there is no provider to write.
+Bind `CoreBindings.I18N_PROVIDER_OPTIONS` in a `@configuration()` class. `BaseArdorApplication` binds `DefaultI18nProvider` automatically and reads those options.
 
 ```ts
 // src/configurations/i18n.configuration.ts
@@ -19,7 +19,7 @@ import {
 
 export const messagesEnglish = {
   app: {
-    title: 'Acme Admin',
+    title: 'Shop Admin',
     welcome: 'Welcome back',
     products: { title: 'Products', empty: 'No products found' },
   },
@@ -28,7 +28,7 @@ export const messagesEnglish = {
 export const messagesVietnamese = {
   ...vietnameseMessages,
   app: {
-    title: 'Quản trị Acme',
+    title: 'Quản trị cửa hàng',
     welcome: 'Chào mừng trở lại',
     products: { title: 'Sản phẩm', empty: 'Không tìm thấy sản phẩm nào' },
   },
@@ -49,21 +49,15 @@ export class I18nConfiguration {
 }
 ```
 
-`@configuration()` marks the class. An app from the preset registers it, because `src/application.ts` returns `AutoArtifacts` from `artifacts()` (see [Auto boot](../core-concepts/auto-boot)).
+## 1. Configure message bundles
 
-## 1. Configure message bundles and provider options
+`DefaultI18nProvider` accepts `i18nSources` (message objects or lazy loaders), `languages`, `fallback` (default `{ locale: 'en' }`), and `locale.persist`. See [Internationalization](../../references/i18n#options) for defaults and layer order.
 
-`DefaultI18nProvider` wraps `polyglotI18nProvider` from `ra-i18n-polyglot`. It resolves `II18nProviderOptions`, bound under `CoreBindings.I18N_PROVIDER_OPTIONS`. The options are `i18nSources` (locale codes mapped to messages, or to lazy loaders), `languages` (the locales on offer and their labels) and `fallback`. Each option, its default and the order of the message layers are in [Internationalization](../../references/i18n#options).
+List only keys you add or override. Do not spread `englishMessages`: `ra.*` and feature English texts fall through automatically. Spread `vietnameseMessages` to keep ARDOR's Vietnamese `ra.*` texts.
 
-A catalog lists only what it adds or changes: `ra.*` and a feature's English texts show wherever a catalog has no text. Do not spread `englishMessages` into it. Spread `vietnameseMessages` to take ARDOR's Vietnamese texts for `ra.*`, and group your own translations under a namespace such as `app`.
+## 2. Type custom keys
 
-## 2. Type custom keys with module augmentation
-
-By default, `TUseTranslateKeys` accepts only `TUseTranslateKeysDefault`, computed as `TFullPaths<typeof englishMessages>`. Custom keys such as `'app.title'` cause a TypeScript error unless registered, so do this step before you call `translate` with them.
-
-Augment `IUseTranslateKeysOverrides` on `@venizia/ardor` using the kernel utility type `TFullPaths`. List only the keys you add: the default keys stay valid.
-
-The type needs the shape of the English messages of step 1. The snippet below repeats it as `appMessages` so that it compiles on its own; in your project, import `messagesEnglish` instead.
+`TUseTranslateKeys` only allows built-in `englishMessages` paths by default. Augment `IUseTranslateKeysOverrides` on `@venizia/ardor` (not internal packages):
 
 ```ts
 // src/translate-keys.ts
@@ -71,7 +65,7 @@ import type { TFullPaths } from '@venizia/ardor';
 
 const appMessages = {
   app: {
-    title: 'Acme Admin',
+    title: 'Shop Admin',
     welcome: 'Welcome back',
     products: { title: 'Products', empty: 'No products found' },
   },
@@ -84,11 +78,9 @@ declare module '@venizia/ardor' {
 }
 ```
 
-Always augment `@venizia/ardor` rather than internal packages directly. For details, see [Module augmentation](../../best-practices/module-augmentation).
+In your app, import `messagesEnglish` from step 1 instead of repeating it. See [Module augmentation](../../best-practices/module-augmentation).
 
-## 3. Translate messages in UI components
-
-Call the `useTranslate` hook from the `Ardor` namespace of `@venizia/ardor` (the same function as `useTranslate`) to read messages inside React components:
+## 3. Translate messages
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
@@ -106,13 +98,11 @@ export const DashboardHeader = () => {
 };
 ```
 
-`Ardor.useTranslate()` already returns `TUseTranslateFn`, so a key is checked at compile time without an annotation: the keys under `app.*` compile because step 2 registered them. With no i18n provider mounted, ra-core's default provider is used.
+`Ardor.useTranslate()` checks keys at compile time using the augmentation from step 2.
 
-## 4. Language switcher and initial locale
+## 4. Language switcher
 
-The provider starts in the locale the user chose last time, else the browser's language when `languages` offers it, else the first entry of `languages`. The rules are in [Initial locale](../../references/i18n#initial-locale), and the stored choice, its key and how to turn it off are in [The chosen locale is kept](../../references/i18n#the-chosen-locale-is-kept).
-
-Use `useLocaleState` and `useLocales` from `ra-core` to render a language switcher:
+The provider picks the last stored locale, else a matching browser language from `languages`, else the first entry in `languages` ([Initial locale](../../references/i18n#initial-locale), [The chosen locale is kept](../../references/i18n#the-chosen-locale-is-kept)).
 
 ```tsx
 import { useLocales, useLocaleState } from 'ra-core';
@@ -143,9 +133,9 @@ export const LanguageSwitcher = () => {
 };
 ```
 
-## 5. Synchronize locale with network requests and browser document
+## 5. Sync locale with requests and document
 
-Three hooks keep the rest of the page in step with the locale: `useRequestHeaderLocale`, `useHtmlLang` and `useDocumentTitle`. Their options are in [Admin hooks](../../references/hooks/admin). Put the first two in a root layout component and `useDocumentTitle` in screens, and pass the layout to the `layout` prop of `ArdorApplication` (see [Application](../core-concepts/application)):
+Mount `useHtmlLang` and `useRequestHeaderLocale` in your root layout (passed to `ArdorApplication`'s `layout` prop), and `useDocumentTitle` per page ([Admin hooks](../../references/hooks/admin)):
 
 ```tsx
 // src/layout.tsx
@@ -179,7 +169,6 @@ export const ProductsPage = () => {
 
 ## Related
 
-- [Configuration](../core-concepts/configuration): Application configuration and provider bindings
-- [Internationalization reference](../../references/i18n): `DefaultI18nProvider` options and locale resolution
-- [Module augmentation](../../best-practices/module-augmentation): TypeScript interface augmentation patterns
-- [Hooks reference](../../references/hooks): Complete reference of ARDOR React hooks
+- [Internationalization](../../references/i18n)
+- [Module augmentation](../../best-practices/module-augmentation)
+- [Admin hooks](../../references/hooks/admin)

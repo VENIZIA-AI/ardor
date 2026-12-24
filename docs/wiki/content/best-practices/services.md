@@ -1,27 +1,15 @@
 ---
 title: Writing services and repositories
-description: How to write ARDOR services on BaseService and resource repositories on HTTPRepository, with options objects, @api(), and container resolution.
+description: How to write ARDOR services on BaseService, non-CRUD routes on HTTPRepository, @api(), and reaching the data provider from a service.
 ---
 
 # Writing services and repositories
 
-Extend `BaseService` with `@service()` for a single-job class with a logger. Extend `HTTPRepository` from `@venizia/ardor/repository` with `@repository()` to read and write one backend resource.
-
-## Quick Reference
-
-| Export | Kind | Use it for |
-| --- | --- | --- |
-| `BaseService` | class | Any service. Takes `{ scope, identifier? }` and provides `this.logger`. |
-| `@service()` | decorator | Marks the class; `artifacts()` binds it for `Ardor.useService({ target })`. |
-| `HTTPRepository` | class | Reads and writes one backend resource over an `HTTPDataSource` (`@venizia/ardor/repository`). |
-| `@repository()` | decorator | Marks the repository and injects its datasource into constructor parameter 0. |
-| `api` | function | Method decorator for `BaseService`: logs a failure with the method name, then rethrows. |
-| `ISendParams` / `INetworkResponse` | interface | Transport contract for services without react-admin types. |
-| `Ardor.useService` / `Ardor.useRepository` | const | Resolves a service or repository from the container in React components. |
+Extend `BaseService` with `@service()` for a single-job class with a logger. Extend `HTTPRepository` from `@venizia/ardor/repository` with `@repository()` to read and write one backend resource. For `HTTPRepository` settings, `HTTPDataSource`, `getDataSourceAuth()`, and CRUD methods, see the [repository reference](../references/repository).
 
 ## BaseService
 
-`BaseService` is IGNIS's `BaseHelper` (`@venizia/ignis-helpers/core`). Pass the class name as `scope` so every log line names its class:
+`BaseService` is re-exported from `@venizia/ignis-kernel/service`. Pass the class name as `scope` so every log line names its class:
 
 ```ts
 import { BaseService, service } from '@venizia/ardor';
@@ -39,56 +27,23 @@ export class ClockService extends BaseService {
 }
 ```
 
-Without a logger provider, lines go to the console as `[scope] message`. Call `LoggerFactory.use` from `@venizia/ignis-helpers` once at startup to redirect them; in tests, assign `service.logger = ...`.
+Without a logger provider, lines print as `[scope] message`. Call `LoggerFactory.use` from `@venizia/ignis-helpers/core` once at startup to redirect them; in tests, assign `service.logger`.
 
-## A resource: HTTPRepository
+## A route beside the CRUD ones
 
-`HTTPRepository` uses the IGNIS filter vocabulary and reads totals from `Content-Range`. `@repository()` injects the `@datasource()` class into constructor parameter 0:
-
-```ts file=products.ts
-import { datasource, repository, RepositoryTypes } from '@venizia/ardor';
-import { HTTPDataSource, HTTPRepository } from '@venizia/ardor/repository';
-
-interface IProduct {
-  id: number;
-  price: number;
-}
-
-@datasource()
-export class APIDataSource extends HTTPDataSource {
-  constructor() {
-    super({ baseURL: '/api' });
-  }
-}
-
-@repository({ type: RepositoryTypes.REMOTE, dataSource: APIDataSource })
-export class ProductRepository extends HTTPRepository<IProduct> {
-  constructor(dataSource: APIDataSource) {
-    super({ dataSource, resource: 'products' });
-  }
-
-  countOver(opts: { price: number }) {
-    return this.count({ where: { price: { gt: opts.price } } });
-  }
-}
-```
-
-See the [repository reference](../references/repository) for datasource settings and request formats.
-
-### A route beside the CRUD ones
-
-For a non-CRUD route (such as `POST products/import`), call the protected `this.execute({ paths, body, schema, query?, method? })` inside the repository. It sends through the datasource with the auth token and throws like any repository call.
+For a non-CRUD route (such as `POST products/import`), call the protected `this.execute({ paths, body, schema, query?, method? })` inside an `HTTPRepository` subclass. It sends through the datasource with the auth token and throws like any repository call:
 
 - With a zod `schema`, it returns the parsed, typed body; a rejected body throws `FetchSchemaError` (502). `zod` is your own dependency, not a peer of `@venizia/ardor`.
 - Without a `schema`, it returns `void`.
 
 ```ts
-import { HTTP } from '@venizia/ignis-helpers/common';
 import { HTTPRepository } from '@venizia/ardor/repository';
+import { HTTP } from '@venizia/ignis-helpers/common';
 import { z } from 'zod';
 
 const ImportAnswer = z.object({ imported: z.number() });
 
+// Decorate with @repository(...) and pass { dataSource, resource } to super().
 export class ImportRepository extends HTTPRepository<{ id: number }> {
   importRows(opts: { rows: Array<{ sku: string }> }) {
     return this.execute({ paths: ['products', 'import'], body: opts, schema: ImportAnswer });
@@ -102,17 +57,22 @@ export class ImportRepository extends HTTPRepository<{ id: number }> {
 
 ## @api() for logging failures
 
-`@api()` wraps a `BaseService` method, awaits it, logs `[method] resource: <resource or -> | error: ...` on failure, and rethrows. It makes the wrapped method `async`, so even a synchronous method returns a `Promise`.
+`@api()` wraps a `BaseService` method, awaits it, logs `[method] resource: <resource or -> | error: ...` on failure, and **rethrows**. It makes the wrapped method `async`, so even synchronous methods return a `Promise`.
 
-```ts file=pricing.ts
+```ts
 import { api, BaseService, service } from '@venizia/ardor';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { NativeFetcher } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
 
 @service()
 export class PriceService extends BaseService {
   protected resource = 'products';
-  private readonly fetcher = new NativeFetcher({ name: 'pricing', baseURL: 'https://api.example.com' });
+  private readonly fetcher = new NativeFetcher({
+    name: 'pricing',
+    baseURL: 'https://api.example.com',
+    defaults: { timeout: { value: 10, unit: DurationUnits.SECOND } },
+  });
 
   constructor() {
     super({ scope: PriceService.name });
@@ -133,17 +93,17 @@ export class PriceService extends BaseService {
 ## Conventions
 
 - **Options objects everywhere.** Write `getPrice({ id })`, not `getPrice(id)`. Only react-admin's `IDataProvider` methods stay positional `(resource, params)`.
-- **Unwrap `response.data`.** When calling `dataProvider.send({ schema, resource, params })`, check the payload with an `IResponseSchema` (or zod schema) and return `response.data`, not the envelope.
-- **Throw with `getError`.** Import `getError` from `@venizia/ignis-inversion` (ARDOR does not re-export it). Throw instead of returning `null` or `undefined` on failure.
-- **Keep react-admin types out.** Do not import `ra-core` types into kernel services; use `ISendParams` and `INetworkResponse`.
-- **Singletons only.** Each registered service lives for the app's lifetime; never store per-request state on `this`.
+- **Unwrap `response.data`.** Validate `dataProvider.send({ schema, resource, params })` responses with an `IResponseSchema` or zod schema and return `response.data`.
+- **Throw with `getError`.** Import `getError` from `@venizia/ignis-inversion` (ARDOR does not re-export it).
+- **Keep react-admin types out of kernel services.** Use `ISendParams` and `INetworkResponse`.
+- **Singletons only.** Never store per-request state on `this`.
 
 ## Reach the data provider from a service
 
-A service does not construct a data provider. It injects the one bound at `CoreBindings.DEFAULT_REST_DATA_PROVIDER`, the same instance react-admin receives, so services share one transport, auth header and base URL. The key has no class, so the key form of `@inject` is the right one:
+Do not construct a data provider in a service. Inject `CoreBindings.DEFAULT_REST_DATA_PROVIDER` so services share the same transport, auth header, and base URL as react-admin:
 
 ```ts
-import { BaseService, CoreBindings, inject, type IDataProvider, service } from '@venizia/ardor';
+import { BaseService, CoreBindings, type IDataProvider, inject, service } from '@venizia/ardor';
 
 @service()
 export class ProductPriceService extends BaseService {
@@ -164,50 +124,13 @@ export class ProductPriceService extends BaseService {
 
 ## Registering and resolving
 
-A stereotype alone registers nothing. List the class in `artifacts()` (see [Auto boot](../guides/core-concepts/auto-boot)), `bindingList()`, or a feature, or register it with `this.service(X)` / `this.repository(X)`. Components resolve by class, never with `new`:
+A decorator alone registers nothing: list classes in `artifacts()`, `bindingList()`, or a feature, or call `this.service(X)` / `this.repository(X)`. Resolve them in components with `Ardor.useService({ target: X })` or `Ardor.useRepository({ target: X })`, never with `new`.
 
-```tsx
-import { Ardor } from '@venizia/ardor';
-import { useEffect, useState } from 'react';
-import { PriceService } from './pricing';
-import { ProductRepository } from './products';
-
-// PriceService and ProductRepository are registered as shown above.
-export const ProductPrice = (props: { id: number }) => {
-  const pricing = Ardor.useService({ target: PriceService });
-  const products = Ardor.useRepository({ target: ProductRepository });
-  const logger = Ardor.useApplicationLogger();
-  const [price, setPrice] = useState<number>();
-  const [expensive, setExpensive] = useState<number>();
-
-  useEffect(() => {
-    Promise.all([pricing.getPrice({ id: props.id }), products.countOver({ price: 100 })])
-      .then(([nextPrice, nextExpensive]) => {
-        setPrice(nextPrice);
-        setExpensive(nextExpensive.count);
-      })
-      .catch((error: unknown) => {
-        logger.error('[ProductPrice] load failed | error: %o', error);
-      });
-  }, [pricing, products, props.id, logger]);
-
-  return <p>{price} ({expensive} over 100)</p>;
-};
-```
-
-A replacement binding works unchanged if it extends the class it replaces or is a value binding. `Ardor.useX` and `useX` are the same function.
-
-## Common pitfalls
-
-- **Expecting `@api()` to swallow errors.** It logs and rethrows, and always returns a `Promise`.
-- **Reusing a scope.** Two classes with one scope are indistinguishable in logs.
-- **Hidden debug logs.** `debug` is off in browsers (no `process.env.DEBUG`); call `LoggerFactory.use({ level })` and enable the Verbose filter in devtools.
-- **Storing request state on `this`.** Services are singletons shared by every caller.
-- **Missing registration.** Without `@service()` (or `this.service(X)`), `Ardor.useService({ target })` throws.
+- **Reusing a scope:** two classes with the same `scope` are indistinguishable in logs.
+- **Hidden debug logs:** `debug` is off in browsers (no `process.env.DEBUG`). Call `LoggerFactory.use({ level })` and enable the Verbose filter in devtools.
 
 ## Related
 
-- [Binding keys](./binding-keys): naming and registering services and repositories
-- [Hooks](../references/hooks): `useService`, `useRepository`, and other React hooks
-- [Network](../references/network): the transport a service calls
-- [Data provider](../references/data-provider): where react-admin types belong
+- [Binding keys](./binding-keys)
+- [Repositories](../references/repository)
+- [REST data provider](../references/data-provider)

@@ -1,17 +1,17 @@
 ---
 title: Vite setup
-description: What an ARDOR app needs in its Vite 8 config (the chunk order flag the preset sets, and buildInfoFile, which writes build-info.json for an About page).
+description: Vite 8 configuration for ARDOR apps, including module execution order, chunk splitting, and buildInfoFile.
 ---
 
 # Vite setup
 
-An ARDOR app builds with Vite 8.3.7 or newer. The `vite.config.mts` of the preset already has what the first two sections describe. Read this page if your app wrote its own config, or if you want the `buildInfoFile` plugin (`@venizia/ardor/vite`), which the preset does not use.
+ARDOR builds with Vite 8.3.7 or newer. The preset's `vite.config.mts` already applies the first two sections. Read this page if you maintain a custom config or want the `buildInfoFile` plugin (`@venizia/ardor/vite`).
 
-## Run modules in the order they import each other
+## Run modules in import order
 
-Rolldown can run a split-off chunk before the module it depends on. Say a dependency injection package needs `Reflect.getMetadata` as it is evaluated, and `reflect-metadata` sits in another chunk. The production build then fails in the browser with `Reflect.getMetadata is not a function`, while `vite dev` works.
+Rolldown can evaluate a split chunk before its dependency. If a DI package calls `Reflect.getMetadata` before `reflect-metadata` runs, production builds fail with `Reflect.getMetadata is not a function` while `vite dev` works.
 
-Turn on `output.strictExecutionOrder`, as the preset does:
+Enable `output.strictExecutionOrder`:
 
 ```ts
 import { defineConfig } from 'vite';
@@ -21,54 +21,39 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         strictExecutionOrder: true,
-        // ...your codeSplitting groups
       },
     },
   },
 });
 ```
 
-### What the flag costs
+### Cost and decision
 
-The flag wraps modules in runtime helpers and can duplicate shared code. The bundle grows, and the more chunks the app has, the more it grows.
+`strictExecutionOrder` wraps modules in runtime helpers and increases bundle size:
 
-| App | Size cost of the flag |
+| App | Size cost (gzip) |
 |---|---|
-| The Quickstart app with a `react` and a `vendor` group, 4 chunks | about 3% more JavaScript, gzipped |
-| Six admin apps, 33 to 2,000 chunks | 3% to 13% more JavaScript, gzipped |
-| The same six apps, first screen | 3% to 5% more gzip for four of them |
+| Quickstart app with `react` and `vendor` groups (4 chunks) | ~3% more JS |
+| Six admin apps (33 to 2,000 chunks) | 3% to 13% more JS (first screen: 3% to 5% on four apps, ~20% on two apps with ~2,000 chunks) |
 
-Measured once per app: a development-mode build, loaded once in headless Chromium. The two apps with about 2,000 chunks paid about 20% more on the first screen. All six apps booted without a module-order error with the flag off, so for them it is a guard that costs size, not a fix.
-
-### Decide for your app
-
-The preset keeps the flag on, because a new app cannot tell why a production-only failure points at a library. For an app that has grown, decide with a measurement:
-
-1. Build twice, with the flag on and off, and compare the size of `dist` (raw and gzip) and the number of chunks.
-2. Open the built app (`vite preview`, not `vite dev`) in a browser and read the console.
-3. Turn the flag off only if the built app boots clean and a check of the built app runs in CI. A later import can change how chunks are shared and bring the failure back.
-
-To avoid the size cost, make sure `reflect-metadata` loads before each module that needs it, for example with a Vite `transform` hook that adds `import 'reflect-metadata'` at the top of the files of the DI package. ARDOR has not tested this. Measure it on your app.
+Measurements come from single dev-mode runs in headless Chromium; all six apps booted without ordering errors with the flag off. Keep the flag on by default. Turn it off only if you build twice, verify `vite preview` in a real browser, and run a built-app boot check in CI.
 
 ## The preset has no `vendor` group
 
-The `codeSplitting` of the preset has one group, `react` (React, its DOM renderer and the scheduler). A group that takes every module under `node_modules` into one chunk makes the first screen load the libraries of rare lazy routes.
+The preset defines one `codeSplitting` group for `react` (`react`, `react-dom`, `scheduler`). A catch-all `vendor` group pulls libraries from rare lazy routes into the initial load:
 
-Measured on the six admin apps above:
-
-| Shape of the `vendor` group | First screen, gzip | Largest chunk |
+| `vendor` group shape | First screen (gzip) | Largest chunk |
 |---|---|---|
-| All of `node_modules` | +11% to +119% against the app's own config | 1.6 to 6.7 MB |
-| `minShareCount: 2` | +56% to +80% on the two largest apps | 3.7 to 4.7 MB |
-| `minShareCount: 2, entriesAware: true` | +5% on the two largest apps | about 1.9 MB |
-| none, the `react` group only | +4.3% on the two largest apps | 2.1 to 2.6 MB |
+| All of `node_modules` | +11% to +119% | 1.6 to 6.7 MB |
+| `minShareCount: 2` | +56% to +80% (two largest apps) | 3.7 to 4.7 MB |
+| `minShareCount: 2, entriesAware: true` | +5% (two largest apps) | ~1.9 MB |
+| None (`react` group only) | +4.3% (two largest apps) | 2.1 to 2.6 MB |
 
-With a catch-all group, the two apps that use `vite-plugin-pwa` failed to build: the chunk was over the 5 MB precache limit. Production builds, the login page only, one run per cell. The last two rows cover the two largest apps only; on the other four apps, `minShareCount: 2` added 7% to 18% to the first screen. Boot was not checked again for the last two rows. Raising `workbox.maximumFileSizeToCacheInBytes` lets the build pass but leaves the chunk as large.
+With a catch-all group, apps using `vite-plugin-pwa` failed to build because the chunk exceeded the 5 MB precache limit.
 
-To cache vendor code across a deploy, add a group after `react` in your own config:
+To cache shared third-party modules across deploys, opt into an `entriesAware` group after `react` (on the two largest measured apps, this added 16 to 20 first-screen requests):
 
 ```ts
-// build.rolldownOptions.output of the vite.config.mts
 export const output = {
   codeSplitting: {
     groups: [
@@ -79,13 +64,9 @@ export const output = {
 };
 ```
 
-Without the group, the third-party modules that the entry imports sit in the entry chunk with your code, so a deploy that changes your code makes the browser fetch them again. The cost of that lost cache was not measured. On the two largest apps, the opt-in above cost 16 to 20 more requests on the first screen.
-
-The flag and the groups are separate choices: the flag orders modules, and the groups decide the chunk shapes. Measure what the first screen loads in a real browser, with `vite preview`.
-
 ## Write build-info.json for an About page
 
-`buildInfoFile` from `@venizia/ardor/vite` emits `build-info.json` into the build and serves it on the dev server:
+`buildInfoFile` (`@venizia/ardor/vite`) emits `build-info.json` on build and serves it on the dev server. It requires the optional peers `@venizia/ignis-boot` and `vite`:
 
 ```ts
 import { buildInfoFile } from '@venizia/ardor/vite';
@@ -96,39 +77,36 @@ export default defineConfig({
 });
 ```
 
-It needs `@venizia/ignis-boot` (the resolver of the build stamp) and `vite` installed; both are optional peers of `@venizia/ardor`, and the preset already has them.
-
 ### What the file holds
 
-The shape is `IBuildInfoFile`, exported by `@venizia/ardor` for the browser code that reads the file:
+The JSON matches `IBuildInfoFile` from `@venizia/ardor` with deterministic key ordering and a trailing newline:
 
-- **`service`, `version`**: `name` and `version` of the app's `package.json`. The version comes first from `APP_ENV_BUILD_VERSION`, `APP_BUILD_VERSION`, `CI_COMMIT_TAG` or `GITHUB_REF_NAME`.
-- **`commit`**: the first of `APP_ENV_BUILD_COMMIT_TAG`, `APP_BUILD_COMMIT`, `CI_COMMIT_SHA`, `GITHUB_SHA`, `COMMIT_SHA`, cut to 12 characters; else `git rev-parse`.
-- **`branch`**: the first of `APP_BUILD_BRANCH`, `CI_COMMIT_REF_NAME`, `GITHUB_REF_NAME`, `BRANCH_NAME`; else git.
-- **`builtAt`**: `APP_ENV_BUILD_DATE` or `APP_BUILD_DATE`; else the time of the build.
-- **`frameworks`**: the installed version of every dependency of the app whose name starts with `@venizia/`, sorted by name.
+- **`service`, `version`**: `package.json` `name` and `version`. `version` checks `APP_ENV_BUILD_VERSION`, `APP_BUILD_VERSION`, `CI_COMMIT_TAG`, `GITHUB_REF_NAME` first.
+- **`commit`**: first of `APP_ENV_BUILD_COMMIT_TAG`, `APP_BUILD_COMMIT`, `CI_COMMIT_SHA`, `GITHUB_SHA`, `COMMIT_SHA` (truncated to 12 chars), else `git rev-parse`.
+- **`branch`**: first of `APP_BUILD_BRANCH`, `CI_COMMIT_REF_NAME`, `GITHUB_REF_NAME`, `BRANCH_NAME`, else git.
+- **`builtAt`**: `APP_ENV_BUILD_DATE` or `APP_BUILD_DATE`, else build timestamp.
+- **`frameworks`**: sorted map of installed `@venizia/*` `dependencies` and `devDependencies` versions.
 
-The text is the same for the same input: the keys keep one order and the file ends with a newline. The preset's Dockerfile passes `APP_BUILD_COMMIT` and `APP_BUILD_BRANCH`, so an image build needs no git.
+Missing fields read `'unspecified'`. The preset Dockerfile passes `APP_BUILD_COMMIT` and `APP_BUILD_BRANCH` so builds need no `.git`.
 
 > [!WARNING]
-> The file is public: every visitor can read it. It tells them the app's version, the commit, the branch name and the versions of the framework packages. The values are copied as the pipeline wrote them, so never put a secret in a variable named above.
+> This file is public. Every visitor can read your app version, commit, branch, and `@venizia/*` package versions. Never store secrets in the environment variables listed above.
 
 ### Options
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `root` | `string` | the folder Vite runs in | The app folder, where `package.json` is. |
-| `fileName` | `string` | `'build-info.json'` | The path under the output folder and under the dev server's base. |
+| `root` | `string` | `process.cwd()` | App folder containing `package.json`. |
+| `fileName` | `string` | `'build-info.json'` | Relative output path (leading `/` and `..` segments are rejected). |
 
-The `fileName` path is relative and never contains `..`; the plugin refuses anything else when it is created.
-
-A build and the dev server both go on when no commit is found: the field is `unspecified`. The dev server answers on the file's path under its `base`, with `Content-Type: application/json; charset=utf-8` and `Cache-Control: no-store`, and resolves the file once, so restart it after an install. A build resolves it once per run, so under `vite build --watch` each rebuild writes its own commit and `builtAt`.
+The dev server responds at `${server.config.base}${fileName}` with `Content-Type: application/json; charset=utf-8` and `Cache-Control: no-store`. It resolves once per dev server run (restart after installing packages) and resets on each `vite build` / watch rebuild.
 
 ### Read it in the app
 
-`NativeFetcher` throws on non-2xx responses by default and requires `baseURL` to be an absolute URL or start with `/` (not `'./'`). Narrow the JSON before you use it: `response.json()` returns `any`, which is a claim and not a check. `readBuildInfo` takes the base of the app (`import.meta.env.BASE_URL`), so the file is found when the app is not at the root:
+`NativeFetcher` throws on non-2xx responses and requires `baseURL` to be absolute or start with `/`. Pass a timeout via `defaults.timeout`, and validate the parsed JSON because `response.json()` returns `any`:
 
 ```ts
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { NativeFetcher } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-inversion';
 
@@ -153,9 +131,12 @@ const readText = (opts: { source: object; key: string }): string => {
 };
 
 export const readBuildInfo = async (opts: { baseURL: string }): Promise<IBuildInfoView> => {
-  const fetcher = new NativeFetcher({ name: 'buildInfo', baseURL: opts.baseURL });
+  const fetcher = new NativeFetcher({
+    name: 'buildInfo',
+    baseURL: opts.baseURL,
+    defaults: { timeout: { value: 5, unit: DurationUnits.SECOND } },
+  });
   const response = await fetcher.get({ url: BUILD_INFO_PATH });
-
   const body: unknown = await response.json();
 
   if (typeof body !== 'object' || body === null) {
@@ -170,9 +151,9 @@ export const readBuildInfo = async (opts: { baseURL: string }): Promise<IBuildIn
 };
 ```
 
-Call it as `readBuildInfo({ baseURL: import.meta.env.BASE_URL })`. An About page shows `version`, `commit` and `builtAt`, and the `frameworks` list when you read that field the same way; it reads the file at run time, so one image still serves every environment.
+Call `readBuildInfo({ baseURL: import.meta.env.BASE_URL })` so it works when the app is not served at `/`.
 
 ## Next steps
 
-- [Create a project](./create-a-project): the generated app and its image, which passes the build variables.
-- [Setup](./setup): the TypeScript options an ARDOR app needs.
+- [Create a project](./create-a-project)
+- [Setup](./setup)

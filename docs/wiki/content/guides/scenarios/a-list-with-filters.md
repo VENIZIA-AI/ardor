@@ -5,15 +5,11 @@ description: Build a products list page with a name search, sortable columns and
 
 # A list with filters, sorting and pagination
 
-**Goal:** Build a products list with a name search, sortable columns and page buttons.
-
 You need an app from the VULCAN preset ([Create a Project](../get-started/create-a-project)) and a `products` resource on your API.
 
-## Steps
+## 1. Create the page
 
-### 1. Create the page
-
-Create `src/pages/products/product-list.tsx`. `ListBase` loads the data, and `useListContext` gives the rows and `setFilters`, `setSort` and `setPage`. The filter uses the IGNIS operator `ilike`: contains, ignoring case.
+Create `src/pages/products/product-list.tsx`. `ListBase` loads the data, and `useListContext` gives the rows plus `setFilters`, `setSort`, and `setPage`. The filter uses the IGNIS `ilike` operator (contains, ignoring case).
 
 ```tsx
 import { ListBase, useListContext } from 'ra-core';
@@ -38,7 +34,7 @@ const ProductTable = () => {
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          const name = String(new FormData(event.currentTarget).get('name'));
+          const name = String(new FormData(event.currentTarget).get('name') ?? '');
           setFilters(name ? { name: { ilike: `%${name}%` } } : {});
         }}
       >
@@ -53,22 +49,12 @@ const ProductTable = () => {
           <thead>
             <tr>
               <th>
-                <button
-                  type="button"
-                  onClick={() => {
-                    return toggleSort('name');
-                  }}
-                >
+                <button type="button" onClick={() => { return toggleSort('name'); }}>
                   Name
                 </button>
               </th>
               <th>
-                <button
-                  type="button"
-                  onClick={() => {
-                    return toggleSort('price');
-                  }}
-                >
+                <button type="button" onClick={() => { return toggleSort('price'); }}>
                   Price
                 </button>
               </th>
@@ -87,25 +73,13 @@ const ProductTable = () => {
         </table>
       )}
 
-      <button
-        type="button"
-        disabled={page <= 1}
-        onClick={() => {
-          return setPage(page - 1);
-        }}
-      >
+      <button type="button" disabled={page <= 1} onClick={() => { return setPage(page - 1); }}>
         Previous
       </button>
       <span>
         {page} / {pages}
       </span>
-      <button
-        type="button"
-        disabled={page >= pages}
-        onClick={() => {
-          return setPage(page + 1);
-        }}
-      >
+      <button type="button" disabled={page >= pages} onClick={() => { return setPage(page + 1); }}>
         Next
       </button>
     </section>
@@ -121,34 +95,27 @@ export const ProductListPage = () => {
 };
 ```
 
-### 2. Register the page
+## 2. Register the page
 
-Add the resource to `ArdorApplication` in `src/main.tsx`, and import the page (keep the screens it already has, such as `create`):
+Add `list: ProductListPage` to the `products` resource in `src/main.tsx` (keep existing screens such as `create`):
 
 ```tsx no-check
-// src/main.tsx: give the application the resource.
-// ...
+// ... src/main.tsx
 <ArdorApplication
   container={application}
+  suspense={<p>Loading</p>}
   resources={[{ name: 'products', list: ProductListPage }]}
 />
 ```
 
-## What you should see
-
-- Open `#/products` and the list renders.
-- The browser sends `GET /api/products` with a filter that holds `order: ["name ASC"]` and `limit: 10`.
-- **Search** adds `where.name.ilike` to the filter and goes back to page 1.
-- Clicking a column changes the order.
-- **Next** changes `skip`.
-- The URL keeps the state, so a reload keeps the view.
+Open `#/products`. The browser sends `GET /api/products` with `order: ["name ASC"]` and `limit: 10`. Search sets `where.name.ilike` and resets to page 1, Next updates `skip`, and the URL keeps the view state across reloads.
 
 ## Common errors
 
 | What you see | Cause and fix |
-|---|---|
-| The total equals the page size | Send `Content-Range: records 0-9/27`. Across origins, also list it in `Access-Control-Expose-Headers`. |
-| 422 or an error on search | Your backend has no `ilike` operator or no `name` column. Send the filter your backend expects. |
+| --- | --- |
+| The total equals the page size | Send `Content-Range: records 0-9/27`. Across origins, list it in `Access-Control-Expose-Headers`. |
+| 422 or an error on search | Your backend lacks `ilike` or a `name` column. Send the filter your backend accepts. |
 
 ## Related
 

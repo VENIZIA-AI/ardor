@@ -1,6 +1,6 @@
 ---
 title: Scenarios
-description: One page per task, each with its goal, steps with code, what you should see, and common errors.
+description: One page per task, with steps, code and common errors.
 ---
 
 # Scenarios
