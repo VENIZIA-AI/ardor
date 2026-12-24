@@ -5,37 +5,15 @@ description: Build a complete list, create, edit, and delete admin interface for
 
 # Build an Admin Interface
 
-To build a CRUD administrative interface for an IGNIS REST API, declare a resource mapping `list`, `create`, and `edit` views to `ra-core` controller components and pass it to `ArdorApplication`.
-
-```tsx
-import type { ComponentType } from 'react';
-import type { ResourceProps } from 'ra-core';
-
-declare const ProductListPage: ComponentType;
-
-declare const ProductCreatePage: ComponentType;
-
-declare const ProductEditPage: ComponentType;
-
-export const resources: Array<ResourceProps> = [
-  {
-    name: 'products',
-    list: ProductListPage,
-    create: ProductCreatePage,
-    edit: ProductEditPage,
-  },
-];
-```
-
-The `resources` prop registers hash routes: `list` at `#/products`, `create` at `#/products/create`, and `edit` at `#/products/:id`.
+Pass a `resources` array mapping `list`, `create`, and `edit` views to `ArdorApplication`. Those entries register hash routes at `#/products`, `#/products/create`, and `#/products/:id`.
 
 ## REST Data Provider Contract
 
-`DefaultRestDataProvider` sends `getList` and `getOne` as `GET`, `create` as `POST`, `update` as `PATCH` and `delete` as `DELETE`, on `/api/products` and `/api/products/:id`. A list takes its total from the `Content-Range` header, such as `records 0-9/27`; without it, the total is the number of rows returned. The query and header rules of each method are in [HTTP request and response mapping](../../references/data-provider#http-request-and-response-mapping).
+`DefaultRestDataProvider` uses `GET` for `getList` and `getOne`, `POST` for `create`, `PATCH` for `update`, and `DELETE` for `delete`. List totals come from the `Content-Range` header (falling back to `data.length` when absent). See [HTTP request and response mapping](../../references/data-provider#http-request-and-response-mapping).
 
 ## Step 1: Configure Providers
 
-`BaseArdorApplication` binds the data, auth and i18n providers, so the configuration class binds only their options. An app from the VULCAN preset already has `src/configurations/admin.configuration.ts` with these two options: keep it, because it also reads the API address from `VITE_API_URL` and its test checks that. Without the preset, create the file:
+An app from the VULCAN preset already includes `src/configurations/admin.configuration.ts` reading `VITE_API_URL`. Keep it if you use the preset. Otherwise, create it:
 
 ```ts
 import {
@@ -60,11 +38,11 @@ export class AdminConfiguration {
 }
 ```
 
-`@configuration()` marks the class. An app from the preset registers it, because `src/application.ts` returns `AutoArtifacts` from `artifacts()`; step 5 shows that file. `noAuth: { regex: /./ }` sends requests without `Authorization`, and `{ use: false }` keeps all routes public. The i18n provider needs no options for English; [Add a language](./add-a-language) binds more. See [Configuration](../core-concepts/configuration).
+`noAuth: { regex: /./ }` and `{ use: false }` keep all routes public. See [Configuration](../core-concepts/configuration) and [Add a language](./add-a-language).
 
 ## Step 2: Build the List View
 
-Create `src/types/product.ts`, the shape every page below shares:
+Create `src/types/product.ts`:
 
 ```ts
 export interface IProduct {
@@ -74,7 +52,7 @@ export interface IProduct {
 }
 ```
 
-Then create `src/pages/products/product-list.tsx`:
+Create `src/pages/products/product-list.tsx`:
 
 ```tsx no-check
 // ... '#src/types/product' is the file above.
@@ -131,8 +109,6 @@ export const ProductListPage = () => {
   );
 };
 ```
-
-`ListBase` initializes `ListContext`, requesting 10 records sorted by `name ASC` via `getList`.
 
 ## Step 3: Build the Create View
 
@@ -199,9 +175,7 @@ export const ProductCreatePage = () => {
 };
 ```
 
-`CreateBase` initializes `CreateContext`, and `redirect="list"` returns to `#/products` after creation.
-
-## Step 4: Build the Edit View with Delete Action
+## Step 4: Build the Edit and Delete View
 
 Create `src/pages/products/product-edit.tsx`:
 
@@ -288,11 +262,9 @@ export const ProductEditPage = () => {
 };
 ```
 
-`EditBase` supplies `EditContext` from `getOne`, and `useDeleteController` handles record removal.
-
 ## Step 5: Register the Resource and Start the App
 
-Add the pages to the `resources` prop of `ArdorApplication` in `src/main.tsx`. The application class stays as the preset made it: `src/application.ts` returns `[AutoArtifacts]` from `artifacts()`, which registers the configuration of step 1.
+Await `application.start()` before rendering `ArdorApplication` in `src/main.tsx` (`src/application.ts` returns `[AutoArtifacts]` from `artifacts()`):
 
 ```tsx no-check
 // ... the pages are the files of steps 2 to 4, and '#src/application' is the preset's file.
@@ -328,19 +300,16 @@ createRoot(root).render(
 );
 ```
 
-`start()` registers and binds everything, so `await` it before `createRoot`. Keep the stylesheet import and the `dashboard` prop of the preset's `main.tsx` if you want them.
-
 ## Common Pitfalls
 
-- **Total equals page size**: The backend is missing the `Content-Range` header. `DefaultRestDataProvider` falls back to `data.length`. Ensure the API returns `Content-Range: records 0-9/27` and includes `Access-Control-Expose-Headers: Content-Range` for cross-origin requests.
-- **Form updates return 404 or 405**: The backend expects `PUT /api/products/:id`. ARDOR uses `PATCH` for updates.
-- **Blank page, `Binding key: @app/application/data/rest/default is not bounded in context!`**: `createRoot().render()` ran before `await application.start()` finished, so nothing is bound yet. Await `application.start()` before mounting the React tree.
-- **`start()` throws `[ApplicationProvider.assertConfigured] '@app/application/options/rest/data' is not bound`**: the application has no `REST_DATA_PROVIDER_OPTIONS`. Bind it in a `@configuration()` class, as in step 1, and check that `artifacts()` registers that class.
-- **Accidental sign-in redirects**: For an open admin, bind `{ use: false }` for the auth options (or none) and omit `loginPage` on `ArdorApplication`.
+- **Total equals page size:** The backend omitted `Content-Range` (or `Access-Control-Expose-Headers: Content-Range` on cross-origin responses).
+- **Updates return 404 or 405:** ARDOR sends `PATCH /api/products/:id`, not `PUT`.
+- **`Binding key: @app/application/data/rest/default is not bounded in context!`:** `createRoot().render()` ran before `await application.start()` completed.
+- **`[ApplicationProvider.assertConfigured] '@app/application/options/rest/data' is not bound`:** Bind `REST_DATA_PROVIDER_OPTIONS` in a registered `@configuration()` class.
+- **Unexpected sign-in redirects:** Bind `{ use: false }` for `AUTH_PROVIDER_OPTIONS` (or omit it when using the default auth provider) and omit `loginPage`.
 
 ## Related
 
 - [Quickstart](../get-started/5-minute-quickstart)
 - [Add Sign-in](./add-sign-in)
-- [Configuration](../core-concepts/configuration)
 - [REST data provider](../../references/data-provider)

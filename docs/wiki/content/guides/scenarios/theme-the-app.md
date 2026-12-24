@@ -5,19 +5,15 @@ description: Change the colors of an app from the VULCAN preset and add a light 
 
 # Theme the preset app
 
-**Goal:** change the colors and add a light and dark switch.
+An app from the VULCAN preset ([Create a Project](../get-started/create-a-project)) uses Tailwind CSS v4 with no `tailwind.config` file.
 
-You need an app from the VULCAN preset ([Create a Project](../get-started/create-a-project)). It uses Tailwind CSS v4, with no `tailwind.config` file.
+## 1. Edit tokens
 
-## Steps
+Edit the CSS variables in `src/themes/index.css` (such as `--primary`, `--background`, and `--radius`). Components read them directly.
 
-### 1. Change the colors
+## 2. Switch dark mode by attribute
 
-Every token is a CSS variable in `src/themes/index.css`, such as `--primary`, `--background` and `--radius`. Components read the tokens, so editing them restyles the app.
-
-### 2. Let the app choose the theme
-
-The preset follows the system's light or dark preference. For a switch, change the `@custom-variant` line and turn the `@media` block into a selector in the same file:
+The preset follows the system preference by default. To control it with a button, update `@custom-variant` and move the dark tokens out of `@media (prefers-color-scheme: dark)` in `src/themes/index.css`:
 
 ```css
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
@@ -33,9 +29,9 @@ The preset follows the system's light or dark preference. For a switch, change t
 }
 ```
 
-### 3. Add the button
+## 3. Add the toggle
 
-Create `src/components/theme-toggle.tsx`. `useStoredState` keeps the choice in the browser. Render the button on every page, such as in your layout: it applies the theme when it mounts.
+Create `src/components/theme-toggle.tsx` and render it in your layout so it applies the theme on mount. Storing under `@app/prefs/` keeps the choice across sign-outs.
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
@@ -65,17 +61,11 @@ export const ThemeToggle = () => {
 };
 ```
 
-## What you should see
-
-- The button switches the colors.
-- A reload keeps your choice.
-- With no choice yet, the app starts from the system preference.
-
 ## Common errors
 
 | What you see | Cause and fix |
 | --- | --- |
-| The button works but the colors do not change | The dark tokens are still inside the `@media` block. Move them to `:root[data-theme='dark']` |
+| The button works but colors stay the same | Dark tokens are still inside `@media`. Move them to `:root[data-theme='dark']`. |
 
 ## Related
 

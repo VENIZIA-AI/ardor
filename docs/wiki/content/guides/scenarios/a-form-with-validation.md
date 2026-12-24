@@ -5,13 +5,9 @@ description: Build a create form that validates fields in the browser and shows 
 
 # A form with validation and server errors
 
-**Goal:** a create form that validates fields in the browser and shows the server's error.
-
 You need an app from the VULCAN preset ([Create a Project](../get-started/create-a-project)) and a `products` resource on your API. ARDOR ships no form controls: ra-core runs the form, you write the inputs.
 
-## Steps
-
-### 1. Write the page
+## 1. Write the page
 
 Create `src/pages/products/product-create.tsx`. `useInput` validates each field, `Form` submits, `CreateBase` sends `POST /products` and redirects to the list. `mutationOptions.onError` receives the server error.
 
@@ -73,37 +69,31 @@ export const ProductCreatePage = () => {
 };
 ```
 
-### 2. Register it
+## 2. Register it
 
-Add the resource to `ArdorApplication` in `src/main.tsx`, and import the page (keep the screens it already has, such as `list`):
+Add `create: ProductCreatePage` to the `products` resource in `src/main.tsx` (keep existing screens such as `list`):
 
 ```tsx no-check
-// src/main.tsx: give the application the resource.
-// ...
+// ... src/main.tsx
 <ArdorApplication
   container={application}
+  suspense={<p>Loading</p>}
   resources={[{ name: 'products', create: ProductCreatePage }]}
 />
 ```
 
-## What you should see
-
-- Open `#/products/create`.
-- An empty submit shows "Required" under each field and sends nothing.
-- A negative price shows the minimum message.
-- A server refusal appears above the button.
-- On success the app goes to the list route (it needs a [list page](./a-list-with-filters)).
+Open `#/products/create`. Empty submits send nothing, negative prices show the minimum message, server refusals render above the button, and success redirects to the [list page](./a-list-with-filters).
 
 ## Common errors
 
 | What you see | Cause and fix |
-|---|---|
-| A general HTTP error message | Status 500 or higher. The server's text is in `error.cause`. |
-| `useNotify` shows nothing | ra-core renders no notification UI. Show the error in your component, as here, or render notifications in your layout. |
-| A number arrives as text | Give `useInput` a parse that returns `Number`. |
+| --- | --- |
+| A general HTTP error message | Status 500 or higher. The original error (with the server's text) is in `error.cause`. |
+| `useNotify` shows nothing | ra-core renders no notification UI. Show the error inline, as above, or render notifications in your layout. |
+| A number arrives as text | Give `useInput` a `parse` function returning `Number`. |
 
 ## Related
 
-- [Build an admin](../tutorials/build-an-admin): create, edit and delete for one resource
+- [Build an admin](../tutorials/build-an-admin)
 - [A list with filters, sorting and pagination](./a-list-with-filters)
-- [REST data provider](../../references/data-provider): how server errors are built
+- [REST data provider](../../references/data-provider)

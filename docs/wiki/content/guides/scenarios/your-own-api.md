@@ -5,38 +5,25 @@ description: Use the admin with your backend, IGNIS or not.
 
 # Point the admin at your own API
 
-**Goal:** use the admin with your backend, IGNIS or not.
-
 You need an app from the VULCAN preset ([Create a Project](../get-started/create-a-project)) and a backend.
 
-## Steps
+## 1. Set the URL
 
-### 1. Set the URL
+The preset reads `VITE_API_URL` (default `/api`). In dev, `API_URL` in `.env` proxies `/api` to your backend.
 
-The preset reads `VITE_API_URL`, which defaults to `/api`. In dev, `API_URL` in `.env` proxies `/api` to your backend. No code needed.
+## 2. Check the provider contract
 
-### 2. Check what the provider sends
+An IGNIS backend already matches `DefaultRestDataProvider`. For other backends, see the full mapping in [HTTP request and response mapping](../../references/data-provider#http-request-and-response-mapping). Key surprises:
 
-The data provider speaks this contract. An IGNIS backend speaks it already, so nothing more to do. The full query and header rules are in [HTTP request and response mapping](../../references/data-provider#http-request-and-response-mapping).
+- Lists send `filter` as JSON (`where`, `order`, `limit`, `skip`) and read the total from `Content-Range`.
+- Updates send `PATCH`, not `PUT`.
+- Bulk updates and deletes send their `where` selector in the JSON body.
 
-| Action | Request |
-|---|---|
-| List | `GET /{resource}?filter=<JSON with where, order, limit, skip>` |
-| List total | Read from the `Content-Range` header, such as `records 0-9/27` |
-| Get one | `GET /{resource}/{id}` |
-| Create | `POST /{resource}` |
-| Update | `PATCH /{resource}/{id}` |
-| Delete | `DELETE /{resource}/{id}` |
+If your backend omits `Content-Range` but exposes `GET /{resource}/count` returning `{ count }`, bind [CountRestDataProvider](../../extensions/count-provider) instead.
 
-### 3. No Content-Range, but a count route
+## 3. Adapt a different list contract
 
-If your backend sends no `Content-Range` but has a `GET /{resource}/count` route that returns `{count}`, bind [CountRestDataProvider](../../extensions/count-provider) instead. Nothing else changes.
-
-### 4. A different list contract
-
-Subclass the provider and override `getList`. The example reads `page` and `per_page` and returns `{items, total}`. It does not send sort or filter, so add them to the query yourself.
-
-Create `src/providers/shop-data.provider.ts`:
+Subclass `DefaultRestDataProvider` and override `getList`. This example sends `page` and `per_page` and expects `{ items, total }` (add sort and filter mapping yourself):
 
 ```ts
 import { DefaultRestDataProvider, type IResponseSchema } from '@venizia/ardor';
@@ -44,7 +31,6 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-inversion';
 import type { GetListResult, RaRecord } from 'ra-core';
 
-// Lists come from `GET /{resource}?page=1&per_page=10` as `{ "items": [], "total": 0 }`.
 export class ShopDataProvider extends DefaultRestDataProvider {
   override async getList<RecordType extends RaRecord = RaRecord>(
     opts: Parameters<DefaultRestDataProvider['getList']>[0],
@@ -68,16 +54,11 @@ export class ShopDataProvider extends DefaultRestDataProvider {
     };
 
     const query: Record<string, unknown> = { page: params.pagination?.page };
-
     query['per_page'] = params.pagination?.perPage;
 
     const response = await this.send({
       resource,
-      params: {
-        method: HTTP.Methods.GET,
-        query,
-        signal: params.signal,
-      },
+      params: { method: HTTP.Methods.GET, query, signal: params.signal },
       schema: answer,
     });
 
@@ -86,12 +67,10 @@ export class ShopDataProvider extends DefaultRestDataProvider {
 }
 ```
 
-### 5. Bind it in the application
+## 4. Bind it as a singleton
 
 ```ts no-check
-// src/application.ts, inside the Application class. Import ShopDataProvider, and BindingScopes
-// from '@venizia/ignis-inversion' and CoreBindings from '@venizia/ardor'.
-// ...
+// ... src/application.ts, inside the Application class (import ShopDataProvider, BindingScopes, CoreBindings)
 bindContext(): void {
   this.bind({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })
     .toProvider(ShopDataProvider)
@@ -99,21 +78,16 @@ bindContext(): void {
 }
 ```
 
-Override the other methods the same way when your backend differs: `update` sends `PATCH`, not `PUT`.
-
-## What you should see
-
-- Lists load with your backend's rows.
-- The list shows the total from your backend.
+Override other methods (such as `update` for `PUT`) the same way.
 
 ## Common errors
 
 | What you see | Cause and fix |
-|---|---|
-| Total equals the page size | Send `Content-Range`. Across origins, also send `Access-Control-Expose-Headers: Content-Range`. |
-| Update returns 404 or 405 | The backend expects `PUT`. Override `update`. |
-| A schema mismatch error (502) | The answer is not the shape the parse step expects. |
-| Requests carry no token on the preset app | Expected. Its `noAuth` regex matches every path and sign-in is off. See [Add Sign-In](../tutorials/add-sign-in). |
+| --- | --- |
+| Total equals page size | Send `Content-Range`. Across origins, expose it in `Access-Control-Expose-Headers`. |
+| Update returns 404 or 405 | Backend expects `PUT`. Override `update`. |
+| Schema mismatch error (502) | Response shape failed `parse`. |
+| Requests carry no token on the preset app | Expected: its `noAuth` regex matches every path and sign-in is off. See [Add Sign-In](../tutorials/add-sign-in). |
 
 ## Related
 

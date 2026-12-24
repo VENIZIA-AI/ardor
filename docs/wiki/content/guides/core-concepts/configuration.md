@@ -5,7 +5,7 @@ description: Configure ARDOR with @configuration and @provide, read per-environm
 
 # Configuration
 
-The configuration class is the main way to configure ARDOR: a `@configuration()` class whose `@provide({ key })` methods return the options of the framework providers. `BaseArdorApplication` binds the providers themselves, so an application binds only options. `start()` binds each method as a lazy SINGLETON.
+The configuration class is the main way to configure ARDOR: decorate a class with `@configuration()` and return provider options from `@provide({ key })` methods. `BaseArdorApplication` binds the providers themselves, so you bind only options.
 
 ```ts
 import {
@@ -30,45 +30,27 @@ export class ExampleConfiguration {
 }
 ```
 
-`@configuration()` marks the class, and `AutoArtifacts` lists it like any other stereotype. Each method decorated with `@provide({ key })` defines a binding:
+- **Lazy and singleton**: Each `@provide({ key })` method runs on the first `application.get({ key })` and caches its result (`BindingScopes.SINGLETON`; pass `scope` to change it). The options for REST data, auth, and i18n are read earlier during `start()` so missing bindings fail at boot (see [Failing at boot](../../references/application#failing-at-boot)).
+- **Options shape**: Return a plain object. For auth, return `{ use: true, paths? }` to enable sign-in or `{ use: false }` to disable it (`afterLogin` lives under `paths`). Leaving auth options unbound means `{ use: false }`.
+- **Replacing a provider**: Bind your subclass in `bindContext()` (see [Providers](./providers#replace-one)).
 
-- **Lazy resolution**: The method is called on the first `application.get({ key })`. The options of the REST data provider, sign-in and i18n are read earlier, in `start()`, by the check that every provider can be built (see [Failing at boot](../../references/application#failing-at-boot)); the other keys stay lazy.
-- **Singleton scope**: The binding is a `BindingScopes.SINGLETON`, so the return value is cached on first use. `@provide({ key, scope })` takes another scope.
-- **Options**: Return a plain JavaScript object. `restDataProviderOptions()` returns an `IRestDataProviderOptions` object, and `authProviderOptions()` returns a `TAuthProviderOptions` object: `{ use: true, paths? }` to sign in, `{ use: false }` for an app with no sign-in. The post-login redirect path is `paths.afterLogin` inside the auth provider options, not a top-level option.
-- **Providers**: There is nothing to write. `BaseArdorApplication` binds `DefaultRestDataProvider`, `DefaultAuthProvider`, `DefaultI18nProvider` and `DefaultAuthService` before anything of the application, and each reads the options above. To replace one, add one line in `bindContext()` (see [Providers](./providers#replace-one)).
+## Application-bound keys
 
-> [!NOTE]
-> An application with no sign-in binds `{ use: false }` (or no auth options at all); `ArdorApplication` then runs without an auth provider.
+`CoreBindings` defines twelve keys; the framework binds the provider and lifecycle keys itself (full list in [Binding keys](../../references/binding-keys)). An application typically binds only these:
 
+| Key | Value | If unbound |
+| --- | --- | --- |
+| `CoreBindings.REST_DATA_PROVIDER_OPTIONS` | `IRestDataProviderOptions` | `start()` rejects |
+| `CoreBindings.AUTH_PROVIDER_OPTIONS` | `TAuthProviderOptions` | Treated as `{ use: false }` (no sign-in) |
+| `CoreBindings.I18N_PROVIDER_OPTIONS` | `II18nProviderOptions` | English only |
+| `CoreBindings.PERMISSION_PROVIDER` | `IPermissionProvider` | Every `canAccess` check passes |
+| `CoreBindings.PERMISSION_PROVIDER_OPTIONS` | `IRolePermissionProviderOptions` | Required only by `RolePermissionProvider` |
 
-## Options and provider bindings
-
-The kernel defines twelve keys in `CoreBindings`. An application binds the options keys; the framework binds the rest:
-
-| Key | Value / Contract | Bound by | Reference |
-| --- | --- | --- | --- |
-| `CoreBindings.REST_DATA_PROVIDER_OPTIONS` | Plain object (`IRestDataProviderOptions`) | Your `@provide` | [REST data provider](../../references/data-provider) |
-| `CoreBindings.DEFAULT_REST_DATA_PROVIDER` | `IDataProvider` instance | `BaseArdorApplication` | [REST data provider](../../references/data-provider) |
-| `CoreBindings.AUTH_PROVIDER_OPTIONS` | `TAuthProviderOptions`; unbound means `{ use: false }` | Your `@provide` | [Auth provider](../../references/auth-provider) |
-| `CoreBindings.DEFAULT_AUTH_SERVICE` | `DefaultAuthService` instance | `BaseArdorApplication` | [Auth provider](../../references/auth-provider) |
-| `CoreBindings.DEFAULT_AUTH_PROVIDER` | `IAuthProvider` instance, resolved only when `use` is `true` | `BaseArdorApplication` | [Auth provider](../../references/auth-provider) |
-| `CoreBindings.I18N_PROVIDER_OPTIONS` | Plain object (`II18nProviderOptions`); unbound means English only | Your `@provide` | [Internationalization](../../references/i18n) |
-| `CoreBindings.DEFAULT_I18N_PROVIDER` | `I18nProvider` instance | `BaseArdorApplication` | [Internationalization](../../references/i18n) |
-| `CoreBindings.APPLICATION_INSTANCE` | `AbstractArdorApplication` container instance | `preConfigure()` | [Application](../../references/application) |
-| `CoreBindings.APPLICATION_INFO` | Plain object (`IApplicationInfo`) from `getAppInfo()` | `preConfigure()` | [Application](../../references/application) |
-| `CoreBindings.FEATURES` | Mounted feature array (`Array<IFeatureBase>`) | `preConfigure()` | [Features](../../references/features) |
-| `CoreBindings.PERMISSION_PROVIDER` | `IPermissionProvider` instance; unbound means every check passes | `bindContext()` | [Permission provider](../../references/permission) |
-| `CoreBindings.PERMISSION_PROVIDER_OPTIONS` | `IRolePermissionProviderOptions` for `RolePermissionProvider` | Your `@provide` | [Permission provider](../../references/permission) |
-
-`IDataProvider` extends react-admin's nine data methods with exactly three more: `send`, `getNetworkService`, `getDataSourceAuth`.
-
-A route with `access` needs both sign-in (`CoreBindings.AUTH_PROVIDER_OPTIONS` with `use: true`) and a bound `CoreBindings.PERMISSION_PROVIDER`; without either, `ArdorApplication` throws at mount and names the route.
+A route with `access` requires both sign-in (`use: true`) and a bound `PERMISSION_PROVIDER`; without either, `ArdorApplication` throws at mount and names the route.
 
 ## Values that change per environment
 
-Build one image and run it in every environment: a value such as the API address is read when the app starts, not baked into the build. `RuntimeConfig` (from `@venizia/ardor`) reads it:
-
-`RuntimeConfig.get` returns the value in `window.__APP_CONFIG__` (the `config.js` the container writes at start), else the build-time one you pass as `buildTimeEnv` (`import.meta.env`), else `defaultValue`. `RuntimeConfig.getRequired` is for a value the app cannot run without, and throws when it is unset. The options, `transform` and the error codes are in [Runtime config](../../references/runtime-config).
+To run one built image across environments, read settings at runtime with `RuntimeConfig`. `get` checks `window.__APP_CONFIG__` (`config.js`), then `buildTimeEnv` (`import.meta.env`), then `defaultValue`. `getRequired` throws when unset. Full options and error codes are in [Runtime config](../../references/runtime-config).
 
 ```ts
 import { RuntimeConfig } from '@venizia/ardor';
@@ -89,42 +71,34 @@ export const pageSize: number = RuntimeConfig.get({
 export const apiURL: string = RuntimeConfig.getRequired({ key: 'VITE_API_URL' });
 ```
 
-The preset reads `VITE_API_URL` this way in its configuration class, with `/api` as the default. A real app passes `buildTimeEnv: import.meta.env` so that `vite dev` reads `.env`:
+Pass `buildTimeEnv: import.meta.env` so `vite dev` reads `.env`:
 
 <<< @/../../../presets/app/files/src/configurations/admin.configuration.ts{ts}
 
-Only the container's `VITE_` variables reach `config.js`, and every visitor can read them: never put a secret there. [One image for every environment](../get-started/create-a-project#one-image-for-every-environment) covers how the image writes the file and how to require variables.
+> [!WARNING]
+> Only `VITE_` variables reach `config.js`, and every visitor can read them. Never put a secret in `VITE_` variables.
 
-### Name the application, and say which version it is
-
-`getAppInfo()` returns an `IApplicationInfo`. Its `id` is optional, and every application of one origin sets one: it scopes the session and store keys in `localStorage` (`@app/auth/<id>/...`, `@app/store/<id>/...`, `@app/prefs/<id>/...`), so two applications on one origin share no session and a sign-out sweeps only its own data. An `id` is letters, digits, `.`, `_` and `-`, and not dots only; `start()` rejects any other.
-
-The `version` the preset writes into `getAppInfo()` is the placeholder `'0.0.0'`. The real version is not kept there: the `buildInfoFile` plugin of `@venizia/ardor/vite` writes it, with the commit and the branch, into `build-info.json` at build time, and an About page reads that file at run time (see [Vite setup](../get-started/vite-setup#write-build-info-json-for-an-about-page)).
+For `IApplicationInfo`: set `id` (letters, digits, `.`, `_`, `-`, not dots only) on every application sharing an origin so `localStorage` keys stay scoped (`@app/auth/<id>/...`, `@app/store/<id>/...`, `@app/prefs/<id>/...`). Without `id`, one sign-out sweeps another app's store keys. The `version` `'0.0.0'` in the preset is a placeholder; real build versions come from `buildInfoFile` of `@venizia/ardor/vite` (see [Vite setup](../get-started/vite-setup#write-build-info-json-for-an-about-page)).
 
 ## The bind order
 
-During `application.start()`, `preConfigure()` runs these steps in this order. This is the one place that lists the order; the other pages link here.
+During `application.start()`, `preConfigure()` runs these steps in order:
 
-1. `this.bind({ key: CoreBindings.APPLICATION_INSTANCE }).toValue(this)`: Binds the application container instance itself. Bound directly by `preConfigure()`.
-2. `CoreBindings.APPLICATION_INFO`: Calls `getAppInfo()`, waits for it when it returns a promise, checks the result, and binds it: `start()` rejects an empty `name`, a `version` that is not a string and an invalid `id`. Bound directly by `preConfigure()`.
-3. `this.bindDefaults()`: Empty in the kernel. `BaseArdorApplication` binds the default providers and `DefaultAuthService` here, each a singleton.
-4. `this.registerArtifacts()`: Registers the classes that `artifacts()` and the `artifacts` and `configurations` of each feature list, in one call. A class whose `when` returns `false` is left out, and two classes that derive one binding key throw.
-   - The configurations of the application and of the features are sorted together: by `after`, then by class name.
-   - Classes bind by category: configurations, datasources, components, repositories, services, custom types, controllers. A class binds under its derived key in the scope its stereotype declares (`SINGLETON` when none).
-   - Each method decorated with `@provide({ key })` of a `@configuration()` or `@component()` class binds as a lazy provider (singleton by default).
-5. `this.registerFeatures({ features: this.features() })`: Validates that feature names are unique and binds the array under `CoreBindings.FEATURES`. It binds no class: the classes of a feature registered in step 4.
-6. `this.bindingList()`: Binds each class from the dictionary it returns under its literal key as a singleton. It throws for a key held by a class declared `allowOverride: false`.
-7. `this.bindContext()`: Awaits the `bindContext()` of your application class, then logs the decorated classes nothing registered (a warning when `artifacts()` and `features()` registered nothing, a debug line otherwise).
+1. Binds `CoreBindings.APPLICATION_INSTANCE` to `this`.
+2. Awaits `getAppInfo()`, validates it (`name` non-empty, `version` string, valid `id`), and binds `CoreBindings.APPLICATION_INFO`.
+3. Runs `bindDefaults()` (`BaseArdorApplication` binds the default providers and `DefaultAuthService` as singletons).
+4. Runs `registerArtifacts()` over `artifacts()` plus each feature's `artifacts` and `configurations`. Configurations sort together by `after`, then class name. Classes bind in category order (`configurations`, `datasources`, `components`, `repositories`, `services`, custom types, controllers); `configurations` and `components` also bind their `@provide({ key })` methods. A class whose `when` returns `false` is skipped.
+5. Runs `registerFeatures()`, checking unique feature names and binding `CoreBindings.FEATURES`.
+6. Runs `bindingList()`, binding each class under its literal key as a singleton. Throws on a key locked with `allowOverride: false`.
+7. Awaits `bindContext()`, then logs any decorated classes nothing registered (warning if nothing was registered, debug otherwise).
 
-A later step replaces an earlier binding of the same key, so `bindContext()` overrides every step before it. A class declared `allowOverride: false` is the exception: `bindingList()` throws for it, and only `bindContext()` replaces it.
-
-A missing options binding rejects `start()`: `BaseArdorApplication.postConfigure()` resolves the data, auth and i18n providers (`ApplicationProvider.assertConfigured`) and throws an error that names the missing binding key and says what to bind; see [Application](../../references/application#failing-at-boot).
+Later steps replace earlier bindings of the same key. A class with `allowOverride: false` is replaced only by `bindContext()`. Missing provider options reject `start()` in `BaseArdorApplication.postConfigure()`.
 
 ## Other ways to bind
 
 ### `bindingList()`
 
-Override `bindingList(): Record<string, TClass<unknown>>` on the application class to bind undecorated or third-party classes under literal keys as singletons. Keep each key as a `static readonly` member of a constants class. The binding records the key on the class, so a component still resolves it by the class:
+Override `bindingList(): Record<string, TClass<unknown>>` to bind undecorated or third-party classes under literal keys as singletons. Store keys as `static readonly` members of a constants class. Because the binding records the key on the class, hooks still resolve it by `{ target }`.
 
 ```tsx
 import { Ardor, BaseArdorApplication, type IApplicationInfo } from '@venizia/ardor';
@@ -140,7 +114,7 @@ export class CatalogKeys {
   static readonly SERVICE = 'services.CatalogService';
 }
 
-// Not shown: the options of the data provider (CoreBindings.REST_DATA_PROVIDER_OPTIONS), which start() needs.
+// Not shown: CoreBindings.REST_DATA_PROVIDER_OPTIONS, required by start().
 export class CustomBindingListApplication extends BaseArdorApplication {
   getAppInfo(): IApplicationInfo {
     return { name: 'shop', version: '1.0.0', description: 'Shop admin' };
@@ -166,11 +140,9 @@ export const Catalog = () => {
 };
 ```
 
-Prefer a stereotype (`@service()`), or `this.service(CatalogService)` in `bindContext()`, when you own the class.
-
 ### `bindContext()`
 
-Implement `bindContext()` on the application class for imperative bindings or runtime overrides:
+Use `bindContext()` for manual registration or deterministic overrides:
 
 ```ts
 import {
@@ -192,10 +164,8 @@ export class CustomManualApplication extends BaseArdorApplication {
   }
 
   bindContext(): void {
-    // InventoryService carries no stereotype, so the application registers it.
     this.service(InventoryService);
 
-    // Replaces the REST options of a @configuration() class; the address comes from config.js.
     this.bind({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }).toValue({
       url: RuntimeConfig.getRequired({ key: 'VITE_API_URL' }),
       noAuth: { paths: ['/auth/sign-in'] },
@@ -204,44 +174,11 @@ export class CustomManualApplication extends BaseArdorApplication {
 }
 ```
 
-`AbstractArdorApplication` provides helper methods for registration:
-- `this.service(Target)`: binds under the `services` namespace
-- `this.repository(Target)`: binds under the `repositories` namespace
-- `this.dataSource(Target)`: binds under the `datasources` namespace
-- `this.component(Target)`: binds under the `components` namespace
-- `this.bind({ key }).toValue(...)`: binds an arbitrary value or instance directly
-
-Each helper takes the key from its `binding` option, else from the class's stereotype, else `<namespace>.<Target.name>`, and the scope from the class (its stereotype's `scope`), else a singleton. For domain classes, stereotype decorators (`@service()`, `@repository()`, `@datasource()`, `@component()`) register when `artifacts()` or a feature lists the class, during `registerArtifacts()`; see [Dependency injection](./dependency-injection).
+Manual helpers on `AbstractArdorApplication`: `this.service(Target)`, `this.repository(Target)`, `this.dataSource(Target)`, and `this.component(Target)`. Each uses the `binding` option, else the stereotype's key, else `<namespace>.<Target.name>`, and defaults to `SINGLETON`. Use `this.bind({ key }).toValue(...)` for arbitrary values.
 
 ## Multiple configuration classes and duplicate keys
 
-An application can define multiple `@configuration()` classes to separate concerns:
+You can split options across multiple `@configuration()` classes:
 
-```ts
-import {
-  configuration,
-  CoreBindings,
-  type IRestDataProviderOptions,
-  provide,
-  type TAuthProviderOptions,
-} from '@venizia/ardor';
-
-@configuration()
-export class APIConfiguration {
-  @provide({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS })
-  restDataProviderOptions(): IRestDataProviderOptions {
-    return { url: 'https://api.example.com', noAuth: { paths: ['/auth/sign-in'] } };
-  }
-}
-
-@configuration()
-export class AuthConfiguration {
-  @provide({ key: CoreBindings.AUTH_PROVIDER_OPTIONS })
-  authProviderOptions(): TAuthProviderOptions {
-    return { use: true, paths: { afterLogin: '/dashboard' } };
-  }
-}
-```
-
-- **Configuration class collisions**: Each configuration class is registered under a derived key in the `configurations` namespace (such as `configurations.APIConfiguration`). `ArtifactBindingKey.assertNoDerivedCollision()` checks that no two classes derive the exact same binding key. These only collide when two classes share a name, which a minifier can cause. If two classes derive the same key, `registerArtifacts()` throws an error at startup.
-- **Provided key collisions**: If two configuration classes provide the same binding key, classes are registered in registration order, and the last bind of a key wins. Binding a key again replaces the earlier binding. Do not rely on this order; no collision error is thrown for `@provide()` and `@provide()` keys. Use `bindContext()` for deterministic overrides.
+- **Class key collisions**: Two `@configuration()` classes that derive the same `configurations.<ClassName>` key (for example after minification) throw at `start()`.
+- **Provided key collisions**: If two `@provide()` methods target the same key, **no error is thrown** and the last registration wins silently. Do not rely on registration order; use `bindContext()` for intentional overrides.
