@@ -146,5 +146,5 @@ Passing your own `resolvers` replaces both auth and headers, dropping the token.
 ## Related
 
 - [Repositories](./repository): `HTTPDataSource` and `HTTPRepository`
-- [Data provider](./data-provider): `createNetworkService()` and options
-- [Auth recovery](../best-practices/auth-recovery): no-auth rules and 401 recovery
+- [Data provider](./data-provider): options and provider methods
+- [Auth recovery](../best-practices/auth-recovery): no-auth rules, 401 recovery and overriding `createNetworkService()`
