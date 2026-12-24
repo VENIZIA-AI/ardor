@@ -6,7 +6,8 @@
  *
  *   workspace:*  the exact version of that workspace package, read from its package.json now
  *   workspace:^  the same version behind a caret, for a peer range
- *   catalog:     the range in the root catalog; a @venizia package is exact (a leading ^ or ~ is dropped)
+ *   catalog:     the range in the root catalog; a @venizia package is exact (a leading ^ or ~ is dropped),
+ *                except an IGNIS package (@venizia/ignis-*), which keeps the range
  *   peer:        the range this package's own peerDependencies hold for that name
  *
  * Usage: bun scripts/preset/vulcan-preset.ts   (writes packages/ardor/dist/presets/{app,lib})
@@ -22,6 +23,8 @@ const KINDS = ['app', 'lib'] as const;
 const LIB_SHARED = ['.configs/linters', '.configs/formatters'];
 const EXACT_SCOPE = '@venizia/';
 const RANGE_PREFIX = /^[\^~]/;
+/** IGNIS packages depend on each other by exact version: an app follows the copy its backend installs. */
+const RANGED_PREFIX = '@venizia/ignis-';
 
 type TRecord = Record<string, unknown>;
 
@@ -116,7 +119,7 @@ export const buildPreset = (opts: {
       const pinned = catalog[name];
 
       value =
-        pinned !== undefined && name.startsWith(EXACT_SCOPE)
+        pinned !== undefined && name.startsWith(EXACT_SCOPE) && !name.startsWith(RANGED_PREFIX)
           ? pinned.replace(RANGE_PREFIX, '')
           : pinned;
     } else if (range === 'peer:') {

@@ -126,16 +126,32 @@ describe('buildPreset', () => {
     expect(output(root).dependencies?.['@venizia/a']).toBe('1.2.4');
   });
 
-  test('catalog: becomes the catalog range, exact for a @venizia package', () => {
+  test('catalog: becomes the catalog range, exact for a @venizia package that is not IGNIS', () => {
     const root = repository({
       template: {
         dependencies: { react: 'catalog:' },
-        devDependencies: { '@venizia/ignis-kernel': 'catalog:' },
+        devDependencies: { '@venizia/dev-configs': 'catalog:' },
       },
+      catalog: { react: '^19.2.7', '@venizia/dev-configs': '^0.3.0' },
     });
     build(root);
     expect(output(root).dependencies?.react).toBe('^19.2.7');
-    expect(output(root).devDependencies?.['@venizia/ignis-kernel']).toBe('0.2.2');
+    expect(output(root).devDependencies?.['@venizia/dev-configs']).toBe('0.3.0');
+  });
+
+  // IGNIS packages depend on each other by exact version, so an app that pins one exactly gets a second
+  // copy as soon as an IGNIS backend beside it is newer.
+  test('catalog: keeps the range of an IGNIS package', () => {
+    const root = repository({
+      template: {
+        dependencies: { '@venizia/ignis-kernel': 'catalog:' },
+        devDependencies: { '@venizia/dev-configs': 'catalog:' },
+      },
+      catalog: { '@venizia/ignis-kernel': '^0.2.3-1', '@venizia/dev-configs': '^0.3.0-2' },
+    });
+    build(root);
+    expect(output(root).dependencies?.['@venizia/ignis-kernel']).toBe('^0.2.3-1');
+    expect(output(root).devDependencies?.['@venizia/dev-configs']).toBe('0.3.0-2');
   });
 
   test('catalog: is read from a top-level catalog too', () => {
