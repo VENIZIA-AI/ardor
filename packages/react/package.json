@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ardor-react",
-  "version": "0.5.2-3",
+  "version": "0.5.2-4",
   "description": "React hooks that read the services of an ARDOR application, and hooks for everyday screen work.",
   "keywords": [
     "ardor",
