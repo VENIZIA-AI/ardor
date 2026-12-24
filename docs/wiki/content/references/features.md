@@ -5,7 +5,7 @@ description: Package domain modules with configurations, resources, routes, menu
 
 # Features
 
-Features bundle configurations, artifacts, react-admin resources, custom routes, menu entries, and localized messages into modules mounted by `BaseArdorApplication`.
+Features bundle configurations, artifacts, react-admin resources, custom routes, menu entries, and localized messages into modules mounted by `BaseArdorApplication`. Read mounted features with [`useFeatures`](./hooks#usefeatures).
 
 ```tsx
 import React from 'react';
@@ -40,21 +40,6 @@ export class CommerceApplication extends BaseArdorApplication {
 }
 ```
 
-## What it does
-
-| Export | Kind | Purpose |
-| --- | --- | --- |
-| `Feature` | class | `define()`, `read()`, `mount()`, `hasPendingMessages()`, `loadMessages()`, `verifyMessages({ features, locales })` |
-| `TFeature<TExtension>` | type | Full feature spec including UI fields and optional shell extension |
-| `IFeatureBase` | interface | Container contract (`name`, `configurations`, `artifacts`, `permissions`) |
-| `IMenuEntry` | interface | `{ label, to, access?, icon? }` |
-| `TFeatureMessages` | type | Map of locale codes to message objects or lazy loader functions |
-| `TArdorRoute` / `IRouteAccess` | type / interface | React Router route plus `access` (`{ resource, action }`), `auth`, and `layout` |
-| `useFeatures` / `useMenuEntries` | hook | Mounted features and permitted menu entries |
-| `CoreBindings.FEATURES` | binding key | `'@app/application/features'`, bound in `preConfigure()` |
-
-`Feature.verifyMessages({ features, locales })` loads and merges messages per locale without changing provider locale and rejects on the first failure (`assertArdorApplicationBoots` uses it).
-
 ## Options
 
 | Field | Type | Default | Meaning |
@@ -64,17 +49,19 @@ export class CommerceApplication extends BaseArdorApplication {
 | `artifacts` | `IArtifactIndex` | `undefined` | Feature's stereotyped classes registered alongside the app's |
 | `resources` | `Array<ResourceProps>` | `undefined` | React-admin `<Resource>` definitions |
 | `routes` | `Array<TArdorRoute>` | `undefined` | Custom routes; open unless guarded by `access`, `auth: { use: true }`, or `requireAuth` |
-| `messages` | `TFeatureMessages` | `undefined` | Locale dictionaries or `() => Promise<object>` loaders |
+| `messages` | `TFeatureMessages` | `undefined` | Locale dictionaries or `() => Promise<object>` loaders ([merge rules and overrides](./i18n#feature-contributed-messages)) |
 | `menu` | `Array<IMenuEntry>` | `undefined` | Ordered menu links (`label` is a translation key; `icon` is mapped by your shell) |
 | `permissions` | `Array<string>` | `undefined` | Metadata for role editors; enforces nothing (only `access` enforces) |
 | `TExtension` fields | `TExtension` | `undefined` | Custom shell metadata preserved by `Feature.define<TExtension>()`; must not clash with ARDOR fields |
+
+`Feature.verifyMessages({ features, locales })` loads and merges messages per locale without changing provider locale and rejects on the first failure (`assertArdorApplicationBoots` calls it).
 
 ## A route that needs permission
 
 react-admin does not guard custom routes. Adding `access: { resource, action }` wraps the route in `Authenticated` and `CanAccess`, redirecting unauthorized users to `/access-denied`.
 
 - Fails at mount (naming the route) if sign-in is off or no `PERMISSION_PROVIDER` is bound; `auth: { use: true }` fails the same way if sign-in is off.
-- Works identically on `ArdorApplication` `routes` prop and with `Component` instead of `element`.
+- Works identically on `ArdorApplication`'s `routes` prop and with `Component` instead of `element`.
 - Resource `show` and `edit` pages check access individually before mounting, avoiding unauthorized `getOne` calls.
 - Hiding a page is not security: the backend must enforce every permission.
 
@@ -114,7 +101,7 @@ A public page under `requireAuth` requires both `layout: { use: false }` and `au
 
 ## Mount order and conflict checks
 
-`Feature.mount({ features, resources, routes })` mounts the app's own `resources` and `routes` first, then each feature's in `features()` order. Exact errors:
+`Feature.mount({ features, resources, routes })` mounts the app's `resources` and `routes` first, then each feature's in `features()` order:
 
 - **Duplicate feature name (`start`):** `[features] Two features are named '${feature.name}' | A feature name is unique within an application`
 - **Duplicate resource name (`mount`):** `[features] Resource '${resource.name}' is mounted by both '${owner}' and '${entry.owner}' | A resource name is unique within an application`
@@ -124,7 +111,7 @@ A public page under `requireAuth` requires both `layout: { use: false }` and `au
 
 ## Mount a filtered list
 
-Filter `Feature.read()` and pass the result to `<ArdorApplication features={features} />`. Pass a stable array reference and remount with a `key` when the filter input changes:
+Filter `Feature.read()` and pass a stable array to `<ArdorApplication features={features} />`; remount with a `key` when the filter changes:
 
 ```tsx
 import React from 'react';
@@ -146,27 +133,18 @@ export const IndustryShell: React.FC<{ application: BaseArdorApplication; reduxS
 };
 ```
 
-Omitting a feature from `features` skips mounting its resources and routes, but its container configurations and i18n messages remain bound (duplicate message keys are still checked).
-
-## Message loading and suspense
-
-Merge rules, duplicate-key errors, retries, and `i18nSources` overrides are in [Feature-contributed messages](./i18n#feature-contributed-messages).
+Omitting a feature from `features` skips its resources and routes, but its configurations and i18n messages remain bound (duplicate message keys are still checked).
 
 ## Menu entries
 
-`useMenuEntries()` returns permitted `menu` entries from mounted features (see [useMenuEntries](./hooks#usemenuentries)).
+[`useMenuEntries()`](./hooks#usemenuentries) returns permitted `menu` entries from mounted features:
 
 - Link with `Link`, not `<a href>`; translate `label` with `useUntypedTranslate`.
 - Access results share react-admin's cache under `['auth', 'canAccess', { resource, action }]`.
 - Hiding a link is not protection: guard the route with `access` and enforce permissions on the backend.
 
-## Reading features with useFeatures
-
-`Ardor.useFeatures()` returns the mounted features (see [useFeatures](./hooks#usefeatures)).
-
 ## Related
 
 - [Application](./application): lifecycle and `preConfigure()` bind order
-- [Binding keys](./binding-keys): `CoreBindings.FEATURES`
 - [Permission](./permission): permission vocabulary and provider
 - [Internationalization](./i18n): feature messages and overrides

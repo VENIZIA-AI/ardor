@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { type DefaultTheme, defineConfig } from 'vitepress';
 import { changelogPageData } from './theme/shared/changelog-entries.ts';
 import { writeChangelogFeed } from './theme/shared/changelog-loader.ts';
@@ -156,12 +158,30 @@ const bestPracticesSidebar: DefaultTheme.SidebarItem[] = [
     collapsed: false,
     items: [
       { text: 'Module augmentation', link: '/best-practices/module-augmentation' },
-      { text: 'Binding keys and registration', link: '/best-practices/binding-keys' },
       { text: 'Writing services and repositories', link: '/best-practices/services' },
       { text: 'No-auth paths and recovery', link: '/best-practices/auth-recovery' },
     ],
   },
 ];
+
+/** Removed pages, by the file their old address served, to the page that holds the content now. */
+const REDIRECTS: Record<string, string> = {
+  '/best-practices/binding-keys.html': '/references/binding-keys',
+};
+
+/** Writes a page at each removed address that sends the reader on; GitHub Pages has no server redirects. */
+const writeRedirects = (opts: { outDir: string }) => {
+  const redirects = Object.entries(REDIRECTS);
+
+  for (const [from, to] of redirects) {
+    const file = join(opts.outDir, from);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(
+      file,
+      `<!doctype html><meta charset="utf-8"><title>Page moved</title><meta http-equiv="refresh" content="0; url=${to}"><link rel="canonical" href="${to}"><a href="${to}">This page moved</a>\n`,
+    );
+  }
+};
 
 const config = defineConfig({
   base: '/',
@@ -186,6 +206,8 @@ const config = defineConfig({
     'Admin consoles on react-admin, with the same dependency injection and filter language as IGNIS, plus sign-in and i18n.',
   // The changelog feed (RSS 2.0) is written next to the pages; the changelog has no sidebar, its index is the way in.
   buildEnd: async (siteConfig) => {
+    writeRedirects({ outDir: siteConfig.outDir });
+
     await writeChangelogFeed({
       outDir: siteConfig.outDir,
       site: {

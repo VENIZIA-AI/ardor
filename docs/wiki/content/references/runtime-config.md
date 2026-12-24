@@ -5,7 +5,7 @@ description: RuntimeConfig.get and getRequired read a value that a deployment ch
 
 # Runtime config
 
-`RuntimeConfig` reads one configuration value that a deployment can change without a rebuild. `get` returns the runtime value from `window.__APP_CONFIG__` (the preset image writes it at container start from the `VITE_` variables), else the build-time one, else a default. `getRequired` is for a value the app cannot run without.
+`RuntimeConfig` reads a value a deployment can change without rebuilding: first from `window.__APP_CONFIG__` (written at container start from `VITE_` variables), then from `buildTimeEnv` (`import.meta.env`), then from `defaultValue`. See [One image for every environment](../guides/get-started/create-a-project#one-image-for-every-environment) for how the container writes `config.js`.
 
 ```typescript
 import { RuntimeConfig } from '@venizia/ardor';
@@ -18,55 +18,48 @@ export const pageTitle: string = RuntimeConfig.get({
 export const apiURL: string = RuntimeConfig.getRequired({ key: 'VITE_API_URL' });
 ```
 
-A real app also passes `buildTimeEnv: import.meta.env`, so that `vite dev` reads `.env`. How the image writes the file is in [One image for every environment](../guides/get-started/create-a-project#one-image-for-every-environment).
+A real app also passes `buildTimeEnv: import.meta.env`, so that `vite dev` reads `.env`.
 
 ## Options
 
 | Option | Type | Default | Meaning |
-|---|---|---|---|
-| `key` | `string` | required | The variable name, for example `VITE_API_URL`. |
-| `buildTimeEnv` | `Record<string, unknown>` | `undefined` | The build-time source, normally `import.meta.env`. |
-| `defaultValue` | `string`, or the type `transform` returns | `undefined` | Used when neither source has a value; `transform` is then not called. `get` only. |
-| `transform` | `(raw) => value` | `undefined` | Turns the value into a number, a boolean or another type. `raw` is `string | undefined` in `get` and `string` in `getRequired`. |
+| --- | --- | --- | --- |
+| `key` | `string` | required | Variable name (for example `VITE_API_URL`) |
+| `buildTimeEnv` | `Record<string, unknown>` | `undefined` | Build-time fallback, normally `import.meta.env` |
+| `defaultValue` | `string`, or `transform` return type | `undefined` | Used when neither source has a value (`get` only) |
+| `transform` | `(raw) => value` | `undefined` | Converts the raw value; `raw` is `string \| undefined` in `get` and `string` in `getRequired` |
 
-Only an own property of `__APP_CONFIG__` with text in it counts: an empty or blank string is unset, and a missing `__APP_CONFIG__` is not an error. A value that counts is returned as it is, not trimmed.
+Only own properties with non-blank text count (`toString` and `constructor` are ignored, and empty or whitespace-only strings count as unset). Values are returned as written without trimming, and a missing `window.__APP_CONFIG__` is not an error.
 
-## What each method returns
+## Transform rules
 
-- **`get`:** `string | undefined`, or `string` when you give a `defaultValue`. With a `transform`, the type the function returns. A `transform` that may return `undefined` or `null` needs a `defaultValue`, which then applies.
-- **`getRequired`:** `string`, or the result of `transform`. It takes no `defaultValue`.
-
-## Transform
+- **`get` with `defaultValue`:** returns `defaultValue` for an unset value without calling `transform`. For a set value, returns `defaultValue` if `transform` returns `undefined` or `null`.
+- **`get` without `defaultValue`:** passes `undefined` to `transform` when unset.
+- **`getRequired`:** accepts no `defaultValue`, passes a `string` to `transform`, and throws if `transform` returns `undefined` or `null`.
 
 ```typescript
 import { RuntimeConfig } from '@venizia/ardor';
 
-const toPort = (raw: string): number | undefined => {
-  const port = Number(raw);
-
-  return Number.isInteger(port) ? port : undefined;
-};
-
 export const apiPort: number = RuntimeConfig.getRequired({
   key: 'VITE_API_PORT',
-  transform: toPort,
-});
-
-export const isDebug: boolean = RuntimeConfig.get({
-  key: 'VITE_DEBUG',
   transform: (raw) => {
-    return raw === 'true';
+    const port = Number(raw);
+
+    return Number.isInteger(port) ? port : undefined;
   },
 });
 ```
 
-- **`get` with a `defaultValue`:** it returns the default for an unset value and does not call `transform`. Without a default, `transform` is called with `undefined`.
-- **`get` for a set value:** it uses `defaultValue` when `transform` returns `undefined` or `null`.
-- **`getRequired`:** it hands `transform` the string and throws when `transform` returns `undefined` or `null`.
-
 ## Errors
 
-`getRequired` throws an `ApplicationError` from `@venizia/ignis-inversion` when the value is unset. A `transform` that throws, in either method, raises an error with `RUNTIME_CONFIG_INVALID_CODE`. Each message names the key and never a value, and the key is in `extra.key`. Detect the error by its code, not by its message:
+Thrown errors are `ApplicationError` instances from `@venizia/ignis-inversion`. Messages name the key and never the value; the key is also in `extra.key`. Match by `error.normalized.code`, not message text:
+
+| Constant | Value | When thrown |
+| --- | --- | --- |
+| `RUNTIME_CONFIG_REQUIRED_CODE` | `'ardor.runtime_config.required'` | `getRequired` finds an unset key |
+| `RUNTIME_CONFIG_INVALID_CODE` | `'ardor.runtime_config.invalid'` | `transform` throws (either method) or returns `undefined`/`null` in `getRequired` |
+
+The global property name read from `globalThis` is exported as `RUNTIME_CONFIG_GLOBAL` (`'__APP_CONFIG__'`).
 
 ```typescript
 import { RUNTIME_CONFIG_REQUIRED_CODE, RuntimeConfig } from '@venizia/ardor';
@@ -89,9 +82,3 @@ export const readMissingKey = (): unknown => {
   return undefined;
 };
 ```
-
-| Constant | Value |
-|---|---|
-| `RUNTIME_CONFIG_REQUIRED_CODE` | `'ardor.runtime_config.required'` |
-| `RUNTIME_CONFIG_INVALID_CODE` | `'ardor.runtime_config.invalid'` |
-| `RUNTIME_CONFIG_GLOBAL` | `'__APP_CONFIG__'` |

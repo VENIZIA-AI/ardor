@@ -68,13 +68,10 @@ The page must be on another origin than the shell, such as `https://notes.exampl
 ## The framed page
 
 ```ts
-import { ForeignFrame, IPCContract } from '@venizia/ardor/remote';
+import { ForeignFrame, type IIPCContract } from '@venizia/ardor/remote';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
 
-const InventoryContract = IPCContract.define({
-  contract: { version: '1', description: 'The inventory app.', commands: {}, events: {} },
-});
-
+declare const InventoryContract: IIPCContract;
 declare const form: { isDirty: boolean };
 
 export const channel = await ForeignFrame.connect({
@@ -136,7 +133,7 @@ A page that listens for `NAVIGATE` itself must send `READY` once it listens. Oth
 
 The shell does not trust a path that comes from a frame:
 
-- It must start with one `/`, have at most 2048 characters, and contain no query, no `#`, no `..` and no control characters. Any other path is dropped.
+- It must start with one `/`, have at most 2048 characters, and contain no query, `#`, `\`, `.` or `..` segment, control, line/paragraph separator, or bidi characters, invalid `%` escape, or percent-encoded `.`, `/` or `\`. Any other path is dropped.
 - Quick route changes are folded together, so a page cannot fill the Back button.
 - `RESIZE` accepts any positive, finite height. To limit a page, set `iframe: { style: { maxHeight: '2000px' } }`.
 - If the browser refuses to write the address, the shell tries again a second later.
@@ -215,11 +212,6 @@ For a page you do not trust at all, go one step further: [a page with no origin]
 
 ## If the page does not appear
 
-| Error | It usually means |
-|---|---|
-| `504 foreign.frame_unreachable` | The page did not call `connect` in time, or it could not be loaded |
-| `503 foreign.frame_unreachable` | `connect` was called on a page that is not in a frame |
-| `502 foreign.frame_unreachable` | The shell could not hand the line to the page |
-| `409 foreign.contract_mismatch` | The page has another version than the list expects |
+If the page does not load or connect in time (`504 foreign.frame_unreachable`), is opened outside a frame (`503 foreign.frame_unreachable`), cannot receive the channel (`502 foreign.frame_unreachable`), or states another contract version than the list expects (`409 foreign.contract_mismatch`), look up the exact cause in [Error codes](./reference#error-codes).
 
 A frame that reloads connects again by itself.

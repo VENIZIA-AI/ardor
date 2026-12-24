@@ -5,7 +5,7 @@ description: Connect the IGNIS SocketIOClientHelper after sign-in, as the signed
 
 # Socket.IO client
 
-ARDOR ships no socket client. A browser application uses the IGNIS one, `SocketIOClientHelper` from `@venizia/ignis-helpers/socket-io/client`, and passes it `socket.io-client`. Build the helper so that it connects only after sign-in, sends the token of the user signed in at that moment, and disconnects at sign-out:
+ARDOR ships no socket client. A browser application uses `SocketIOClientHelper` from `@venizia/ignis-helpers/socket-io/client` and passes it `socket.io-client`. Configure it to connect only after sign-in, send the current user's token, and disconnect at sign-out:
 
 ```ts no-check
 import { CoreBindings, DefaultAuthService, inject, service } from '@venizia/ardor';
@@ -31,7 +31,9 @@ export class NotificationSocketService {
       extraHeaders: {},
       autoConnect: false,
       // Read at every connect and reconnect, so the socket always carries the current token.
-      auth: (callback) => callback({ token: this.authService.getAuth()?.value }),
+      auth: (callback) => {
+        callback({ token: this.authService.getAuth()?.value });
+      },
     };
 
     this.helper = new SocketIOClientHelper({
@@ -40,7 +42,9 @@ export class NotificationSocketService {
       options,
       module: SocketIOClient,
       // The server drops a socket that does not authenticate in time, after every reconnect too.
-      onConnected: () => this.helper.authenticate(),
+      onConnected: () => {
+        this.helper.authenticate();
+      },
       // ... onDisconnected, onError, onAuthenticated, onUnauthenticated as your screens need
     });
   }
@@ -69,17 +73,17 @@ export class NotificationSocketService {
 }
 ```
 
-Notice three things:
+Three settings matter here:
 
-- **`autoConnect: false`.** The helper calls `io()` in its constructor. Without this option the socket connects at boot, before anyone signs in.
-- **`auth` is a function.** The helper keeps `options` for its whole life, so a token written into them is the token of the first user, on every reconnect. The function reads `authService.getAuth()` each time the socket connects.
-- **`onConnected` authenticates.** The IGNIS server disconnects a client that does not emit `authenticate` within its `authenticateTimeout`, and the helper does not do it for you.
+- **`autoConnect: false`.** The helper calls `io()` in its constructor. Without it, the socket connects at boot before anyone signs in.
+- **`auth` is a function.** The helper keeps `options` for its lifetime, so a static token sends the first user's token on every reconnect.
+- **`onConnected` authenticates.** The IGNIS server disconnects a client that does not emit `authenticate` within its `authenticateTimeout`, and the helper does not call it automatically.
 
-`@service()` marks the class; `artifacts()` registers it (the application below lists `AutoArtifacts`). `socket.io-client` must be installed in your application, next to `@venizia/ignis-helpers`. Pass the whole module (`import * as SocketIOClient`): `module` is typed `typeof import('socket.io-client')`, so `module: { io }` does not compile.
+Install `socket.io-client` next to `@venizia/ignis-helpers`. Pass the whole namespace (`import * as SocketIOClient`): `module` is typed as `typeof import('socket.io-client')`, so `module: { io }` does not compile.
 
 ## Connect at sign-in, disconnect at sign-out
 
-The auth provider's session hooks fire when a session starts (sign-in, a refreshed token, a user switch) and when it ends. Override them to drive the socket, and bind your provider under `CoreBindings.DEFAULT_AUTH_PROVIDER` in place of the default one; the application still binds only the options:
+Override the auth provider's session hooks to drive the socket, and bind your subclass under `CoreBindings.DEFAULT_AUTH_PROVIDER`:
 
 ```ts
 import AutoArtifacts from '@venizia/ignis-boot/auto';
@@ -99,7 +103,7 @@ import {
 } from '@venizia/ardor';
 import { BindingScopes } from '@venizia/ignis-inversion';
 
-// Not started here: NotificationSocketService stands for the service of the first example.
+// Stands for the service of the first example.
 declare class NotificationSocketService {
   connect(): void;
   disconnect(): void;
@@ -158,13 +162,13 @@ export class Application extends BaseArdorApplication {
 }
 ```
 
-`AutoArtifacts` needs the optional `@venizia/ignis-boot` package and the Vite plugin; see [Auto boot](../guides/core-concepts/auto-boot). Without it, return `{ configurations: [...], services: [...] }` from `artifacts()`, listing the configuration and `NotificationSocketService`.
+`AutoArtifacts` requires `@venizia/ignis-boot` and its Vite plugin; see [Auto boot](../guides/core-concepts/auto-boot). Without it, return `{ configurations: [ShopConfiguration], services: [NotificationSocketService] }` from `artifacts()`.
 
-`onSessionStarted` reconnects on every new token too, so the socket never keeps an old one. The hooks also detect the other tabs of the application: a sign-in, a user switch or a sign-out there reconnects or disconnects the socket here. See [Session hooks](../references/auth-provider#session-hooks).
+`onSessionStarted` reconnects on a refreshed token, a sign-in or a user switch, and `onSessionCleared` disconnects at sign-out; both also follow other browser tabs. See [Session hooks](../references/auth-provider#session-hooks).
 
 ## Listen in a component
 
-Resolve the service with `Ardor.useService({ target })` (the same function as the bare `useService`), subscribe in `useEffect` and unsubscribe in its clean-up, with the same handler. A payload comes from the network, so the handler takes `unknown` and checks its shape before it uses it:
+Resolve the service with `Ardor.useService({ target })`, subscribe in `useEffect`, and unsubscribe with the same handler in cleanup. Network payloads are untrusted, so accept `unknown` and narrow before use:
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
@@ -221,16 +225,16 @@ export const OrderFeed = () => {
 
 ## IGNIS limits
 
-- **`emit` with a `callback` throws in a browser, after the event is sent.** The helper runs the callback through `setImmediate`, which browsers lack. Leave `callback` out, or call `getSocketClient().emit` yourself.
-- **`subscribe` drops a second handler for an event by default.** With `ignoreDuplicate` left at `true`, a second component listening to the same event gets nothing. The service above passes `ignoreDuplicate: false`.
-- **`extraHeaders` reach the server only over HTTP long-polling.** A browser cannot set headers on a WebSocket, so send the token in `auth`, as above.
-- **`unsubscribe` takes a handler of `unknown`.** A handler typed for one payload cannot be passed back without a cast, so keep handlers on `unknown` and narrow inside them, as above.
-- **`getState()`** returns `unauthorized`, `authenticating` or `authenticated` (`SocketIOClientStates`). The state returns to `unauthorized` on every disconnect.
+- **`emit` with a `callback` throws in a browser after sending.** The helper runs the callback via `setImmediate`, which browsers lack. Omit `callback`, or call `getSocketClient().emit` directly.
+- **`subscribe` drops a second handler for an event by default.** `ignoreDuplicate` defaults to `true`, so pass `ignoreDuplicate: false` as above.
+- **`extraHeaders` reach the server only over HTTP long-polling.** Browsers cannot set headers on a WebSocket; send the token in `auth`.
+- **`unsubscribe` takes a handler typed for `unknown`.** Keep handlers on `unknown` and narrow inside them to avoid casts.
+- **`getState()`** returns `unauthorized`, `authenticating`, or `authenticated` (`SocketIOClientStates`), resetting to `unauthorized` on every disconnect.
 
-The helper's other methods (`subscribeMany`, `unsubscribeMany`, `joinRooms`, `leaveRooms`, `getSocketClient`, `shutdown`) are documented by IGNIS.
+Other helper methods (`subscribeMany`, `unsubscribeMany`, `joinRooms`, `leaveRooms`, `getSocketClient`, `shutdown`) are documented by IGNIS.
 
 ## Related
 
 - [Auth provider](../references/auth-provider): the session hooks
-- [Network](../references/network): the HTTP transport, which is IGNIS's too
+- [Network](../references/network): the HTTP transport
 - [Application](../references/application): where services are bound

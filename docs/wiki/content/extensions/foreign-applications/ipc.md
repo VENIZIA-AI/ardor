@@ -179,10 +179,10 @@ Good to know:
 |---|---|---|
 | `contract` | none | What this app offers, so others can [discover it](#describe-and-discover-contracts). |
 | `grants` | none | Who may call commands that have a `scope`. |
-| `timeout` | 10 seconds | How long a call waits for an answer. |
+| `timeout` | 10 seconds | How long a call waits for an answer (override order in [Host](./host#more-settings-for-one-remote)). |
 | `rateLimit` | 100 a second | How many calls and events one line takes. |
 | `onError` | logged | Gets the errors no caller sees. |
-| `describe` | on | Lets remotes ask who offers what. |
+| `describe` | on | See [Describe and discover contracts](#describe-and-discover-contracts). |
 | `tunnel` | off | Lets two remotes talk directly, see [Tunnels](./tunnels). |
 
 `contract` only describes. A command is answered because a controller binds it, not because it is listed here.
@@ -203,7 +203,9 @@ export const mountInventory = (opts: IForeignDoMountOptions) => {
   opts.ipc?.bind({
     command: InventoryContract.commands.COUNT_ITEMS.command,
     schema: InventoryContract.commands.COUNT_ITEMS,
-    handler: (context) => context.json({ sku: 'A1', count: 42 }),
+    handler: (context) => {
+      return context.json({ sku: 'A1', count: 42 });
+    },
   });
 };
 ```
@@ -228,13 +230,19 @@ const useShellToInventoryChannel = ForeignChannelHook.create<{
 export const Inventory = () => {
   const [selected, setSelected] = useState('');
   const inventory = useShellToInventoryChannel();
-  useEffect(() => inventory.listen({
-    configs: InventoryContract.events.ITEM_SELECTED,
-    handler: ({ req }) => { setSelected(req.valid('data').sku); },
-  }), [inventory]);
+  useEffect(() => {
+    return inventory.listen({
+      configs: InventoryContract.events.ITEM_SELECTED,
+      handler: ({ req }) => { setSelected(req.valid('data').sku); },
+    });
+  }, [inventory]);
 
-  const count = () => inventory.invoke({ command: InventoryContract.commands.COUNT_ITEMS.command, args: { sku: 'A1' } });
-  const dark = () => inventory.emit({ configs: ShellContract.events.THEME_CHANGED, data: { mode: 'dark' } });
+  const count = () => {
+    return inventory.invoke({ command: InventoryContract.commands.COUNT_ITEMS.command, args: { sku: 'A1' } });
+  };
+  const dark = () => {
+    return inventory.emit({ configs: ShellContract.events.THEME_CHANGED, data: { mode: 'dark' } });
+  };
   return (
     <>
       <p>{selected}</p>
@@ -284,7 +292,9 @@ const Picker = () => {
   const shell = useInventoryToShellChannel();
 
   return (
-    <button onClick={() => shell.invoke({ command: ShellContract.commands.GET_AUTH_TOKEN.command, args: { scope: 'read' } })}>
+    <button onClick={() => {
+      return shell.invoke({ command: ShellContract.commands.GET_AUTH_TOKEN.command, args: { scope: 'read' } });
+    }}>
       Token
     </button>
   );
@@ -330,11 +340,10 @@ const rules = new IPCGrantRules({
   rules: [{ from: 'inventory', to: 'host', scope: ['shell.token'] }],
 });
 
-// Or a DI-managed provider:
+// Or dynamic, built by the DI container:
 declare class PolicyService {
   scopesFor(opts: IIPCGrantQuery): string[];
 }
-
 class PolicyGrantProvider extends BaseIPCGrantProvider {
   constructor(@inject({ target: PolicyService }) private policy: PolicyService) {
     super();

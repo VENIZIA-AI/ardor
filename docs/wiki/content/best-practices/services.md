@@ -131,6 +131,6 @@ A decorator alone registers nothing: list classes in `artifacts()`, `bindingList
 
 ## Related
 
-- [Binding keys](./binding-keys)
+- [Binding keys](../references/binding-keys)
 - [Repositories](../references/repository)
 - [REST data provider](../references/data-provider)
