@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ardor-admin",
-  "version": "0.5.2-3",
+  "version": "0.5.2-4",
   "description": "The react-admin part of ARDOR: ready data, sign-in and language providers for a REST API.",
   "keywords": [
     "admin",
