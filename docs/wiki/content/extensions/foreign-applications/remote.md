@@ -62,7 +62,7 @@ You return nothing and clean up nothing yourself.
 
 ### Does it need IPCComponent?
 
-Only if other apps call **it**. A remote that only calls the shell needs nothing: it gets a line when it opens. See [who registers what](./index).
+Only if other apps call **it**; see [who registers what](./index#two-questions-two-components).
 
 ## Where to go from here
 
@@ -71,7 +71,7 @@ Only if other apps call **it**. A remote that only calls the shell needs nothing
 
 ## Build it with Vite
 
-The shell will load your files from another address. Three things make that work: a plugin that shares your module, a plugin that keeps your CSS to yourself, and settings that let the shell's page fetch your files.
+The shell will load your files from another address. Three things make that work: a plugin that shares your module, a plugin that keeps your CSS inside your app, and settings that let the shell's page fetch your files.
 
 ```ts
 import { federation } from '@module-federation/vite';
@@ -228,7 +228,4 @@ Your own `render` function receives `{ application, container, portalContainer, 
 - **`AutoArtifacts`.** An application registers only what its `artifacts()` and `features()` return. If you list `AutoArtifacts` from `@venizia/ignis-boot/auto`, add `IgnisArtifactsVitePlugin.create()` to the Vite config of the shell and of the remote.
 - **In one build, register by hand.** The bundle holds the classes of every remote, so `AutoArtifacts` cannot tell whose they are.
 
-## Not built yet
-
-- `ForeignApplication.fromBridge`, a helper for a remote made with the Module Federation bridge.
-- Styles for a browser without CSS `@scope`.
+See [Not built](./reference#not-built) in the reference for planned items not yet available.

@@ -6,20 +6,15 @@ description: Bind IPermissionProvider under CoreBindings.PERMISSION_PROVIDER to 
 # Permission provider
 
 > [!WARNING]
-> The permission provider decides what the interface shows, not what a user may do. The roles are kept in browser storage and the provider runs in the browser, so anyone who controls the browser can change both. The backend must check every permission on every request; treat the interface as a convenience, never as the check.
+> The permission provider decides what the interface shows, not what a user may do. Roles live in browser storage and the provider runs in the browser, so users can edit both. The backend must check every permission on every request.
 
-ARDOR asks a permission provider whether the signed-in user may do an `action` on a `resource`. There are two ways to plug one in:
+Plug in either `RolePermissionProvider` (a static role-to-grants table) or your own `IPermissionProvider` class, bound under `CoreBindings.PERMISSION_PROVIDER`.
 
-| You have | Use | You write |
-|---|---|---|
-| A table of roles and what each role may do | `RolePermissionProvider` | The table, as options, and one `bind` line |
-| Another source of truth, or rules a table cannot say | Your own `IPermissionProvider` | The class, and one binding |
-
-Both are bound under `CoreBindings.PERMISSION_PROVIDER`. `DefaultAuthProvider` hands every `canAccess` of react-admin to the bound provider. **An unbound provider allows every resource check:** `DefaultAuthProvider` then has no `canAccess`, and react-admin allows them all. A route with `access` is the exception: it fails at mount and names the route. ARDOR binds none by default.
+ARDOR binds none by default. **An unbound provider allows every resource check** because `DefaultAuthProvider` omits `canAccess`. Routes with `access` are the exception: they fail at mount and name the route.
 
 ## A role table with RolePermissionProvider
 
-The roles of the signed-in user are the role names the auth service stored at sign-in (`DefaultAuthService.getRoles()`). `RolePermissionProvider` allows a check when any of those roles holds a grant that matches it. The first block is the whole setup: the role names, the table, and the one line that binds the provider. Sign-in must be on, because the roles come from the session ([Add sign-in](../guides/tutorials/add-sign-in)).
+`RolePermissionProvider` checks the role names stored at sign-in (`DefaultAuthService.getRoles()`). Sign-in must be on ([Add sign-in](../guides/tutorials/add-sign-in)):
 
 ```ts
 import { BindingScopes } from '@venizia/ignis-inversion';
@@ -84,55 +79,36 @@ export class ShopApplication extends BaseArdorApplication {
 }
 ```
 
-A route or resource then asks for what it needs. This feature route renders only for a user whose roles grant `audit.list`: here `admin` through `*` and `auditor` through `*.list`, not `editor`. See [A route that needs permission](./features#a-route-that-needs-permission).
-
-```tsx
-import React from 'react';
-import { Feature, type TFeature } from '@venizia/ardor';
-
-const AuditPage: React.FC = () => {
-  return <h1>Audit log</h1>;
-};
-
-export const AuditFeature: TFeature = Feature.define({
-  name: 'audit',
-  routes: [
-    { path: '/audit', element: <AuditPage />, access: { resource: 'audit', action: 'list' } },
-  ],
-});
-```
-
-To show or hide something in a component, ask react-admin with `useCanAccess` from `ra-core`, or read the roles with [`useRoles`](./hooks#useroles).
+Use `access: { resource, action }` on routes or menu entries ([A route that needs permission](./features#a-route-that-needs-permission)), `useCanAccess` from `ra-core` inside components, or [`useRoles`](./hooks#useroles) to read the current role set.
 
 ### Grant patterns
 
-Each grant is a string with a resource and an action, joined by one dot:
+Each grant is `<resource>.<action>` or `*`:
 
 | Pattern | Allows |
 |---|---|
-| `'orders.edit'` | The `edit` action on the `orders` resource |
+| `'orders.edit'` | The `edit` action on `orders` |
 | `'orders.*'` | Every action on `orders` |
 | `'*.list'` | The `list` action on every resource |
 | `'*'` | Everything |
 
-Rules the provider follows:
+Rules:
 
-- A user may do what any of their roles grants: the grants of several roles add up.
-- Nothing else is allowed. A user with no roles, nobody signed in (a stored role with no stored token counts as nobody), and a role with no entry in the table are all denied. There is no deny grant.
-- The roles are read on every check, so a new sign-in changes the answers at once.
-- A pattern is checked when the provider is built. A value that is not a string, a string with no dot other than `'*'`, a pattern with more than one dot, or an empty resource or action (`'orders.'`) throws an error that names the role and the pattern.
-- A resource whose name contains a dot cannot be matched by name: grant it with `'*.<action>'` or `'*'`.
+- Grants across multiple roles add up. There is no deny grant.
+- Users with no roles, no stored token (even if roles remain in storage), or unknown roles are denied.
+- Roles are read on every check, so a new sign-in takes effect immediately.
+- Invalid patterns (non-string, missing dot other than `'*'`, multiple dots, empty side like `'orders.'`) throw when built, naming the role and pattern.
+- Resources containing a dot match only `'*.<action>'` or `'*'`.
 
 > [!NOTE]
-> Roles are read at sign-in only. A token refresh keeps the roles it stored, so a role that changes on the server reaches the interface at the next sign-in. `RolePermissionProvider` does not ask the server for grants: the table is written in the application.
+> Roles are read at sign-in only. Token refresh keeps the stored roles, so server role changes appear on the next sign-in.
 
 ## Your own provider
 
-Write a class that implements `IPermissionProvider` when the answer does not come from a role table: a permission list from your own endpoint, a check on the `record`, or a rule over several fields. Bind it under the same key:
+Implement `IPermissionProvider` when decisions come from an endpoint, inspect `record`, or combine multiple fields, and bind it under `CoreBindings.PERMISSION_PROVIDER`:
 
 ```ts
 import { BindingScopes } from '@venizia/ignis-inversion';
-
 import {
   BaseArdorApplication,
   CoreBindings,
@@ -140,13 +116,11 @@ import {
   type IPermissionProvider,
 } from '@venizia/ardor';
 
-// No stereotype: ShopApplication binds it by hand, under the permission key.
 export class AppPermissionProvider implements IPermissionProvider {
   async canAccess(opts: { resource: string; action: string; record?: unknown }): Promise<boolean> {
     if (opts.resource === 'admin' && opts.action === 'delete') {
       return false;
     }
-
     return true;
   }
 }
@@ -164,91 +138,44 @@ export class ShopApplication extends BaseArdorApplication {
 }
 ```
 
-## What it does
-
-Import every name below from `@venizia/ardor`: `DefaultAuthProvider`, `TReactAdminAuthProvider`, `IAuthProvider` and `useRoles` live in `@venizia/ardor-admin`, and the others in `@venizia/ardor-kernel`.
-
-| Export | Kind | Purpose |
-|---|---|---|
-| `IPermissionProvider` | interface | Contract for authorization checks: `canAccess({ resource, action, record })` |
-| `CoreBindings.PERMISSION_PROVIDER` | const | Container key (`@app/application/permission/provider`) where the provider is bound |
-| `DefaultAuthProvider` | class | Auth provider that delegates `canAccess` to the bound `IPermissionProvider` |
-| `TReactAdminAuthProvider` | type | React-admin auth provider contract including optional `canAccess` |
-| `IAuthProvider` | interface | ARDOR auth provider extending `TReactAdminAuthProvider` with `getRoles` and `refreshToken` |
-| `DefaultAuthService` | class | Service providing `getRoles()` to inspect the signed-in user's roles |
-| `RolePermissionProvider` | class | Opt-in `IPermissionProvider` over a table of role grants; ARDOR binds none by default |
-| `IRolePermissionProviderOptions` | interface | The table: `{ grants }`, role name to grant patterns |
-| `CoreBindings.PERMISSION_PROVIDER_OPTIONS` | const | Container key (`@app/application/options/permission`) of that table |
-| `useRoles` | hook | The roles of the signed-in user as a `ReadonlySet<string>`, kept current |
-
 ## Options
 
-`IPermissionProvider` has no options of its own. `RolePermissionProvider` reads `IRolePermissionProviderOptions` from `CoreBindings.PERMISSION_PROVIDER_OPTIONS`:
+`RolePermissionProvider` reads `IRolePermissionProviderOptions` from `CoreBindings.PERMISSION_PROVIDER_OPTIONS`:
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
 | `grants` | `Record<string, Array<string>>` | required | Role name to its [grant patterns](#grant-patterns) |
 
-The parameters passed to `canAccess` on each check:
+`canAccess` receives:
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `resource` | `string` | required | The react-admin resource name (for example `'orders'`, `'users'`) |
-| `action` | `string` | required | The action being attempted (for example `'list'`, `'show'`, `'create'`, `'edit'`, `'delete'`) |
-| `record` | `unknown` | `undefined` | The record being accessed; present for record-level actions and omitted for resource-level actions |
-| `signal` | `AbortSignal` | `undefined` | React-admin query cancellation signal |
-
-react-admin passes `signal` to the auth provider's `canAccess`, but `DefaultAuthProvider` does not forward it to `IPermissionProvider.canAccess`.
+| `resource` | `string` | required | Resource name (e.g. `'orders'`) |
+| `action` | `string` | required | Action name (e.g. `'list'`, `'edit'`) |
+| `record` | `unknown` | `undefined` | Record for record-level checks |
+| `signal` | `AbortSignal` | `undefined` | Passed by react-admin; `DefaultAuthProvider` does **not** forward it to `IPermissionProvider.canAccess` |
 
 ## How react-admin consumes canAccess
 
-react-admin asks `canAccess` for its own resource pages. A custom route is asked only when it declares `access`. The feature route [above](#a-role-table-with-rolepermissionprovider) asks for `audit` and `list` before it renders; see [A route that needs permission](./features#a-route-that-needs-permission).
-
-A feature's `menu` entries take the same `access`: `useMenuEntries()` lists an entry only once `canAccess` allows it, and leaves it out while the check is pending or fails. With no `canAccess` (no sign-in, or no permission provider), every entry is listed. See [Menu entries](./features#menu-entries).
+react-admin calls `canAccess` for resource pages. Custom routes call it only when declaring `access` ([A route that needs permission](./features#a-route-that-needs-permission)). Feature `menu` entries are returned by `useMenuEntries()` only once `canAccess` allows them (hidden while pending or failing; all shown when no `canAccess` is bound).
 
 ### Who can open a custom route
 
-### Who can open a custom route
+See [Mixing public and signed-in pages](./features#mixing-public-and-signed-in-pages) and [Public pages and pages outside the layout](./features#public-pages-and-pages-outside-the-layout) for the route guard matrix.
 
-A custom route asks for sign-in or for `canAccess` only through its own options: `access`, `auth` and `layout`, and the `requireAuth` prop of `ArdorApplication`. The table of who can open which route is in [Mixing public and signed-in pages](./features#mixing-public-and-signed-in-pages), and the route fields are in [Public pages and pages outside the layout](./features#public-pages-and-pages-outside-the-layout).
+`IFeatureBase.permissions` enforces nothing; it is metadata for role editors. Only `access` on a route or menu entry invokes `canAccess`.
 
-`IFeatureBase.permissions` enforces nothing. It is descriptive metadata: the permission names a feature's pages use, for a role editor to list. Only `access` on a route or a menu entry asks `canAccess`.
-
-The checks share the `['auth', 'canAccess']` prefix of react-admin's cache but not the whole key. ra-core's `useCanAccess` uses `['auth', 'canAccess', { ...restParams, recordId: record?.id, resource }]`, and `useMenuEntries` uses `['auth', 'canAccess', { action, resource }]`.
-
-When switching tenant, account, or workspace, call `invalidateQueries({ queryKey: ['auth'] })` to clear cached authorization results:
-
-```tsx
-import { useQueryClient } from '@tanstack/react-query';
-import React from 'react';
-
-export const ResetPermissionsButton: React.FC = () => {
-  const queryClient = useQueryClient();
-
-  const handleReset = async (): Promise<void> => {
-    await queryClient.invalidateQueries({ queryKey: ['auth'] });
-  };
-
-  return (
-    <button type="button" onClick={handleReset}>
-      Reset permissions
-    </button>
-  );
-};
-```
+`useCanAccess` caches under `['auth', 'canAccess', { ...restParams, recordId: record?.id, resource }]` and `useMenuEntries` under `['auth', 'canAccess', { action, resource }]`. When switching tenant or workspace, call `queryClient.invalidateQueries({ queryKey: ['auth'] })`.
 
 ## Auth provider subclassing
 
-`DefaultAuthProvider` accepts `permissionProvider` as an optional fourth constructor argument (`@inject({ key: CoreBindings.PERMISSION_PROVIDER, isOptional: true })`).
-
-When an application subclasses `DefaultAuthProvider` and declares its own constructor, it does not need to forward four arguments to `super`. Inside `DefaultAuthProvider.value()`, the provider checks `this.permissionProvider` first; if unset, it resolves `CoreBindings.PERMISSION_PROVIDER` from the container with `isOptional: true`. An explicit permission provider passed as the fourth argument to `super(...)` takes precedence over the container binding.
+`DefaultAuthProvider` accepts `permissionProvider` as an optional fourth constructor argument (`@inject({ key: CoreBindings.PERMISSION_PROVIDER, isOptional: true })`). Subclasses with their own constructor do not need to forward it: `value()` falls back to resolving `CoreBindings.PERMISSION_PROVIDER` optionally from the container.
 
 > [!WARNING]
-> The constructor of `DefaultAuthProvider` injects `CoreBindings.PERMISSION_PROVIDER` (optional). If a permission provider injects `CoreBindings.DEFAULT_AUTH_PROVIDER` in its constructor, the container encounters a circular dependency during resolution. Inject `CoreBindings.DEFAULT_AUTH_SERVICE` instead to inspect roles, or resolve `CoreBindings.DEFAULT_AUTH_PROVIDER` lazily inside `canAccess()` where `DefaultAuthProvider` is already constructed.
+> Do not inject `CoreBindings.DEFAULT_AUTH_PROVIDER` in your permission provider's constructor, or container resolution hits a circular dependency. Inject `CoreBindings.DEFAULT_AUTH_SERVICE` instead, or resolve the auth provider lazily inside `canAccess()`.
 
 ## Related
 
-- [Application](./application): the container lifecycle and configuration registration
-- [Binding keys](./binding-keys): the container keys, including `CoreBindings.PERMISSION_PROVIDER`
-- [Auth provider](./auth-provider): `DefaultAuthProvider`, `getRoles` and `canAccess`
-- [Add sign-in](../guides/tutorials/add-sign-in): authentication, sessions and roles
+- [Auth provider](./auth-provider): `DefaultAuthProvider`, `getRoles`, and `canAccess`
+- [Features](./features): route `access` and menu entries
+- [Binding keys](./binding-keys): `CoreBindings.PERMISSION_PROVIDER`

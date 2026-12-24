@@ -21,20 +21,16 @@ The settings of a [frame](./frames). The defaults are safe, so come here when yo
 |---|---|---|
 | `name` | required | The name in the [list](./host#list-the-remotes). |
 | `url` | required | The page: `http:` or `https:`, on another origin than the shell. |
-| `contractVersion` | none | Opens the page only if it states this version. |
 | `connectTimeout` | 30 seconds | How long the page has to call `connect`. |
-| `timeout` | 10 seconds | How long the shell's calls wait for an answer. |
-| `leaveTimeout` | 3 seconds | How long the page has to answer the leave check. |
-| `rateLimit` | 100 a second | How much the page may send: `{ use: false }` or `{ use: true, limit, window }`. |
 | `iframe` | see below | Attributes of the `<iframe>`. |
 | `history` | on | Whether the page's routes reach the address bar. |
 | `sandbox` | none | Extra permissions. |
 | `isFullyIsolated` | `false` | Takes away the page's own origin. |
 | `heartbeat` | off | Notices a page that stopped answering. |
 
-A time is an `IDuration`, such as `{ value: 30, unit: DurationUnits.SECOND }`.
+It also accepts the [common remote-entry options](./host#more-settings-for-one-remote): `contractVersion`, `timeout`, `leaveTimeout` and `rateLimit`. A time is an `IDuration`, such as `{ value: 30, unit: DurationUnits.SECOND }`.
 
-**Over the rate limit?** A call gets `429 ipc.rate_limited` and an event is dropped. Each frame has its own count, so one cannot slow down another. You can set the limit for all (`IPCComponent`), for one remote (its entry) or for one command (its contract). The closest one wins.
+**Over the rate limit?** Each frame has its own count, so one cannot slow down another. A call gets `429 ipc.rate_limited` and an event is dropped. You can set the limit for all (`IPCComponent`), for one remote (its entry), or for one command (its contract); the closest one wins (see [defaults](./reference#defaults)).
 
 **A wrong value** is found at one of two moments:
 

@@ -15,9 +15,7 @@ The shell is the app that stays open. Its job on this page: know which remotes e
 | `ForeignHostProvider` | What does the user see while a remote loads or fails? | The receptionist | An outlet throws `foreign.host_missing` |
 | `ForeignOutlet` | Where on the page does the remote appear? | The room the guest sits in | Nothing is shown |
 
-You register the first one once, in your application class. The other two go in your React pages.
-
-You also want [`IPCComponent`](./ipc), the telephone exchange. Without it remotes still open, but the shell and the remotes cannot call each other. A [frame](./frames) does not open at all, because it needs the line from the start.
+You register `ForeignComponent` once in your application class and put the other two in your React pages. Also register [`IPCComponent`](./ipc), the telephone exchange: without it the shell and the remotes cannot call each other, and a [frame](./frames) does not open at all (see [who registers what](./index#two-questions-two-components)).
 
 ## The smallest shell
 
@@ -105,7 +103,7 @@ How you write an entry depends on where the remote lives:
 
 Good to know:
 
-- The shell calls the function once and keeps the list until the page reloads. If the call fails, it calls again the next time a remote is needed.
+- The shell calls the function once and keeps the list until the page reloads. If the call fails or an entry is invalid, it rejects with `502 foreign.list_unreadable` (the reason is in `cause` or the message), and calls again the next time a remote is needed.
 - `retry` in the options covers loading a remote, not this function. Retry inside your function if you need to.
 
 > [!WARNING]
@@ -130,7 +128,7 @@ Good to know:
 
 A time is an `IDuration`, such as `{ value: 5, unit: DurationUnits.SECOND }`.
 
-More than one place can set the call timeout. The closest one wins: the `invoke` call, then the list entry, then `IPCComponent`, then 10 seconds. For a frame, the entry's `timeout` covers the shell's calls only; the page sets its own in `ForeignFrame.connect`.
+More than one place can set the call timeout. The closest one wins: the `invoke` call, then the list entry, then `IPCComponent`, then 10 seconds. For a frame, the entry's `timeout` covers the shell's calls only; the page sets its own in [`ForeignFrame.connect`](./frame-options#in-the-page-foreignframe-connect).
 
 ## Show a remote
 
@@ -178,21 +176,12 @@ The shell reads the contract before it opens the remote. A contract with a wrong
 | `fallback` | none | `loading` and `error({ error, retry })` for every outlet. |
 | `onError` | logged | Called with `{ remote, error }` for every failure. With an `error` view and no `onError`, nothing is logged. |
 | `identity` | none | `tenantId` and `userId` for every outlet. |
-| `leaveTimeout` | 3 seconds | The leave-check wait for every remote. |
+| `leaveTimeout` | 3 seconds | Default `leaveTimeout` for every remote. |
 | `heartbeat` | off | Notices a frame that stopped answering, see [Heartbeat](./frame-options#heartbeat). |
 
 `ForeignHostProvider` takes `identity`, `fallback` and `onError` too. What you pass there wins over these options. A prop that is `undefined` changes nothing.
 
-## Errors
-
-| You see | It usually means |
-|---|---|
-| `500 foreign.component_unconfigured` | `ForeignComponent` is not registered, or has no options |
-| `500 foreign.host_missing` | The outlet is not inside `ForeignHostProvider` |
-| `502 foreign.list_unreadable` | Your `remotes` function failed, or one entry is wrong. The reason is in `cause` or in the message |
-| `409 foreign.contract_mismatch` | The remote has another version than the list expects |
-
-All codes are in the [reference](./reference#error-codes).
+All error codes and defaults are in the [reference](./reference#error-codes).
 
 ## Write your own loader
 

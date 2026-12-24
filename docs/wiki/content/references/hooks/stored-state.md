@@ -5,31 +5,35 @@ description: Keep a value in localStorage or sessionStorage, in step across hook
 
 # `useStoredState`
 
-Keeps a value in `localStorage` or `sessionStorage`, synchronized across hooks and tabs. It returns `{ value, setValue, remove }`: `setValue` takes a value or an updater, and `remove()` returns `value` to `defaultValue`.
+Keeps a value in `localStorage` or `sessionStorage`, synced across hooks and tabs. Returns `{ value, setValue, remove }`: `setValue` accepts a value or an updater, and `remove()` resets `value` to `defaultValue`.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `key` | required | A `string`, used verbatim, or `null` (see [A key that is not known yet](#a-key-that-is-not-known-yet)). |
-| `defaultValue` | required | The value while the key holds nothing. Pass a stable one. |
-| `storage` | `'local'` | The storage: `'local'` or `'session'`. |
-| `codec` | JSON | An `IStorageCodec`; pass a stable one. |
-| `writeDelay` | none (writes at once) | An `IDuration`: storage is written once, that long after the last `setValue`. `0` or less writes at once. |
+| `key` | required | Verbatim storage key, or `null` (see [A key that is not known yet](#a-key-that-is-not-known-yet)) |
+| `defaultValue` | required | Value while the key holds nothing; pass a stable value |
+| `storage` | `'local'` | `'local'` or `'session'` |
+| `codec` | JSON | Stable `IStorageCodec` (when given, `defaultValue` is checked against the codec type) |
+| `writeDelay` | none (writes at once) | `IDuration` delay after the last `setValue`; `<= 0` writes at once |
 
-Name a key `@app/prefs/<name>` to keep it after a sign-out, and `@app/store/<name>` for the user's data, which sign-out removes. For a key whose data is a bare string, use [`StorageCodec.text()`](../browser-helpers#a-bare-string-as-the-stored-text) as the `codec`.
+Name keys `@app/prefs/<name>` to survive sign-out, or `@app/store/<name>` so sign-out removes them. For a bare string, pass [`StorageCodec.text()`](../browser-helpers#a-bare-string-as-the-stored-text) as `codec`.
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 export const ThemeToggle = () => {
   const { value, setValue } = Ardor.useStoredState({
     key: '@app/prefs/theme',
     defaultValue: 'light',
+    writeDelay: { value: 200, unit: DurationUnits.MILLISECOND },
   });
 
   return (
     <button
       onClick={() => {
-        return setValue(value === 'light' ? 'dark' : 'light');
+        return setValue((current) => {
+          return current === 'light' ? 'dark' : 'light';
+        });
       }}
     >
       {value}
@@ -38,55 +42,28 @@ export const ThemeToggle = () => {
 };
 ```
 
-A value that changes many times a second, such as the width of a panel while the user drags its edge, writes the storage once with `writeDelay`:
+How it behaves:
 
-```tsx
-import { DurationUnits } from '@venizia/ignis-helpers/common';
-import { Ardor } from '@venizia/ardor';
-
-export const SidebarWidth = () => {
-  const { value, setValue } = Ardor.useStoredState({
-    key: '@app/prefs/sidebar-width',
-    defaultValue: 240,
-    writeDelay: { value: 200, unit: DurationUnits.MILLISECOND },
-  });
-
-  return (
-    <input
-      type="range"
-      min={160}
-      max={480}
-      value={value}
-      onChange={(event) => {
-        return setValue(event.target.valueAsNumber);
-      }}
-    />
-  );
-};
-```
-
-How the value behaves:
-
-- An updater passed to `setValue` runs against the value at the moment you call it, so several updaters in one tick compose like a functional `setState`.
-- Hooks on the same key stay in sync in one tab. A write through [`BrowserStorage`](../browser-helpers#browser-storage) reaches them, and a change in another tab arrives through the `storage` event.
-- Where storage is missing or throws, `value` is `defaultValue`. On a server the first render is `defaultValue`.
-- A `setValue` or `remove` that the storage refuses (private mode, a full quota) is kept in the hook until the storage next changes: the UI updates, but nothing is stored and other hooks do not see it. An updater builds on that kept value, not on a raw `localStorage.setItem` that fired no event.
+- Updaters run against the current value at call time, so multiple updaters in one tick compose like functional `setState`.
+- Hooks on the same key stay synced via [`BrowserStorage`](../browser-helpers#browser-storage) writes and cross-tab `storage` events.
+- Missing or throwing storage falls back to `defaultValue`; SSR renders `defaultValue`.
+- A refused write or remove (private mode, full quota) stays in the hook until storage next notifies it. An updater builds on that kept value, not on a raw `localStorage.setItem` that fired no event.
 
 With `writeDelay`:
 
-- The value waits in the hook, so an updater builds on it; other hooks and tabs see it after the write.
-- `remove()` cancels the pending write, and so does any change of the storage from outside (a `BrowserStorage` write, or a `storage` event): the later write wins.
-- An unmount, a new `key` or `storage`, a `pagehide` event, or the page becoming hidden writes the pending value at once, to the key it was set for: a tab closed inside the delay loses nothing.
-- Two hooks on one key in a tab each keep their own timer, and the first write to land cancels the other: give a key one writer.
+- Values wait in the hook; other hooks and tabs see them after the write.
+- `remove()` or an external change (`BrowserStorage` write or `storage` event) cancels the pending write so the later write wins.
+- Unmount, changing `key` or `storage`, `pagehide`, or hiding the tab flushes the pending write to its original key.
+- Two hooks on the same key keep separate timers and the first write cancels the other: give a key one writer.
 
 ## A key that is not known yet
 
-A hook call cannot be conditional, so pass `key: null` until the key is known (a user id, a flag). With `null` the hook reads, writes and subscribes to nothing: `value` starts from `defaultValue`, `setValue` keeps the value in memory only, as `useState` does, and `remove()` returns to `defaultValue`. When the key becomes a string the hook reads that key and drops the value held in memory. When it goes back to `null`, the stored value is left alone, `value` is `defaultValue`, and a delayed write still pending is written to the old key.
+Pass `key: null` until the key is known. While `null`, the hook reads, writes, and subscribes to nothing: `setValue` keeps the value in memory only, and `remove()` resets to `defaultValue`. Switching to a string reads that key and drops the in-memory value. Switching back to `null` leaves storage intact, shows `defaultValue`, and flushes any pending delayed write to the old key.
 
 ## Sign out without a flash
 
-`remove()` and `setValue` notify every hook mounted on the key in this tab, so a screen still mounted re-renders with `defaultValue` while you sign out. The browser notifies the other tabs on its own, and no option stops that. There is no `silent` option, because it would leave the hooks of this tab out of sync with the storage. Instead:
+`remove()` and `setValue` notify every mounted hook on the key in this tab, and the browser notifies other tabs on its own. There is no `silent` option because it would desync hooks in the tab. Instead:
 
-- Remove the stored session keys after the protected tree has unmounted: navigate to the login page first, or unmount the tree, then remove the keys.
-- Gate every effect that writes to storage on the signed-in state. An effect still mounted when the keys are removed can write its defaults back, and the next sign-in starts from them.
-- Or let a screen treat a missing value as "signing out" and render nothing.
+- Remove session keys after the protected tree unmounts (navigate to login first).
+- Gate storage-writing effects on signed-in state, or an unmounting effect can write defaults back.
+- Or render nothing when a screen sees a missing value while signing out.

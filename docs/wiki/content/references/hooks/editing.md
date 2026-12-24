@@ -1,28 +1,28 @@
 ---
 title: Editing and UI hooks
-description: Hooks for debouncing a value, autosaving, asking for a confirmation, guarding a page and copying text.
+description: Hooks for debouncing a value, autosaving, asking for a confirmation, guarding a page, and copying text.
 ---
 
 # Editing and UI hooks
 
-These hooks help with forms and user actions. They need the browser; none needs the application container.
+These hooks need a browser and no application container. Duration options must be `IDuration` objects (`{ value, unit }`); bare numbers or unknown units throw.
 
 ## Debounce and save
 
 ### `useDebounce`
 
-Returns `{ debouncedValue }`, which equals `value` at first and updates once `value` has stayed unchanged for `delay`.
+Returns `{ debouncedValue }`, starting at `value` and updating once `value` stays unchanged for `delay`.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `value` | required | The value to follow. |
-| `delay` | 500 milliseconds (`App.DEFAULT_DEBOUNCE_TIME`) | An `IDuration`: how long `value` must stay unchanged. |
-| `enabled` | `true` | When `false`, or outside the browser, no timer runs and `debouncedValue` keeps its last value. |
+| `value` | required | Value to follow |
+| `delay` | 500 ms (`App.DEFAULT_DEBOUNCE_TIME`) | `IDuration` wait after the last change |
+| `enabled` | `true` | When `false`, or outside the browser, stops updating and keeps its last value |
 
 ```tsx
 import React from 'react';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { Ardor } from '@venizia/ardor';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 export const ProductSearch = () => {
   const [term, setTerm] = React.useState('');
@@ -45,39 +45,29 @@ export const ProductSearch = () => {
 
 ### `useAutosave`
 
-Calls `onSave` with the latest `data` once it stops changing for `interval`. It returns `void`, skips the initial render, and saves only a `data` that differs from the last saved one (`Object.is`). A rejection of `onSave`, or a throw, is logged through a logger scoped `useAutosave` and not rethrown. The failed value counts as unsaved: it is saved again on unmount with `enableSaveOnUnmount`, or when `data` returns to it.
+Calls `onSave` with the latest `data` once it stops changing for `interval`. Skips the initial render and saves only when `data` differs from the last saved value (`Object.is`). Throws and rejections are logged (not rethrown), and the failed value stays unsaved for the next unmount save or when `data` returns to it.
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `data` | required | The value to save. |
-| `onSave` | required | `(data) => TValueOrPromise<TReturn \| void>`. |
-| `interval` | 2 seconds | An `IDuration`. |
-| `enableSaveOnUnmount` | `false` | Save unsaved `data` on unmount, while `enabled` is `true`. |
-| `enabled` | `true` | When `false`, autosave is off. |
+| `data` | required | Value to save |
+| `onSave` | required | `(data) => TValueOrPromise<TReturn \| void>` |
+| `interval` | 2 seconds | `IDuration` wait |
+| `enableSaveOnUnmount` | `false` | Save unsaved `data` on unmount while `enabled` is `true` |
+| `enabled` | `true` | Turns autosave on or off |
 
 ```tsx
-import React from 'react';
-import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { Ardor } from '@venizia/ardor';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
-export const NotePad = (props: { onSave: (text: string) => Promise<void> }) => {
-  const [text, setText] = React.useState('');
-
+export const NotePad = (props: { text: string; onSave: (text: string) => Promise<void> }) => {
   Ardor.useAutosave({
-    data: text,
+    data: props.text,
     onSave: props.onSave,
     interval: { value: 2, unit: DurationUnits.SECOND },
     enableSaveOnUnmount: true,
   });
 
-  return (
-    <textarea
-      value={text}
-      onChange={(event) => {
-        return setText(event.target.value);
-      }}
-    />
-  );
+  return null;
 };
 ```
 
@@ -85,7 +75,7 @@ export const NotePad = (props: { onSave: (text: string) => Promise<void> }) => {
 
 ### `useConfirm`
 
-Shows a Promise-based confirmation. It takes no options and returns `{ message?, confirm, handleClose, handleConfirm, handleAbort }`. `confirm({ message })` resolves `true` after `handleConfirm` and `false` after `handleAbort`; `handleClose` clears the state without resolving. Calling `confirm` while one is pending resolves the earlier Promise with `false` and shows the new message.
+Returns `{ message?, confirm, handleClose, handleConfirm, handleAbort }`. `confirm({ message })` resolves `true` on `handleConfirm` and `false` on `handleAbort`. `handleClose` clears state without resolving. Calling `confirm` while one is pending resolves the previous Promise with `false`.
 
 ```tsx
 import { Ardor } from '@venizia/ardor';
@@ -94,9 +84,7 @@ export const DeleteConfirmation = (props: { onDelete: () => Promise<void> }) => 
   const { message, confirm, handleConfirm, handleAbort } = Ardor.useConfirm();
 
   const handleClick = async () => {
-    const result = await confirm({ message: 'Delete this item?' });
-
-    if (result) {
+    if (await confirm({ message: 'Delete this item?' })) {
       await props.onDelete();
     }
   };
@@ -113,47 +101,32 @@ export const DeleteConfirmation = (props: { onDelete: () => Promise<void> }) => 
 
 ### `useBeforeUnload`
 
-Triggers the browser's confirmation dialog before the user leaves the page. It returns `void`; browsers show their own text, so there is no `message` option. The `opts` object is required: pass `{}` for the default.
-
-| Option | Default | Meaning |
-| --- | --- | --- |
-| `enabled` | `true` | Turns the guard on or off. |
+Triggers the browser's leave-page dialog (browsers show their own text, no `message` option). `opts` is required: pass `{}` for defaults. Option: `enabled` (default `true`).
 
 ```tsx
-import React from 'react';
 import { Ardor } from '@venizia/ardor';
 
-export const EditFormGuard = () => {
-  const [dirty, setDirty] = React.useState(false);
+export const EditFormGuard = (props: { dirty: boolean }) => {
+  Ardor.useBeforeUnload({ enabled: props.dirty });
 
-  Ardor.useBeforeUnload({ enabled: dirty });
-
-  return (
-    <input
-      onChange={() => {
-        return setDirty(true);
-      }}
-    />
-  );
+  return null;
 };
 ```
 
 ### `useCopyToClipboard`
 
-Returns `{ copy, isCopied }`. `copy({ value })` returns `Promise<boolean>` and never throws. It returns `false`, and logs a warning through a logger scoped `useCopyToClipboard`, when the text is not on the clipboard: there is no `navigator`, no `navigator.clipboard` (non-HTTPS pages, an old WebView), the permission is denied, or the write fails.
-
-- `isCopied` is the result of the last copy. A new copy restarts the reset timer, and a failed copy sets it to `false`.
-- `copy` keeps its identity while `reset` stays the same, and the timer is cleared on unmount.
-- A `copy` still pending when the component unmounts starts a timer that sets nothing visible.
-- Outside React, call [`BrowserClipboard.writeText`](../browser-helpers#browser-clipboard), which the hook uses.
+Returns `{ copy, isCopied }`. `copy({ value })` returns `Promise<boolean>` and never throws: when unavailable, denied, or failing, it returns `false` and logs a warning. Outside React, call [`BrowserClipboard.writeText`](../browser-helpers#browser-clipboard).
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `reset` | none | An `IDuration` after which `isCopied` goes back to `false`. With none, or `0` or less, it never resets. |
+| `reset` | none | `IDuration` after which `isCopied` resets to `false`; none or `<= 0` never resets |
+
+- `isCopied` reflects the last copy; a new copy restarts the reset timer and a failure sets it to `false`.
+- A `copy` that finishes after unmount starts a timer that updates nothing visible.
 
 ```tsx
-import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { Ardor } from '@venizia/ardor';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 export const CopyShareLink = (props: { url: string }) => {
   const { copy, isCopied } = Ardor.useCopyToClipboard({

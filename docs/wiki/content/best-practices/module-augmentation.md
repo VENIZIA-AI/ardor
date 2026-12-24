@@ -105,6 +105,6 @@ Do not rely on editor hover tooltips: editors can read a `.d.ts` file that `tsc`
 
 ## Related
 
-- [Binding keys](./binding-keys)
+- [Binding keys](../references/binding-keys)
 - [i18n reference](../references/i18n)
 - [Hooks reference](../references/hooks)

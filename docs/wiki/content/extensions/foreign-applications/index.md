@@ -17,19 +17,11 @@ A shell has to answer two questions, and each has its own component:
 |---|---|---|
 | The question | Which remotes exist, and how do I open them? | Who may call what, and who answers? |
 | Think of it as | An address book that also opens the door | A telephone exchange |
-| Registered in | The shell only | The shell, and a remote that answers calls |
+| Registered in | The shell only | The shell, and any remote that answers calls |
 | You give it | `remotes`, and what to show on loading or failure | `contract` (the commands) and `grants` (who may call) |
 | Without it | `ForeignHostProvider` throws: nothing opens | Remotes still open, but nobody can call anybody. A frame does not open |
 
-They are separate because an app often needs only one of them. A remote answers calls but opens no other app, so it never registers `ForeignComponent`.
-
-**Who registers what:**
-
-| App | `ForeignComponent` | `IPCComponent` |
-|---|---|---|
-| The shell | Yes | Yes |
-| A remote that other apps call | No | Yes |
-| A remote that only calls the shell | No | Not needed: the shell gives it a line when it opens |
+They are separate because an app often needs only one of them. A remote that only calls the shell needs neither: the shell gives it a line when it opens.
 
 ## What it looks like
 

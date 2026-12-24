@@ -152,7 +152,7 @@ When one remote closes, the shell tells the other, and its tunnel closes too.
 | `501 ipc.command_unknown` | The shell has no `tunnel` option |
 | `404 ipc.tunnel_not_found` | The other remote is not open, or it has no `contract` |
 | `409 ipc.tunnel_ambiguous` | The other remote is open twice, so the shell cannot choose |
-| `409 ipc.tunnel_failed` | The two sides have different contract versions, or the other side did not answer in time |
+| `409 ipc.tunnel_failed` | The handshake was denied (different contract version, ticket or sender mismatch, or `onOpen` threw), or the other side did not answer in time |
 | `422 ipc.invalid` | A remote tried to open a tunnel to itself or to `'host'` |
 
 An answer that does not match the contract also gives `422 ipc.invalid`: unlike a normal call, a tunnel checks answers too.

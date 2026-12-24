@@ -26,7 +26,7 @@ Two exceptions:
 | What | Default | Option | Set at |
 |---|---|---|---|
 | Wait for a call | 10 seconds | `timeout` | `IPCComponent`, a list entry, one `invoke`, `ForeignFrame.connect` |
-| Calls and events of a channel | 100 a second | `rateLimit` | `IPCComponent`, a list entry, a contract command; `ForeignFrame.connect` for the page's end |
+| Calls and events of a channel | 100 a second | `rateLimit` | `IPCComponent`, a list entry, a contract command (the closest one wins); `ForeignFrame.connect` for the page's end |
 | Wait for a frame to connect | 30 seconds | `connectTimeout` | `ForeignFrame.remote`; `ForeignFrame.connect` for the wait for the host |
 | Wait for the leave check | 3 seconds | `leaveTimeout` | `ForeignComponent`, a list entry, `checkLeave({ timeout })` |
 | Tries to load a remote | 1 (no retry) | `retry` | `ForeignComponent` |
@@ -97,7 +97,7 @@ Read the code from `error.normalized.code`. The first half tells you where to lo
 | `ipc.invalid` | 422 | Something has the wrong shape, see [What is invalid](#what-is-invalid) |
 | `ipc.tunnel_not_found` | 404 | Target remote of `foreign.tunnel` is not mounted or states no contract |
 | `ipc.tunnel_ambiguous` | 409 | Target remote of `foreign.tunnel` is mounted more than once |
-| `ipc.tunnel_failed` | 409 | Caller-only: tunnel handshake denied, contract version mismatch, or ticket timed out |
+| `ipc.tunnel_failed` | 409 | Caller-only: tunnel handshake denied, contract version mismatch, callee's `onOpen` threw, or ticket timed out |
 | `ipc.rate_limited` | 429 | A call went over the channel limit. An event over it is dropped. |
 | `ipc.command_duplicate` | 500 | A command is bound twice |
 | `ipc.controller_invalid` | 500 | A controller is not a `BaseIPCController` |
@@ -110,7 +110,7 @@ Read the code from `error.normalized.code`. The first half tells you where to lo
 - The arguments of a command, or the data of an event sent to the shell, do not match the contract.
 - The answer that came through a tunnel does not match the contract.
 - A tunnel was opened to the remote itself or to `'host'`.
-- A remote is named `'host'`, which is the shell's own name.
+- A remote is named `'host'` (see [Fixed values](#fixed-values)).
 - A `description` in a contract is empty, or a `scope` or grant is empty.
 - The contract of a remote has the wrong shape or is larger than `describe.maxSize`.
 

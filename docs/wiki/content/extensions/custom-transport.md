@@ -5,19 +5,19 @@ description: Subclass DefaultRestDataProvider to route react-admin calls through
 
 # A data provider over a non-HTTP transport
 
-`DefaultRestDataProvider` maps react-admin params into an IGNIS filter and sends through `DefaultNetworkRequestService`. Override the single protected seam `request()` to swap the transport for IPC, Tauri, a Worker, or an in-memory mock while keeping all filter mapping and `IDataProvider` behavior.
+`DefaultRestDataProvider` maps react-admin params into an IGNIS filter and sends through `DefaultNetworkRequestService`. Override the single protected seam `request()` to route calls through IPC, a desktop bridge, a Worker, or an in-memory store while keeping filter mapping and `IDataProvider`.
 
 ## What the base class does per call
 
-Every react-admin method and `send()` ends in `protected request(opts: IRestRequestOptions<TResource> & { schema?: IResponseSchema })`. `request()` asks `this.networkService.getRequestProps(...)` for headers and body, then calls `this.networkService.doRequest(...)`.
+Every react-admin method and `send()` ends in `protected request(opts: IRestRequestOptions<TResource> & { schema?: IResponseSchema })`, which calls `getRequestProps(...)` then `doRequest(...)`.
 
-- react-admin methods and `send()` pass `method` in uppercase (`'PATCH'`), while `HTTP.Methods` is lowercase: compare `method.toLowerCase() === HTTP.Methods.PATCH`. Use `DefaultNetworkRequestService.toWireMethod({ method })` if your transport expects uppercase.
-- `query.filter` is already mapped (see [Filter and pagination encoding](../references/data-provider#filter-and-pagination-encoding)). `getMany` adds `where.id = { inq: params.ids }`; `getManyReference` adds `where[target] = id`.
-- Keys of `filter.params` and `meta` sit at the top level of `query` (next to `filter`). `meta.extra` arrives as `opts.extra` (turned into `x-request-extra` by `getRequestProps`).
+- Methods pass uppercase `method` (`'PATCH'`); `HTTP.Methods` is lowercase (`method.toLowerCase() === HTTP.Methods.PATCH`). Call `DefaultNetworkRequestService.toWireMethod({ method })` when uppercase is needed.
+- `query.filter` is pre-mapped (see [Filter and pagination encoding](../references/data-provider#filter-and-pagination-encoding)). `getMany` sets `where.id = { inq: params.ids }`; `getManyReference` sets `where[target] = id`.
+- `filter.params` and `meta` sit at the top level of `query`. `meta.extra` arrives as `opts.extra`.
 
 ## The transport contract
 
-`memoryTransport` only reads: a `create` or `getMany` through it gets the plain list back, and a missing id throws.
+`memoryTransport` only reads: a `create` or `getMany` through it returns the plain list, and a missing id throws.
 
 ```ts file=transport.ts
 import { type THTTPMethod } from '@venizia/ignis-helpers/common';
@@ -51,7 +51,9 @@ export const memoryTransport: TTransport = async (req) => {
     return { data: [] };
   }
   if (id !== undefined) {
-    const found = products.find((item) => `${item.id}` === id);
+    const found = products.find((item) => {
+      return `${item.id}` === id;
+    });
 
     if (!found) {
       throw getError({ message: `[memoryTransport] No product with id ${id}` });
@@ -65,11 +67,11 @@ export const memoryTransport: TTransport = async (req) => {
 };
 ```
 
-Return `{ data, total?, count?, extra? }` from your transport (a Tauri `invoke`, `postMessage` bridge, or in-memory array lookup).
+Return `{ data, total?, count?, extra? }` from your transport (a desktop `invoke`, `postMessage` bridge, or in-memory array lookup).
 
 ## The subclass
 
-Keep the two base injections (`REST_DATA_PROVIDER_OPTIONS`, `APPLICATION_INFO`), inject your `TransportBindings.TRANSPORT`, and override `request()`:
+Keep the two base injections (`REST_DATA_PROVIDER_OPTIONS`, `APPLICATION_INFO`), inject `TransportBindings.TRANSPORT`, and override `request()`:
 
 ```ts file=provider.ts
 import {
@@ -107,20 +109,25 @@ export class TransportDataProvider<TResource extends string = string> extends De
         : props.headers,
     });
     const { schema } = opts;
-    if (!schema) return responded;
-    return responded.then((response) => NetworkResponseReader.checkData({ response, schema }));
+    if (!schema) {
+      return responded;
+    }
+    return responded.then((response) => {
+      return NetworkResponseReader.checkData({ response, schema });
+    });
   }
 }
 ```
 
-- `NetworkResponseReader.checkData` checks `data` only: refuse empty responses inside the transport.
-- `getRequestProps` throws `401` (`Invalid auth token to fetch!`) if no token is stored and `resource` is not no-auth (it checks `resource` alone, not multi-segment `noAuth.regex`). For no-auth apps, set `noAuth: { regex: /./ }`.
-- `timeout` applies only to `doRequest`, which your override replaces: forward `signal` and enforce timeouts inside the transport.
+- `NetworkResponseReader.checkData` checks `data` only: reject empty responses inside the transport.
+- `getRequestProps` throws `401` (`Invalid auth token to fetch!`) when no token is stored and `resource` is not matched by `noAuth` (it checks `resource` alone, not multi-segment `noAuth.regex`). For no-auth apps, set `noAuth: { regex: /./ }`.
+- `timeout` applies only to `doRequest`, which this override replaces: forward `signal` and enforce timeouts inside the transport.
 - `updateMany` and `deleteMany` extract affected IDs from `result.data` (`toAffectedIds`), so return affected rows.
+- Overriding `request()` also skips the base class error formatting (`ErrorText.toDisplayed`).
 
 ## Binding the subclass
 
-Provide `TransportBindings.TRANSPORT` and `CoreBindings.REST_DATA_PROVIDER_OPTIONS` (with `url` still required, even if unused) in a `@configuration()` class listed in `artifacts()`, then bind `TransportDataProvider` as a singleton in `bindContext()`:
+Provide `TransportBindings.TRANSPORT` and `REST_DATA_PROVIDER_OPTIONS` (`url` stays required), then bind `TransportDataProvider` in `bindContext()`:
 
 ```ts
 import {
@@ -158,15 +165,14 @@ Without `@venizia/ignis-boot`, return `{ configurations: [TransportConfiguration
 
 ## Common pitfalls
 
-- **`url` is still required** in `IRestDataProviderOptions` even when no HTTP request runs.
-- **Override `request()`, not individual methods** (overriding `getOne` alone leaves the other nine on HTTP).
-- **`noLimit` clears `limit`, `skip`, and `offset`:** do not silently apply a default page size in your transport.
-- **`meta` and `filter.params` sit on `req.query`**, not inside `req.query.filter`.
-- **Pagination sends `skip`, not `offset`:** map `skip` yourself if your transport requires `offset`.
+- **`url` is required** in `IRestDataProviderOptions` even without HTTP.
+- **Override `request()`, not individual methods** (otherwise the other nine stay on HTTP).
+- **`noLimit` clears `limit`, `skip`, and `offset`**: do not add a hidden default page size.
+- **`meta` and `filter.params` sit on `req.query`**, outside `req.query.filter`.
+- **Pagination sends `skip`, not `offset`**: map `skip` if your transport expects `offset`.
 
 ## Related
 
 - [Data provider](../references/data-provider): `IDataProvider` and HTTP mapping
-- [Binding keys](../references/binding-keys): `CoreBindings` and custom keys
 - [Network](../references/network): `DefaultNetworkRequestService`
 - [Count provider](./count-provider): another `DefaultRestDataProvider` subclass
