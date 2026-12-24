@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ardor-kernel",
-  "version": "0.5.2-3",
+  "version": "0.5.2-4",
   "description": "The core of ARDOR, with no React in it: the application container, network calls, sign-in tokens and runtime settings.",
   "keywords": [
     "ardor",
